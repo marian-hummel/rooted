@@ -1,0 +1,29 @@
+# rooted – automatische Prüfung bei jedem Push und Pull Request. Lizenz: EUPL-1.2
+# Führt dieselben Prüfungen aus, die man lokal startet (siehe README, „Entwickeln und Testen“).
+# Nutzt nur die vorinstallierten Werkzeuge der GitHub-Runner (Rust, Node) und actions/checkout.
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust-Kern testen
+        run: cargo test --locked
+      - name: Rust statisch prüfen (clippy)
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Rust-Formatierung prüfen
+        run: cargo fmt --check
+      - name: Testdaten sind aktuell (Skript erzeugt dieselbe Datei)
+        run: |
+          node scripts/testdaten_erzeugen.mjs
+          git diff --exit-code scripts/testdaten/
+      - name: Schema, Testdaten und Projektregeln prüfen
+        run: node --test "scripts/tests/*.test.mjs"

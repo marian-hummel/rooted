@@ -97,3 +97,39 @@ Erkenntnis aus der Arbeit: Das Appwrite-MCP kann Tabellen, Funktionen und Speich
 bestehenden Projekt verwalten, aber **kein neues Projekt anlegen**. Im Konto der Auftraggeberin
 gab es nur ein fremdes Projekt („Beloved“), das bewusst nicht angefasst wurde (Trennung von
 Test- und Live-Daten).
+
+## 14.12.2026 – Umbau auf Appwrite-Funktionen (Prompt, wörtlich)
+
+> gehe den kompletten Code in Github durch und prüfe, was wirklich relevant ist.
+> Prüfe was gelöst wurde durch eigenen Code, obwohl man es viel einfacher in appwrite hätte
+> lösen können. Prüfe allgemein alle funktionen von Appwrite und nutze sie alle, damit die
+> Entwicklung immer besser wird. Baue jetzt das Grundgerüst so um, dass man richtig gut
+> weiterentwickeln kann. Plane die Dinge so, dass alles dem Prinzip Clean-Code folgt und einfach
+> erweiterbar ist. Prüfe die Sinnhaftigkeit von dem, was du gemacht hast, das das Repo einfach
+> richtig aufgeräumt und dokumentiert ist. Dann erstelle eine Roadmap, wie man weitermachen kann.
+
+Vorgehen: Den ganzen Code gelesen, die Appwrite-Dokumentation (über das Appwrite-MCP) zu
+CLI-Konfiguration, Teams, Functions (Rust-Laufzeit, kurzlebige Schlüssel), Storage und Sites
+geprüft, dann umgebaut. Vollständige Funktionsübersicht: `docs/architektur.md`, Abschnitt 3.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| „Alle Appwrite-Funktionen nutzen“ | Jede Funktion geprüft; genutzt wird, was eigenen Code ersetzt oder Datenschutz/Sicherheit verbessert. Bewusst nicht: Relationships, Team-Prefs, weitere Datenbank-Arten, SMS/Push, GraphQL, Webhooks. | Jede zusätzliche Funktion ist ein beweglicher Teil mehr (CLAUDE.md). Begründung je Funktion in der Architektur. |
+| Rechte | Appwrite-Team-Rollen statt Tabelle `rollen`; Rollen-Namen = Rechte-Namen im Kern | Einladungen und Rollenvergabe fertig in Appwrite; dieselben Namen in Kern und Appwrite-Berechtigungen. |
+| Admin | Team-Rolle `owner` = alle Rechte | Nur `owner` darf in Appwrite einladen; so passt das Modell ohne Sonderweg. |
+| Lesen | Direkt aus Appwrite über Zeilenrechte `read("team:<id>")` | SSR und Realtime ohne eigene Lese-Function. |
+| Schreiben | Struktur nur über Function + Kern; Erscheinungsbild/Fotos direkt mit Team-Rollen-Rechten | Kreisschutz und Sync-Sperre kann Appwrite nicht prüfen; einfache Einstellungen schon. |
+| Ein Schreibweg | `kern::aenderung::Aenderung` für online *und* offline | Kein doppelter Code; neue Änderungsart = eine Enum-Variante, der Compiler zeigt den Rest. |
+| Berechtigungen | Zentral in `kern::berechtigungen` erzeugt, Test gleicht mit `appwrite.config.json` ab | Keine zweite, abweichende Liste; Schutz gegen eingeschleuste Rechte über Team-Kennungen. |
+| Schema | `appwrite.config.json` (CLI-Format) statt eigenem Migrationsformat | Mit einem Befehl übertragbar; deklarativ, Änderungen in Git nachvollziehbar. |
+| Fehler | JSON-Codes statt deutscher Texte als Schnittstelle | Mehrsprachigkeit: Die Oberfläche übersetzt. |
+| Relationships | Nicht genutzt | „Entfernen mit Nachrücken“ passt zu keiner Lösch-Regel; flache Zeilen sind offline einfacher. |
+| Hosting | Appwrite Sites für Website und App | Eine Plattform statt eigenem Docker-Betrieb. |
+| CI | GitHub Actions mit vorhandenen Werkzeugen, nur `actions/checkout` | Prüfungen laufen automatisch, keine neue Bibliothek im Projekt. |
+| Baum-Code | Nicht umgebaut | Funktioniert, ist getestet; ein Umbau hätte nur Tests umgeworfen. |
+| Vorhandenes Appwrite-Projekt „rooted“ | Nicht angefasst | ID endet nicht auf `-test`; ob es Test oder Live ist, entscheidet die Auftraggeberin. |
+
+Annahmen (bitte widersprechen, falls falsch):
+- Team-Rollen dürfen die Namen der Rechte tragen (`fotos_bearbeiten` …) und `abt_<id>` für
+  Abteilungen; Admins sind Team-`owner`.
+- Für Appwrite wird eine aktuelle Version vorausgesetzt (Spaltentyp `varchar`, TablesDB).

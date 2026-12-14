@@ -1,8 +1,15 @@
 # rooted – Organigramm für christliche Einrichtungen
 
-> **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte) ist fertig und getestet.
-> Oberfläche, Datenbank-Anbindung und Website folgen. Den Gesamtplan finden Sie in
-> [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md).
+> **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte, Änderungen) ist fertig und getestet,
+> das Datenbankschema liegt im Format der Appwrite-CLI bereit. Oberfläche, Functions und Website
+> folgen.
+>
+> | Dokument | Inhalt |
+> |---|---|
+> | [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md) | Was rooted können soll (Fachkonzept) |
+> | [`docs/architektur.md`](docs/architektur.md) | Wie es gebaut ist; welche Appwrite-Funktionen genutzt werden und warum; Rezepte zum Erweitern |
+> | [`docs/roadmap.md`](docs/roadmap.md) | Wie es weitergeht, offene Entscheidungen |
+> | [`docs/entstehung.md`](docs/entstehung.md) | Aufträge (Prompts) und Entscheidungen – zum Nachbauen mit KI |
 
 ## Was macht die Anwendung, für wen ist sie gedacht?
 Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
@@ -16,21 +23,39 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 ## Was ist schon fertig?
 | Baustein | Stand |
 |---|---|
-| **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung | fertig, 57 automatische Tests |
-| **Datenbankschema** (`appwrite/migrationen/`) | entworfen und geprüft, noch nicht in Appwrite angelegt |
+| **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 87 automatische Tests |
+| **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft, noch nicht in einem Appwrite-Testprojekt angelegt |
 | **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
-| Oberfläche (Next.js), Offline-Abgleich, öffentliche Links, Website (Astro) | geplant |
+| **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
+| Functions, Oberfläche (Next.js), Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe Roadmap |
+
+## Aufbau des Projekts
+```
+kern/                  Rust: alle Fachregeln (läuft später im Browser und in Appwrite-Functions)
+  src/baum.rs            umgekehrter Baum, Wurzel „Jesus“, Kreisschutz
+  src/rechte.rs          wer darf was; Übersetzung der Appwrite-Team-Rollen
+  src/aenderung.rs       der eine Weg zum Schreiben: Rechte + Regeln prüfen, dann ändern
+  src/berechtigungen.rs  welche Appwrite-Berechtigungen jede Zeile/Datei bekommt
+  tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
+appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
+scripts/               Testdaten erzeugen; Prüfungen für Schema und Projektregeln
+docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
+```
 
 ## Voraussetzungen
 Zum Entwickeln und Testen:
 - **Rust** (aktuelle stabile Version, https://rustup.rs)
 - **Node.js** ab Version 20 (nur für Testdaten und Prüfskripte, keine weiteren Pakete nötig)
 
-Für den späteren Betrieb: ein Appwrite-Projekt (selbst gehostet oder Appwrite Cloud, Region
-Frankfurt). Details folgen mit der Installationsanleitung.
+Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
+Appwrite Cloud, Region Frankfurt). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
+(wartet noch auf Zustimmung, siehe Roadmap).
 
 ## Installation
-Folgt, sobald die erste lauffähige Version existiert.
+Folgt, sobald die erste lauffähige Version existiert. Vorgesehener Ablauf:
+1. Appwrite-Projekt mit der Projekt-ID `rooted-test` anlegen (Test) – Live-Projekt nur auf dem Server.
+2. Im Projektordner `appwrite push tables` und `appwrite push buckets` ausführen.
+3. Functions und App über Appwrite (Functions, Sites) bereitstellen.
 
 ## Entwickeln und Testen
 Alle Befehle im Projektordner ausführen:
@@ -49,13 +74,20 @@ Erzeugt die erfundenen Testdaten neu (`scripts/testdaten/musterschule.json`).
 ```bash
 node --test "scripts/tests/*.test.mjs"
 ```
-Prüft das Datenbankschema, die Testdaten und das Projekt selbst (keine Zugangsdaten im
+Prüft das Datenbankschema (`appwrite.config.json`), die Testdaten und das Projekt selbst (keine Zugangsdaten im
 Projekt, nichts von fremden Servern nachladen, Lizenzhinweis in jeder Quelldatei).
 
 ```bash
 cargo clippy --all-targets -- -D warnings
 ```
 Statische Prüfung des Rust-Codes auf typische Fehler.
+
+```bash
+cargo fmt
+```
+Bringt den Rust-Code in die einheitliche Form.
+
+Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter „Actions“).
 
 ### Was die Sicherheitstests absichern
 - **Rechte:** Für *alle* 512 Rechte-Kombinationen × alle Aktionen × beide Datenquellen-Modi ×
@@ -70,6 +102,12 @@ Statische Prüfung des Rust-Codes auf typische Fehler.
   tief verschachteltes JSON führt zu einem Fehler statt zu einem Absturz.
 - **Zufallsprüfung:** Zehntausende zufällige (auch unsinnige) Änderungen können den Baum nie
   ungültig machen; schlägt eine Änderung fehl, bleibt der Baum unverändert.
+- **Änderungen:** Zufällige Änderungen von zufälligen Rollen in beiden Modi werden nur übernommen,
+  wenn die Rechteprüfung sie erlaubt; danach ist der Baum immer gültig. Falsch geschriebene
+  Team-Rollen („Owner“, „admin“, „*“) geben keine Rechte.
+- **Appwrite-Konfiguration:** Kern und `appwrite.config.json` kennen dieselben Tabellen und
+  Buckets; alle Tabellen nutzen nur Zeilenrechte; keine gefährlichen Dateitypen (SVG, HTML);
+  Virenscan und Verschlüsselung an; Projekt-ID endet immer auf `-test`.
 - **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
   von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
 
@@ -81,11 +119,15 @@ Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückli
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
 
 ## Bedienung
-Folgt.
+Folgt mit der Oberfläche. Rechte werden über Appwrite-Teams vergeben: Eine Einrichtung ist ein
+Team, jedes Recht eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
 
 ## Datenschutzhinweis
 Geplant: Alle Daten (Namen, Positionen, optional Fotos) liegen auf einem selbst betriebenen
-Appwrite-Server der Einrichtung. Für das Offline-Arbeiten werden sie zusätzlich im Browser des
+Appwrite-Server der Einrichtung (oder Appwrite Cloud in Frankfurt mit
+Auftragsverarbeitungsvertrag). Fotos und Dateien werden dort verschlüsselt gespeichert und auf
+Viren geprüft. Mitglieder einer Einrichtung sehen die E-Mail-Adressen anderer Mitglieder nicht
+(Appwrite-Einstellung „Mitgliedschafts-Datenschutz“). Für das Offline-Arbeiten werden sie zusätzlich im Browser des
 Geräts gespeichert. Es werden keine Daten an externe KI-Dienste oder Server in den USA
 übertragen. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
 die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählten Felder und
@@ -95,8 +137,10 @@ vom eigenen Server geladen, nicht von externen Diensten.
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
-- Noch keine lauffähige Anwendung; nur Kern, Schema und Testdaten.
-- Das Datenbankschema ist noch in keinem Appwrite-Projekt angelegt.
+- Noch keine lauffähige Anwendung; nur Kern, Schema, Testdaten und Prüfungen.
+- Das Datenbankschema ist noch in keinem Appwrite-Testprojekt angelegt.
+- Angemeldete Nutzer können Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
+  zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen` (Roadmap Phase 10).
 
 ## Verwendete Bibliotheken
 | Bibliothek | Version | Wofür | Lizenz |
@@ -106,7 +150,11 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 | (mittelbar) serde_core, serde_derive, itoa, memchr, zmij | siehe `Cargo.lock` | von serde_json benötigt | MIT / Apache-2.0 / Unlicense |
 
 Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
-14 Tage alt. Weitere (Next.js, Astro, Appwrite-SDK …) sind geplant, siehe Umsetzungsplan 12.1.
+14 Tage alt. Weitere (Appwrite-CLI, Appwrite-SDKs, Next.js, Astro …) sind geplant und warten auf
+Zustimmung, siehe Umsetzungsplan 12.1 und Roadmap.
+
+Für die automatische Prüfung auf GitHub wird `actions/checkout` verwendet (MIT); es läuft nur
+auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026.

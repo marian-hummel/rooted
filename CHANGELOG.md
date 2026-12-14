@@ -1,5 +1,36 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (4) – Umbau auf Appwrite-Funktionen, Grundgerüst zum Weiterentwickeln
+Warum: Prüfung des gesamten Codes darauf, was selbst gebaut war, obwohl Appwrite es fertig
+mitbringt. Ergebnis und Begründungen: `docs/architektur.md`.
+- **Rechte = Appwrite-Team-Rollen** statt eigener Tabelle `rollen`. Einladen, Rollen vergeben,
+  Entfernen übernimmt Appwrite. Neu im Kern: `Rolle::aus_team_rollen`, `Recht::team_rolle`,
+  `owner` = alle Rechte, `abt_<id>` = Abteilungsbeschränkung.
+- **Neu: `kern::aenderung`** – ein einziger Weg für alle Strukturänderungen (online und offline):
+  erst Rechte, dann Baum-Regeln, dann ändern. Beim Zuordnen zu einer Abteilung wird das Recht für
+  die alte *und* die neue Abteilung geprüft. Unbekannte Felder im JSON werden abgelehnt.
+- **Neu: `kern::berechtigungen`** – legt an einer Stelle fest, welche Appwrite-Zeilen- und
+  Dateirechte jede Zeile/Datei bekommt. Lesen direkt aus Appwrite (dadurch SSR und Realtime ohne
+  eigene Schnittstelle); Erscheinungsbild und Fotos schreibt die App direkt, Appwrite prüft.
+- **Fehler als Codes**: Ablehnungen kommen als JSON-Code (`{"code":"kreis","wert":"gf"}`),
+  damit die Oberfläche sie in jede Sprache übersetzen kann. Deutsche Fehlertexte nennen Rechte
+  jetzt verständlich („Fotos bearbeiten“ statt „FotosBearbeiten“).
+- **Schema ersetzt:** `appwrite/migrationen/001_grundschema.json` (eigenes Format, ohne Werkzeug)
+  → `appwrite.config.json` im offiziellen Format der Appwrite-CLI, inklusive Speicher-Buckets
+  (Fotos; Logo/Schriften) mit Größengrenze, erlaubten Dateitypen, Virenscan, Verschlüsselung.
+  Tabelle `rollen` entfällt; `einrichtungen`/`erscheinungsbild` haben die Team-ID als Zeilen-ID;
+  Listen als echte Listenspalten statt JSON-Text; Farben als einzelne Spalten; Protokoll um
+  Gerät und Ergebnis (übernommen/abgelehnt) erweitert.
+- **Tests:** 87 Rust-Tests (vorher 57), u. a. Zufallsprüfung des Änderungswegs, feindliche
+  Team-Rollen, feindliche Team-Kennungen in Berechtigungen, Abgleich Kern ↔ Appwrite-Konfiguration;
+  Vollständigkeitsprüfung der Rechte-/Aktionslisten. Schema-Tests auf das neue Format umgestellt.
+- **Neu: automatische Prüfung** bei jedem Push (`.github/workflows/pruefen.yml`): Tests, clippy,
+  Formatierung, Testdaten aktuell, Projektregeln.
+- **Dokumentation:** neu `docs/architektur.md` (Appwrite-Funktionsübersicht, Bausteine, Rezepte
+  zum Erweitern) und `docs/roadmap.md`; Umsetzungsplan auf Version 3, README, `entstehung.md`.
+- **Hinweis:** Im Appwrite-Konto gibt es inzwischen ein Projekt „rooted“. Es wurde nicht
+  angefasst, weil seine ID nicht auf `-test` endet (Trennung Test/Live). Siehe Roadmap.
+
 ## 14.12.2026 (3) – Bau beginnt: Rust-Kern, Schema, Testdaten, Tests
 - **Neu: Rust-Kern** (`kern/`, Phase 1 des Plans). Enthält den umgekehrten Baum mit der festen
   Wurzel „Jesus“ (Einfügen, Verschieben, Entfernen mit Nachrücken, Kreisschutz) und die

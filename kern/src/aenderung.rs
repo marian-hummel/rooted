@@ -1,0 +1,366 @@
+// rooted – Organigramm für christliche Einrichtungen
+// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+//
+//! Änderungen an der Struktur – der **eine** Weg, auf dem geschrieben wird.
+//!
+//! Jede Bearbeitung (online oder offline) wird als [`Aenderung`] beschrieben,
+//! z. B. `{"art":"stelle_verschieben","id":"rs_stv","neue_leitung":"gf"}`.
+//! [`wende_an`] prüft zuerst die **Rechte** ([`crate::rechte`]) und dann die
+//! **Baum-Regeln** ([`crate::baum`]) und ändert den Baum nur, wenn beides passt.
+//!
+//! Dieselbe Funktion läuft
+//! * im Browser (WebAssembly): sofortige Rückmeldung, auch ohne Internet,
+//! * in der Appwrite-Function `aenderungen`: verbindliche Prüfung auf dem Server.
+//!
+//! Es gibt also keine getrennten Wege für „online bearbeiten“ und „offline
+//! abgleichen“ – online ist einfach eine Warteschlange, die sofort geleert wird.
+//!
+//! **Erweitern:** Neue Änderungsart = neue Variante in [`Aenderung`]. Der
+//! Compiler zeigt dann alle Stellen, die sie behandeln müssen.
+
+use crate::baum::{self, ist_gueltige_id, Fehler, Stelle};
+use crate::rechte::{pruefe, Akteur, Aktion, Datenquelle, Entscheidung, Grund};
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+/// Eine einzelne Änderung an der Struktur.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "art", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Aenderung {
+    /// Neue Stelle einfügen.
+    StelleAnlegen { stelle: Stelle },
+    /// Stelle unter eine andere Leitung hängen (`None` = direkt unter Jesus).
+    StelleVerschieben {
+        id: String,
+        #[serde(default)]
+        neue_leitung: Option<String>,
+    },
+    /// Stelle einer anderen Abteilung zuordnen (`None` = keiner Abteilung).
+    StelleZuordnen {
+        id: String,
+        #[serde(default)]
+        abteilung: Option<String>,
+    },
+    /// Stelle entfernen; Unterstellte rücken zur nächsthöheren Leitung auf.
+    StelleEntfernen { id: String },
+}
+
+impl Aenderung {
+    /// Welche Aktion im Sinne der Rechteprüfung ist das?
+    pub fn aktion(&self) -> Aktion {
+        match self {
+            Aenderung::StelleAnlegen { .. } => Aktion::StelleAnlegen,
+            Aenderung::StelleVerschieben { .. } => Aktion::StelleVerschieben,
+            Aenderung::StelleZuordnen { .. } => Aktion::StelleAendern,
+            Aenderung::StelleEntfernen { .. } => Aktion::StelleLoeschen,
+        }
+    }
+
+    /// Alle Abteilungen, für die der Akteur berechtigt sein muss. Beim Zuordnen
+    /// sind das die alte **und** die neue Abteilung – sonst könnte man eine Stelle
+    /// aus einer fremden Abteilung „herüberholen“.
+    fn betroffene_abteilungen(&self, stellen: &[Stelle]) -> Vec<Option<String>> {
+        let abteilung_von = |id: &str| {
+            stellen
+                .iter()
+                .find(|s| s.id == id)
+                .and_then(|s| s.abteilung.clone())
+        };
+        match self {
+            Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
+            Aenderung::StelleVerschieben { id, .. } | Aenderung::StelleEntfernen { id } => {
+                vec![abteilung_von(id)]
+            }
+            Aenderung::StelleZuordnen { id, abteilung } => {
+                vec![abteilung_von(id), abteilung.clone()]
+            }
+        }
+    }
+}
+
+/// Wer ändert, und in welchem Modus ist die Einrichtung gerade?
+#[derive(Debug, Clone, Copy)]
+pub struct Kontext<'a> {
+    pub akteur: Akteur<'a>,
+    pub modus: Datenquelle,
+}
+
+/// Warum eine Änderung nicht übernommen wurde. Als JSON derselbe Code wie
+/// [`Grund`] bzw. [`Fehler`] (die Codes sind eindeutig).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum Ablehnung {
+    /// Die Rechte reichen nicht.
+    Verweigert(Grund),
+    /// Die Änderung würde den Baum ungültig machen.
+    Ungueltig(Fehler),
+}
+
+impl fmt::Display for Ablehnung {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Ablehnung::Verweigert(g) => g.fmt(f),
+            Ablehnung::Ungueltig(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for Ablehnung {}
+
+impl From<Fehler> for Ablehnung {
+    fn from(e: Fehler) -> Self {
+        Ablehnung::Ungueltig(e)
+    }
+}
+
+/// Prüft Rechte und Regeln und wendet die Änderung an. Bei einer Ablehnung
+/// bleibt der Baum **unverändert**.
+pub fn wende_an(
+    stellen: &mut Vec<Stelle>,
+    aenderung: &Aenderung,
+    kontext: Kontext<'_>,
+) -> Result<(), Ablehnung> {
+    for abteilung in aenderung.betroffene_abteilungen(stellen) {
+        let entscheidung = pruefe(
+            kontext.akteur,
+            aenderung.aktion(),
+            kontext.modus,
+            abteilung.as_deref(),
+        );
+        if let Entscheidung::Verweigert(grund) = entscheidung {
+            return Err(Ablehnung::Verweigert(grund));
+        }
+    }
+    match aenderung {
+        Aenderung::StelleAnlegen { stelle } => baum::fuege_ein(stellen, stelle.clone())?,
+        Aenderung::StelleVerschieben { id, neue_leitung } => {
+            baum::verschiebe(stellen, id, neue_leitung.as_deref())?
+        }
+        Aenderung::StelleZuordnen { id, abteilung } => {
+            if let Some(a) = abteilung {
+                if !ist_gueltige_id(a) {
+                    return Err(Fehler::UngueltigeId(a.clone()).into());
+                }
+            }
+            let stelle = stellen
+                .iter_mut()
+                .find(|s| s.id == *id)
+                .ok_or_else(|| Fehler::UnbekannteStelle(id.clone()))?;
+            stelle.abteilung = abteilung.clone();
+        }
+        Aenderung::StelleEntfernen { id } => baum::entferne_stelle(stellen, id)?,
+    }
+    Ok(())
+}
+
+/// Wendet mehrere Änderungen nacheinander an (z. B. den Offline-Ausgang eines
+/// Geräts). Jede wird einzeln übernommen oder abgelehnt; das Ergebnis hat
+/// dieselbe Reihenfolge wie die Eingabe („Nicht übernommen“-Liste).
+pub fn wende_alle_an(
+    stellen: &mut Vec<Stelle>,
+    aenderungen: &[Aenderung],
+    kontext: Kontext<'_>,
+) -> Vec<Result<(), Ablehnung>> {
+    aenderungen
+        .iter()
+        .map(|a| wende_an(stellen, a, kontext))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rechte::Rolle;
+
+    fn beispiel() -> Vec<Stelle> {
+        let mut kita = Stelle::neu("kitaleitung", Some("gf"));
+        kita.abteilung = Some("kita".into());
+        let mut erz = Stelle::neu("erzieherin", Some("kitaleitung"));
+        erz.abteilung = Some("kita".into());
+        let mut rs = Stelle::neu("rs_leitung", Some("gf"));
+        rs.abteilung = Some("realschule".into());
+        vec![Stelle::neu("gf", None), kita, erz, rs]
+    }
+
+    fn manuell(rolle: &Rolle) -> Kontext<'_> {
+        Kontext {
+            akteur: Akteur::Nutzer(rolle),
+            modus: Datenquelle::Manuell,
+        }
+    }
+
+    #[test]
+    fn json_form_wie_im_plan() {
+        let a: Aenderung =
+            serde_json::from_str(r#"{"art":"stelle_verschieben","id":"x","neue_leitung":"gf"}"#)
+                .unwrap();
+        assert_eq!(
+            a,
+            Aenderung::StelleVerschieben {
+                id: "x".into(),
+                neue_leitung: Some("gf".into())
+            }
+        );
+        // Unbekannte Arten und Felder werden abgelehnt, nicht stillschweigend ignoriert.
+        assert!(serde_json::from_str::<Aenderung>(r#"{"art":"zaubern"}"#).is_err());
+        assert!(serde_json::from_str::<Aenderung>(
+            r#"{"art":"stelle_entfernen","id":"x","admin":true}"#
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn bearbeitung_darf_verschieben() {
+        let rolle = Rolle::bearbeitung();
+        let mut baum = beispiel();
+        let a = Aenderung::StelleVerschieben {
+            id: "erzieherin".into(),
+            neue_leitung: Some("rs_leitung".into()),
+        };
+        assert_eq!(wende_an(&mut baum, &a, manuell(&rolle)), Ok(()));
+        assert_eq!(baum[2].geleitet_von.as_deref(), Some("rs_leitung"));
+    }
+
+    #[test]
+    fn lesen_darf_nichts_und_baum_bleibt_gleich() {
+        let rolle = Rolle::lesen();
+        let mut baum = beispiel();
+        let vorher = baum.clone();
+        let a = Aenderung::StelleEntfernen { id: "gf".into() };
+        assert!(matches!(
+            wende_an(&mut baum, &a, manuell(&rolle)),
+            Err(Ablehnung::Verweigert(Grund::RechtFehlt(_)))
+        ));
+        assert_eq!(baum, vorher);
+    }
+
+    #[test]
+    fn kreis_wird_als_ungueltig_abgelehnt() {
+        let rolle = Rolle::admin();
+        let mut baum = beispiel();
+        let a = Aenderung::StelleVerschieben {
+            id: "gf".into(),
+            neue_leitung: Some("erzieherin".into()),
+        };
+        assert_eq!(
+            wende_an(&mut baum, &a, manuell(&rolle)),
+            Err(Ablehnung::Ungueltig(Fehler::Kreis("gf".into())))
+        );
+    }
+
+    #[test]
+    fn synchronisierter_modus_sperrt_auch_admin() {
+        let rolle = Rolle::admin();
+        let mut baum = beispiel();
+        let k = Kontext {
+            akteur: Akteur::Nutzer(&rolle),
+            modus: Datenquelle::Synchronisiert,
+        };
+        let a = Aenderung::StelleEntfernen {
+            id: "erzieherin".into(),
+        };
+        assert_eq!(
+            wende_an(&mut baum, &a, k),
+            Err(Ablehnung::Verweigert(Grund::GesperrtDurchSynchronisation))
+        );
+        // Die Schnittstelle darf es im synchronisierten Modus.
+        let s = Kontext {
+            akteur: Akteur::Schnittstelle,
+            modus: Datenquelle::Synchronisiert,
+        };
+        assert_eq!(wende_an(&mut baum, &a, s), Ok(()));
+    }
+
+    #[test]
+    fn zuordnen_braucht_recht_fuer_alte_und_neue_abteilung() {
+        let mut rolle = Rolle::bearbeitung();
+        rolle.abteilungen = Some(vec!["kita".into()]);
+        let mut baum = beispiel();
+        // Aus der Kita in die Realschule schieben: neue Abteilung nicht erlaubt.
+        let raus = Aenderung::StelleZuordnen {
+            id: "erzieherin".into(),
+            abteilung: Some("realschule".into()),
+        };
+        assert_eq!(
+            wende_an(&mut baum, &raus, manuell(&rolle)),
+            Err(Ablehnung::Verweigert(Grund::AbteilungNichtErlaubt))
+        );
+        // Aus der Realschule in die Kita holen: alte Abteilung nicht erlaubt.
+        let rein = Aenderung::StelleZuordnen {
+            id: "rs_leitung".into(),
+            abteilung: Some("kita".into()),
+        };
+        assert_eq!(
+            wende_an(&mut baum, &rein, manuell(&rolle)),
+            Err(Ablehnung::Verweigert(Grund::AbteilungNichtErlaubt))
+        );
+        // Innerhalb der Kita bleiben: erlaubt.
+        let bleibt = Aenderung::StelleZuordnen {
+            id: "erzieherin".into(),
+            abteilung: Some("kita".into()),
+        };
+        assert_eq!(wende_an(&mut baum, &bleibt, manuell(&rolle)), Ok(()));
+    }
+
+    #[test]
+    fn zuordnen_prueft_kennung_und_stelle() {
+        let rolle = Rolle::admin();
+        let mut baum = beispiel();
+        let boese = Aenderung::StelleZuordnen {
+            id: "erzieherin".into(),
+            abteilung: Some("<script>".into()),
+        };
+        assert!(matches!(
+            wende_an(&mut baum, &boese, manuell(&rolle)),
+            Err(Ablehnung::Ungueltig(Fehler::UngueltigeId(_)))
+        ));
+        let fehlt = Aenderung::StelleZuordnen {
+            id: "gibt_es_nicht".into(),
+            abteilung: None,
+        };
+        assert!(matches!(
+            wende_an(&mut baum, &fehlt, manuell(&rolle)),
+            Err(Ablehnung::Ungueltig(Fehler::UnbekannteStelle(_)))
+        ));
+    }
+
+    #[test]
+    fn stapel_wird_einzeln_uebernommen_oder_abgelehnt() {
+        let rolle = Rolle::admin();
+        let mut baum = beispiel();
+        let stapel = vec![
+            Aenderung::StelleAnlegen {
+                stelle: Stelle::neu("neu", Some("gf")),
+            },
+            Aenderung::StelleAnlegen {
+                stelle: Stelle::neu("neu", Some("gf")),
+            }, // doppelt → abgelehnt
+            Aenderung::StelleVerschieben {
+                id: "neu".into(),
+                neue_leitung: Some("kitaleitung".into()),
+            },
+        ];
+        let ergebnis = wende_alle_an(&mut baum, &stapel, manuell(&rolle));
+        assert!(ergebnis[0].is_ok());
+        assert_eq!(
+            ergebnis[1],
+            Err(Ablehnung::Ungueltig(Fehler::DoppelteId("neu".into())))
+        );
+        assert!(ergebnis[2].is_ok());
+        assert_eq!(baum::pruefe_baum(&baum), Ok(()));
+    }
+
+    #[test]
+    fn ablehnung_als_json_code() {
+        let a = Ablehnung::Verweigert(Grund::AbteilungNichtErlaubt);
+        assert_eq!(
+            serde_json::to_string(&a).unwrap(),
+            r#"{"code":"abteilung_nicht_erlaubt"}"#
+        );
+        let b = Ablehnung::Ungueltig(Fehler::Kreis("gf".into()));
+        assert_eq!(
+            serde_json::to_string(&b).unwrap(),
+            r#"{"code":"kreis","wert":"gf"}"#
+        );
+    }
+}

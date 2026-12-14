@@ -1,0 +1,725 @@
+{
+  "projectId": "rooted-test",
+  "projectName": "rooted (Test)",
+  "tablesDB": [
+    {
+      "$id": "rooted",
+      "name": "rooted",
+      "enabled": true
+    }
+  ],
+  "tables": [
+    {
+      "$id": "einrichtungen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Einrichtungen",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "name",
+          "type": "varchar",
+          "size": 128,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "datenquelle",
+          "type": "string",
+          "format": "enum",
+          "elements": [
+            "manuell",
+            "synchronisiert"
+          ],
+          "required": false,
+          "array": false,
+          "default": "manuell"
+        },
+        {
+          "key": "fotos_manuell_ueberschreibbar",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "sprachen",
+          "type": "varchar",
+          "size": 10,
+          "required": false,
+          "array": true
+        },
+        {
+          "key": "standardsprache",
+          "type": "varchar",
+          "size": 10,
+          "required": false,
+          "array": false,
+          "default": "de"
+        },
+        {
+          "key": "wurzel_beschriftung_i18n",
+          "type": "varchar",
+          "size": 2000,
+          "required": false,
+          "array": false,
+          "default": "{\"de\":\"Jesus\"}"
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "erscheinungsbild",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Erscheinungsbild",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "schrift_ueberschrift_datei",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "schrift_text_datei",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "logo_datei",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farbe_haupt",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farbe_akzent",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farbe_hintergrund",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farbe_text",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farbe_linien",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farbe_karte",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        }
+      ],
+      "indexes": []
+    },
+    {
+      "$id": "abteilungen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Abteilungen",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "name_i18n",
+          "type": "varchar",
+          "size": 2000,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "farbe",
+          "type": "varchar",
+          "size": 7,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "reihenfolge",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
+        },
+        {
+          "key": "externe_id",
+          "type": "varchar",
+          "size": 128,
+          "required": false,
+          "array": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "u_externe_id",
+          "type": "unique",
+          "columns": [
+            "einrichtung_id",
+            "externe_id"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "stellen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Stellen",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "titel_i18n",
+          "type": "varchar",
+          "size": 2000,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "geleitet_von",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "abteilung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "standort",
+          "type": "varchar",
+          "size": 128,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "sortierung",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
+        },
+        {
+          "key": "quelle",
+          "type": "string",
+          "format": "enum",
+          "elements": [
+            "manuell",
+            "synchronisiert"
+          ],
+          "required": false,
+          "array": false,
+          "default": "manuell"
+        },
+        {
+          "key": "externe_id",
+          "type": "varchar",
+          "size": 128,
+          "required": false,
+          "array": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "i_geleitet_von",
+          "type": "key",
+          "columns": [
+            "geleitet_von"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "i_abteilung",
+          "type": "key",
+          "columns": [
+            "abteilung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "u_externe_id",
+          "type": "unique",
+          "columns": [
+            "einrichtung_id",
+            "externe_id"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "personen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Personen",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "vorname",
+          "type": "varchar",
+          "size": 128,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "nachname",
+          "type": "varchar",
+          "size": 128,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "foto_datei",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "foto_manuell",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        },
+        {
+          "key": "email",
+          "type": "string",
+          "format": "email",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "externe_id",
+          "type": "varchar",
+          "size": 128,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "aktiv",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": true
+        },
+        {
+          "key": "oeffentlich_erlaubt",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "u_externe_id",
+          "type": "unique",
+          "columns": [
+            "einrichtung_id",
+            "externe_id"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "besetzungen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Besetzungen",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "stelle_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "person_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "anteil_prozent",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 100,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "i_stelle",
+          "type": "key",
+          "columns": [
+            "stelle_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "i_person",
+          "type": "key",
+          "columns": [
+            "person_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "freigaben",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Freigaben",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "bezeichnung",
+          "type": "varchar",
+          "size": 128,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "code_hash",
+          "type": "varchar",
+          "size": 64,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "abteilungen",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": true
+        },
+        {
+          "key": "felder",
+          "type": "varchar",
+          "size": 32,
+          "required": false,
+          "array": true
+        },
+        {
+          "key": "sprachen",
+          "type": "varchar",
+          "size": 10,
+          "required": false,
+          "array": true
+        },
+        {
+          "key": "ablauf",
+          "type": "datetime",
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "widerrufen",
+          "type": "boolean",
+          "required": false,
+          "array": false,
+          "default": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "u_code_hash",
+          "type": "unique",
+          "columns": [
+            "code_hash"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "aenderungen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Änderungsprotokoll",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "varchar",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "art",
+          "type": "varchar",
+          "size": 32,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "objekt_id",
+          "type": "varchar",
+          "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "akteur",
+          "type": "varchar",
+          "size": 128,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "quelle",
+          "type": "string",
+          "format": "enum",
+          "elements": [
+            "manuell",
+            "synchronisiert",
+            "offline_abgleich"
+          ],
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "geraet_id",
+          "type": "varchar",
+          "size": 64,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "ergebnis",
+          "type": "string",
+          "format": "enum",
+          "elements": [
+            "uebernommen",
+            "abgelehnt"
+          ],
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "grund",
+          "type": "varchar",
+          "size": 64,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "einzelheiten",
+          "type": "varchar",
+          "size": 4000,
+          "required": false,
+          "array": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    }
+  ],
+  "buckets": [
+    {
+      "$id": "fotos",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "fileSecurity": true,
+      "name": "Fotos",
+      "enabled": true,
+      "maximumFileSize": 5242880,
+      "allowedFileExtensions": [
+        "jpg",
+        "jpeg",
+        "png",
+        "webp"
+      ],
+      "compression": "none",
+      "encryption": true,
+      "antivirus": true
+    },
+    {
+      "$id": "erscheinungsbild",
+      "$permissions": [
+        "create(\"users\")"
+      ],
+      "fileSecurity": true,
+      "name": "Erscheinungsbild (Logo, Schriften)",
+      "enabled": true,
+      "maximumFileSize": 2097152,
+      "allowedFileExtensions": [
+        "woff2",
+        "woff",
+        "ttf",
+        "otf",
+        "png",
+        "jpg",
+        "jpeg",
+        "webp"
+      ],
+      "compression": "none",
+      "encryption": true,
+      "antivirus": true
+    }
+  ]
+}
