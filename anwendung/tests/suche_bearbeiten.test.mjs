@@ -7,7 +7,7 @@ import { baueBaum } from "../src/lib/baumdaten.js";
 import { alleKnoten, elternKarte, normalisiere, suche, vorfahren } from "../src/lib/suche.js";
 import { aendereStelle, fuegeStelleEin, loescheStelle, neueKennung, setzePerson, setzeI18n } from "../src/lib/bearbeiten.js";
 
-const fes = JSON.parse(readFileSync(new URL("../../scripts/testdaten/fes.json", import.meta.url), "utf8"));
+const fes = JSON.parse(readFileSync(new URL("../../scripts/testdaten/fes.json", import.meta.url), "utf8").replaceAll('"fes_', '"')) // Vorsilbe fes_ der Kennungen entfernen (nur für kurze Testkennungen);
 const daten = { ...fes, einrichtung: fes.einrichtung[0] };
 const baum = () => baueBaum(daten, "de", "de");
 const kn = () => alleKnoten(baum().wurzeln);
