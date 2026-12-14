@@ -216,7 +216,12 @@ async fn einmal(
         modus,
     };
     let ergebnisse = wende_alle_an(&mut nachher, &anfrage.aenderungen, kontext);
-    let plan = logik::plane(einrichtung_id, &vorher, &nachher, &anfrage.titel);
+    let mut plan = logik::plane(einrichtung_id, &vorher, &nachher, &anfrage.titel);
+    plan.extend(logik::plane_inhalt(
+        &nachher,
+        &anfrage.aenderungen,
+        &ergebnisse,
+    ));
     if plan.is_empty() {
         return Ok(logik::antwort(&ergebnisse));
     }

@@ -62,6 +62,7 @@ pub fn alle() -> Codes {
         code(&Fehler::SelbstLeitung(s())),
         code(&Fehler::Kreis(s())),
         code(&Fehler::WurzelUnveraenderlich),
+        code(&Fehler::UngueltigerInhalt(s())),
         code(&Grund::RechtFehlt(Recht::Lesen)),
         code(&Grund::GesperrtDurchSynchronisation),
         code(&Grund::AbteilungNichtErlaubt),
@@ -134,7 +135,8 @@ fn vollstaendig(
         | Fehler::UnbekannteLeitung { .. }
         | Fehler::SelbstLeitung(_)
         | Fehler::Kreis(_)
-        | Fehler::WurzelUnveraenderlich => {}
+        | Fehler::WurzelUnveraenderlich
+        | Fehler::UngueltigerInhalt(_) => {}
     }
     match g {
         Grund::RechtFehlt(_)
@@ -177,7 +179,7 @@ mod tests {
         let c = alle();
         assert_eq!(
             c.codes.len(),
-            28,
+            29,
             "jede Fehlerart hat einen eigenen Code: {:?}",
             c.codes
         );

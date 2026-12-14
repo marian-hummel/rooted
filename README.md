@@ -251,8 +251,8 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
   an und macht sie zu Mitgliedern des Teams der Einrichtung. Beim Abmelden löscht die App die lokalen
   Daten dieses Geräts.
 - **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). „Speichern“
-  übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) auf dem Server.
-  Titel, Aufgaben, Symbole und Personen bleiben vorerst Entwurf im Browser.
+  übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) sowie Titel, Aufgaben,
+  Symbole und Markierungen auf dem Server. Personen bleiben vorerst Entwurf im Browser.
 - **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
   eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
 
@@ -280,8 +280,8 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 - Die Anmeldung ist nur Voraussetzung für Rechte-Knöpfe: Das Organigramm selbst ist weiterhin ohne
   Anmeldung lesbar. Die Auth-Richtlinien (Passwortlänge, Sitzungsdauer) stellt man in der
   Appwrite-Konsole ein. Das Cookie zählt als technisch notwendig (keine Einwilligung nötig).
-- Gespeichert wird bisher nur die **Struktur** (anlegen, verschieben, Abteilung, entfernen). Titel,
-  Aufgaben, Symbole, Personen bleiben Entwurf (Issues folgen in der Roadmap).
+- Gespeichert werden bisher die **Struktur** (anlegen, verschieben, Abteilung, entfernen) und die
+  **Inhalte** der Stellen (Titel, Aufgaben, Symbole, Markierung). Personen bleiben Entwurf (#40, Teil 2).
 - Die Function `aenderungen` läuft im Appwrite-Testprojekt (Git-Anbindung an `main`). Geprüft ist:
   Sie startet und weist Nicht-Mitglieder ab. Ein erfolgreicher Schreibvorgang mit echter
   Nutzersitzung ist noch nicht ausprobiert (die Entwicklungsumgebung erreicht Appwrite nicht direkt).
@@ -338,7 +338,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

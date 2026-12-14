@@ -138,6 +138,8 @@ pub struct Abgleich {
 enum Feld {
     Leitung,
     Abteilung,
+    /// Titel, Aufgaben, Symbole und Markierung zusammen (die spätere Bearbeitung gewinnt).
+    Inhalt,
 }
 
 fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
@@ -146,6 +148,7 @@ fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
         Aenderung::StelleVerschieben { id, .. } => (id, Some(Feld::Leitung)),
         Aenderung::StelleZuordnen { id, .. } => (id, Some(Feld::Abteilung)),
         Aenderung::StelleEntfernen { id } => (id, None),
+        Aenderung::StelleInhalt { id, .. } => (id, Some(Feld::Inhalt)),
     }
 }
 

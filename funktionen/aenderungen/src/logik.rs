@@ -183,12 +183,71 @@ pub fn plane(
     plan
 }
 
+/// Schreibvorgänge für die Inhalte (Titel, Aufgaben, Symbole, Markierung) der **übernommenen**
+/// Änderungen `StelleInhalt`. Nur für Stellen, die nach allen Änderungen noch existieren
+/// (wurde die Stelle in derselben Anfrage entfernt, entfällt der Vorgang). Die Texte je Sprache
+/// ersetzen das ganze Feld und werden als JSON-Text gespeichert (wie `titel_i18n` bisher).
+pub fn plane_inhalt(
+    nachher: &[Stelle],
+    aenderungen: &[Aenderung],
+    ergebnisse: &[Result<(), Ablehnung>],
+) -> Vec<Schreiben> {
+    let vorhanden: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
+    let als_text = |m: &BTreeMap<String, String>| {
+        if m.is_empty() {
+            Value::Null
+        } else {
+            json!(serde_json::to_string(m).unwrap_or_else(|_| "{}".into()))
+        }
+    };
+    let mut plan = Vec::new();
+    for (a, e) in aenderungen.iter().zip(ergebnisse) {
+        let Aenderung::StelleInhalt {
+            id,
+            titel,
+            aufgaben,
+            symbole,
+            markierung,
+        } = a
+        else {
+            continue;
+        };
+        if e.is_err() || !vorhanden.contains(id.as_str()) {
+            continue;
+        }
+        let mut d = Map::new();
+        if let Some(t) = titel {
+            d.insert("titel_i18n".into(), als_text(t));
+        }
+        if let Some(t) = aufgaben {
+            d.insert("aufgaben_i18n".into(), als_text(t));
+        }
+        if let Some(sy) = symbole {
+            d.insert("symbole".into(), json!(sy));
+        }
+        if let Some(m) = markierung {
+            d.insert(
+                "markierung_id".into(),
+                if m.is_empty() { Value::Null } else { json!(m) },
+            );
+        }
+        if !d.is_empty() {
+            plan.push(Schreiben::Aendern {
+                id: id.clone(),
+                daten: Value::Object(d),
+            });
+        }
+    }
+    plan
+}
+
 /// Kennung des Objekts, das eine Änderung betrifft.
 fn objekt_id(a: &Aenderung) -> &str {
     match a {
         Aenderung::StelleAnlegen { stelle } => &stelle.id,
         Aenderung::StelleVerschieben { id, .. }
         | Aenderung::StelleZuordnen { id, .. }
+        | Aenderung::StelleInhalt { id, .. }
         | Aenderung::StelleEntfernen { id } => id,
     }
 }
@@ -416,5 +475,50 @@ mod tests {
         let (f, status) = fehlerantwort(Anfragefehler::KeinMitglied);
         assert_eq!(status, 403);
         assert_eq!(f["fehler"]["code"], "kein_mitglied");
+    }
+
+    #[test]
+    fn inhalt_wird_zu_schreibvorgaengen() {
+        let nachher = vec![Stelle::neu("a", None)];
+        let aend = vec![
+            Aenderung::StelleInhalt {
+                id: "a".into(),
+                titel: Some(BTreeMap::from([("de".into(), "Neu".into())])),
+                aufgaben: Some(BTreeMap::new()),
+                symbole: Some(vec!["s1".into()]),
+                markierung: Some(String::new()),
+            },
+            Aenderung::StelleInhalt {
+                id: "weg".into(),
+                titel: Some(BTreeMap::new()),
+                aufgaben: None,
+                symbole: None,
+                markierung: None,
+            },
+            Aenderung::StelleInhalt {
+                id: "a".into(),
+                titel: None,
+                aufgaben: None,
+                symbole: None,
+                markierung: Some("m".into()),
+            },
+        ];
+        let ergebnisse = vec![
+            Ok(()),
+            Ok(()),
+            Err(Ablehnung::Ungueltig(rooted_kern::baum::Fehler::LeereId)),
+        ];
+        let plan = plane_inhalt(&nachher, &aend, &ergebnisse);
+        assert_eq!(plan.len(), 1, "unbekannte und abgelehnte entfallen");
+        match &plan[0] {
+            Schreiben::Aendern { id, daten } => {
+                assert_eq!(id, "a");
+                assert_eq!(daten["titel_i18n"], r#"{"de":"Neu"}"#);
+                assert!(daten["aufgaben_i18n"].is_null());
+                assert_eq!(daten["symbole"], json!(["s1"]));
+                assert!(daten["markierung_id"].is_null());
+            }
+            anderes => panic!("unerwartet: {anderes:?}"),
+        }
     }
 }
