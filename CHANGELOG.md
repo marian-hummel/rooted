@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (10) – Filter für öffentliche Freigabe-Links im Kern (Issue #5)
+- **Neu: `kern::freigabe`** erzeugt die öffentliche Ansicht eines Links als **neue, kleine** Datenstruktur: nur freigegebene Abteilungen, Felder und Sprachen; Namen und Fotos nur mit Einwilligung der Person (`oeffentlich_erlaubt`); inaktive Personen nie; E-Mail und Personen-Kennungen gar nicht erst. Gesperrte und abgelaufene Links liefern nichts. Ausgeblendete Stellen werden übersprungen, Unterstellte hängen an der nächsten sichtbaren Leitung. Warum: Datenschutz-Grundsatz „ausgeblendete Daten verlassen nie den Server“ an einer Stelle festlegen und prüfen.
+- **Tests:** Einzelfälle plus Zufallstest über 3000 zufällige Einrichtungen und Link-Einstellungen. Der Zufallstest fand dabei einen Fehler (bei fehlerhaften Daten mit Kreis konnte eine Stelle als ihre eigene Leitung erscheinen) – behoben.
+
 ## 14.12.2026 (9) – Kontrastprüfung ergänzt (Hinweis aus dem Code-Review)
 - **Behoben:** Die Prüfung übersah die weiße Schrift auf Akzent-Knöpfen. Neu geprüft: Weiß auf
   Akzent mindestens 4,5 : 1. Warum: Ein heller Akzent bestand bisher, obwohl die Knopfschrift

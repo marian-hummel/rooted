@@ -8,7 +8,8 @@
 //! * [`rechte`]         – wer darf was (Rolle aus Appwrite-Team-Rollen, Datenquelle, Abteilung),
 //! * [`aenderung`]      – der eine Weg zum Schreiben: Rechte + Baum-Regeln prüfen, dann ändern,
 //! * [`berechtigungen`] – welche Appwrite-Berechtigungen jede Zeile und Datei bekommt,
-//! * [`erscheinungsbild`] – Farben prüfen (Kontrast nach WCAG AA).
+//! * [`erscheinungsbild`] – Farben prüfen (Kontrast nach WCAG AA),
+//! * [`freigabe`]       – was ein öffentlicher Link zeigen darf (Datenschutz).
 //!
 //! Dieser Kern wird zweimal übersetzt: als WebAssembly für den Browser
 //! (Offline-Arbeiten, sofortige Rückmeldung) und als Teil der Appwrite-Functions
@@ -20,4 +21,5 @@ pub mod aenderung;
 pub mod baum;
 pub mod berechtigungen;
 pub mod erscheinungsbild;
+pub mod freigabe;
 pub mod rechte;

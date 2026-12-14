@@ -23,7 +23,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 ## Was ist schon fertig?
 | Baustein | Stand |
 |---|---|
-| **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 93 automatische Tests |
+| **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 103 automatische Tests |
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
 | **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
@@ -38,6 +38,7 @@ kern/                  Rust: alle Fachregeln (läuft später im Browser und in A
   src/aenderung.rs       der eine Weg zum Schreiben: Rechte + Regeln prüfen, dann ändern
   src/berechtigungen.rs  welche Appwrite-Berechtigungen jede Zeile/Datei bekommt
   src/erscheinungsbild.rs Farben prüfen (Kontrast nach WCAG AA)
+  src/freigabe.rs        was ein öffentlicher Link zeigen darf (Datenschutz)
   tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
 anwendung/             Next.js-App (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
@@ -204,7 +205,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Kontrastprüfung im Kern).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Filter für öffentliche Links im Kern).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

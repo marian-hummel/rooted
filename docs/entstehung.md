@@ -222,3 +222,9 @@ Entscheidungen:
   als „4,5“ erscheint. Die Anzeige in der App folgt mit dem Kern als WebAssembly (#12).
   Nach dem Code-Review von Appwrite ergänzt: weiße Schrift auf Akzent (4,5 : 1), weil die App
   ihre Akzent-Knöpfe weiß beschriftet; die Vorlage „Abend“ wurde dafür angepasst.
+- **#5 Freigabe-Filter:** Die öffentliche Ansicht wird **neu aufgebaut** statt aus den vollen Daten
+  herausgelöscht – was nicht ausdrücklich hineinkommt, kann nicht durchrutschen. Fehlt die Angabe
+  zur Einwilligung, gilt sie als **nicht** erteilt; fehlen Feld-Angaben, wird so wenig wie möglich
+  gezeigt. Der Kern liest keine Uhr: die Function übergibt die aktuelle Zeit (testbar).
+  **Annahme:** Ist eine Abteilungsauswahl gesetzt, erscheinen Stellen ohne Abteilung (z. B.
+  Gesamtleitung) nicht; ihre Unterstellten hängen dann direkt an der Wurzel.
