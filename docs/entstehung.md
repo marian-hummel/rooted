@@ -251,3 +251,15 @@ Entscheidungen:
   Eine noch festere Bindung – die ID eines bestimmten Testprojekts fest im Code – wurde bewusst
   **nicht** gebaut: Einrichtungsspezifische Kennungen dürfen nicht ins geteilte Projekt
   (Teilbarkeit). Letzte Sicherung bleibt: Live-Schlüssel existieren nur auf dem Server.
+
+## 14.12.2026 – Suchleiste ruhiger (Prompt, wörtlich)
+
+> mir gefällt nicht, dass die farbe um die suchleiste so bunt sind. etwas weniger penetrant und
+> leichtere farbe, einfarbig, so wie bei apple of mit effekts, dass es einfach gut aussieht,
+> leicht transparent usw.
+
+Entscheidungen: Regenbogen-Verlauf und Drehanimation entfernt. Glasfläche aus `--papier` mit
+72 % Deckkraft und `backdrop-filter: blur(20px) saturate(1.6)`; die Kante als **Innenlinien**
+(`inset box-shadow`), weil ein Verlauf hinter durchscheinendem Glas die ganze Fläche einfärbt.
+Fokus: 4-px-Ring in der Akzentfarbe mit 12 % Deckkraft – passt sich jeder Einrichtungsfarbe an.
+Geprüft hell und dunkel mit einer lokalen Vorschau auf erfundenen FES-Daten.
