@@ -44,7 +44,7 @@ kern/                  Rust: alle Fachregeln (läuft später im Browser und in A
   tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
 anwendung/             Next.js-App (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen; Prüfungen für Schema und Projektregeln
+scripts/               Testdaten erzeugen und hochladen; Prüfungen für Schema und Projektregeln
 docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
 ```
 
@@ -60,10 +60,21 @@ Appwrite Cloud, Region Frankfurt). Zum Anlegen der Tabellen ist die Appwrite-CLI
 (wartet noch auf Zustimmung, siehe Roadmap).
 
 ## Installation
-Folgt, sobald die erste lauffähige Version existiert. Vorgesehener Ablauf:
-1. Appwrite-Projekt mit der Projekt-ID `rooted-test` anlegen (Test) – Live-Projekt nur auf dem Server.
-2. Im Projektordner `appwrite push tables` und `appwrite push buckets` ausführen.
-3. Functions und App über Appwrite (Functions, Sites) bereitstellen.
+Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständigt):
+1. Ein Appwrite-Projekt als **Testprojekt** anlegen (Region Frankfurt) – das Live-Projekt
+   gibt es nur auf dem Server.
+2. Tabellen und Speicher nach `appwrite.config.json` anlegen (Appwrite-CLI:
+   `appwrite push tables` und `appwrite push buckets`; die CLI wartet noch auf Zustimmung).
+3. Erfundene Beispieldaten hochladen – zuerst als Probelauf, der nur anzeigt, was geschrieben würde:
+   ```bash
+   UMGEBUNG=test ROOTED_TEAM_ID=<team-kennung> node scripts/testdaten_hochladen.mjs
+   ```
+   Zum Schreiben zusätzlich `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` und
+   `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Recht `rows.write`) setzen und
+   `--wirklich` anhängen. Das Skript bricht ab, wenn `UMGEBUNG` nicht ausdrücklich `test` ist,
+   die Adresse nicht https verwendet oder die Daten E-Mail-Adressen enthalten. Die Zeilenrechte
+   kommen aus dem Rust-Kern (`scripts/zeilenrechte.json`).
+4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
 
 ## Entwickeln und Testen
 Alle Befehle im Projektordner ausführen:
@@ -207,7 +218,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Fehlercodes in der App übersetzt).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Testdaten-Upload ins Testprojekt).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

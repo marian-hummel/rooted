@@ -29,6 +29,10 @@ jobs:
         run: |
           cargo run -q --locked -p rooted-kern --example fehlercodes > anwendung/src/lib/fehlercodes.json
           git diff --exit-code anwendung/src/lib/fehlercodes.json
+      - name: Zeilenrechte für das Upload-Skript sind aktuell (aus dem Kern erzeugt)
+        run: |
+          cargo run -q --locked -p rooted-kern --example zeilenrechte > scripts/zeilenrechte.json
+          git diff --exit-code scripts/zeilenrechte.json
       - name: Schema, Testdaten und Projektregeln prüfen
         run: node --test "scripts/tests/*.test.mjs"
       - name: FES-Beispieldaten sind aktuell
