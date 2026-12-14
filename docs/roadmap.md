@@ -27,11 +27,12 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
 | 1 Kern | Baum, Rechte, Sicherheits- und Zufallstests |
 | 1a Umbau auf Appwrite | Rechte = Team-Rollen, ein Schreibweg (`aenderung`), Zeilenrechte aus dem Kern, Schema als `appwrite.config.json`, automatische Prüfung. Siehe [`architektur.md`](architektur.md). |
 | 2 Erste Anwendung | Next.js-App (nur lesen) mit Suche, Einstellungen, Entwurf-Bearbeiten; Auto-Deploy aus `main` über Appwrite Sites; läuft mit Bun |
+| 3 Kern-Grundlagen (Meilenstein 1) | Kontrastprüfung (#4), Freigabe-Filter (#5), Offline-Abgleich (#6), übersetzte Fehlercodes (#7), Testdaten-Upload (#8) |
 | 2a Zusammenführung | Alle Entwicklungszweige auf `main`; Schema = Wirklichkeit des Testprojekts; App in der automatischen Prüfung |
 
 ## Reihenfolge der Umsetzung
 
-### A. Ohne neue Bibliothek – wird direkt umgesetzt
+### A. Ohne neue Bibliothek – ✅ erledigt (14.12.2026)
 
 | Nr. | Issue | Warum zuerst |
 |---|---|---|
