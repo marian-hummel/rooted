@@ -143,7 +143,7 @@ test("Test/Live-Trennung: Standard ist immer das Testprojekt", () => {
   }
 });
 
-test("npm: nur freigegebene Bibliotheken, exakte Versionen, Lock-Datei eingecheckt", () => {
+test("Pakete: nur freigegebene Bibliotheken, exakte Versionen, bun.lock eingecheckt", () => {
   const erlaubt = new Set(["next", "react", "react-dom"]); // bewusst kurz – neue nur nach Zustimmung
   for (const d of zuPruefen.filter((x) => x.endsWith("package.json"))) {
     const p = JSON.parse(lies(d));
@@ -156,7 +156,9 @@ test("npm: nur freigegebene Bibliotheken, exakte Versionen, Lock-Datei eingechec
     for (const [name, version] of Object.entries(p.overrides ?? {})) {
       assert.match(String(version), /^\d+\.\d+\.\d+$/, `${d}: Override ${name} nicht exakt`);
     }
-    assert.ok(dateien.includes(d.replace("package.json", "package-lock.json")), `${d}: package-lock.json fehlt`);
+    // Laufzeit ist Bun: genau eine Lock-Datei (bun.lock), damit Appwrite exakt dieselben Versionen baut.
+    assert.ok(dateien.includes(d.replace("package.json", "bun.lock")), `${d}: bun.lock fehlt`);
+    assert.ok(!dateien.includes(d.replace("package.json", "package-lock.json")), `${d}: package-lock.json zusätzlich zu bun.lock`);
     assert.equal(p.license, "EUPL-1.2");
   }
 });

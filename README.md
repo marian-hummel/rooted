@@ -19,13 +19,13 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung | fertig, 57 automatische Tests |
 | **Datenbankschema** (`appwrite/migrationen/`) | entworfen und geprüft, noch nicht in Appwrite angelegt |
 | **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
-| Oberfläche (Next.js), Offline-Abgleich, öffentliche Links, Website (Astro) | geplant |
+| **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
+| Offline-Abgleich, öffentliche Links, Website (Astro) | geplant |
 
 ## Voraussetzungen
 Zum Entwickeln und Testen:
 - **Rust** (aktuelle stabile Version, https://rustup.rs)
-- **Bun** ab Version 1.2 (https://bun.sh) für Testdaten und Prüfskripte, keine weiteren Pakete
-  nötig. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
+- **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
   Alternativ funktionieren die Skripte unverändert mit **Node.js** ab Version 20
   (`node scripts/testdaten_erzeugen.mjs`, `node --test "scripts/tests/*.test.mjs"`).
 
@@ -56,6 +56,24 @@ bun test scripts/tests/
 Prüft das Datenbankschema, die Testdaten und das Projekt selbst (keine Zugangsdaten im
 Projekt, nichts von fremden Servern nachladen, Lizenzhinweis in jeder Quelldatei).
 
+Die Anwendung (Ordner `anwendung/`) mit Bun:
+
+```bash
+cd anwendung && bun install --frozen-lockfile
+```
+Installiert genau die Versionen aus `anwendung/bun.lock` (nichts wird stillschweigend erneuert).
+
+```bash
+cd anwendung && bun test tests/
+```
+Führt die Tests der Anwendung aus.
+
+```bash
+cd anwendung && bun --bun run dev
+```
+Startet die Anwendung lokal unter http://localhost:3000 (Zugangsdaten nur über `.env`, siehe
+`.env.example`).
+
 ```bash
 cargo clippy --all-targets -- -D warnings
 ```
@@ -83,10 +101,16 @@ Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlich
 ## Veröffentlichung (Appwrite Sites, Auto-Deploy)
 Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
 Produktionszweig `main` automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
-Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Scopes `databases.read`,
+Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Laufzeit **Bun 1.4**,
+Installationsbefehl `bun install --frozen-lockfile`, Build-Befehl `bun --bun run build`, Scopes `databases.read`,
 `tables.read`, `rows.read`, Variablen `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`.
 Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
 (Hinweisband „Testumgebung“).
+
+**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Pushes auf andere Zweige erzeugen
+in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht enthalten,
+schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
+aktuellen Stand von `main` in den Zweig übernehmen.
 
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
@@ -130,7 +154,7 @@ Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt u
 14 Tage alt. Weitere (Next.js, Astro, Appwrite-SDK …) sind geplant, siehe Umsetzungsplan 12.1.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Redesign, Suche, Einstellungen, Entwurf-Bearbeiten).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Auto-Deploy repariert, Anwendung auf Bun umgestellt).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

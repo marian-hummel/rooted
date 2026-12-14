@@ -1,5 +1,20 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (6) – Auto-Deploy repariert, Anwendung läuft mit Bun
+- **Behoben: Neue Versionen gingen nicht mehr automatisch live.** Ursache: Die Appwrite-Site
+  baut den Zweig `main` aus dem Ordner `anwendung/`. Dieser Ordner war aber nie nach `main`
+  zusammengeführt worden (nur auf Entwicklungszweigen). Auf `main` entstand deshalb gar kein
+  Deployment; Zweige ohne den Ordner schlugen mit „No files found … root directory“ fehl.
+  Lösung: Anwendung, Redesign und Bun-Umstellung in einem Stand zusammengeführt, der nach `main`
+  geht.
+- **Geändert: Anwendung nutzt Bun.** `anwendung/bun.lock` ersetzt `package-lock.json`
+  (von Bun übernommen, alle 54 Pakete mit identischen Versionen und Prüfsummen). Tests mit
+  `bun test`, Build mit `bun --bun run build`. Warum: dieselbe Laufzeit lokal und in Appwrite.
+- **Geändert in Appwrite (Site „rooted“):** Installationsbefehl `bun install --frozen-lockfile`,
+  Build-Befehl `bun --bun run build` (vorher `npm install` / `npm run build`, obwohl schon Bun
+  eingestellt war). Site-Statistik abgeschaltet – sie war entgegen der Doku eingeschaltet.
+- **Projektprüfung:** verlangt jetzt `bun.lock` und verbietet eine zusätzliche `package-lock.json`.
+
 ## 14.12.2026 (5) – Redesign der Arbeitsfläche, Symbole, Markierungen, FES-Beispieldaten
 - **Neu: Komplettes Redesign.** Nur noch die Arbeitsfläche (Canvas, Figma-Stil, auch per Touch);
   kein Kopfbereich mehr. Alles Weitere schwebt in Glas-Optik darüber: oben Mitte die Suche, oben
