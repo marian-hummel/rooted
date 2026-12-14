@@ -11,7 +11,7 @@
 //   APPWRITE_PROJEKT_ID=…             (das Testprojekt)
 //   APPWRITE_API_SCHLUESSEL=…         (Schlüssel des Testprojekts mit rows.read und rows.write)
 //   ROOTED_DATENBANK_ID=rooted        (optional)
-//   ROOTED_TEAM_ID=…                  (Team der Einrichtung, für die Leserechte)
+// Das Team der Einrichtung hat dieselbe Kennung wie die Einrichtung (Zielschema, Issue #11).
 //
 // Aufruf:
 //   bun scripts/testdaten_hochladen.ts               Probelauf: zeigt nur, was geschrieben würde
@@ -32,8 +32,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const hier = dirname(fileURLToPath(import.meta.url));
+export const ID_FORM = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/; // wie kern::baum::ist_gueltige_id
 export const PLATZHALTER = "TEAM__PLATZHALTER";
-const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/; // wie kern::baum::ist_gueltige_id
+const ID = ID_FORM;
 
 /** Schlüssel in fes.json → Tabelle in Appwrite. Reihenfolge = Reihenfolge beim Hochladen. */
 export const TABELLEN: [schluessel: string, tabelle: string][] = [
@@ -48,11 +49,12 @@ export const TABELLEN: [schluessel: string, tabelle: string][] = [
 
 export class Abbruch extends Error {}
 
-/** Geprüfte Einstellungen; Adresse, Projekt und Schlüssel nur beim echten Schreiben. */
+/** Geprüfte Einstellungen; Adresse, Projekt und Schlüssel nur bei Verbindung zum Projekt. */
 export interface Konfig {
   wirklich: boolean;
-  team: string;
   datenbank: string;
+  /** Werte der zusätzlich erlaubten Optionen (`--name=wert`). */
+  optionen: Record<string, string>;
   endpoint?: string;
   projekt?: string;
   schluessel?: string;
@@ -69,22 +71,37 @@ export interface Schritt {
   rechte: string[];
 }
 
-/** Prüft Umgebung und Aufruf. Wirft `Abbruch` mit verständlichem Text. */
-export function pruefeUmgebung(env: Record<string, string | undefined>, argv: string[]): Konfig {
+/**
+ * Prüft Umgebung und Aufruf. Wirft `Abbruch` mit verständlichem Text.
+ * `weitereOptionen`: zusätzlich erlaubte Optionen der Form `--name=wert` (z. B. ["schritt"]);
+ * ihre Werte stehen im Ergebnis unter `optionen`.
+ * `verbindungImProbelauf`: auch der Probelauf liest das Zielprojekt (z. B. bei Migrationen);
+ * die Projekt-ID muss dann nur beim Schreiben bestätigt werden.
+ */
+export function pruefeUmgebung(
+  env: Record<string, string | undefined>,
+  argv: string[],
+  weitereOptionen: string[] = [],
+  { verbindungImProbelauf = false }: { verbindungImProbelauf?: boolean } = {},
+): Konfig {
   const umgebung = (env.UMGEBUNG ?? "").toLowerCase();
   if (umgebung !== "test") {
     throw new Abbruch(`UMGEBUNG muss „test“ sein (ist: „${umgebung || "leer"}“). Dieses Skript schreibt nie in ein Live-Projekt.`);
   }
   const wirklich = argv.includes("--wirklich");
   const bestaetigt = argv.find((a) => a.startsWith("--projekt="))?.slice("--projekt=".length) ?? "";
-  const unbekannt = argv.filter((a) => a.startsWith("-") && a !== "--wirklich" && !a.startsWith("--projekt="));
+  const optionen: Record<string, string> = {};
+  const unbekannt: string[] = [];
+  for (const a of argv.filter((x) => x.startsWith("-") && x !== "--wirklich" && !x.startsWith("--projekt="))) {
+    const [, name, wert] = /^--([a-z]+)=(.*)$/.exec(a) ?? [];
+    if (name && weitereOptionen.includes(name)) optionen[name] = wert;
+    else unbekannt.push(a);
+  }
   if (unbekannt.length) throw new Abbruch(`Unbekannte Option: ${unbekannt.join(" ")}`);
-  const team = env.ROOTED_TEAM_ID ?? "";
-  if (!ID.test(team)) throw new Abbruch("ROOTED_TEAM_ID fehlt oder ist keine gültige Kennung.");
   const datenbank = env.ROOTED_DATENBANK_ID || "rooted";
   if (!ID.test(datenbank)) throw new Abbruch("ROOTED_DATENBANK_ID ist keine gültige Kennung.");
-  const konfig: Konfig = { wirklich, team, datenbank };
-  if (!wirklich) return konfig; // Probelauf braucht keine Verbindung
+  const konfig: Konfig = { wirklich, datenbank, optionen };
+  if (!wirklich && !verbindungImProbelauf) return konfig; // Probelauf braucht keine Verbindung
   const endpoint = (env.APPWRITE_ENDPOINT ?? "").replace(/\/+$/, "");
   let url;
   try {
@@ -98,7 +115,7 @@ export function pruefeUmgebung(env: Record<string, string | undefined>, argv: st
   }
   const projekt = env.APPWRITE_PROJEKT_ID ?? "";
   if (!ID.test(projekt)) throw new Abbruch("APPWRITE_PROJEKT_ID fehlt oder ist ungültig.");
-  if (bestaetigt !== projekt) {
+  if (wirklich && bestaetigt !== projekt) {
     throw new Abbruch(`Bitte das Zielprojekt ausdrücklich bestätigen: --projekt=${projekt} (nur wenn das wirklich das Testprojekt ist).`);
   }
   const schluessel = env.APPWRITE_API_SCHLUESSEL ?? "";
@@ -183,9 +200,9 @@ async function hauptprogramm() {
   const daten: Testdaten = JSON.parse(readFileSync(resolve(hier, "testdaten", "fes.json"), "utf8"));
   const rechte = JSON.parse(readFileSync(resolve(hier, "zeilenrechte.json"), "utf8"));
   const einrichtung = pruefeDaten(daten);
-  const plan = plane(daten, rechte, konfig.team);
+  const plan = plane(daten, rechte, einrichtung); // Team-ID = Einrichtungs-ID
 
-  console.log(`Einrichtung „${einrichtung}“, Team „${konfig.team}“, Datenbank „${konfig.datenbank}“`);
+  console.log(`Einrichtung „${einrichtung}“ (= Team), Datenbank „${konfig.datenbank}“`);
   for (const [, tabelle] of TABELLEN) {
     const schritte = plan.filter((s) => s.tabelle === tabelle);
     const erster = schritte[0];

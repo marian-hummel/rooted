@@ -79,7 +79,7 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
    `appwrite push tables` und `appwrite push buckets`; die CLI wartet noch auf Zustimmung).
 3. Erfundene Beispieldaten hochladen – zuerst als Probelauf, der nur anzeigt, was geschrieben würde:
    ```bash
-   UMGEBUNG=test ROOTED_TEAM_ID=<team-kennung> bun scripts/testdaten_hochladen.ts
+   UMGEBUNG=test bun scripts/testdaten_hochladen.ts
    ```
    Zum Schreiben zusätzlich `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` und
    `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Rechte `rows.read` und `rows.write`) setzen und
@@ -87,7 +87,19 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
    nicht ausdrücklich `test` ist, die bestätigte Projekt-ID nicht passt, die Adresse nicht https
    verwendet, die Daten E-Mail-Adressen enthalten oder im Zielprojekt schon andere als die
    erfundenen Einrichtungen stehen (dann ist es vermutlich kein Testprojekt). Die Zeilenrechte
-   kommen aus dem Rust-Kern (`scripts/zeilenrechte.json`).
+   kommen aus dem Rust-Kern (`scripts/zeilenrechte.json`); das Team einer Einrichtung hat dieselbe
+   Kennung wie die Einrichtung.
+   Ein Testprojekt aus der Zeit vor dem 14.12.2026 bringt man mit der Migration 002 auf den neuen
+   Stand (gleiche Sicherungen, ohne `--wirklich` nur Probelauf; der Schlüssel braucht zusätzlich
+   `tables.*`, `columns.*` und `teams.*`):
+   ```bash
+   UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=erweitern
+   UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=aufraeumen
+   ```
+   „erweitern“ legt neue Listenspalten und je Einrichtung ein Team an, kopiert die Daten und setzt
+   die Zeilenrechte – gelöscht wird dabei nichts. „aufraeumen“ entfernt danach die alten
+   JSON-Spalten und die leere Tabelle `rollen`, aber nur, wenn alle Daten schon übertragen sind.
+   Beide Schritte lassen sich gefahrlos wiederholen.
 4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
 
 ## Entwickeln und Testen
@@ -253,11 +265,15 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 - Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
   Die Function `aenderungen` dafür ist fertig, die App ruft sie aber erst nach der Anmeldung auf.
 - Die Function `aenderungen` ist nur mit Unit-Tests geprüft, noch nicht im Appwrite-Testprojekt
-  ausgeführt. Sie erwartet das Zielschema (Rechte nur über Teams, Zeilen-ID der Einrichtung =
-  Team-ID); das Testprojekt wird darauf erst mit Issue #11 umgebaut.
+  eingerichtet und ausgeführt. Das Testprojekt hat seit dem 14.12.2026 das Zielschema (ein Team je
+  Einrichtung, Listenspalten), die Function kann also jetzt eingerichtet werden (mit #10).
 - Gleichzeitige Änderungen: Die Function verlässt sich darauf, dass Appwrite beim Abschluss einer
   Transaktion einen Konflikt meldet, wenn dieselbe Zeile (die Einrichtungszeile) inzwischen
-  geändert wurde. Das wird mit #11 im Testprojekt nachgeprüft.
+  geändert wurde. Das ist noch nicht im Testprojekt nachgeprüft; es geschieht, sobald die Function
+  dort läuft (#10).
+- `.claude/settings.json` erlaubt Claude Code alle Aufrufe des Appwrite-MCP ohne Rückfrage
+  (Wunsch des Auftraggebers; es gibt nur ein Testprojekt). **Wer rooted übernimmt und eine
+  Live-Datenbank anbindet, sollte diese Freigabe entfernen.**
 - Eine Anfrage darf höchstens 40 Änderungen enthalten (Grenze von Appwrite: 100 Vorgänge je
   Transaktion im kleinsten Tarif).
 - Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
@@ -305,7 +321,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (alles läuft nur noch mit Bun, ohne Node.js).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Zielschema zusammengeführt; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

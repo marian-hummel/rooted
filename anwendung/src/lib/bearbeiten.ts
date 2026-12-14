@@ -61,7 +61,7 @@ export function fuegeStelleEin(
     sortierung,
     quelle: "manuell",
     aufgaben_i18n: null,
-    symbole_json: "[]",
+    symbole: [],
     markierung_id: null,
   };
   return { daten: { ...daten, stellen: [...daten.stellen, zeile] }, id };
@@ -81,7 +81,7 @@ export function aendereStelle(daten: Organigrammdaten, id: string, a: Stellenaen
       }
       if (a.abteilungId !== undefined) neu.abteilung_id = a.abteilungId || null;
       if (a.markierungId !== undefined) neu.markierung_id = a.markierungId || null;
-      if (a.symbole !== undefined) neu.symbole_json = JSON.stringify(a.symbole.filter((x) => typeof x === "string").slice(0, 12));
+      if (a.symbole !== undefined) neu.symbole = a.symbole.filter((x) => typeof x === "string").slice(0, 12);
       return neu;
     }),
   };

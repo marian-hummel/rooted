@@ -298,6 +298,24 @@ Entscheidungen zu #12 (Kern als WebAssembly):
 - Beim Ausprobieren gefunden: Die Warnung stand zuerst in der (schlecht lesbaren) Textfarbe – jetzt
   feste Farben.
 
+Entscheidungen zu #11 (Zielschema im Testprojekt, Antwort „Ja, per fetch-Skript“):
+- **Zwei Schritte statt einem:** „erweitern“ fügt nur hinzu (neue Spalten, Teams, Rechte, kopierte
+  Daten), „aufraeumen“ löscht erst, wenn die App die neuen Spalten liest. So ist die App auf `main`
+  zu keinem Zeitpunkt kaputt. „aufraeumen“ prüft vor dem Löschen, dass jede Zeile übertragen ist,
+  und löscht `rollen` nur, wenn die Tabelle leer ist.
+- **Team-ID = Einrichtungs-ID:** keine zusätzliche Zuordnungstabelle; `ROOTED_TEAM_ID` entfällt.
+- **Ungültige Listeneinträge** (keine Kennung, keine Sprache) werden beim Kopieren weggelassen.
+- **Ausführung in dieser Sitzung über das Appwrite-MCP**, weil hier kein API-Schlüssel vorliegt
+  (Geheimnisse werden bewusst nicht angezeigt). Die Schritte entsprechen dem Skript; Sammel-
+  Aktualisierungen je Einrichtung bzw. je gleicher Symbolliste. Vorher geprüft: im Projekt stehen nur
+  die erfundenen Einrichtungen `musterschule` und `fes`.
+- **Beobachtet:** Die FES-Stellen im Testprojekt verweisen auf Symbole ohne `fes_`-Vorsilbe (Stand
+  eines älteren Uploads); die Symboltabelle passt dazu. Übernommen wie vorgefunden.
+- Prompt dazwischen (wörtlich): „kannst du nicht einfach machen, dass alle aktionen in appwrite mcp
+  automatisch immer erlaubt werden, ich will nicht jedesmal drücken..“ und „es gibt aber keine
+  live-datenbank, deshalb kannst du das jetzt problemlos machen...“ → `.claude/settings.json` erlaubt
+  das Appwrite-MCP; die README rät, das bei einer Live-Datenbank zu entfernen.
+
 ## 14.12.2026 – Suchleiste ruhiger (Prompt, wörtlich)
 
 > mir gefällt nicht, dass die farbe um die suchleiste so bunt sind. etwas weniger penetrant und
@@ -356,3 +374,15 @@ Erkenntnisse beim Umbau:
 | `@types/node` | Bleibt | Reine Typbeschreibung dieser Standardmodule; auch das Bun-eigene Typpaket baut darauf auf. |
 | GitHub-Prüfung | Bun wird dort weiterhin über `npm install --global bun@1.4.4` installiert | Auf den GitHub-Rechnern ist npm vorinstalliert; danach läuft alles mit Bun. Ein Wechsel auf die Aktion `oven-sh/setup-bun` wäre eine neue Abhängigkeit (wartet auf Zustimmung). |
 
+
+## 14.12.2026 – Pull Requests zusammengeführt, Vorgaben geprüft (Prompt, wörtlich)
+
+> „merge danach alle pull requests zusammen und schaue, dass wirklich alles eingehalten ist wie
+> gewünscht mit typescript, bun usw."
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Zielschema-PR (#11) | Mit der TypeScript/Bun-Umstellung zusammengeführt; Migration und ihre Tests als `.ts`, Aufruf mit `bun` | Die PR war noch in JavaScript (`.mjs`, `node …`) geschrieben. |
+| Typen | `sprachen` und `symbole` als `string[]` in `typen.ts`; die Typprüfung erfasst `appwrite/migrationen/` | Schema = Wirklichkeit; auch Migrationen sollen geprüft sein. |
+| Neue Prüfregel | `repo_sicherheit.test.ts` meldet jede `.js`/`.mjs`/`.cjs`/`.jsx`-Datei; einzige Ausnahme ist das von wasm-bindgen erzeugte `kern-wasm/kern.js` | So kann JavaScript nicht unbemerkt zurückkommen. |
+| Geprüft ohne Node.js | Typprüfung, App-Tests (55), Skript-Tests (40), Rust-Tests, `cargo fmt`/`clippy`, Testdaten (unverändert), Bauen der App | Nachweis, dass wirklich nur Bun nötig ist. |

@@ -74,15 +74,11 @@ export function bestimmeSprache(
   return kandidaten.find((k) => erlaubt.has(k)) ?? standard;
 }
 
-/** Aktive Sprachen der Einrichtung (mit Rückfall auf Deutsch). */
+/** Aktive Sprachen der Einrichtung (Listenspalte `sprachen`, mit Rückfall auf Deutsch). */
 export function aktiveSprachen(einrichtung: EinrichtungZeile | null | undefined): { liste: string[]; standard: string } {
-  let liste: unknown = [];
-  try {
-    liste = JSON.parse(einrichtung?.sprachen_json ?? "[]");
-  } catch {
-    liste = [];
-  }
-  const sprachen = Array.isArray(liste) ? liste.filter((s): s is string => typeof s === "string") : [];
+  // Die Spalte ist eine Liste; trotzdem prüfen, falls ältere oder fremde Daten etwas anderes liefern.
+  const roh: unknown = einrichtung?.sprachen;
+  const sprachen = Array.isArray(roh) ? roh.filter((s): s is string => typeof s === "string") : [];
   const standard = einrichtung?.standardsprache || "de";
   if (!sprachen.includes(standard)) sprachen.unshift(standard);
   return { liste: sprachen, standard };
@@ -165,7 +161,7 @@ export function baueBaum(
         .map((z) => z.trim())
         .filter(Boolean)
         .slice(0, 20),
-      symbole: leseSchluessel(s.symbole_json)
+      symbole: leseSchluessel(s.symbole)
         .map((k) => symbolNachId.get(k))
         .filter((y): y is SymbolAnzeige => y !== undefined),
       markierung: (s.markierung_id && markierungNachId.get(s.markierung_id)) || null,
@@ -252,9 +248,9 @@ export function reduziere(d: Partial<Rohdaten>, { nurMitEinwilligung = true } = 
     return z;
   });
   return {
-    einrichtung: nur(d.einrichtung ?? { $id: "" }, ["$id", "name", "sprachen_json", "standardsprache", "wurzel_beschriftung_i18n"]),
+    einrichtung: nur(d.einrichtung ?? { $id: "" }, ["$id", "name", "sprachen", "standardsprache", "wurzel_beschriftung_i18n"]),
     abteilungen: liste(d.abteilungen, ["name_i18n", "farbe", "reihenfolge"]),
-    stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole_json", "markierung_id"]),
+    stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole", "markierung_id"]),
     personen,
     besetzungen: liste(d.besetzungen, ["stelle_id", "person_id"]),
     symbole: liste(d.symbole, ["bezeichnung_i18n", "form", "pfad", "farbe", "reihenfolge"]),

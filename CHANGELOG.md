@@ -1,6 +1,18 @@
 # Änderungsprotokoll
 
-## 14.12.2026 (18) – Nur noch Bun, kein Node.js
+## 14.12.2026 (20) – Zusammengeführt: Zielschema (#11) + TypeScript/Bun
+- **Zusammengeführt:** Der Pull Request zum Zielschema (Eintrag 17) und die Umstellung auf TypeScript
+  und Bun (Einträge 18 und 19) sind jetzt in einem Stand vereint.
+- **Geändert:** Die Migration heißt jetzt `appwrite/migrationen/002_zielschema.ts`, ihre Tests
+  `scripts/tests/migration_002.test.ts` – beide in TypeScript, Aufruf mit `bun`. Die Typprüfung
+  (`bun run typen`) erfasst auch `appwrite/migrationen/`. Warum: Vorgabe „alles in TypeScript, nur Bun“.
+- **Typen angepasst:** `sprachen` (Einrichtung) und `symbole` (Stelle) sind in
+  `anwendung/src/lib/typen.ts` jetzt Listen (`string[]`) statt JSON-Text.
+- **Neue Prüfregel:** `scripts/tests/repo_sicherheit.test.ts` meldet jede JavaScript-Datei (außer dem
+  von wasm-bindgen erzeugten `kern-wasm/kern.js`), damit es bei „nur TypeScript“ bleibt.
+- Inhalt und Verhalten der Migration sind unverändert; alle 7 Migrationstests laufen mit Bun.
+
+## 14.12.2026 (19) – Nur noch Bun, kein Node.js
 - **Geändert:** Alles läuft ausschließlich mit Bun. Die Befehle in `anwendung/package.json` starten
   Next.js und TypeScript mit `bun --bun`, damit nie ein installiertes Node.js benutzt wird; `engines`
   nennt nur noch Bun. Alle Hinweise auf Node.js als Alternative sind aus README, Skripten und
@@ -9,7 +21,7 @@
 - Bleibt: `node:`-Standardmodule und `@types/node` – das sind Bun-Bestandteile bzw. ihre
   Typbeschreibung, kein Node.js.
 
-## 14.12.2026 (17) – Umstellung auf TypeScript
+## 14.12.2026 (18) – Umstellung auf TypeScript
 - **Geändert:** Die App (`anwendung/`) und alle Hilfsskripte (`scripts/`) sind jetzt in **TypeScript**
   geschrieben statt in JavaScript (`.ts`/`.tsx` statt `.js`/`.mjs`). Warum: Entscheidung der
   Auftraggeberin. TypeScript findet Flüchtigkeitsfehler (falsche Feldnamen, vergessene leere Werte,
@@ -34,6 +46,27 @@
 - `.gitignore`: von TypeScript/Next.js erzeugte Dateien (`*.tsbuildinfo`, `next-env.d.ts`).
 - **Festgehalten:** Auch die geplante Website (Astro) wird in TypeScript geschrieben (siehe
   `docs/entstehung.md` und CLAUDE.md).
+
+## 14.12.2026 (17) – Zielschema im Testprojekt (Issue #11)
+- **Neu: `appwrite/migrationen/002_zielschema.mjs`** (nur `fetch`, keine Bibliothek) in zwei Schritten:
+  `--schritt=erweitern` legt Listenspalten an (`einrichtungen.sprachen`, `stellen.symbole`,
+  `freigaben.abteilungen`, `freigaben.sprachen`), ergänzt das Protokoll um `geraet` und `ergebnis`,
+  legt **je Einrichtung ein Appwrite-Team mit derselben Kennung** an, kopiert die Daten aus den alten
+  JSON-Spalten und setzt die Zeilenrechte aus dem Rust-Kern. `--schritt=aufraeumen` löscht danach die
+  alten JSON-Spalten und die leere Tabelle `rollen` – nur, wenn alle Daten übertragen sind. Warum:
+  Bisher hatten die Zeilen gar keine Rechte, und Rechte sollen nur noch über Teams laufen.
+  Sicherungen wie beim Testdaten-Upload (nur `UMGEBUNG=test`, Probelauf, Projekt-ID bestätigen, nur
+  erfundene Einrichtungen im Zielprojekt). 7 Tests mit einem nachgebauten Appwrite.
+- **Im Testprojekt angewendet:** Schritt „erweitern“ (Teams `musterschule` und `fes`, Rechte auf allen
+  Zeilen, Sprachen und Symbole übertragen). Mangels API-Schlüssel in dieser Sitzung über das
+  Appwrite-MCP mit denselben Schritten statt über das Skript; ein späterer Lauf des Skripts mit
+  Testschlüssel sollte „Nichts zu tun“ melden. „aufraeumen“ folgt, sobald diese Version auf `main` ist.
+- **App, Testdaten, Schema:** lesen und schreiben jetzt `sprachen` und `symbole` als Listen;
+  `appwrite.config.json` ohne `rollen`, mit den neuen Spalten. Die Function trägt im Protokoll
+  `ergebnis: "uebernommen"` ein.
+- **Testdaten-Upload:** `ROOTED_TEAM_ID` entfällt – das Team heißt wie die Einrichtung.
+- **`.claude/settings.json`:** Appwrite-MCP-Aufrufe ohne Rückfrage (Wunsch des Auftraggebers; es gibt
+  nur ein Testprojekt). Hinweis in der README, die Freigabe bei einer Live-Datenbank zu entfernen.
 
 ## 14.12.2026 (16) – Rust-Kern im Browser (WebAssembly, Issue #12)
 - **Neu: `kern-wasm/`** macht den Rust-Kern als WebAssembly für die App nutzbar: Änderungen vorab

@@ -147,7 +147,7 @@ test("Sprache folgt dem Browser: erste passende, sonst Standard", () => {
 
 test("Datensparsamkeit: nicht angezeigte Felder verlassen den Server nicht", () => {
   const roh = {
-    einrichtung: { $id: "e", name: "N", sprachen_json: "[]", standardsprache: "de", wurzel_beschriftung_i18n: "{}", $permissions: ["x"], geheim: 1 },
+    einrichtung: { $id: "e", name: "N", sprachen: [], standardsprache: "de", wurzel_beschriftung_i18n: "{}", $permissions: ["x"], geheim: 1 },
     personen: [{ $id: "p", vorname: "A", nachname: "B", aktiv: true, email: "a@b.de", foto_datei: "f", externe_id: "123", $createdAt: "x" }],
     stellen: [{ $id: "s", titel_i18n: "{}", einrichtung_id: "e", $permissions: [] }],
   };

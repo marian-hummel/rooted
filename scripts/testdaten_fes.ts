@@ -54,7 +54,7 @@ const markierungen = [
 ].map(([id, de, en, farbe], i) => ({ $id: id, einrichtung_id: E, bezeichnung_i18n: i18n(de, en), farbe, reihenfolge: i + 1 }));
 
 // Zeilen im Format der Appwrite-Tabellen (siehe appwrite.config.json).
-type Zeile = Record<string, string | number | boolean | null> & { $id: string };
+type Zeile = Record<string, string | number | boolean | null | string[]> & { $id: string };
 const stellen: Zeile[] = [];
 const personen: Zeile[] = [];
 const besetzungen: Zeile[] = [];
@@ -87,7 +87,7 @@ function stelle(id: string, de: string, en: string, leitung: string | null, abt:
       $id: sid, einrichtung_id: E, titel_i18n: i18n(anzahl > 1 && o.nummer ? `${de} ${i}` : de, en),
       geleitet_von: leitung, abteilung_id: abt, sortierung: sort, quelle: "manuell",
       aufgaben_i18n: o.aufgaben ? i18n(o.aufgaben.join("\n"), o.aufgabenEn?.join("\n")) : null,
-      symbole_json: JSON.stringify(o.sym ?? []),
+      symbole: o.sym ?? [],
       markierung_id: o.mark ?? null,
     });
     if (o.leer) continue;
@@ -257,7 +257,7 @@ stelle("seel_gebet", "Gebetskreis-Koordination", "Prayer circle coordinator", "s
 const daten = {
   einrichtung: [{
     $id: E, name: "FES Beispielstadt (Dummy-Daten)", datenquelle: "manuell",
-    sprachen_json: JSON.stringify(["de", "en"]), standardsprache: "de",
+    sprachen: ["de", "en"], standardsprache: "de",
     wurzel_beschriftung_i18n: i18n("Jesus", "Jesus"),
   }],
   abteilungen, symbole, markierungen, stellen, personen, besetzungen,
@@ -274,7 +274,7 @@ for (const s of stellen) {
   s.geleitet_von = P(s.geleitet_von);
   s.abteilung_id = P(s.abteilung_id);
   s.markierung_id = P(s.markierung_id);
-  if (s.symbole_json) s.symbole_json = JSON.stringify(JSON.parse(String(s.symbole_json)).map(P));
+  s.symbole = (s.symbole as string[]).map(P);
 }
 for (const p of personen) p.$id = P(p.$id);
 for (const b of besetzungen) {

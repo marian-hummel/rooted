@@ -10,7 +10,7 @@ import { Abbruch, PLATZHALTER, TABELLEN, type Testdaten, plane, pruefeDaten, pru
 const lies = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const fes: Testdaten = lies("../testdaten/fes.json");
 const rechte = lies("../zeilenrechte.json");
-const ok = { UMGEBUNG: "test", ROOTED_TEAM_ID: "team-test" };
+const ok = { UMGEBUNG: "test" };
 
 test("Nur in der Testumgebung – live, leer oder Tippfehler brechen ab", () => {
   for (const UMGEBUNG of [undefined, "", "live", "Live", "prod", "test "]) {
@@ -34,12 +34,14 @@ test("Schreiben verlangt https, Projekt und echten Schlüssel; Kennungen werden 
     { APPWRITE_PROJEKT_ID: "../x" },
     { APPWRITE_API_SCHLUESSEL: "" },
     { APPWRITE_API_SCHLUESSEL: "platzhalter" },
-    { ROOTED_TEAM_ID: "team/../x" },
     { ROOTED_DATENBANK_ID: "db?x=1" },
   ]) {
     assert.throws(() => pruefeUmgebung({ ...voll, ...kaputt }, ja), Abbruch, JSON.stringify(kaputt));
   }
   assert.throws(() => pruefeUmgebung(ok, ["--wirklich-nicht"]), Abbruch);
+  // Weitere Optionen nur, wenn das Skript sie ausdrücklich erlaubt.
+  assert.throws(() => pruefeUmgebung(ok, ["--schritt=erweitern"]), Abbruch);
+  assert.deepEqual(pruefeUmgebung(ok, ["--schritt=erweitern"], ["schritt"]).optionen, { schritt: "erweitern" });
 });
 
 test("FES-Daten bestehen die Prüfung; fremde Einrichtung oder E-Mail-Adressen nicht", () => {

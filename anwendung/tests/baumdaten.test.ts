@@ -57,10 +57,11 @@ test("Sprachwahl: Wunsch vor Browser vor Standard, nur aktive Sprachen", () => {
 });
 
 test("aktive Sprachen: Standardsprache ist immer dabei, kaputtes JSON schadet nicht", () => {
-  assert.deepEqual(aktiveSprachen({ $id: "e", sprachen_json: '["de","en"]', standardsprache: "de" }), { liste: ["de", "en"], standard: "de" });
-  assert.deepEqual(aktiveSprachen({ $id: "e", sprachen_json: "kaputt", standardsprache: "en" }), { liste: ["en"], standard: "en" });
+  assert.deepEqual(aktiveSprachen({ $id: "e", sprachen: ["de", "en"], standardsprache: "de" }), { liste: ["de", "en"], standard: "de" });
+  // Falscher Typ aus fremden Daten schadet nicht (absichtlich am Typsystem vorbei).
+  assert.deepEqual(aktiveSprachen({ $id: "e", sprachen: "kaputt" as unknown as string[], standardsprache: "en" }), { liste: ["en"], standard: "en" });
   assert.deepEqual(aktiveSprachen(null), { liste: ["de"], standard: "de" });
-  assert.deepEqual(aktiveSprachen({ $id: "e", sprachen_json: '[1,"en",null]' }).liste, ["de", "en"]);
+  assert.deepEqual(aktiveSprachen({ $id: "e", sprachen: [1, "en", null] as unknown as string[] }).liste, ["de", "en"]);
 });
 
 test("Farben aus der Datenbank: nur echte Hex-Farben (Schutz vor eingeschleustem CSS)", () => {
@@ -152,7 +153,7 @@ test("Baum: Aufgaben, Symbole und Markierung kommen in der gewählten Sprache an
     stellen: [
       {
         $id: "s1", titel_i18n: '{"de":"Leitung"}', geleitet_von: null, sortierung: 0,
-        aufgaben_i18n: '{"de":"Eins\\nZwei\\n\\n  ","en":"One"}', symbole_json: '["c","unbekannt"]', markierung_id: "neu",
+        aufgaben_i18n: '{"de":"Eins\\nZwei\\n\\n  ","en":"One"}', symbole: ["c", "unbekannt"], markierung_id: "neu",
       },
     ],
     personen: [{ $id: "p1", vorname: "A", nachname: "B", aktiv: true }],

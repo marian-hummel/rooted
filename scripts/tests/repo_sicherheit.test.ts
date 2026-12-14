@@ -100,6 +100,14 @@ test("nichts von fremden Servern nachladen (Schriften, Skripte, Statistik)", () 
   }
 });
 
+test("Nur TypeScript: keine JavaScript-Quelldateien (Vorgabe vom 14.12.2026)", () => {
+  // Einzige Ausnahme: das von wasm-bindgen erzeugte Bindeglied zum Rust-Kern (mit kern.d.ts daneben).
+  const erzeugt = new Set(["anwendung/src/lib/kern-wasm/kern.js"]);
+  for (const d of dateien) {
+    assert.ok(!/\.(js|mjs|cjs|jsx)$/.test(d) || erzeugt.has(d), `${d}: bitte als .ts/.tsx schreiben`);
+  }
+});
+
 test("Lizenzhinweis steht in jeder Quelldatei", () => {
   const quell = zuPruefen.filter((d) => /\.(rs|mjs|js|ts|tsx|jsx|astro|css)$/.test(d));
   assert.ok(quell.length > 0);

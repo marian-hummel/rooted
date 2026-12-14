@@ -16,7 +16,8 @@ export interface EinrichtungZeile {
   $id: string;
   name?: string;
   datenquelle?: "manuell" | "synchronisiert";
-  sprachen_json?: string | null;
+  /** Listenspalte: aktive Sprachen, z. B. ["de","en"]. */
+  sprachen?: string[] | null;
   standardsprache?: string | null;
   wurzel_beschriftung_i18n?: string | null;
 }
@@ -39,8 +40,8 @@ export interface StelleZeile {
   sortierung?: number | null;
   quelle?: string;
   aufgaben_i18n?: string | null;
-  /** JSON-Liste der Symbol-Kennungen, z. B. ["cloud","mail"]. */
-  symbole_json?: string | null;
+  /** Listenspalte: Symbol-Kennungen, z. B. ["cloud","mail"]. */
+  symbole?: string[] | null;
   markierung_id?: string | null;
 }
 

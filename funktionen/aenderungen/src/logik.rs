@@ -195,6 +195,7 @@ fn objekt_id(a: &Aenderung) -> &str {
 
 /// Zeile für die Tabelle `aenderungen` (Protokoll: wer hat wann was geändert).
 /// Es wird nur die Nutzer-Kennung gespeichert, kein Name und keine E-Mail.
+/// Protokolliert werden nur übernommene Änderungen (`ergebnis`, Zielschema #11).
 pub fn protokoll(einrichtung_id: &str, nutzer_id: &str, aenderung: &Aenderung) -> Value {
     let wert = serde_json::to_value(aenderung).unwrap_or(Value::Null);
     let art = wert["art"].as_str().unwrap_or("unbekannt").to_string();
@@ -210,6 +211,7 @@ pub fn protokoll(einrichtung_id: &str, nutzer_id: &str, aenderung: &Aenderung) -
         "objekt_id": objekt_id(aenderung),
         "akteur": akteur,
         "quelle": "manuell",
+        "ergebnis": "uebernommen",
         "einzelheiten": einzelheiten,
     })
 }
@@ -397,6 +399,7 @@ mod tests {
         assert_eq!(p["objekt_id"], "hm");
         assert_eq!(p["akteur"], "user:nutzer123");
         assert_eq!(p["quelle"], "manuell");
+        assert_eq!(p["ergebnis"], "uebernommen");
         assert!(!p.to_string().contains('@'));
     }
 
