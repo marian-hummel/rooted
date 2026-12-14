@@ -76,8 +76,10 @@ fn normalisiere(leitung: Option<&str>) -> Option<&str> {
     leitung.filter(|l| *l != WURZEL_ID)
 }
 
-/// Alles, was bei Baum-Änderungen schiefgehen kann.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Alles, was bei Baum-Änderungen schiefgehen kann. Als JSON ein Code (z. B.
+/// `{"code":"kreis","wert":"gf"}`), den die Oberfläche übersetzt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "code", content = "wert", rename_all = "snake_case")]
 pub enum Fehler {
     /// Eine Stelle hat keine (oder nur eine leere) Kennung.
     LeereId,
@@ -586,5 +588,17 @@ mod tests {
     fn fehlermeldungen_sind_deutsch_und_verstaendlich() {
         let text = Fehler::Kreis("gf".into()).to_string();
         assert!(text.contains("Kreis") && text.contains("gf"));
+    }
+
+    #[test]
+    fn fehler_als_json_code() {
+        assert_eq!(
+            serde_json::to_string(&Fehler::Kreis("gf".into())).unwrap(),
+            r#"{"code":"kreis","wert":"gf"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&Fehler::WurzelUnveraenderlich).unwrap(),
+            r#"{"code":"wurzel_unveraenderlich"}"#
+        );
     }
 }

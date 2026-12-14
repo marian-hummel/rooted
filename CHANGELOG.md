@@ -1,5 +1,130 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (7) – Alle Entwicklungszweige zusammengeführt
+- **Zusammengeführt:** Umbau auf Appwrite-Funktionen (Rust-Kern, `appwrite.config.json`,
+  automatische Prüfung), erste Anwendung mit Auto-Deploy, Redesign der Arbeitsfläche mit
+  FES-Beispieldaten und die Umstellung auf Bun. Warum: Vier parallele Stände sollen ein
+  gemeinsamer, lauffähiger Stand auf `main` werden.
+- **Angepasst:** `appwrite.config.json` beschreibt jetzt genau die Tabellen, die im Testprojekt
+  wirklich existieren und die die App liest (u. a. `sprachen_json`, `symbole`, `markierungen`,
+  `aufgaben_i18n`); die Tabelle `rollen` ist als veraltet markiert. Der Rust-Kern kennt dieselben
+  Tabellen (Test erzwingt das). Warum: Ein `push` des Schemas darf keine Daten löschen und die
+  laufende App nicht brechen. Der Umbau auf das Zielschema folgt als eigener Schritt.
+- **Entfernt:** `appwrite/migrationen/002_symbole_aufgaben.json` – Inhalt steckt jetzt in
+  `appwrite.config.json`.
+- **Neu:** Die automatische Prüfung (GitHub Actions) testet und baut auch die App (`anwendung/`,
+  mit Bun 1.4.4 und `bun install --frozen-lockfile` wie in Appwrite) und prüft, dass die FES-Beispieldaten reproduzierbar sind.
+
+## 14.12.2026 (6b) – Auto-Deploy repariert, Anwendung läuft mit Bun
+- **Behoben: Neue Versionen gingen nicht mehr automatisch live.** Ursache: Die Appwrite-Site
+  baut den Zweig `main` aus dem Ordner `anwendung/`. Dieser Ordner war aber nie nach `main`
+  zusammengeführt worden (nur auf Entwicklungszweigen). Auf `main` entstand deshalb gar kein
+  Deployment; Zweige ohne den Ordner schlugen mit „No files found … root directory“ fehl.
+  Lösung: Anwendung, Redesign und Bun-Umstellung in einem Stand zusammengeführt, der nach `main`
+  geht.
+- **Geändert: Anwendung nutzt Bun.** `anwendung/bun.lock` ersetzt `package-lock.json`
+  (von Bun übernommen, alle 54 Pakete mit identischen Versionen und Prüfsummen). Tests mit
+  `bun test`, Build mit `bun --bun run build`. Warum: dieselbe Laufzeit lokal und in Appwrite.
+- **Geändert in Appwrite (Site „rooted“):** Installationsbefehl `bun install --frozen-lockfile`,
+  Build-Befehl `bun --bun run build` (vorher `npm install` / `npm run build`, obwohl schon Bun
+  eingestellt war). Site-Statistik abgeschaltet – sie war entgegen der Doku eingeschaltet.
+- **Projektprüfung:** verlangt jetzt `bun.lock` und verbietet eine zusätzliche `package-lock.json`.
+
+## 14.12.2026 (6) – Umstellung auf Bun
+- **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
+  Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.
+- Befehle in README und Skript-Kommentaren angepasst: `bun scripts/testdaten_erzeugen.mjs`,
+  `bun test scripts/tests/`. Am Code selbst war nichts zu ändern; mit Bun 1.4.4 geprüft
+  (Testdaten byte-gleich, 17 von 17 Tests bestanden). Node.js funktioniert weiterhin.
+- Umsetzungsplan und `docs/entstehung.md`: Bun als Laufzeit, spätere Pakete über `bun install`
+  mit Lock-Datei `bun.lock`.
+
+## 14.12.2026 (5) – Auto-Deploy auf Appwrite repariert
+- **Behoben: Neue Versionen wurden nicht mehr automatisch veröffentlicht.** Ursache: Die
+  Appwrite-Site wurde (wie vorgesehen) auf den Produktionszweig `main` umgestellt, die Anwendung
+  im Ordner `anwendung/` war aber nur auf dem Entwicklungszweig `claude/happy-mayer-cg95ei` und
+  nie nach `main` zusammengeführt worden. Auf `main` fand Appwrite daher nichts zu bauen.
+  Lösung: Die Anwendung wird mit diesem Stand nach `main` zusammengeführt; danach löst jeder Push
+  auf `main` wieder ein Deployment aus.
+- **Merksatz:** Pushes auf andere Zweige erzeugen in Appwrite nur Vorschau-Deployments, die nicht
+  live geschaltet werden. Live geht nur, was auf `main` landet.
+
+## 14.12.2026 (4) – Umbau auf Appwrite-Funktionen, Grundgerüst zum Weiterentwickeln
+Warum: Prüfung des gesamten Codes darauf, was selbst gebaut war, obwohl Appwrite es fertig
+mitbringt. Ergebnis und Begründungen: `docs/architektur.md`.
+- **Rechte = Appwrite-Team-Rollen** statt eigener Tabelle `rollen`. Einladen, Rollen vergeben,
+  Entfernen übernimmt Appwrite. Neu im Kern: `Rolle::aus_team_rollen`, `Recht::team_rolle`,
+  `owner` = alle Rechte, `abt_<id>` = Abteilungsbeschränkung.
+- **Neu: `kern::aenderung`** – ein einziger Weg für alle Strukturänderungen (online und offline):
+  erst Rechte, dann Baum-Regeln, dann ändern. Beim Zuordnen zu einer Abteilung wird das Recht für
+  die alte *und* die neue Abteilung geprüft. Unbekannte Felder im JSON werden abgelehnt.
+- **Neu: `kern::berechtigungen`** – legt an einer Stelle fest, welche Appwrite-Zeilen- und
+  Dateirechte jede Zeile/Datei bekommt. Lesen direkt aus Appwrite (dadurch SSR und Realtime ohne
+  eigene Schnittstelle); Erscheinungsbild und Fotos schreibt die App direkt, Appwrite prüft.
+- **Fehler als Codes**: Ablehnungen kommen als JSON-Code (`{"code":"kreis","wert":"gf"}`),
+  damit die Oberfläche sie in jede Sprache übersetzen kann. Deutsche Fehlertexte nennen Rechte
+  jetzt verständlich („Fotos bearbeiten“ statt „FotosBearbeiten“).
+- **Schema ersetzt:** `appwrite/migrationen/001_grundschema.json` (eigenes Format, ohne Werkzeug)
+  → `appwrite.config.json` im offiziellen Format der Appwrite-CLI, inklusive Speicher-Buckets
+  (Fotos; Logo/Schriften) mit Größengrenze, erlaubten Dateitypen, Virenscan, Verschlüsselung.
+  Tabelle `rollen` entfällt; `einrichtungen`/`erscheinungsbild` haben die Team-ID als Zeilen-ID;
+  Listen als echte Listenspalten statt JSON-Text; Farben als einzelne Spalten; Protokoll um
+  Gerät und Ergebnis (übernommen/abgelehnt) erweitert.
+- **Tests:** 87 Rust-Tests (vorher 57), u. a. Zufallsprüfung des Änderungswegs, feindliche
+  Team-Rollen, feindliche Team-Kennungen in Berechtigungen, Abgleich Kern ↔ Appwrite-Konfiguration;
+  Vollständigkeitsprüfung der Rechte-/Aktionslisten. Schema-Tests auf das neue Format umgestellt.
+- **Neu: automatische Prüfung** bei jedem Push (`.github/workflows/pruefen.yml`): Tests, clippy,
+  Formatierung, Testdaten aktuell, Projektregeln.
+- **Dokumentation:** neu `docs/architektur.md` (Appwrite-Funktionsübersicht, Bausteine, Rezepte
+  zum Erweitern) und `docs/roadmap.md`; Umsetzungsplan auf Version 3, README, `entstehung.md`.
+- **Hinweis:** Im Appwrite-Konto gibt es inzwischen ein Projekt „rooted“. Es wurde nicht
+  angefasst, weil seine ID nicht auf `-test` endet (Trennung Test/Live). Siehe Roadmap.
+
+## 14.12.2026 (5) – Redesign der Arbeitsfläche, Symbole, Markierungen, FES-Beispieldaten
+- **Neu: Komplettes Redesign.** Nur noch die Arbeitsfläche (Canvas, Figma-Stil, auch per Touch);
+  kein Kopfbereich mehr. Alles Weitere schwebt in Glas-Optik darüber: oben Mitte die Suche, oben
+  rechts die Einstellungen, unten links „Bearbeiten“ (nur mit Recht), unten rechts die ausblendbare
+  Legende. Warum: ruhige, moderne, intuitive Oberfläche.
+- **Neu: Suche mit Leuchtrand** (Namen, Positionen, Abteilungen, Aufgaben, Symbole, Markierungen,
+  Umlaute egal) und Filter (Abteilung, Markierung, Symbol, Besetzt/Unbesetzt). Treffer werden
+  hervorgehoben, der Rest tritt zurück, verdeckte Leitungen klappen auf, Enter fliegt zum Treffer.
+  Tasten: `/` oder Strg+K, Esc.
+- **Neu: Einstellungen** (Schriften, Farben/Vorlagen, Logo, angebotene Sprachen). Gelten vorerst nur
+  auf diesem Gerät (localStorage, streng geprüft); für alle speichern folgt mit der Anmeldung.
+- **Geändert: Sprache automatisch** nach Browser-Einstellung (kein Umschalter, kein Cookie mehr).
+  Der Server schickt nur die angezeigten Rohdatenfelder (Datensparsamkeit, `reduziere()`), der Baum
+  wird im Browser gebaut – Wechsel und Bearbeiten sind sofort da.
+- **Neu: Bearbeiten als Entwurf** im Browser (Stelle hinzufügen, Name, Position, Abteilung,
+  Aufgaben, Markierung, Symbole, löschen). Wird noch NICHT gespeichert: das kommt mit Anmeldung,
+  Rechteprüfung auf dem Server und den Rust-Functions. Der Knopf erscheint nur, wenn
+  `ROOTED_BEARBEITEN_VORSCHAU=ja` in der Testumgebung gesetzt ist.
+- **Neu: Symbole und Markierungen** je Einrichtung frei definierbar (Tabellen `symbole`,
+  `markierungen`, Migration 002), Alternativtext beim Darüberfahren, Aufgaben je Stelle.
+- **Neu: Erzeugte Profilbilder** (bunte SVG-Gesichter aus der Personen-Kennung, ohne Tokenverbrauch).
+  Unsplash bewusst nicht verwendet (Regel „nichts von fremden Servern“, Bildrechte/Datenschutz).
+- **Neu: FES-Beispieldaten** (erfunden: 75 Stellen, 71 Personen, 8 Abteilungen) mit Generator
+  `scripts/testdaten_fes.mjs`; in der Testdatenbank unter der Einrichtung `fes`.
+- **Tests:** Projektprüfung 26, Anwendung 45; Schematest prüft spätere Migrationen nur für ihre
+  neuen Tabellen; Konstante `SPEICHER_SCHLUESSEL` in `SPEICHER_NAME` umbenannt (Geheimnis-Muster).
+
+## 14.12.2026 (4) – Erste Anwendung (Next.js, nur lesen) und Auto-Deploy auf Appwrite
+- **Neu: `anwendung/`** (Next.js 16, SSR). Zeigt das Organigramm als umgekehrten Baum mit
+  Jesus als Wurzel, Abteilungsfarben, Gruppenrahmen bei vielen Mitarbeitenden, Sprachumschalter
+  und Testhinweis. Daten kommen per REST aus Appwrite; ohne ausdrückliche Live-Bestätigung
+  (`ROOTED_LIVE_BESTAETIGT=ja`) gilt immer die Testumgebung. Warum: schnelles Laden (SSR) und
+  eine erste, sichtbare Version.
+- **Neu: Bibliotheken** `next`, `react`, `react-dom` (exakte Versionen, Lock-Datei; transitive
+  Pakete jünger als 14 Tage per `overrides` auf ältere Versionen festgelegt).
+- **Neu: Tests** (24 in der Anwendung) und erweiterte Projektprüfung (21): npm-Bibliotheken nur
+  freigegebene, exakte Versionen, Lock-Datei, keine gefährlichen Konstrukte, Sicherheitskopfzeilen.
+- **Behoben: Deployment schlug fehl** („package.json nicht gefunden“). Ursache: Die Appwrite-Site
+  war auf Framework „other“/statisch, Root-Verzeichnis `./` und Branch `main` eingestellt; die App
+  liegt aber im Unterordner `anwendung/`. Jetzt: Framework Next.js, Adapter SSR, Root
+  `anwendung`, Scopes nur lesend (`databases/tables/rows.read`), Analytik der Site abgeschaltet
+  (keine Statistik-Dienste).
+- **Auto-Deploy:** Jeder Push auf den Produktionszweig löst ein Deployment aus. Vorläufig ist das
+  `claude/happy-mayer-cg95ei`; nach dem Zusammenführen nach `main` in der Site auf `main` umstellen.
+
 ## 14.12.2026 (3) – Bau beginnt: Rust-Kern, Schema, Testdaten, Tests
 - **Neu: Rust-Kern** (`kern/`, Phase 1 des Plans). Enthält den umgekehrten Baum mit der festen
   Wurzel „Jesus“ (Einfügen, Verschieben, Entfernen mit Nachrücken, Kreisschutz) und die

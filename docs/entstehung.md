@@ -89,7 +89,7 @@ Umgesetzt: Phase 1 (Rust-Kern) und Vorarbeiten für Phase 2 (Schema, Testdaten).
 | Entfernen einer Stelle | Unterstellte rücken zur Leitung der entfernten Stelle auf | Es entstehen nie „Waisen“. |
 | Schnittstelle (SCIM) | Darf nur im synchronisierten Modus schreiben, nur Struktur und Fotos | Kleinste nötige Rechte. |
 | Mehrsprachige Felder | JSON-Text in einer Spalte (`…_i18n`) | Appwrite-Tabellen ohne Extra-Tabelle je Sprache; einfach zu erweitern. |
-| Testdaten-Skript | Node ohne Bibliothek, Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
+| Testdaten-Skript | JavaScript ohne Bibliothek (heute mit Bun, siehe unten), Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
 | Tests | Zusicherungen für *alle* Kombinationen statt Einzelbeispiele; Gegenprobe durch absichtlich eingebaute Fehler | Zeigt, dass die Tests wirklich Fehler finden. |
 | Bibliotheken | serde 1.0.228, serde_json 1.0.154 | Freigabe wurde mit der Baufreigabe angenommen (Annahme); neueste Versionen <14 Tage alt, daher ältere. |
 
@@ -97,3 +97,119 @@ Erkenntnis aus der Arbeit: Das Appwrite-MCP kann Tabellen, Funktionen und Speich
 bestehenden Projekt verwalten, aber **kein neues Projekt anlegen**. Im Konto der Auftraggeberin
 gab es nur ein fremdes Projekt („Beloved“), das bewusst nicht angefasst wurde (Trennung von
 Test- und Live-Daten).
+
+## Erste Anwendung und Veröffentlichung auf Appwrite (14.12.2026)
+
+| Entscheidung | Wahl | Begründung |
+|---|---|---|
+| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. |
+| Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
+| Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
+| Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig ist `main` (seit 14.12.2026). Andere Zweige erzeugen nur Vorschau-Deployments. |
+| Baum | Reines CSS (verschachtelte Listen), Blattgruppen ab 5 Personen im Rahmen | Kein Skript nötig, sehr schnelles Laden; breite Ebenen bleiben lesbar. |
+| Analytik der Site | Abgeschaltet | Keine Statistik-Dienste (Datenschutz-Regel). |
+
+Lehre aus dem ersten fehlgeschlagenen Deployment: Eine Appwrite-Site, die ohne Angabe von
+Framework und Unterordner angelegt wird, baut im Repository-Stamm (Framework „other“, statisch) und
+findet kein `package.json`. Nötig sind Framework **Next.js**, Adapter **SSR**, Root-Verzeichnis
+**`anwendung`** und lesende Scopes (`databases.read`, `tables.read`, `rows.read`).
+
+## Redesign der Arbeitsfläche (14.12.2026)
+Prompt (sinngemäß): „Kein Header, nur der Canvas. Oben Mitte eine magische Suchleiste mit Glow, die auch
+filtert und Treffer markiert. Legende unten rechts, ausblendbar. Oben rechts Einstellungen (Schrift, Logo,
+Farben, verfügbare Sprachen; Anzeigesprache automatisch aus dem Browser). Unten links Bearbeiten, wenn man
+das Recht hat, dynamisch gelöst. Modern, smooth, intuitiv.“ Davor: Symbole, Markierungen (neu/hört auf/gesucht),
+Aufgaben je Stelle, Zoom wie Figma, Ein-/Ausklappen, FES-Dummy-Daten.
+
+Entscheidungen:
+- **Canvas per CSS-Transform direkt am Element** (kein React-Neuzeichnen beim Ziehen/Zoomen), weicher Flug
+  zu Karten per kurzer CSS-Animation. Detailgrad je Zoomstufe.
+- **Sprache automatisch aus dem Browser**, Umschalter entfällt (war langsam und ist nicht gewünscht).
+  Server schickt reduzierte Rohdaten, Baum entsteht im Browser (`reduziere()`, `baueBaum`).
+- **Suche als reine Funktion** (`lib/suche.js`), getestet; Umlaute (ä/ae) werden beide gefunden.
+- **Einstellungen nur auf dem Gerät** (localStorage, streng validiert: Hex-Farben, bekannte Schrift-Schlüssel,
+  Logo nur als geprüfte Bild-Datenadresse ≤ 300 KB). Org-weit speichern folgt mit der Anmeldung (Phase 6a).
+- **Bearbeiten als Entwurf** (`lib/bearbeiten.js`, unveränderliche Funktionen), weil Speichern Rechteprüfung auf
+  dem Server braucht (Appwrite-Function + Rust-Kern). Sichtbar nur mit `ROOTED_BEARBEITEN_VORSCHAU=ja` (Test).
+- **Profilbilder erzeugt** statt Unsplash: keine fremden Server, keine Bildrechte, keine echten Personen.
+- Kennungen je Tabelle sind projektweit eindeutig, daher tragen die FES-Daten die Vorsilbe `fes_`.
+
+## 14.12.2026 – Umbau auf Appwrite-Funktionen (Prompt, wörtlich)
+
+> gehe den kompletten Code in Github durch und prüfe, was wirklich relevant ist.
+> Prüfe was gelöst wurde durch eigenen Code, obwohl man es viel einfacher in appwrite hätte
+> lösen können. Prüfe allgemein alle funktionen von Appwrite und nutze sie alle, damit die
+> Entwicklung immer besser wird. Baue jetzt das Grundgerüst so um, dass man richtig gut
+> weiterentwickeln kann. Plane die Dinge so, dass alles dem Prinzip Clean-Code folgt und einfach
+> erweiterbar ist. Prüfe die Sinnhaftigkeit von dem, was du gemacht hast, das das Repo einfach
+> richtig aufgeräumt und dokumentiert ist. Dann erstelle eine Roadmap, wie man weitermachen kann.
+
+Vorgehen: Den ganzen Code gelesen, die Appwrite-Dokumentation (über das Appwrite-MCP) zu
+CLI-Konfiguration, Teams, Functions (Rust-Laufzeit, kurzlebige Schlüssel), Storage und Sites
+geprüft, dann umgebaut. Vollständige Funktionsübersicht: `docs/architektur.md`, Abschnitt 3.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| „Alle Appwrite-Funktionen nutzen“ | Jede Funktion geprüft; genutzt wird, was eigenen Code ersetzt oder Datenschutz/Sicherheit verbessert. Bewusst nicht: Relationships, Team-Prefs, weitere Datenbank-Arten, SMS/Push, GraphQL, Webhooks. | Jede zusätzliche Funktion ist ein beweglicher Teil mehr (CLAUDE.md). Begründung je Funktion in der Architektur. |
+| Rechte | Appwrite-Team-Rollen statt Tabelle `rollen`; Rollen-Namen = Rechte-Namen im Kern | Einladungen und Rollenvergabe fertig in Appwrite; dieselben Namen in Kern und Appwrite-Berechtigungen. |
+| Admin | Team-Rolle `owner` = alle Rechte | Nur `owner` darf in Appwrite einladen; so passt das Modell ohne Sonderweg. |
+| Lesen | Direkt aus Appwrite über Zeilenrechte `read("team:<id>")` | SSR und Realtime ohne eigene Lese-Function. |
+| Schreiben | Struktur nur über Function + Kern; Erscheinungsbild/Fotos direkt mit Team-Rollen-Rechten | Kreisschutz und Sync-Sperre kann Appwrite nicht prüfen; einfache Einstellungen schon. |
+| Ein Schreibweg | `kern::aenderung::Aenderung` für online *und* offline | Kein doppelter Code; neue Änderungsart = eine Enum-Variante, der Compiler zeigt den Rest. |
+| Berechtigungen | Zentral in `kern::berechtigungen` erzeugt, Test gleicht mit `appwrite.config.json` ab | Keine zweite, abweichende Liste; Schutz gegen eingeschleuste Rechte über Team-Kennungen. |
+| Schema | `appwrite.config.json` (CLI-Format) statt eigenem Migrationsformat | Mit einem Befehl übertragbar; deklarativ, Änderungen in Git nachvollziehbar. |
+| Fehler | JSON-Codes statt deutscher Texte als Schnittstelle | Mehrsprachigkeit: Die Oberfläche übersetzt. |
+| Relationships | Nicht genutzt | „Entfernen mit Nachrücken“ passt zu keiner Lösch-Regel; flache Zeilen sind offline einfacher. |
+| Hosting | Appwrite Sites für Website und App | Eine Plattform statt eigenem Docker-Betrieb. |
+| CI | GitHub Actions mit vorhandenen Werkzeugen, nur `actions/checkout` | Prüfungen laufen automatisch, keine neue Bibliothek im Projekt. |
+| Baum-Code | Nicht umgebaut | Funktioniert, ist getestet; ein Umbau hätte nur Tests umgeworfen. |
+| Vorhandenes Appwrite-Projekt „rooted“ | Nicht angefasst | ID endet nicht auf `-test`; ob es Test oder Live ist, entscheidet die Auftraggeberin. |
+
+Annahmen (bitte widersprechen, falls falsch):
+- Team-Rollen dürfen die Namen der Rechte tragen (`fotos_bearbeiten` …) und `abt_<id>` für
+  Abteilungen; Admins sind Team-`owner`.
+- Für Appwrite wird eine aktuelle Version vorausgesetzt (Spaltentyp `varchar`, TablesDB).
+
+Lehre aus dem ausbleibenden Auto-Deploy (14.12.2026): Wird der Produktionszweig der Site auf
+`main` umgestellt, muss der Ordner `anwendung/` vorher auf `main` zusammengeführt sein. Sonst
+findet Appwrite dort nichts zu bauen, und neue Versionen gehen nicht mehr live – ohne
+Fehlermeldung, weil gar kein Deployment entsteht.
+
+## 14.12.2026 – Umstellung auf Bun (Prompt: „ich habe jetzt bun benutzt in appwrite und es
+## umgestellt wegen der Performance. Stelle das im projekt um, wenn nötig, dass es mit bun läuft alles.“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| JavaScript-Laufzeit | **Bun** statt Node.js – lokal für Skripte/Tests und in Appwrite (Functions/Sites) | Entscheidung der Auftraggeberin wegen Geschwindigkeit; gleiche Laufzeit lokal und auf dem Server. |
+| Anpassung am Code | Keine nötig | Die Skripte nutzen nur `node:`-Standardmodule, die Bun mitbringt. Geprüft: `bun scripts/testdaten_erzeugen.mjs` erzeugt byte-gleiche Testdaten, `bun test scripts/tests/` → 17 von 17 Tests bestanden (Bun 1.4.4). |
+| Node.js | Bleibt als Alternative lauffähig | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
+| Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
+| Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |
+
+## 14.12.2026 – Auto-Deploy repariert, Anwendung mit Bun (Prompt: „irgendwie werden die neuesten
+## versionen nicht mehr in appwrite automatisch deployed fixe das“ / „mache alles so, dass es mit bun geht“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ursache | Ordner `anwendung/` fehlte auf `main` | Site baut nur `main` live; ohne den Ordner entsteht kein Deployment (ohne Fehlermeldung). |
+| Root-Verzeichnis | Bleibt `anwendung` | Auf dem Repo-Stamm gibt es kein `package.json`; die Einstellung war richtig. |
+| Lock-Datei | `bun.lock` statt `package-lock.json`, per `bun install` übernommen | Gleiche Versionen und Prüfsummen (54 Pakete geprüft); genau eine Lock-Datei. |
+| Appwrite-Befehle | `bun install --frozen-lockfile`, `bun --bun run build` | `--frozen-lockfile` baut nur, was in der Lock-Datei steht; `--bun` lässt auch Next.js unter Bun laufen (lokal geprüft). |
+| Site-Statistik | Abgeschaltet | War entgegen der Doku eingeschaltet; Regel „keine Statistik-Dienste“. |
+
+## 14.12.2026 – Zusammenführen, Feature-Issues, Umsetzung (Prompt, wörtlich)
+
+> merge alle pull requests in github, sodass es funktioniert. erstelle dann issues mit feature
+> request, die umgesetzt werden sollen und dann eine roadmap und führe dann eins nach dem
+> anderen aus.
+
+Entscheidungen:
+- Es gab keine offenen Pull Requests, aber drei nicht gemergte Entwicklungszweige. Diese wurden
+  in einen Zweig zusammengeführt und dann per Pull Request nach `main` gebracht.
+- **Schema = Wirklichkeit:** Bei Widersprüchen zwischen dem geplanten Zielschema und dem
+  vorhandenen Testprojekt gewinnt das Testprojekt, weil die App darauf läuft und ein `push` sonst
+  Daten löschen würde. Das Schema wurde dafür nur gelesen (Tabellenliste), keine Zeilen.
+- Das Appwrite-Projekt „rooted“ ist laut Auftraggeberin die **Testumgebung** (nur erfundene Daten).
+- Die Arbeit danach ist als GitHub-Issues (Feature-Requests) geplant; `docs/roadmap.md` verweist
+  auf sie in der Reihenfolge der Umsetzung.
+
