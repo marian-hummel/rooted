@@ -40,11 +40,6 @@ pub enum Tabelle {
     Markierungen,
 }
 
-/// Tabellen, die es im Testprojekt noch gibt, die aber nicht mehr benutzt werden.
-/// Sie werden mit einer Migration entfernt (siehe docs/roadmap.md); bis dahin
-/// erlaubt der Abgleichstest sie ausdrücklich.
-pub const VERALTETE_TABELLEN: [&str; 1] = ["rollen"];
-
 impl Tabelle {
     pub const ALLE: [Tabelle; 10] = [
         Tabelle::Einrichtungen,

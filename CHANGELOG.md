@@ -1,5 +1,26 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (17) – Zielschema im Testprojekt (Issue #11)
+- **Neu: `appwrite/migrationen/002_zielschema.mjs`** (nur `fetch`, keine Bibliothek) in zwei Schritten:
+  `--schritt=erweitern` legt Listenspalten an (`einrichtungen.sprachen`, `stellen.symbole`,
+  `freigaben.abteilungen`, `freigaben.sprachen`), ergänzt das Protokoll um `geraet` und `ergebnis`,
+  legt **je Einrichtung ein Appwrite-Team mit derselben Kennung** an, kopiert die Daten aus den alten
+  JSON-Spalten und setzt die Zeilenrechte aus dem Rust-Kern. `--schritt=aufraeumen` löscht danach die
+  alten JSON-Spalten und die leere Tabelle `rollen` – nur, wenn alle Daten übertragen sind. Warum:
+  Bisher hatten die Zeilen gar keine Rechte, und Rechte sollen nur noch über Teams laufen.
+  Sicherungen wie beim Testdaten-Upload (nur `UMGEBUNG=test`, Probelauf, Projekt-ID bestätigen, nur
+  erfundene Einrichtungen im Zielprojekt). 7 Tests mit einem nachgebauten Appwrite.
+- **Im Testprojekt angewendet:** Schritt „erweitern“ (Teams `musterschule` und `fes`, Rechte auf allen
+  Zeilen, Sprachen und Symbole übertragen). Mangels API-Schlüssel in dieser Sitzung über das
+  Appwrite-MCP mit denselben Schritten statt über das Skript; ein späterer Lauf des Skripts mit
+  Testschlüssel sollte „Nichts zu tun“ melden. „aufraeumen“ folgt, sobald diese Version auf `main` ist.
+- **App, Testdaten, Schema:** lesen und schreiben jetzt `sprachen` und `symbole` als Listen;
+  `appwrite.config.json` ohne `rollen`, mit den neuen Spalten. Die Function trägt im Protokoll
+  `ergebnis: "uebernommen"` ein.
+- **Testdaten-Upload:** `ROOTED_TEAM_ID` entfällt – das Team heißt wie die Einrichtung.
+- **`.claude/settings.json`:** Appwrite-MCP-Aufrufe ohne Rückfrage (Wunsch des Auftraggebers; es gibt
+  nur ein Testprojekt). Hinweis in der README, die Freigabe bei einer Live-Datenbank zu entfernen.
+
 ## 14.12.2026 (16) – Rust-Kern im Browser (WebAssembly, Issue #12)
 - **Neu: `kern-wasm/`** macht den Rust-Kern als WebAssembly für die App nutzbar: Änderungen vorab
   prüfen (`wende_an`), Rechte für Knöpfe (`darf`) und Kontrastprüfung (`pruefe_farben`). Warum: Die App
