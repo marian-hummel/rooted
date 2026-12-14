@@ -60,3 +60,9 @@ test("Alle Farbvorlagen der App bestehen die Kontrastprüfung im Kern", () => {
   }
   assert.equal(kern.pruefeFarben({ text: "#eeeeee", hintergrund: "#ffffff", akzent: "#2563eb" })[0].code, "kontrast_zu_gering");
 });
+
+test("Erscheinungsbild ändern: nur mit dem passenden Recht", () => {
+  assert.equal(ohneFehler(kern.darf(["erscheinungsbild_bearbeiten"], "erscheinungsbild_aendern")).erlaubt, true);
+  assert.equal(ohneFehler(kern.darf(["owner"], "erscheinungsbild_aendern")).erlaubt, true);
+  assert.equal(ohneFehler(kern.darf(["struktur_bearbeiten"], "erscheinungsbild_aendern")).erlaubt, false);
+});

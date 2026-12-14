@@ -32,12 +32,11 @@ use appwrite::services::teams::Teams;
 use appwrite::Client;
 use logik::{Anfrage, Schreiben};
 use openruntimes::{Context, Response};
-use rooted_kern::aenderung::{wende_alle_an, Aenderung, Anfragefehler, Kontext};
+use rooted_kern::aenderung::{wende_alle_an, Anfragefehler, Kontext};
 use rooted_kern::baum::Stelle;
 use rooted_kern::berechtigungen::{zeilenrechte, Tabelle};
 use rooted_kern::rechte::{Akteur, Rolle};
 use serde_json::{json, Value};
-use std::collections::HashMap;
 
 /// Wie oft bei einem Konflikt (gleichzeitige Änderung) neu versucht wird.
 const VERSUCHE: usize = 3;
@@ -209,7 +208,7 @@ async fn einmal(
             }
         })?;
     let modus = logik::datenquelle(&einrichtung.data);
-    let (vorher, texte) = lade_stellen(context, &tabellen, db, einrichtung_id).await?;
+    let vorher = lade_stellen(context, &tabellen, db, einrichtung_id).await?;
 
     let mut nachher = vorher.clone();
     let kontext = Kontext {
@@ -218,16 +217,11 @@ async fn einmal(
     };
     let ergebnisse = wende_alle_an(&mut nachher, &anfrage.aenderungen, kontext);
     let mut plan = logik::plane(einrichtung_id, &vorher, &nachher, &anfrage.titel);
-    // Inhalte (Titel, Aufgaben, Symbole, Markierung) nur von übernommenen Änderungen.
-    let uebernommen: Vec<&Aenderung> = anfrage
-        .aenderungen
-        .iter()
-        .zip(&ergebnisse)
-        .filter(|(_, e)| e.is_ok())
-        .map(|(a, _)| a)
-        .collect();
-    logik::fuege_inhalte_ein(&mut plan, &texte, &uebernommen)
-        .ok_or(Anfragefehler::AnfrageUngueltig)?;
+    plan.extend(logik::plane_inhalt(
+        &nachher,
+        &anfrage.aenderungen,
+        &ergebnisse,
+    ));
     if plan.is_empty() {
         return Ok(logik::antwort(&ergebnisse));
     }
@@ -312,9 +306,8 @@ async fn lade_stellen(
     tabellen: &TablesDB,
     db: &str,
     einrichtung_id: &str,
-) -> Result<(Vec<Stelle>, HashMap<String, logik::Texte>), Anfragefehler> {
+) -> Result<Vec<Stelle>, Anfragefehler> {
     let mut stellen = Vec::new();
-    let mut texte = HashMap::new();
     let mut nach: Option<String> = None;
     loop {
         let mut abfragen = vec![
@@ -339,14 +332,13 @@ async fn lade_stellen(
         let anzahl = seite.rows.len();
         for z in &seite.rows {
             stellen.push(logik::stelle_aus_zeile(&z.id, &z.data));
-            texte.insert(z.id.clone(), logik::texte_aus_zeile(&z.data));
         }
         if stellen.len() > logik::MAX_STELLEN {
             context.error("Zu viele Stellen in der Einrichtung.");
             return Err(Anfragefehler::Serverfehler);
         }
         if anzahl < SEITE as usize {
-            return Ok((stellen, texte));
+            return Ok(stellen);
         }
         nach = seite.rows.last().map(|z| z.id.clone());
     }

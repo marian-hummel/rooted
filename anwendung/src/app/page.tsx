@@ -8,7 +8,7 @@
 
 import { cookies, headers } from "next/headers";
 import Anwendung from "../komponenten/Anwendung";
-import { ladeOrganigramm } from "../lib/appwrite";
+import { ladeErscheinungsbild, ladeOrganigramm } from "../lib/appwrite";
 import { aktiveSprachen, bestimmeSprache, reduziere } from "../lib/baumdaten";
 import { KonfigFehler, leseKonfig } from "../lib/konfig";
 import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
@@ -62,6 +62,14 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
     return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
   }
 
+  // Erscheinungsbild der Einrichtung (für alle gleich); ohne Zeile gilt der Standard.
+  let einrichtungsStil: string | null = null;
+  try {
+    einrichtungsStil = (await ladeErscheinungsbild(konf))?.farben_json ?? null;
+  } catch (e) {
+    console.error("Erscheinungsbild nicht geladen:", e instanceof Error ? e.message : e);
+  }
+
   // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.
   // Der Browser wählt danach selbst nach seinen Einstellungen (kein Cookie, kein Umschalter).
   const { liste: sprachen, standard } = aktiveSprachen(daten.einrichtung);
@@ -77,6 +85,7 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
       testumgebung={konf.umgebung === "test"}
       darfBearbeiten={konf.bearbeitenVorschau}
       nutzer={nutzer ? { name: nutzer.name, rollen: nutzer.rollen } : null}
+      einrichtungsStil={einrichtungsStil}
     />
   );
 }

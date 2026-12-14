@@ -1,16 +1,6 @@
 # Änderungsprotokoll
 
-## 14.12.2026 (25) – Inhalte speichern: Titel, Aufgaben, Symbole, Markierung (#40, Teil 1)
-- **Neu im Kern:** Änderungsart `stelle_inhalt` (Rechte wie „Stelle ändern“ je Abteilung; Grenzen für
-  Titel 120 und Aufgaben 2000 Zeichen, höchstens 8 Sprachen, 12 Symbole; Wurzel „Jesus“ unveränderlich),
-  neuer Fehlercode `ungueltiger_inhalt` (de/en übersetzt). Beim Offline-Abgleich gilt „später gewinnt“
-  je Feld. Neue Tests, auch im Zufalls-Sicherheitstest.
-- **Function `aenderungen`:** schreibt Inhalte in dieselbe Transaktion; andere Sprachen bleiben beim
-  Ändern erhalten, Texte, die nicht in die Spalte passen, werden abgelehnt.
-- **App:** „Speichern“ sendet je geändertem Feld eine Änderung. WebAssembly neu gebaut.
-- **Warum:** Bisher blieben Inhalte ein Entwurf. Personen (Namen) folgen im nächsten Schritt.
-
-## 14.12.2026 (24) – PostgreSQL als Datenbank-Engine festgelegt
+## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
   `docs/architektur.md`, `docs/entstehung.md` und `README.md` (Voraussetzungen).
@@ -20,6 +10,26 @@
 - **Warum nicht die rohe „Managed PostgreSQL“:** Ihr fehlt die Appwrite-Schicht (Zeilenrechte je Team,
   Realtime, Auth-Anbindung); das wäre ein dokumentierter Grund gegen reines Postgres und würde eigenen
   Rechte-Code erfordern.
+
+## 14.12.2026 (25) – Inhalte von Stellen speichern (#40, Teil 1)
+- **Neu:** „Speichern“ übernimmt jetzt auch Titel (je Sprache), Aufgaben, Symbole und Markierung einer
+  Stelle auf dem Server. Neue Änderungsart `stelle_inhalt` im Rust-Kern, geprüft mit Recht, Sprachcode,
+  Längen- und Zeilengrenzen, Steuerzeichen und Symbolanzahl (neuer Fehlercode `ungueltiger_inhalt`).
+- **Warum:** Bisher ging alles außer der Struktur beim Neuladen verloren.
+- Die Function schreibt die Felder in einer Transaktion zusammen mit dem Protokoll; Offline-Abgleich kennt
+  das neue Feld (`Inhalt`).
+- **Noch nicht:** Personen an Stellen setzen (#40, Teil 2).
+- Tests: Kern (Rechte, Grenzen), Function (Schreibvorgaben), App (Differenz Entwurf/Stand).
+
+## 14.12.2026 (24) – Erscheinungsbild für die ganze Einrichtung (#43)
+- **Neu:** „Für alle speichern“ in den Einstellungen (nur mit dem Recht „Erscheinungsbild bearbeiten“).
+  Schriften, Farben und angebotene Sprachen stehen dann in `erscheinungsbild.farben_json` und gelten
+  auf jedem Gerät, das keine eigenen Geräte-Einstellungen hat (Gerätespeicher hat Vorrang als Offline-Kopie).
+- **Sicherheit in drei Schichten:** Recht aus der Team-Rolle (Rust-Kern, auf dem Server), Kontrastprüfung
+  (Rust-Kern; zu schwacher Kontrast wird abgelehnt) und Appwrite-Zeilenrechte – geschrieben wird mit der
+  Sitzung des Nutzers, nicht mit dem Server-Schlüssel. Gelesene Werte werden streng geprüft.
+- **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
+- Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
 
 ## 14.12.2026 (23) – Einrichtung anlegen (#15)
 - **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).

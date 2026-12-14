@@ -183,53 +183,25 @@ pub fn plane(
     plan
 }
 
-/// Bisherige Texte einer Stelle (Spalten `titel_i18n` und `aufgaben_i18n`, je als JSON-Text).
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Texte {
-    pub titel: String,
-    pub aufgaben: String,
-}
-
-/// Liest die Texte aus einer Zeile der Tabelle `stellen`.
-pub fn texte_aus_zeile(daten: &HashMap<String, Value>) -> Texte {
-    Texte {
-        titel: text(daten, "titel_i18n").unwrap_or_default(),
-        aufgaben: text(daten, "aufgaben_i18n").unwrap_or_default(),
-    }
-}
-
-/// Größen der Spalten (Bytes des JSON-Texts), siehe `appwrite.config.json`.
-const MAX_TITEL_SPALTE: usize = 2000;
-const MAX_AUFGABEN_SPALTE: usize = 4000;
-
-/// Legt Texte je Sprache über den bisherigen JSON-Text: leerer Text löscht die Sprache,
-/// andere Sprachen bleiben. `None`, wenn das Ergebnis nicht in die Spalte passt.
-fn mische_sprachen(alt: &str, neu: &BTreeMap<String, String>, max_bytes: usize) -> Option<String> {
-    let mut t: BTreeMap<String, String> = serde_json::from_str(alt).unwrap_or_default();
-    for (sprache, wert) in neu {
-        if wert.is_empty() {
-            t.remove(sprache);
+/// Schreibvorgänge für die Inhalte (Titel, Aufgaben, Symbole, Markierung) der **übernommenen**
+/// Änderungen `StelleInhalt`. Nur für Stellen, die nach allen Änderungen noch existieren
+/// (wurde die Stelle in derselben Anfrage entfernt, entfällt der Vorgang). Die Texte je Sprache
+/// ersetzen das ganze Feld und werden als JSON-Text gespeichert (wie `titel_i18n` bisher).
+pub fn plane_inhalt(
+    nachher: &[Stelle],
+    aenderungen: &[Aenderung],
+    ergebnisse: &[Result<(), Ablehnung>],
+) -> Vec<Schreiben> {
+    let vorhanden: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
+    let als_text = |m: &BTreeMap<String, String>| {
+        if m.is_empty() {
+            Value::Null
         } else {
-            t.insert(sprache.clone(), wert.clone());
+            json!(serde_json::to_string(m).unwrap_or_else(|_| "{}".into()))
         }
-    }
-    let json = serde_json::to_string(&t).ok()?;
-    (json.len() <= max_bytes).then_some(json)
-}
-
-/// Fügt die übernommenen Inhaltsänderungen (`StelleInhalt`) in den Schreibplan ein.
-/// Stellen, die in derselben Anfrage angelegt werden, bekommen die Werte direkt in ihre
-/// neue Zeile; für bestehende Stellen entsteht eine Änderung. `None`, wenn Texte nicht in
-/// die Spalten passen (die Anfrage wird dann als ungültig abgelehnt).
-pub fn fuege_inhalte_ein(
-    plan: &mut Vec<Schreiben>,
-    bisher: &HashMap<String, Texte>,
-    uebernommen: &[&Aenderung],
-) -> Option<()> {
-    // Stand je Stelle: Texte (bisher oder aus dem Plan) und gesammelte Felder.
-    let mut felder: BTreeMap<String, Map<String, Value>> = BTreeMap::new();
-    let mut stand: HashMap<String, Texte> = HashMap::new();
-    for a in uebernommen {
+    };
+    let mut plan = Vec::new();
+    for (a, e) in aenderungen.iter().zip(ergebnisse) {
         let Aenderung::StelleInhalt {
             id,
             titel,
@@ -240,64 +212,33 @@ pub fn fuege_inhalte_ein(
         else {
             continue;
         };
-        let aktuell = stand.entry(id.clone()).or_insert_with(|| {
-            // Neu angelegt in dieser Anfrage: Titel steht schon im Plan.
-            let aus_plan = plan.iter().find_map(|s| match s {
-                Schreiben::Anlegen { id: i, daten } if i == id => Some(Texte {
-                    titel: daten["titel_i18n"].as_str().unwrap_or("").to_string(),
-                    aufgaben: String::new(),
-                }),
-                _ => None,
-            });
-            aus_plan.unwrap_or_else(|| bisher.get(id).cloned().unwrap_or_default())
-        });
-        let f = felder.entry(id.clone()).or_default();
+        if e.is_err() || !vorhanden.contains(id.as_str()) {
+            continue;
+        }
+        let mut d = Map::new();
         if let Some(t) = titel {
-            let neu = mische_sprachen(&aktuell.titel, t, MAX_TITEL_SPALTE)?;
-            aktuell.titel = neu.clone();
-            f.insert("titel_i18n".into(), json!(neu));
+            d.insert("titel_i18n".into(), als_text(t));
         }
         if let Some(t) = aufgaben {
-            let neu = mische_sprachen(&aktuell.aufgaben, t, MAX_AUFGABEN_SPALTE)?;
-            aktuell.aufgaben = neu.clone();
-            // Keine Aufgaben mehr: Spalte leeren statt „{}“ zu speichern.
-            f.insert(
-                "aufgaben_i18n".into(),
-                if neu == "{}" { Value::Null } else { json!(neu) },
-            );
+            d.insert("aufgaben_i18n".into(), als_text(t));
         }
-        if let Some(s) = symbole {
-            f.insert("symbole".into(), json!(s));
+        if let Some(sy) = symbole {
+            d.insert("symbole".into(), json!(sy));
         }
         if let Some(m) = markierung {
-            f.insert(
+            d.insert(
                 "markierung_id".into(),
                 if m.is_empty() { Value::Null } else { json!(m) },
             );
         }
-    }
-    for (id, f) in felder {
-        let neue_zeile = plan
-            .iter_mut()
-            .find(|s| matches!(s, Schreiben::Anlegen { id: i, .. } if *i == id));
-        if let Some(Schreiben::Anlegen { daten, .. }) = neue_zeile {
-            let o = daten.as_object_mut()?;
-            o.extend(f);
-            continue;
-        }
-        let bestehende = plan
-            .iter_mut()
-            .find(|s| matches!(s, Schreiben::Aendern { id: i, .. } if *i == id));
-        if let Some(Schreiben::Aendern { daten, .. }) = bestehende {
-            daten.as_object_mut()?.extend(f);
-        } else {
+        if !d.is_empty() {
             plan.push(Schreiben::Aendern {
-                id,
-                daten: Value::Object(f),
+                id: id.clone(),
+                daten: Value::Object(d),
             });
         }
     }
-    Some(())
+    plan
 }
 
 /// Kennung des Objekts, das eine Änderung betrifft.
@@ -306,8 +247,8 @@ fn objekt_id(a: &Aenderung) -> &str {
         Aenderung::StelleAnlegen { stelle } => &stelle.id,
         Aenderung::StelleVerschieben { id, .. }
         | Aenderung::StelleZuordnen { id, .. }
-        | Aenderung::StelleEntfernen { id }
-        | Aenderung::StelleInhalt { id, .. } => id,
+        | Aenderung::StelleInhalt { id, .. }
+        | Aenderung::StelleEntfernen { id } => id,
     }
 }
 
@@ -370,95 +311,6 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.clone()))
             .collect()
-    }
-
-    fn inhalt(id: &str, titel: Option<(&str, &str)>, markierung: Option<&str>) -> Aenderung {
-        Aenderung::StelleInhalt {
-            id: id.into(),
-            titel: titel.map(|(s, t)| BTreeMap::from([(s.to_string(), t.to_string())])),
-            aufgaben: None,
-            symbole: None,
-            markierung: markierung.map(str::to_string),
-        }
-    }
-
-    #[test]
-    fn inhalt_aendert_bestehende_stelle_und_behaelt_andere_sprachen() {
-        let bisher = HashMap::from([(
-            "a".to_string(),
-            Texte {
-                titel: r#"{"de":"Alt","en":"Old"}"#.into(),
-                aufgaben: String::new(),
-            },
-        )]);
-        let mut plan = Vec::new();
-        let a = inhalt("a", Some(("de", "Neu")), Some(""));
-        fuege_inhalte_ein(&mut plan, &bisher, &[&a]).unwrap();
-        assert_eq!(
-            plan,
-            vec![Schreiben::Aendern {
-                id: "a".into(),
-                daten: json!({"titel_i18n": r#"{"de":"Neu","en":"Old"}"#, "markierung_id": null}),
-            }]
-        );
-        // Leerer Text löscht nur diese Sprache.
-        let weg = inhalt("a", Some(("en", "")), None);
-        let mut plan = Vec::new();
-        fuege_inhalte_ein(&mut plan, &bisher, &[&weg]).unwrap();
-        assert_eq!(
-            plan,
-            vec![Schreiben::Aendern {
-                id: "a".into(),
-                daten: json!({"titel_i18n": r#"{"de":"Alt"}"#})
-            }]
-        );
-    }
-
-    #[test]
-    fn inhalt_fuer_neue_stelle_geht_in_die_neue_zeile() {
-        let mut plan = vec![Schreiben::Anlegen {
-            id: "n".into(),
-            daten: json!({"titel_i18n": r#"{"de":"Neu"}"#, "sortierung": 0}),
-        }];
-        let a = inhalt("n", Some(("en", "New")), Some("m1"));
-        fuege_inhalte_ein(&mut plan, &HashMap::new(), &[&a]).unwrap();
-        assert_eq!(plan.len(), 1);
-        let Schreiben::Anlegen { daten, .. } = &plan[0] else {
-            panic!()
-        };
-        assert_eq!(daten["titel_i18n"], r#"{"de":"Neu","en":"New"}"#);
-        assert_eq!(daten["markierung_id"], "m1");
-    }
-
-    #[test]
-    fn inhalt_wird_mit_strukturaenderung_zu_einer_zeile() {
-        let mut plan = vec![Schreiben::Aendern {
-            id: "a".into(),
-            daten: json!({"abteilung_id": "kita"}),
-        }];
-        let a = inhalt("a", None, Some("m"));
-        fuege_inhalte_ein(&mut plan, &HashMap::new(), &[&a]).unwrap();
-        assert_eq!(
-            plan,
-            vec![Schreiben::Aendern {
-                id: "a".into(),
-                daten: json!({"abteilung_id": "kita", "markierung_id": "m"})
-            }]
-        );
-    }
-
-    #[test]
-    fn inhalt_der_nicht_in_die_spalte_passt_wird_abgelehnt() {
-        let lang = "x".repeat(1990);
-        let bisher = HashMap::from([(
-            "a".to_string(),
-            Texte {
-                titel: format!(r#"{{"de":"{lang}"}}"#),
-                aufgaben: String::new(),
-            },
-        )]);
-        let a = inhalt("a", Some(("en", "ein weiterer Text")), None);
-        assert!(fuege_inhalte_ein(&mut Vec::new(), &bisher, &[&a]).is_none());
     }
 
     #[test]
@@ -623,5 +475,50 @@ mod tests {
         let (f, status) = fehlerantwort(Anfragefehler::KeinMitglied);
         assert_eq!(status, 403);
         assert_eq!(f["fehler"]["code"], "kein_mitglied");
+    }
+
+    #[test]
+    fn inhalt_wird_zu_schreibvorgaengen() {
+        let nachher = vec![Stelle::neu("a", None)];
+        let aend = vec![
+            Aenderung::StelleInhalt {
+                id: "a".into(),
+                titel: Some(BTreeMap::from([("de".into(), "Neu".into())])),
+                aufgaben: Some(BTreeMap::new()),
+                symbole: Some(vec!["s1".into()]),
+                markierung: Some(String::new()),
+            },
+            Aenderung::StelleInhalt {
+                id: "weg".into(),
+                titel: Some(BTreeMap::new()),
+                aufgaben: None,
+                symbole: None,
+                markierung: None,
+            },
+            Aenderung::StelleInhalt {
+                id: "a".into(),
+                titel: None,
+                aufgaben: None,
+                symbole: None,
+                markierung: Some("m".into()),
+            },
+        ];
+        let ergebnisse = vec![
+            Ok(()),
+            Ok(()),
+            Err(Ablehnung::Ungueltig(rooted_kern::baum::Fehler::LeereId)),
+        ];
+        let plan = plane_inhalt(&nachher, &aend, &ergebnisse);
+        assert_eq!(plan.len(), 1, "unbekannte und abgelehnte entfallen");
+        match &plan[0] {
+            Schreiben::Aendern { id, daten } => {
+                assert_eq!(id, "a");
+                assert_eq!(daten["titel_i18n"], r#"{"de":"Neu"}"#);
+                assert!(daten["aufgaben_i18n"].is_null());
+                assert_eq!(daten["symbole"], json!(["s1"]));
+                assert!(daten["markierung_id"].is_null());
+            }
+            anderes => panic!("unerwartet: {anderes:?}"),
+        }
     }
 }

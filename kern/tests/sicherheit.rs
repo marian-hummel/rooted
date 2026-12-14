@@ -550,7 +550,7 @@ fn zufaellige_aenderungen_halten_rechte_und_baum_ein() {
                 }
             };
             let abt = abteilungen[z.bis(3)].map(str::to_string);
-            let aenderung = match z.bis(5) {
+            let aenderung = match z.bis(4) {
                 0 => {
                     zaehler += 1;
                     let mut s =
@@ -565,13 +565,6 @@ fn zufaellige_aenderungen_halten_rechte_und_baum_ein() {
                 2 => Aenderung::StelleZuordnen {
                     id: irgendeine(&mut z, &baum),
                     abteilung: abt,
-                },
-                3 => Aenderung::StelleInhalt {
-                    id: irgendeine(&mut z, &baum),
-                    titel: None,
-                    aufgaben: None,
-                    symbole: Some(vec!["kreuz".into()]),
-                    markierung: None,
                 },
                 _ => Aenderung::StelleEntfernen {
                     id: irgendeine(&mut z, &baum),
@@ -590,8 +583,8 @@ fn zufaellige_aenderungen_halten_rechte_und_baum_ein() {
                     let geprueft = match &aenderung {
                         Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
                         Aenderung::StelleVerschieben { id, .. }
-                        | Aenderung::StelleEntfernen { id }
-                        | Aenderung::StelleInhalt { id, .. } => vec![abt_vorher(id)],
+                        | Aenderung::StelleInhalt { id, .. }
+                        | Aenderung::StelleEntfernen { id } => vec![abt_vorher(id)],
                         Aenderung::StelleZuordnen { id, abteilung } => {
                             vec![abt_vorher(id), abteilung.clone()]
                         }

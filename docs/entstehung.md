@@ -410,3 +410,14 @@ Erkenntnisse beim Umbau:
 | Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
 | Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
 | Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |
+
+## 14.12.2026 – Einrichtung anlegen und Erscheinungsbild (#15, #43)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| #15 Wer darf anlegen? | Nur Nutzer mit dem Label `betreiber` (Antwort der Auftraggeberin) | Der Betreiber setzt das Label in der Konsole; kein Selbstbedienungs-Anlegen |
+| #15 Eine oder zwei Functions? | Zweiter Weg (`/einrichtung-anlegen`) in der Function `aenderungen`, Logik in eigener Datei | Der Appwrite-Tarif erlaubt nur zwei Functions; getrennt werden kann später |
+| #43 Wo liegt das Aussehen? | `erscheinungsbild.farben_json` (Schriften, Farben, Sprachen); Logo bleibt lokal | Spaltengröße 2000 Zeichen; Logo gehört in den Dateispeicher (#42) |
+| #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
+| GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
+| #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
