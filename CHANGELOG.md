@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (9) – Kontrastprüfung ergänzt (Hinweis aus dem Code-Review)
+- **Behoben:** Die Prüfung übersah die weiße Schrift auf Akzent-Knöpfen. Neu geprüft: Weiß auf
+  Akzent mindestens 4,5 : 1. Warum: Ein heller Akzent bestand bisher, obwohl die Knopfschrift
+  schlecht lesbar war.
+- **Geändert:** Farbvorlage „Abend“ in der App: Akzent `#7b55ec` statt `#a78bfa` (weiße
+  Knopfschrift vorher nur 2,7 : 1, jetzt 4,8 : 1; zum dunklen Hintergrund weiter über 3 : 1).
+
 ## 14.12.2026 (8) – Kontrastprüfung im Kern (Issue #4)
 - **Neu: `kern::erscheinungsbild`** prüft die Farben eines Erscheinungsbilds nach WCAG AA: Text auf Hintergrund mindestens 4,5 : 1, Akzent auf Hintergrund mindestens 3 : 1. Ungültige Farbangaben werden gemeldet statt still ersetzt. Ergebnisse als Codes (`kontrast_zu_gering`, `ungueltige_farbe`) für die Übersetzung. Warum: Barrierefreiheit – Einrichtungen sollen keine unlesbaren Farben einstellen können.
 - Die vier Farbvorlagen der App bestehen die Prüfung (Test).

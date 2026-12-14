@@ -26,7 +26,7 @@ export const VORLAGEN = {
   hell: { name: "Hell", akzent: "#4f46e5", hintergrund: "#fafafa", linien: "#9ca3af", text: "#000000" },
   wald: { name: "Wald", akzent: "#2e7d32", hintergrund: "#f3f7f1", linien: "#8aa387", text: "#14210f" },
   ozean: { name: "Ozean", akzent: "#0277bd", hintergrund: "#eef5fa", linien: "#8fa9bd", text: "#0b2233" },
-  abend: { name: "Abend", akzent: "#a78bfa", hintergrund: "#111827", linien: "#4b5563", text: "#f3f4f6" },
+  abend: { name: "Abend", akzent: "#7b55ec", hintergrund: "#111827", linien: "#4b5563", text: "#f3f4f6" },
 };
 
 export const STANDARD = {

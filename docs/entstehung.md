@@ -220,3 +220,5 @@ Entscheidungen:
   weil die Zuordnung auch ohne sie aus der Anordnung erkennbar ist und dezente Linien gewollt sind
   (die Vorlage „Hell“ hätte sonst nur 2,4 : 1). Werte werden abgerundet gemeldet, damit 4,499 nie
   als „4,5“ erscheint. Die Anzeige in der App folgt mit dem Kern als WebAssembly (#12).
+  Nach dem Code-Review von Appwrite ergänzt: weiße Schrift auf Akzent (4,5 : 1), weil die App
+  ihre Akzent-Knöpfe weiß beschriftet; die Vorlage „Abend“ wurde dafür angepasst.
