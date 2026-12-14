@@ -1,0 +1,113 @@
+## Rahmen: Dieses Projekt wird im VEBS-Code-Pool geteilt
+
+Dieses Projekt wird später öffentlich im Code-Pool des VEBS (Verband Evangelischer
+Bekenntnisschulen und Kitas) unter der Lizenz EUPL 1.2 bereitgestellt. Andere Schulen
+und Kitas sollen es verstehen, übernehmen und mit KI für sich anpassen können.
+Die Nutzer haben etwas Vorwissen, sind aber meist keine Entwickler.
+Behalte das bei jeder Änderung im Hinterkopf.
+
+### Dokumentation (verpflichtend, laufend pflegen)
+- README.md auf Deutsch, verständlich für Nicht-Entwickler, mit diesen Abschnitten:
+  Was macht die Anwendung, für wen ist sie gedacht; Voraussetzungen; Installation
+  Schritt für Schritt; Konfiguration; Bedienung; Datenschutzhinweis (welche Daten
+  werden wo verarbeitet); bekannte Grenzen; Pflegestatus; Lizenz; Ansprechpartner.
+- CHANGELOG.md: Jede Änderung mit Datum, was und warum.
+- docs/entstehung.md: Halte die wesentlichen Anforderungen, Prompts und
+  Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können.
+- Kommentiere den Code auf Deutsch dort, wo die Absicht nicht offensichtlich ist.
+- Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
+
+### Externe KI-Dienste
+- Gib in der README an, ob und wohin Daten an externe Dienste fließen
+  (z. B. KI-APIs in die USA).
+- Biete wenn möglich eine Variante ohne echte personenbezogene Daten an.
+
+### Trennung von Test- und Live-Daten (verpflichtend)
+- Jedes Projekt hat eine Testdatenbank mit ausschließlich erfundenen Daten.
+  Lege dafür ein Skript an: scripts/testdaten_erzeugen.
+- Du arbeitest ausschließlich mit der Testdatenbank. Greife niemals auf eine
+  Live-Datenbank zu, auch nicht lesend, und frage nicht nach ihren Zugangsdaten.
+- Die Verbindung wird nur über Umgebungsvariablen gesteuert. Die
+  Live-Zugangsdaten existieren nur auf dem Server, nie in diesem Projekt.
+- Baue den Code so, dass er ohne ausdrückliche Live-Konfiguration immer
+  die Testdatenbank verwendet.
+- Datenbankänderungen nur über Migrationsskripte, die zuerst an der
+  Testdatenbank geprüft werden.
+- Wenn du echte personenbezogene Daten bemerkst, halte sofort an und
+  weise mich darauf hin.
+
+### Teilbarkeit
+- Keine Zugangsdaten, Passwörter, API-Schlüssel oder echten personenbezogenen
+  Daten im Code oder in der Versionsgeschichte. Konfiguration nur über
+  Umgebungsvariablen; lege eine .env.example mit Platzhaltern an,
+  trage .env in .gitignore ein.
+- Keine einrichtungsspezifischen Namen, Adressen oder Pfade fest einbauen.
+- Testdaten nur erfunden.
+- Lege eine LICENSE-Datei mit der EUPL 1.2 an und füge in jede Quelldatei
+  einen kurzen Lizenzhinweis ein.
+- Nutze nur Bibliotheken, deren Lizenz mit der EUPL vereinbar ist.
+  Liste sie in der README auf.
+- Projekte laufen nicht unter Name oder Logo des VEBS, sondern unter dem
+  Namen der einreichenden Einrichtung.
+
+### Technik
+- Lege die Technik fest, bevor du Code schreibst, und richte sie nach dem
+  Server, auf dem die Anwendung laufen soll (docs/steckbrief.md, „Technik und
+  Rahmen“). Halte die Wahl mit Begründung in docs/entstehung.md fest und
+  wechsle sie nie ohne meine Zustimmung.
+- Standard: Python mit Flask und SQLite, auf dem Server mit Docker Compose.
+  PostgreSQL erst, wenn SQLite nachweislich nicht reicht. Nur ein
+  Webspace-Paket mit PHP: PHP ohne Framework, PDO mit Platzhaltern, MySQL
+  bzw. MariaDB oder SQLite. Keine gemeinsamen Daten nötig: HTML, CSS und
+  JavaScript ganz ohne Server.
+- So wenig bewegliche Teile wie möglich: eine Anwendung, eine Datenbank,
+  kein Build-Schritt für den Browser (etwa React mit npm), keine
+  Zusatzdienste, solange es ohne geht.
+- Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
+  Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
+  in der README.
+
+### Bibliotheken (Regel: docs/bibliotheken.md, falls vorhanden)
+- Nimm zuerst, was die Programmiersprache selbst mitbringt. Keine Bibliothek
+  für etwas, das sich in wenigen verständlichen Zeilen selbst schreiben lässt.
+  Ausnahme: Passwörter hashen, HTML säubern und Verschlüsselung nie selbst
+  bauen, dafür eine bewährte Bibliothek nehmen.
+- Nur verbreitete, aktiv gepflegte Bibliotheken aus dem offiziellen
+  Verzeichnis (pypi.org, npmjs.com, packagist.org), nie direkt von einer
+  Adresse. Prüfe den Namen genau: Es gibt Fälschungen mit fast gleichem Namen,
+  und erfundene Paketnamen sind ein bekanntes Risiko.
+- Schlage jede neue Bibliothek mit Begründung vor und warte auf meine
+  Zustimmung. Gibt es den Agenten bibliotheken-pruefer, lass ihn prüfen.
+- Versionen exakt festlegen (requirements.txt mit ==, Lock-Datei bei npm und
+  Composer). Neue Versionen erst nach etwa 14 Tagen, außer sie schließen eine
+  Sicherheitslücke.
+
+### Sicherheit
+- Halte dich beim Code an Abschnitt 13 der Sicherheitsempfehlung
+  (docs/sicherheitsempfehlung.md, falls vorhanden): Rechte bei jedem Aufruf
+  auf dem Server prüfen, Datenbankabfragen mit Platzhaltern, Ausgaben
+  maskieren, Schutz vor fremden Formularen, Grenzen für Eingaben und Uploads.
+- Nach größeren Änderungen und vor jeder Veröffentlichung: Sicherheitsdurchgang
+  mit dem Agenten sicherheits-pruefer (sonst Auftrag C der
+  Sicherheitsempfehlung). Erinnere mich daran.
+- Interne Berichte (docs/pruefbericht.md, docs/sicherheitsbericht.md,
+  docs/steckbrief.md) stehen in der .gitignore und werden nie veröffentlicht.
+- Die Schutzregeln in .claude/settings.json (docs/schutzregeln.md, falls
+  vorhanden) nie abschwächen oder umgehen. Meldet das Prüfskript etwas,
+  halte an und erkläre mir in einfachen Worten, was es gefunden hat.
+
+### Pflegestatus
+- Trage in der README ein, ob das Projekt aktiv betreut wird und wann
+  es zuletzt aktualisiert wurde.
+- Aktualisiere diesen Eintrag bei jeder Änderung.
+
+### Arbeitsweise
+- Gibt es docs/steckbrief.md (Startgespräch), halte dich an den dort
+  vereinbarten Umfang. Geht ein Wunsch darüber hinaus, sag es mir, bevor du
+  baust, und frag den Agenten lotse, falls vorhanden.
+- Arbeite in kleinen Schritten, die ich ausprobieren kann, und erkläre in
+  einfachen Worten, was du geändert hast.
+- Bevorzuge einfache, gut wartbare Lösungen gegenüber komplexen und undurchsichtigen.
+- Wenn du Annahmen triffst, dokumentiere sie ausdrücklich.
+- Weise mich aktiv hin, wenn etwas der Teilbarkeit oder dem Datenschutz
+  entgegensteht.
