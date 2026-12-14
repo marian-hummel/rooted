@@ -22,6 +22,9 @@ import type { Filter, Organigrammdaten, Steuerung, SymbolAnzeige } from "../lib/
 import { BearbeitenLeiste, StellenEditor } from "./Bearbeiten";
 import Detail from "./Detail";
 import Konto from "./Konto";
+import { speichereAenderungen } from "../app/speichern";
+import { berechneAenderungen } from "../lib/speichern";
+import { fehlertext } from "../lib/fehlertexte";
 import { ladeKern } from "../lib/kern";
 import Einstellungen from "./Einstellungen";
 import Legende from "./Legende";
@@ -45,7 +48,10 @@ interface Eigenschaften {
 }
 
 export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer }: Eigenschaften) {
-  const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser
+  const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser, bis gespeichert wird
+  const [basis, setBasis] = useState(start); // zuletzt gespeicherter Stand (Vergleich beim Speichern)
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [speichertGerade, setSpeichertGerade] = useState(false);
   const [einst, setEinst] = useState<EinstellungenDaten>(STANDARD);
   const [browserSprachen, setBrowserSprachen] = useState<string[]>([]);
   const [filter, setFilter] = useState(LEERER_FILTER);
@@ -167,7 +173,23 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
 
   const startBearbeiten = () => { setBearbeiten(true); setDetailId(null); };
   const endeBearbeiten = () => { setBearbeiten(false); setAuswahl(null); };
-  const verwerfen = () => { setDaten(start); setAuswahl(null); };
+  const verwerfen = () => { setDaten(basis); setAuswahl(null); setMeldung(null); };
+  const speichern = async () => {
+    setSpeichertGerade(true);
+    setMeldung(null);
+    try {
+      const anfrage = berechneAenderungen(basis, daten);
+      if (anfrage.aenderungen.length === 0) { setMeldung(texte.gespeichert); return; }
+      const r = await speichereAenderungen(anfrage);
+      if (r.ok) { setBasis(daten); setMeldung(texte.gespeichert); }
+      else if (r.abgelehnt[0]) setMeldung(fehlertext(r.abgelehnt[0], sprache));
+      else setMeldung(r.fehler === "nicht_angemeldet" ? texte.speichernAnmelden : texte.speichernFehler);
+    } catch {
+      setMeldung(texte.speichernFehler);
+    } finally {
+      setSpeichertGerade(false);
+    }
+  };
 
   return (
     <main className="buehne" style={alsStil(einst)}>
@@ -212,7 +234,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
       )}
 
       {darfBearbeiten && (
-        <BearbeitenLeiste texte={texte} aktiv={bearbeiten} onStart={startBearbeiten} onEnde={endeBearbeiten} onVerwerfen={verwerfen} onNeueWurzel={() => beiPlus(null)} />
+        <BearbeitenLeiste texte={texte} aktiv={bearbeiten} onStart={startBearbeiten} onEnde={endeBearbeiten} onVerwerfen={verwerfen} onNeueWurzel={() => beiPlus(null)} onSpeichern={nutzer && darfStruktur ? speichern : undefined} meldung={meldung} laeuft={speichertGerade} />
       )}
       <Legende texte={texte} offen={legendeOffen} onUmschalten={() => setLegendeOffen(!legendeOffen)} abteilungen={baum.abteilungen} markierungen={baum.markierungen} symbole={symbolListe} />
 
