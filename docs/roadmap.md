@@ -5,6 +5,20 @@
 > **ausprobieren** oder prüfen kann. Neue Bibliotheken nur nach Zustimmung (CLAUDE.md).
 > Nach jeder größeren Phase: Sicherheitsdurchgang (Agent *sicherheits-pruefer* bzw. Auftrag C).
 
+## Die Roadmap auf GitHub
+
+Maßgeblich ist GitHub: Jeder Schritt ist ein Issue, die Phasen sind
+[Meilensteine](https://github.com/marian-hummel/rooted/milestones). Diese Datei ist die
+Übersicht zum Nachlesen und wird im selben Schritt mitgepflegt.
+
+Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
+1. Im Repository den Reiter **Projects** öffnen → **New project** → Vorlage **Roadmap**.
+2. Name z. B. „rooted Roadmap“ → **Create project**.
+3. Unten auf **+ Add item** → `#` tippen → Repository `rooted` wählen → alle offenen Issues hinzufügen
+   (oder in den Projekt-Einstellungen unter **Workflows** „Auto-add to project“ für dieses
+   Repository einschalten, dann kommen neue Issues von selbst dazu).
+4. Ansicht **Board** wählen und nach **Milestone** gruppieren – so entsteht die Reihenfolge unten.
+
 ## Erledigt
 
 | Phase | Ergebnis |
