@@ -241,3 +241,13 @@ Entscheidungen:
   Hand gepflegt; die Übersetzungen liegen in der App (`lib/fehlertexte.js`), weil sie
   Oberflächentexte sind. Die Schreibweise der Codes kommt direkt aus der JSON-Ausgabe der
   Rust-Typen – es gibt keine zweite Liste, die abweichen könnte.
+- **#8 Testdaten hochladen:** Hochgeladen werden die FES-Beispieldaten, weil sie schon im
+  Zeilenformat der Appwrite-Tabellen vorliegen; die Musterschule bleibt Prüfgrundlage für den Kern.
+  Das Skript verlangt `UMGEBUNG=test` **ausdrücklich** (strenger als die App, die ohne Angabe
+  „test“ annimmt), weil es schreibt. Den echten Lauf startet die Auftraggeberin mit dem Schlüssel
+  des Testprojekts; ich habe nur den Probelauf ausgeführt.
+  Nach dem Code-Review ergänzt: Projekt-ID ausdrücklich bestätigen (`--projekt=<ID>`) und vor dem
+  Schreiben prüfen, dass im Zielprojekt nur erfundene Einrichtungen stehen (braucht `rows.read`).
+  Eine noch festere Bindung – die ID eines bestimmten Testprojekts fest im Code – wurde bewusst
+  **nicht** gebaut: Einrichtungsspezifische Kennungen dürfen nicht ins geteilte Projekt
+  (Teilbarkeit). Letzte Sicherung bleibt: Live-Schlüssel existieren nur auf dem Server.
