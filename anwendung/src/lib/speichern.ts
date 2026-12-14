@@ -5,8 +5,8 @@
 // die Änderungsliste der Function `aenderungen` übersetzt (Rust-Kern prüft auf dem Server
 // Rechte und Baum-Regeln). Reine Funktionen, ohne Netz – gut testbar.
 //
-// Was die Function heute kann: Stellen anlegen, verschieben, einer Abteilung zuordnen, entfernen.
-// Titel, Aufgaben, Symbole und Personen werden noch nicht gespeichert (siehe README, Grenzen).
+// Was die Function kann: Stellen anlegen, verschieben, einer Abteilung zuordnen, entfernen und
+// ihre Inhalte (Titel, Aufgaben, Symbole, Markierung) ändern. Personen folgen (siehe README, Grenzen).
 
 import { leseI18n } from "./baumdaten";
 import type { Organigrammdaten } from "./typen";
@@ -15,7 +15,10 @@ export type ServerAenderung =
   | { art: "stelle_anlegen"; stelle: { id: string; geleitet_von: string | null; abteilung: string | null; sortierung: number } }
   | { art: "stelle_verschieben"; id: string; neue_leitung: string | null }
   | { art: "stelle_zuordnen"; id: string; abteilung: string | null }
-  | { art: "stelle_entfernen"; id: string };
+  | { art: "stelle_entfernen"; id: string }
+  | { art: "stelle_inhalt"; id: string; titel?: I18n; aufgaben?: I18n; symbole?: string[]; markierung?: string };
+
+type I18n = Record<string, string>;
 
 export interface Speicheranfrage {
   einrichtung_id: string;
@@ -24,6 +27,9 @@ export interface Speicheranfrage {
   titel: Record<string, Record<string, string>>;
 }
 
+const gleich = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const sortiert = (o: I18n): I18n => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)));
+
 /** Tiefe einer Stelle im Entwurf (Eltern zuerst anlegen). Zyklen brechen bei 100 ab. */
 function tiefe(id: string, eltern: Map<string, string | null>): number {
   let n = 0;
@@ -31,7 +37,7 @@ function tiefe(id: string, eltern: Map<string, string | null>): number {
   return n;
 }
 
-/** Vergleicht Entwurf und Ausgangsstand. Reihenfolge: anlegen, verschieben, zuordnen, entfernen. */
+/** Vergleicht Entwurf und Ausgangsstand. Reihenfolge: anlegen, verschieben, zuordnen, Inhalte, entfernen. */
 export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigrammdaten): Speicheranfrage {
   const alt = new Map(start.stellen.map((s) => [s.$id, s]));
   const neu = new Map(entwurf.stellen.map((s) => [s.$id, s]));
@@ -40,6 +46,7 @@ export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigram
   const verschieben: ServerAenderung[] = [];
   const zuordnen: ServerAenderung[] = [];
   const entfernen: ServerAenderung[] = [];
+  const inhalte: ServerAenderung[] = [];
   const titel: Speicheranfrage["titel"] = {};
 
   const angelegt = [...neu.values()].filter((s) => !alt.has(s.$id)).sort((a, b) => tiefe(a.$id, elternNeu) - tiefe(b.$id, elternNeu));
@@ -50,6 +57,13 @@ export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigram
     });
     const t = leseI18n(s.titel_i18n);
     if (Object.keys(t).length) titel[s.$id] = t;
+    // Aufgaben, Symbole und Markierung einer neuen Stelle gehen als eigene Inhaltsänderung hinterher.
+    const a = leseI18n(s.aufgaben_i18n);
+    const rest: ServerAenderung = { art: "stelle_inhalt", id: s.$id };
+    if (Object.keys(a).length) rest.aufgaben = a;
+    if (s.symbole?.length) rest.symbole = s.symbole;
+    if (s.markierung_id) rest.markierung = s.markierung_id;
+    if (Object.keys(rest).length > 2) inhalte.push(rest);
   }
   for (const [id, a] of alt) {
     const n = neu.get(id);
@@ -59,6 +73,14 @@ export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigram
     }
     if ((a.geleitet_von ?? null) !== (n.geleitet_von ?? null)) verschieben.push({ art: "stelle_verschieben", id, neue_leitung: n.geleitet_von ?? null });
     if ((a.abteilung_id ?? null) !== (n.abteilung_id ?? null)) zuordnen.push({ art: "stelle_zuordnen", id, abteilung: n.abteilung_id ?? null });
+    const inhalt: ServerAenderung = { art: "stelle_inhalt", id };
+    const [ta, tn] = [sortiert(leseI18n(a.titel_i18n)), sortiert(leseI18n(n.titel_i18n))];
+    const [aa, an] = [sortiert(leseI18n(a.aufgaben_i18n)), sortiert(leseI18n(n.aufgaben_i18n))];
+    if (!gleich(ta, tn)) inhalt.titel = tn;
+    if (!gleich(aa, an)) inhalt.aufgaben = an;
+    if (!gleich(a.symbole ?? [], n.symbole ?? [])) inhalt.symbole = n.symbole ?? [];
+    if ((a.markierung_id ?? null) !== (n.markierung_id ?? null)) inhalt.markierung = n.markierung_id ?? "";
+    if (Object.keys(inhalt).length > 2) inhalte.push(inhalt);
   }
-  return { einrichtung_id: start.einrichtung?.$id ?? "", aenderungen: [...anlegen, ...verschieben, ...zuordnen, ...entfernen], titel };
+  return { einrichtung_id: start.einrichtung?.$id ?? "", aenderungen: [...anlegen, ...verschieben, ...zuordnen, ...inhalte, ...entfernen], titel };
 }

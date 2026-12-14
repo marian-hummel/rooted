@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (25) – Inhalte von Stellen speichern (#40, Teil 1)
+- **Neu:** „Speichern“ übernimmt jetzt auch Titel (je Sprache), Aufgaben, Symbole und Markierung einer
+  Stelle auf dem Server. Neue Änderungsart `stelle_inhalt` im Rust-Kern, geprüft mit Recht, Sprachcode,
+  Längen- und Zeilengrenzen, Steuerzeichen und Symbolanzahl (neuer Fehlercode `ungueltiger_inhalt`).
+- **Warum:** Bisher ging alles außer der Struktur beim Neuladen verloren.
+- Die Function schreibt die Felder in einer Transaktion zusammen mit dem Protokoll; Offline-Abgleich kennt
+  das neue Feld (`Inhalt`).
+- **Noch nicht:** Personen an Stellen setzen (#40, Teil 2).
+- Tests: Kern (Rechte, Grenzen), Function (Schreibvorgaben), App (Differenz Entwurf/Stand).
+
 ## 14.12.2026 (24) – Erscheinungsbild für die ganze Einrichtung (#43)
 - **Neu:** „Für alle speichern“ in den Einstellungen (nur mit dem Recht „Erscheinungsbild bearbeiten“).
   Schriften, Farben und angebotene Sprachen stehen dann in `erscheinungsbild.farben_json` und gelten

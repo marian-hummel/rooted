@@ -21,6 +21,7 @@
 use crate::baum::{self, ist_gueltige_id, Fehler, Stelle};
 use crate::rechte::{pruefe, Akteur, Aktion, Datenquelle, Entscheidung, Grund};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// Eine einzelne Änderung an der Struktur.
@@ -43,6 +44,59 @@ pub enum Aenderung {
     },
     /// Stelle entfernen; Unterstellte rücken zur nächsthöheren Leitung auf.
     StelleEntfernen { id: String },
+    /// Inhalte einer Stelle ändern. Nur die genannten Felder ändern sich. Texte kommen je
+    /// Sprache (z. B. `{"de":"Hausmeister"}`) und ersetzen das ganze Feld. `markierung`
+    /// leer (`""`) entfernt die Markierung. Der Baum bleibt unverändert.
+    StelleInhalt {
+        id: String,
+        #[serde(default)]
+        titel: Option<BTreeMap<String, String>>,
+        #[serde(default)]
+        aufgaben: Option<BTreeMap<String, String>>,
+        #[serde(default)]
+        symbole: Option<Vec<String>>,
+        #[serde(default)]
+        markierung: Option<String>,
+    },
+}
+
+/// Grenzen für die Inhalte einer Stelle (passend zu den Spalten in `appwrite.config.json`).
+pub mod grenzen {
+    pub const TITEL_ZEICHEN: usize = 120;
+    pub const AUFGABEN_ZEICHEN: usize = 2000;
+    pub const AUFGABEN_ZEILEN: usize = 20;
+    pub const SYMBOLE: usize = 12;
+    pub const SPRACHEN: usize = 20;
+}
+
+/// Sprachkürzel wie `de`, `en`, `pt-br`.
+fn ist_sprachkuerzel(s: &str) -> bool {
+    (2..=10).contains(&s.len())
+        && s.chars().all(|c| c.is_ascii_lowercase() || c == '-')
+        && !s.starts_with('-')
+}
+
+fn text_ok(t: &str, max_zeichen: usize, max_zeilen: usize) -> bool {
+    t.chars().count() <= max_zeichen
+        && t.lines().count() <= max_zeilen
+        && !t.chars().any(|c| c.is_control() && c != '\n')
+}
+
+fn pruefe_texte(
+    feld: &str,
+    texte: &BTreeMap<String, String>,
+    max_zeichen: usize,
+    max_zeilen: usize,
+) -> Result<(), Fehler> {
+    let schlecht = texte.len() > grenzen::SPRACHEN
+        || texte
+            .iter()
+            .any(|(k, v)| !ist_sprachkuerzel(k) || !text_ok(v, max_zeichen, max_zeilen));
+    if schlecht {
+        Err(Fehler::UngueltigerInhalt(feld.to_string()))
+    } else {
+        Ok(())
+    }
 }
 
 impl Aenderung {
@@ -53,6 +107,7 @@ impl Aenderung {
             Aenderung::StelleVerschieben { .. } => Aktion::StelleVerschieben,
             Aenderung::StelleZuordnen { .. } => Aktion::StelleAendern,
             Aenderung::StelleEntfernen { .. } => Aktion::StelleLoeschen,
+            Aenderung::StelleInhalt { .. } => Aktion::StelleAendern,
         }
     }
 
@@ -68,7 +123,9 @@ impl Aenderung {
         };
         match self {
             Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
-            Aenderung::StelleVerschieben { id, .. } | Aenderung::StelleEntfernen { id } => {
+            Aenderung::StelleVerschieben { id, .. }
+            | Aenderung::StelleEntfernen { id }
+            | Aenderung::StelleInhalt { id, .. } => {
                 vec![abteilung_von(id)]
             }
             Aenderung::StelleZuordnen { id, abteilung } => {
@@ -169,6 +226,41 @@ pub fn wende_an(
             stelle.abteilung = abteilung.clone();
         }
         Aenderung::StelleEntfernen { id } => baum::entferne_stelle(stellen, id)?,
+        Aenderung::StelleInhalt {
+            id,
+            titel,
+            aufgaben,
+            symbole,
+            markierung,
+        } => {
+            if !stellen.iter().any(|s| s.id == *id) {
+                return Err(Fehler::UnbekannteStelle(id.clone()).into());
+            }
+            if let Some(t) = titel {
+                pruefe_texte("titel", t, grenzen::TITEL_ZEICHEN, 1)?;
+            }
+            if let Some(a) = aufgaben {
+                pruefe_texte(
+                    "aufgaben",
+                    a,
+                    grenzen::AUFGABEN_ZEICHEN,
+                    grenzen::AUFGABEN_ZEILEN,
+                )?;
+            }
+            if let Some(sy) = symbole {
+                if sy.len() > grenzen::SYMBOLE {
+                    return Err(Fehler::UngueltigerInhalt("symbole".into()).into());
+                }
+                if let Some(schlecht) = sy.iter().find(|x| !ist_gueltige_id(x)) {
+                    return Err(Fehler::UngueltigeId(schlecht.clone()).into());
+                }
+            }
+            if let Some(m) = markierung {
+                if !m.is_empty() && !ist_gueltige_id(m) {
+                    return Err(Fehler::UngueltigeId(m.clone()).into());
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -382,5 +474,74 @@ mod tests {
             serde_json::to_string(&b).unwrap(),
             r#"{"code":"kreis","wert":"gf"}"#
         );
+    }
+
+    #[test]
+    fn inhalt_aendern_braucht_recht_stelle_und_gueltige_felder() {
+        let rolle = Rolle::bearbeitung();
+        let mut baum = beispiel();
+        let gut = Aenderung::StelleInhalt {
+            id: "erzieherin".into(),
+            titel: Some(BTreeMap::from([("de".into(), "Erzieherin".into())])),
+            aufgaben: Some(BTreeMap::from([("de".into(), "a\nb".into())])),
+            symbole: Some(vec!["cloud".into()]),
+            markierung: Some(String::new()),
+        };
+        assert_eq!(wende_an(&mut baum, &gut, manuell(&rolle)), Ok(()));
+        let fremd = Aenderung::StelleInhalt {
+            id: "gibtsnicht".into(),
+            titel: None,
+            aufgaben: None,
+            symbole: None,
+            markierung: None,
+        };
+        assert_eq!(
+            wende_an(&mut baum, &fremd, manuell(&rolle)),
+            Err(Ablehnung::Ungueltig(Fehler::UnbekannteStelle(
+                "gibtsnicht".into()
+            )))
+        );
+        let lang = Aenderung::StelleInhalt {
+            id: "erzieherin".into(),
+            titel: Some(BTreeMap::from([("de".into(), "x".repeat(121))])),
+            aufgaben: None,
+            symbole: None,
+            markierung: None,
+        };
+        assert_eq!(
+            wende_an(&mut baum, &lang, manuell(&rolle)),
+            Err(Ablehnung::Ungueltig(Fehler::UngueltigerInhalt(
+                "titel".into()
+            )))
+        );
+        let sprache = Aenderung::StelleInhalt {
+            id: "erzieherin".into(),
+            titel: Some(BTreeMap::from([("DE!".into(), "x".into())])),
+            aufgaben: None,
+            symbole: None,
+            markierung: None,
+        };
+        assert!(wende_an(&mut baum, &sprache, manuell(&rolle)).is_err());
+        let zeilen = Aenderung::StelleInhalt {
+            id: "erzieherin".into(),
+            titel: None,
+            aufgaben: Some(BTreeMap::from([("de".into(), "x\n".repeat(21))])),
+            symbole: None,
+            markierung: None,
+        };
+        assert!(wende_an(&mut baum, &zeilen, manuell(&rolle)).is_err());
+        let boese_symbole = Aenderung::StelleInhalt {
+            id: "erzieherin".into(),
+            titel: None,
+            aufgaben: None,
+            symbole: Some(vec!["a/b".into()]),
+            markierung: None,
+        };
+        assert!(wende_an(&mut baum, &boese_symbole, manuell(&rolle)).is_err());
+        // Ohne Recht: abgelehnt, auch im Lesemodus.
+        assert!(matches!(
+            wende_an(&mut baum, &gut, manuell(&Rolle::lesen())),
+            Err(Ablehnung::Verweigert(_))
+        ));
     }
 }

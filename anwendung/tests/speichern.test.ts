@@ -29,3 +29,26 @@ test("Löschen, Abteilung und Verschieben", () => {
   const r = berechneAenderungen(start, d);
   assert.deepEqual(r.aenderungen.map((x) => x.art), ["stelle_verschieben", "stelle_zuordnen", "stelle_entfernen"]);
 });
+
+test("Inhalte: nur geänderte Felder, Titel ganz je Sprache", () => {
+  const d = aendereStelle(start, "b", { titel: "Neuer Titel", aufgaben: "eins\nzwei", symbole: ["s1"], markierungId: "m1" }, "de");
+  const r = berechneAenderungen(start, d);
+  assert.equal(r.aenderungen.length, 1);
+  const x = r.aenderungen[0] as any;
+  assert.equal(x.art, "stelle_inhalt");
+  assert.deepEqual(x.titel, { de: "Neuer Titel" });
+  assert.deepEqual(x.aufgaben, { de: "eins\nzwei" });
+  assert.deepEqual(x.symbole, ["s1"]);
+  assert.equal(x.markierung, "m1");
+  // Markierung entfernen = leerer Text
+  const ohne = berechneAenderungen(d, aendereStelle(d, "b", { markierungId: "" }, "de"));
+  assert.equal((ohne.aenderungen[0] as any).markierung, "");
+  assert.equal((ohne.aenderungen[0] as any).titel, undefined);
+});
+
+test("Neue Stelle mit Aufgaben bekommt eine Inhaltsänderung", () => {
+  const { daten: d1, id } = fuegeStelleEin(start, { elternId: "a", sprache: "de", titel: "Neu" });
+  const d2 = aendereStelle(d1, id!, { aufgaben: "x", symbole: ["s"] }, "de");
+  const r = berechneAenderungen(start, d2);
+  assert.deepEqual(r.aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_inhalt"]);
+});
