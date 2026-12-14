@@ -1,12 +1,22 @@
 // rooted – Organigramm für christliche Einrichtungen
 // SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
 //
-// Eine Karte im Organigramm nach der Gestaltungsvorlage (docs/vorlagen/personenkarte.png):
-// rundes Bild (Silhouette, solange kein Foto da ist), Vor- und Nachname fett,
-// Position grau in Klammern. Die Abteilung zeigt sich als farbiger Ring.
+// Eine Karte im Organigramm: oben das runde Bild, dann der Name, dann die Position in
+// Klammern, darunter die frei definierten Symbole. Die Abteilung zeigt sich als farbiger
+// Ring, eine Markierung („neu“, „gesucht“ …) als farbiges Schild.
+//
+// Klick auf eine Leitung: alles Unterstellte ein-/ausklappen. Das „i“ öffnet die Details
+// (Aufgaben, Symbole). Im Bearbeitungsmodus wählt der Klick die Stelle zum Bearbeiten, und
+// das „+“ darüber fügt eine Unterstellte Stelle hinzu (Unterstellte stehen ja oberhalb).
+// Bei einer Suche werden Treffer hervorgehoben, alles andere tritt zurück.
+
+import { memo } from "react";
+import { fmt } from "../lib/texte";
+import Avatar from "./Avatar";
+import { Zeichen } from "./Zeichen";
 
 function Silhouette() {
-  // Platzhalter-Bild: Kopf und Schultern, rein dekorativ.
+  // Platzhalter für unbesetzte Stellen: neutrale Silhouette.
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <circle cx="50" cy="50" r="50" fill="#505257" />
@@ -16,25 +26,72 @@ function Silhouette() {
   );
 }
 
-export default function Personenkarte({ knoten, textUnbesetzt }) {
+function Personenkarte({ knoten, zugeklappt, markiert, gewaehlt, bearbeiten, onKlick, onZaehler, onDetails, onPlus, texte }) {
   const leer = knoten.personen.length === 0;
   const [erste, ...weitere] = knoten.personen;
+  const hatUnterstellte = knoten.kinder.length > 0;
+  const kurzinfo = knoten.aufgaben.length > 0 ? knoten.aufgaben.join(" · ") : undefined;
+  const beschriftung = `${leer ? texte.unbesetzt : `${erste.vorname} ${erste.nachname}`}, ${knoten.titel}`;
+  const klassen = ["karte", leer && "unbesetzt", markiert, gewaehlt && "gewaehlt"].filter(Boolean).join(" ");
+
   return (
-    <div className={`karte${leer ? " unbesetzt" : ""}`} title={knoten.abteilungName || undefined}>
-      <div className="bild" style={{ "--ring": knoten.farbe }}>
-        <Silhouette />
-      </div>
-      {leer ? (
-        <p className="name leise">{textUnbesetzt}</p>
-      ) : (
-        <p className="name">
-          {erste.vorname}
-          <br />
-          {erste.nachname}
-          {weitere.length > 0 && <span className="mehr"> +{weitere.length}</span>}
-        </p>
+    <div className={klassen} data-karte data-id={knoten.id}>
+      {bearbeiten && (
+        <button type="button" className="plus" aria-label={`${texte.neueStelleUnter}: ${knoten.titel}`} title={texte.neueStelleUnter} onClick={() => onPlus(knoten.id)}>
+          +
+        </button>
       )}
-      {knoten.titel && <p className="position">({knoten.titel})</p>}
+      <button
+        type="button"
+        className="karte-knopf"
+        title={kurzinfo}
+        aria-label={beschriftung}
+        aria-expanded={!bearbeiten && hatUnterstellte ? !zugeklappt : undefined}
+        aria-pressed={bearbeiten ? gewaehlt : undefined}
+        onClick={() => onKlick(knoten.id)}
+      >
+        <span className="bild" style={{ "--ring": knoten.farbe }}>
+          {leer ? <Silhouette /> : <Avatar id={erste.id} />}
+        </span>
+        {knoten.markierung && (
+          <span className="tag" style={{ background: knoten.markierung.farbe }}>
+            {knoten.markierung.text}
+          </span>
+        )}
+        {leer ? (
+          <span className="name leise">{texte.unbesetzt}</span>
+        ) : (
+          <span className="name">
+            {erste.vorname}
+            <br />
+            {erste.nachname}
+            {weitere.length > 0 && <span className="mehr"> +{weitere.length}</span>}
+          </span>
+        )}
+        {knoten.titel && <span className="position">({knoten.titel})</span>}
+      </button>
+      {hatUnterstellte && (
+        <button type="button" className="zaehler" onClick={() => onZaehler(knoten.id)} aria-label={fmt(texte.unterstellte, knoten.anzahlUnterstellte)} title={fmt(texte.unterstellte, knoten.anzahlUnterstellte)}>
+          {zugeklappt ? `+${knoten.anzahlUnterstellte}` : "−"}
+        </button>
+      )}
+      {knoten.symbole.length > 0 && (
+        // span statt ul/li: Die Linien-Regeln des Baums gelten für alle Listenelemente im Baum.
+        <span className="symbole" role="list">
+          {knoten.symbole.map((y) => (
+            <span key={y.id} role="listitem" className="sym" data-tip={y.text} tabIndex={0} aria-label={y.text} style={{ color: y.farbe }}>
+              <Zeichen pfad={y.pfad} />
+            </span>
+          ))}
+        </span>
+      )}
+      <button type="button" className="info" aria-label={`${texte.details}: ${knoten.titel}`} onClick={() => onDetails(knoten.id)}>
+        i
+      </button>
     </div>
   );
 }
+
+// memo: Beim Zoomen und Verschieben ändert sich nichts an den Daten – so bleiben auch
+// große Organigramme flüssig, weil die Karten nicht neu gezeichnet werden.
+export default memo(Personenkarte);

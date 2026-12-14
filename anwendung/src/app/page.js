@@ -6,9 +6,9 @@
 // fertig im Browser an. Anmeldung und Bearbeiten folgen in späteren Schritten.
 
 import { headers } from "next/headers";
-import Baum from "../komponenten/Baum";
+import Anwendung from "../komponenten/Anwendung";
 import { ladeOrganigramm } from "../lib/appwrite";
-import { aktiveSprachen, baueBaum, bestimmeSprache, waehleText } from "../lib/baumdaten";
+import { aktiveSprachen, bestimmeSprache, reduziere } from "../lib/baumdaten";
 import { KonfigFehler, leseKonfig } from "../lib/konfig";
 
 export const dynamic = "force-dynamic";
@@ -51,60 +51,20 @@ export default async function Startseite({ searchParams }) {
     return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
   }
 
+  // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.
+  // Der Browser wählt danach selbst nach seinen Einstellungen (kein Cookie, kein Umschalter).
   const { liste: sprachen, standard } = aktiveSprachen(daten.einrichtung);
   const wunsch = Array.isArray(parameter?.sprache) ? parameter.sprache[0] : parameter?.sprache;
-  const sprache = bestimmeSprache(wunsch, kopf.get("accept-language"), sprachen, standard);
-  const en = sprache === "en";
-
-  const baum = baueBaum(daten, sprache, standard);
-  const wurzelText = waehleText(daten.einrichtung.wurzel_beschriftung_i18n, sprache, standard) || "Jesus";
+  const startSprache = bestimmeSprache(wunsch, kopf.get("accept-language"), sprachen, standard);
+  const festgelegt = typeof wunsch === "string" && sprachen.includes(wunsch.toLowerCase()) ? wunsch.toLowerCase() : null;
 
   return (
-    <main className="seite">
-      {konf.umgebung === "test" && (
-        <p className="testband">{en ? "Test environment – all data is fictional." : "Testumgebung – alle Daten sind erfunden."}</p>
-      )}
-      <header className="kopf">
-        <h1>{daten.einrichtung.name}</h1>
-        <p className="zeile">
-          {baum.anzahlStellen} {en ? "positions" : "Stellen"} · {baum.anzahlPersonen} {en ? "people" : "Personen"} ·{" "}
-          {baum.anzahlUnbesetzt} {en ? "vacant" : "unbesetzt"}
-        </p>
-        {sprachen.length > 1 && (
-          <nav className="sprachen" aria-label={en ? "Language" : "Sprache"}>
-            {sprachen.map((s) => (
-              <a key={s} href={`?sprache=${encodeURIComponent(s)}`} aria-current={s === sprache ? "true" : undefined}>
-                {s.toUpperCase()}
-              </a>
-            ))}
-          </nav>
-        )}
-      </header>
-
-      {baum.abteilungen.length > 0 && (
-        <ul className="legende" aria-label={en ? "Departments" : "Abteilungen"}>
-          {baum.abteilungen.map((a) => (
-            <li key={a.id}>
-              <span className="punkt" style={{ background: a.farbe }} aria-hidden="true" />
-              {a.name}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {baum.nichtErreichbar > 0 && (
-        <p className="hinweis" role="alert">
-          {baum.nichtErreichbar} {en ? "positions could not be placed (inconsistent data)." : "Stellen konnten nicht eingeordnet werden (inkonsistente Daten)."}
-        </p>
-      )}
-
-      <p className="erklaerung">
-        {en
-          ? "Servant leadership: leaders stand below the people they serve. The root is Jesus."
-          : "Dienende Leitung: Leitung steht unter den Menschen, denen sie dient. Die Wurzel ist Jesus."}
-      </p>
-
-      <Baum wurzeln={baum.wurzeln} wurzelText={wurzelText} textUnbesetzt={en ? "vacant" : "unbesetzt"} />
-    </main>
+    <Anwendung
+      daten={reduziere(daten)}
+      startSprache={startSprache}
+      festgelegt={festgelegt}
+      testumgebung={konf.umgebung === "test"}
+      darfBearbeiten={konf.bearbeitenVorschau}
+    />
   );
 }

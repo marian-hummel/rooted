@@ -6,6 +6,8 @@
 // liegen im Rust-Kern (kern/); hier wird nur defensiv dargestellt: Selbst wenn
 // die Daten fehlerhaft wären, hängt die Anzeige nicht und stürzt nicht ab.
 
+import { leseSchluessel, symbolPfad } from "./symbole.js";
+
 const WURZEL_ID = "jesus";
 const MAX_TIEFE = 60; // Schutz gegen absurd tiefe Bäume
 
@@ -35,10 +37,11 @@ export function waehleText(wert, sprache, standardsprache) {
  * Bestimmt die Sprache der Anzeige aus Wunsch (z. B. ?sprache=en), dem
  * Accept-Language-Kopf des Browsers und den aktiven Sprachen der Einrichtung.
  */
-export function bestimmeSprache(wunsch, acceptLanguage, aktive, standard) {
+export function bestimmeSprache(wunsch, acceptLanguage, aktive, standard, gemerkt) {
   const erlaubt = new Set(aktive);
   const kandidaten = [];
   if (typeof wunsch === "string") kandidaten.push(wunsch.toLowerCase());
+  if (typeof gemerkt === "string") kandidaten.push(gemerkt.toLowerCase()); // Cookie der letzten Wahl
   if (typeof acceptLanguage === "string") {
     for (const teil of acceptLanguage.split(",")) {
       const code = teil.split(";")[0].trim().toLowerCase();
@@ -74,7 +77,31 @@ export function sichereFarbe(farbe, ersatz = "#6b7280") {
  * Knoten: { id, titel, abteilungId, farbe, personen: [{vorname, nachname}], kinder: [Knoten] }
  * „Wurzeln“ sind die Stellen direkt unter Jesus.
  */
-export function baueBaum({ abteilungen = [], stellen = [], personen = [], besetzungen = [] }, sprache, standard) {
+export function baueBaum(
+  { abteilungen = [], stellen = [], personen = [], besetzungen = [], symbole = [], markierungen = [] },
+  sprache,
+  standard,
+) {
+  // Symbole und Markierungen der Einrichtung (frei definierbar), schon in der passenden Sprache.
+  const symbolNachId = new Map(
+    symbole.map((y) => [
+      y.$id,
+      {
+        id: y.$id,
+        text: waehleText(y.bezeichnung_i18n, sprache, standard),
+        pfad: symbolPfad(y),
+        farbe: sichereFarbe(y.farbe, "#4b5563"),
+        reihenfolge: Number.isFinite(y.reihenfolge) ? y.reihenfolge : 0,
+      },
+    ]),
+  );
+  const markierungNachId = new Map(
+    markierungen.map((m) => [
+      m.$id,
+      { id: m.$id, text: waehleText(m.bezeichnung_i18n, sprache, standard), farbe: sichereFarbe(m.farbe, "#4b5563") },
+    ]),
+  );
+
   const abteilungNachId = new Map();
   for (const a of abteilungen) {
     abteilungNachId.set(a.$id, {
@@ -92,6 +119,7 @@ export function baueBaum({ abteilungen = [], stellen = [], personen = [], besetz
     if (!p) continue;
     if (!personenJeStelle.has(b.stelle_id)) personenJeStelle.set(b.stelle_id, []);
     personenJeStelle.get(b.stelle_id).push({
+      id: p.$id,
       vorname: String(p.vorname ?? ""),
       nachname: String(p.nachname ?? ""),
     });
@@ -107,6 +135,15 @@ export function baueBaum({ abteilungen = [], stellen = [], personen = [], besetz
       abteilungName: abt ? abt.name : "",
       farbe: abt ? abt.farbe : "#6b7280",
       sortierung: Number.isFinite(s.sortierung) ? s.sortierung : 0,
+      aufgaben: waehleText(s.aufgaben_i18n, sprache, standard)
+        .split("\n")
+        .map((z) => z.trim())
+        .filter(Boolean)
+        .slice(0, 20),
+      symbole: leseSchluessel(s.symbole_json)
+        .map((k) => symbolNachId.get(k))
+        .filter(Boolean),
+      markierung: markierungNachId.get(s.markierung_id) ?? null,
       personen: personenJeStelle.get(s.$id) ?? [],
       kinder: [],
     });
@@ -126,6 +163,17 @@ export function baueBaum({ abteilungen = [], stellen = [], personen = [], besetz
   ordnen(wurzeln);
   for (const k of knoten.values()) ordnen(k.kinder);
 
+  // Anzahl aller Unterstellten je Stelle (für die Zahl am Ein-/Ausklapp-Knopf).
+  // Mit Schutz gegen Kreise und absurde Tiefe, falls die Daten fehlerhaft sind.
+  const zaehle = (k, besucht, tiefe) => {
+    if (besucht.has(k.id) || tiefe > MAX_TIEFE) return 0;
+    besucht.add(k.id);
+    let n = 0;
+    for (const kind of k.kinder) n += 1 + zaehle(kind, besucht, tiefe + 1);
+    return n;
+  };
+  for (const k of knoten.values()) k.anzahlUnterstellte = zaehle(k, new Set(), 0);
+
   // Erreichbarkeit prüfen (schützt vor Kreisen in fehlerhaften Daten).
   const gesehen = new Set();
   const stapel = wurzeln.map((k) => [k, 1]);
@@ -142,9 +190,30 @@ export function baueBaum({ abteilungen = [], stellen = [], personen = [], besetz
   return {
     wurzeln,
     abteilungen: alleAbteilungen,
+    markierungen: [...markierungNachId.values()],
     anzahlStellen: stellen.length,
     anzahlPersonen: [...personenJeStelle.values()].reduce((n, l) => n + l.length, 0),
     anzahlUnbesetzt: [...knoten.values()].filter((k) => k.personen.length === 0).length,
     nichtErreichbar: stellen.length - gesehen.size,
+  };
+}
+
+const nur = (zeile, felder) => Object.fromEntries(felder.filter((f) => f in zeile).map((f) => [f, zeile[f]]));
+
+/**
+ * Reduziert die Datenbankzeilen auf das, was die Anzeige braucht, bevor sie an den Browser
+ * gehen. Nicht angezeigte Felder (z. B. E-Mail-Adressen, Zeitstempel, Rechte) verlassen
+ * den Server gar nicht erst – Datensparsamkeit.
+ */
+export function reduziere(d) {
+  const liste = (zeilen, felder) => (zeilen ?? []).map((z) => nur(z, ["$id", ...felder]));
+  return {
+    einrichtung: nur(d.einrichtung ?? {}, ["$id", "name", "sprachen_json", "standardsprache", "wurzel_beschriftung_i18n"]),
+    abteilungen: liste(d.abteilungen, ["name_i18n", "farbe", "reihenfolge"]),
+    stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole_json", "markierung_id"]),
+    personen: liste(d.personen, ["vorname", "nachname", "aktiv"]),
+    besetzungen: liste(d.besetzungen, ["stelle_id", "person_id"]),
+    symbole: liste(d.symbole, ["bezeichnung_i18n", "form", "pfad", "farbe", "reihenfolge"]),
+    markierungen: liste(d.markierungen, ["bezeichnung_i18n", "farbe", "reihenfolge"]),
   };
 }

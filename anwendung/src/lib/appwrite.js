@@ -48,17 +48,36 @@ export async function holeZeilen(konf, tabelle, einrichtungId, abrufen = fetch) 
   return zeilen;
 }
 
-/** Lädt alles, was für die Baumansicht nötig ist, parallel. */
-export async function ladeOrganigramm(konf, abrufen = fetch) {
+// Zwischenspeicher im Arbeitsspeicher des Servers: gleiche Anfragen innerhalb weniger
+// Sekunden brauchen keine neuen Datenbankabrufe. Der Schlüssel enthält nie das Geheimnis.
+const zwischenspeicher = new Map();
+const MAX_EINTRAEGE = 20;
+
+/** Lädt alles, was für die Baumansicht nötig ist, parallel (mit kurzem Zwischenspeicher). */
+export async function ladeOrganigramm(konf, abrufen = fetch, jetzt = Date.now) {
+  const sekunden = konf.cacheSekunden ?? 0;
+  if (sekunden <= 0) return ladeOrganigrammFrisch(konf, abrufen);
+  const schluessel = `${konf.endpoint}|${konf.projekt}|${konf.datenbank}|${konf.einrichtungId}`;
+  const treffer = zwischenspeicher.get(schluessel);
+  if (treffer && treffer.bis > jetzt()) return treffer.daten;
+  const daten = await ladeOrganigrammFrisch(konf, abrufen);
+  if (zwischenspeicher.size >= MAX_EINTRAEGE) zwischenspeicher.delete(zwischenspeicher.keys().next().value);
+  zwischenspeicher.set(schluessel, { bis: jetzt() + sekunden * 1000, daten });
+  return daten;
+}
+
+async function ladeOrganigrammFrisch(konf, abrufen) {
   const id = konf.einrichtungId;
-  const [einrichtung, abteilungen, stellen, personen, besetzungen] = await Promise.all([
+  const [einrichtung, abteilungen, stellen, personen, besetzungen, symbole, markierungen] = await Promise.all([
     holeEinrichtung(konf, id, abrufen),
     holeZeilen(konf, "abteilungen", id, abrufen),
     holeZeilen(konf, "stellen", id, abrufen),
     holeZeilen(konf, "personen", id, abrufen),
     holeZeilen(konf, "besetzungen", id, abrufen),
+    holeZeilen(konf, "symbole", id, abrufen),
+    holeZeilen(konf, "markierungen", id, abrufen),
   ]);
-  return { einrichtung, abteilungen, stellen, personen, besetzungen };
+  return { einrichtung, abteilungen, stellen, personen, besetzungen, symbole, markierungen };
 }
 
 async function holeEinrichtung(konf, id, abrufen) {
