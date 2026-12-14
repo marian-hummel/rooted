@@ -13,7 +13,7 @@
 //   rustup target add wasm32-unknown-unknown --toolchain 1.83
 //   cargo install wasm-bindgen-cli --version =0.2.130 --locked
 // Aufruf (im Projektstamm):
-//   node scripts/kern_wasm_bauen.ts
+//   bun scripts/kern_wasm_bauen.ts
 // Ergebnis:
 //   anwendung/src/lib/kern-wasm/kern.js     JavaScript-Anbindung (von wasm-bindgen erzeugt)
 //   anwendung/src/lib/kern-wasm/kern.d.ts   Typbeschreibung dazu für TypeScript (ebenfalls erzeugt)

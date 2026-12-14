@@ -4,7 +4,7 @@
 // Prüft das Projekt selbst auf die Regeln aus CLAUDE.md, die sich automatisch
 // prüfen lassen: keine Geheimnisse im Projekt, keine Nachladungen von fremden
 // Servern, Lizenzhinweis in jeder Quelldatei, interne Berichte nicht versioniert.
-//   bun test scripts/tests/      (alternativ: node --test "scripts/tests/*.test.ts")
+//   bun test scripts/tests/
 
 import test from "node:test";
 import assert from "node:assert/strict";

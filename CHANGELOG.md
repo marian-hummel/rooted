@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (18) – Nur noch Bun, kein Node.js
+- **Geändert:** Alles läuft ausschließlich mit Bun. Die Befehle in `anwendung/package.json` starten
+  Next.js und TypeScript mit `bun --bun`, damit nie ein installiertes Node.js benutzt wird; `engines`
+  nennt nur noch Bun. Alle Hinweise auf Node.js als Alternative sind aus README, Skripten und
+  Kommentaren entfernt. Warum: Wunsch der Auftraggeberin – eine Laufzeit, lokal und in Appwrite.
+- Geprüft ohne erreichbares Node.js: Typprüfung, App-Tests, Skript-Tests, Testdaten und Bauen der App.
+- Bleibt: `node:`-Standardmodule und `@types/node` – das sind Bun-Bestandteile bzw. ihre
+  Typbeschreibung, kein Node.js.
+
 ## 14.12.2026 (17) – Umstellung auf TypeScript
 - **Geändert:** Die App (`anwendung/`) und alle Hilfsskripte (`scripts/`) sind jetzt in **TypeScript**
   geschrieben statt in JavaScript (`.ts`/`.tsx` statt `.js`/`.mjs`). Warum: Entscheidung der

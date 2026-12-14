@@ -6,15 +6,14 @@
   "type": "module",
   "description": "rooted – die Anwendung (Next.js, serverseitig gerendert)",
   "engines": {
-    "bun": ">=1.4.0",
-    "node": ">=20.9.0"
+    "bun": ">=1.4.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "bun --bun next dev",
+    "build": "bun --bun next build",
+    "start": "bun --bun next start",
     "test": "bun test tests/",
-    "typen": "tsc --noEmit && tsc --noEmit -p tests && tsc --noEmit -p ../scripts"
+    "typen": "bun --bun tsc --noEmit && bun --bun tsc --noEmit -p tests && bun --bun tsc --noEmit -p ../scripts"
   },
   "dependencies": {
     "next": "16.4.6",

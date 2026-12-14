@@ -182,7 +182,7 @@ Fehlermeldung, weil gar kein Deployment entsteht.
 |---|---|---|
 | JavaScript-Laufzeit | **Bun** statt Node.js – lokal für Skripte/Tests und in Appwrite (Functions/Sites) | Entscheidung der Auftraggeberin wegen Geschwindigkeit; gleiche Laufzeit lokal und auf dem Server. |
 | Anpassung am Code | Keine nötig | Die Skripte nutzen nur `node:`-Standardmodule, die Bun mitbringt. Geprüft: `bun scripts/testdaten_erzeugen.mjs` erzeugt byte-gleiche Testdaten, `bun test scripts/tests/` → 17 von 17 Tests bestanden (Bun 1.4.4). |
-| Node.js | Bleibt als Alternative lauffähig | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
+| Node.js | Bleibt als Alternative lauffähig – **am 14.12.2026 aufgehoben: nur noch Bun** (siehe unten) | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
 | Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
 | Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |
 
@@ -332,7 +332,7 @@ Flüchtigkeitsfehler früh findet. Daten von außen prüft es im Betrieb **nicht
 | Strenge | App: `strict` + `noUncheckedIndexedAccess`; App-Tests und Skripte: `strict` ohne `noUncheckedIndexedAccess` | In der App soll jeder fehlende Wert bedacht werden. In Tests prüft `assert` ohnehin jeden Wert; dort würde die Regel nur Ausrufezeichen erzwingen. |
 | Gemeinsame Typen | `anwendung/src/lib/typen.ts` (Tabellenzeilen, Knoten, Filter); Antworten des Kerns in `lib/kern.ts` | Eine Stelle statt verstreuter Annahmen. Felder aus der Datenbank sind bewusst fast alle optional – die Anzeige muss mit unvollständigen Zeilen zurechtkommen. |
 | Kern-Typen | wasm-bindgen erzeugt `kern-wasm/kern.d.ts` (Schalter `--no-typescript` entfernt) | Typen kommen aus dem Rust-Code selbst und können nicht veralten; die automatische Prüfung vergleicht sie mit. Der Kern (`.wasm`) blieb byte-gleich. |
-| Skripte | `.ts`, laufen direkt mit Bun oder Node.js ≥ 22.18 (beide entfernen die Typangaben selbst); Regeln dafür: Importe mit `.ts`, `erasableSyntaxOnly`, `verbatimModuleSyntax` | Kein Übersetzungsschritt, keine zusätzliche Datei. Node 20 (bisher als Alternative genannt) ist seit April 2026 ohne Pflege. |
+| Skripte | `.ts`, laufen direkt mit Bun (zunächst auch mit Node.js ≥ 22.18 – am selben Tag gestrichen, siehe unten) | Kein Übersetzungsschritt, keine zusätzliche Datei. |
 | Typprüfung der Skripte | Mit dem TypeScript der App (`cd anwendung && bun run typen`), Typen für Node über `typeRoots` | Keine zweite `package.json`/Lock-Datei im Projektstamm. |
 | Automatische Prüfung | Neuer Schritt „Typen prüfen“; Skripte laufen dort mit Bun statt Node | Node auf den GitHub-Runnern ist nicht sicher ≥ 22.18; Bun ist die Projekt-Laufzeit. |
 | Prüfregel | Suche nach `eval`, `innerHTML` … in `repo_sicherheit.test.ts` erfasst `.ts`/`.tsx` | Sonst wäre die App nach dem Umbenennen ungeprüft geblieben (die Regel suchte nur `.js`/`.mjs`). |
@@ -343,4 +343,16 @@ Erkenntnisse beim Umbau:
   diese Datei und `*.tsbuildinfo` stehen in `.gitignore`.
 - TypeScript prüft auch die Tests. Dabei fiel auf, dass Testdaten teils ohne `$id` gebaut waren –
   ergänzt, damit sie der echten Tabellenform entsprechen.
+
+## 14.12.2026 – Nur Bun, kein Node.js (Prompt, wörtlich)
+
+> ich will kein nodejs! ich will einfach nur alles auf bun laufen lassen geht das nicht typescript in bun allein?
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Laufzeit | **Ausschließlich Bun** – Skripte, Tests, Typprüfung, Next.js (Entwickeln, Bauen, Starten). Node.js wird nirgends mehr genannt oder gebraucht. | Entscheidung der Auftraggeberin. Bun führt TypeScript selbst aus. |
+| `package.json` | Befehle mit `bun --bun …` (`next dev/build/start`, `tsc`); `engines` nennt nur noch Bun | Die Programme `next` und `tsc` sind als Node-Programme gekennzeichnet. Ohne `--bun` würde `bun run` ein installiertes Node.js vorziehen. Geprüft auf einem Rechner ohne erreichbares Node.js. |
+| `node:`-Module, `node:test` | Bleiben | Das sind die Namen der Standardmodule (Dateien, Pfade, Tests), die Bun selbst mitbringt – kein Node.js. Ein Wechsel auf `bun:test` bräuchte ein weiteres Typpaket. |
+| `@types/node` | Bleibt | Reine Typbeschreibung dieser Standardmodule; auch das Bun-eigene Typpaket baut darauf auf. |
+| GitHub-Prüfung | Bun wird dort weiterhin über `npm install --global bun@1.4.4` installiert | Auf den GitHub-Rechnern ist npm vorinstalliert; danach läuft alles mit Bun. Ein Wechsel auf die Aktion `oven-sh/setup-bun` wäre eine neue Abhängigkeit (wartet auf Zustimmung). |
 

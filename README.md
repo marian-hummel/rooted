@@ -64,8 +64,8 @@ Zum Entwickeln und Testen:
   liegt fertig im Projekt; für die App allein ist das nicht nötig.
 - **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
   Bun führt TypeScript-Dateien direkt aus, ein Übersetzungsschritt ist nicht nötig.
-  Alternativ laufen die Skripte mit **Node.js** ab Version 22.18, das TypeScript ebenfalls direkt
-  ausführt (`node scripts/testdaten_erzeugen.ts`, `node --test "scripts/tests/*.test.ts"`).
+  **Node.js wird nicht gebraucht** – alles läuft mit Bun (auch Next.js und die Typprüfung, jeweils
+  mit `bun --bun`).
 
 Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
 Appwrite Cloud, Region Frankfurt). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
@@ -285,7 +285,7 @@ App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
 | react, react-dom | 19.2.9 | Oberfläche | MIT |
 | typescript | 6.0.3 | Typprüfung beim Entwickeln (nur Entwicklung, nicht im Betrieb) | Apache-2.0 |
 | @types/react, @types/react-dom | 19.2.18, 19.2.7 | Typbeschreibungen für React (nur Entwicklung) | MIT |
-| @types/node | 22.20.7 | Typbeschreibungen für Node.js/Bun (nur Entwicklung) | MIT |
+| @types/node | 22.20.7 | Typbeschreibung der Standardmodule (`node:fs` …), die Bun mitbringt (nur Entwicklung; kein Node.js) | MIT |
 | (mittelbar) csstype, undici-types | 3.2.4, 6.21.0 | von den Typbeschreibungen benötigt (nur Entwicklung) | MIT |
 
 TypeScript 6.0.3 ist bewusst gewählt statt der neueren 7.x: Version 6 ist die letzte in
@@ -305,7 +305,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (App und Hilfsskripte auf TypeScript umgestellt).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (alles läuft nur noch mit Bun, ohne Node.js).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

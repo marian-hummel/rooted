@@ -14,8 +14,8 @@
 //   ROOTED_TEAM_ID=…                  (Team der Einrichtung, für die Leserechte)
 //
 // Aufruf:
-//   node scripts/testdaten_hochladen.ts              Probelauf: zeigt nur, was geschrieben würde
-//   node scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>
+//   bun scripts/testdaten_hochladen.ts               Probelauf: zeigt nur, was geschrieben würde
+//   bun scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>
 //                                                     schreibt (Upsert: vorhandene Zeilen werden ersetzt)
 //
 // Sicherungen, damit nie in ein Live-Projekt geschrieben wird:

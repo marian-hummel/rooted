@@ -6,10 +6,10 @@
 // Warum? Appwrite kopiert beim Bauen nur den Ordner der Function. Die Function
 // `aenderungen` braucht aber den gemeinsamen Kern (`kern/`) daneben. Dieses Skript legt
 // deshalb eine Kopie des Kerns IN den Function-Ordner und passt den Pfad an – ohne
-// Zusatzbibliothek, nur mit Node.
+// Zusatzbibliothek, nur mit Bun.
 //
 // Aufruf (im Projektstamm):
-//   node scripts/function_packen.ts aenderungen
+//   bun scripts/function_packen.ts aenderungen
 // Ergebnis: dist/funktionen/aenderungen/ (steht in .gitignore). Diesen Ordner nennt
 // appwrite.config.json als `path`; die Appwrite-CLI lädt ihn mit `appwrite push functions`.
 

@@ -5,7 +5,7 @@
 // evangelische Schule mit Träger, Verwaltung, Grundschule, Sekundarstufe, Ganztag,
 // Kita, Haus- und IT-Diensten und Schulseelsorge). Alle Namen sind frei erfunden.
 //
-// Aufruf (ohne Zusatzbibliothek):  bun scripts/testdaten_fes.ts   (oder: node scripts/testdaten_fes.ts)
+// Aufruf (ohne Zusatzbibliothek):  bun scripts/testdaten_fes.ts
 // schreibt scripts/testdaten/fes.json im Zeilenformat der Appwrite-Tabellen.
 // Das Ergebnis ist immer gleich (kein Zufall).
 

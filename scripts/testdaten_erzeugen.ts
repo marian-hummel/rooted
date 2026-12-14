@@ -7,7 +7,7 @@
 //
 // Aufruf (ohne Zusatzbibliothek, mit Bun – wie in Appwrite eingestellt):
 //   bun scripts/testdaten_erzeugen.ts
-// Funktioniert auch mit Node.js ab Version 22.18 (`node …`), das TypeScript direkt ausführt.
+// Bun führt TypeScript direkt aus – ohne Übersetzungsschritt und ohne Node.js.
 // schreibt scripts/testdaten/musterschule.json. Das Ergebnis ist immer gleich
 // (kein Zufall), damit Tests nachvollziehbar bleiben.
 //
