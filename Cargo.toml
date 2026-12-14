@@ -1,0 +1,5 @@
+# rooted – Rust-Arbeitsbereich. Lizenz: EUPL-1.2
+# Hier werden alle Rust-Teile gesammelt (gemeinsamer Kern, später die Appwrite-Functions).
+[workspace]
+resolver = "2"
+members = ["kern"]

@@ -376,8 +376,8 @@ rooted/
 | Phase | Ergebnis zum Ausprobieren |
 |---|---|
 | **0 Grundlagen** | Repository-Gerüst, Dokumentation, Technikentscheidung. *(erledigt)* |
-| **1 Kern** | Rust-Modul `kern` mit Tests: „Wurzel Jesus bleibt“, „Kreis wird verhindert“, „Rechte: Lesen darf nichts ändern“. |
-| **2 Appwrite-Test-Projekt** | Tabellen per Migration, `testdaten_erzeugen` füllt erfundene Daten. |
+| **1 Kern** | Rust-Modul `kern` mit Tests: „Wurzel Jesus bleibt“, „Kreis wird verhindert“, „Rechte: Lesen darf nichts ändern“. *(erledigt, 14.12.2026)* |
+| **2 Appwrite-Test-Projekt** | Tabellen per Migration, `testdaten_erzeugen` füllt erfundene Daten. *(Schema und Testdaten fertig; Anlegen in Appwrite wartet auf das Projekt `rooted-test`)* |
 | **3 Anzeige** | Next.js zeigt den umgekehrten Baum mit Abteilungsrahmen und Personenkarten (SSR), nur lesend. |
 | **4 Bearbeiten (online)** | Anlegen, Bearbeiten, Verschieben, Löschen; Rollen und Rechte. |
 | **5 Suche & Filter** | Sofortsuche und Filter über `kern.wasm`. |

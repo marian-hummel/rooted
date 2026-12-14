@@ -75,3 +75,25 @@ Nachtrag desselben Tages:
 - Öffentliche Anzeige von Name und Foto nur mit gesonderter Einwilligung der Person (Standard: aus).
 - Übersetzungen dürfen auch im synchronisierten Modus in rooted gepflegt werden.
 - Startsprachen der Oberfläche: Deutsch und Englisch.
+
+## 14.12.2026 – Baubeginn (Prompt: „Fange an zu bauen. Nutze das Appwrite online MCP …
+## Arbeite ganz gründlich“; danach „arbeite immer weiter, ohne Rückfragen“ und „erstelle auch gleich Tests für Sicherheit und mehr“)
+
+Umgesetzt: Phase 1 (Rust-Kern) und Vorarbeiten für Phase 2 (Schema, Testdaten).
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Kennungen | Nur `a-z A-Z 0-9 . - _`, 1–36 Zeichen, erstes Zeichen Buchstabe/Ziffer | Gleiche Form wie Appwrite-Kennungen; schließt Steuer-, Leer- und Täuschungszeichen aus. |
+| „jesus“ | In jeder Groß-/Kleinschreibung für die Wurzel reserviert | Keine Stelle darf mit der Wurzel verwechselt werden. |
+| Kreisprüfung | Linear (jede Stelle einmal besucht) | Quadratischer Aufwand wäre mit absichtlich riesigen Eingaben ausnutzbar. |
+| Entfernen einer Stelle | Unterstellte rücken zur Leitung der entfernten Stelle auf | Es entstehen nie „Waisen“. |
+| Schnittstelle (SCIM) | Darf nur im synchronisierten Modus schreiben, nur Struktur und Fotos | Kleinste nötige Rechte. |
+| Mehrsprachige Felder | JSON-Text in einer Spalte (`…_i18n`) | Appwrite-Tabellen ohne Extra-Tabelle je Sprache; einfach zu erweitern. |
+| Testdaten-Skript | Node ohne Bibliothek, Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
+| Tests | Zusicherungen für *alle* Kombinationen statt Einzelbeispiele; Gegenprobe durch absichtlich eingebaute Fehler | Zeigt, dass die Tests wirklich Fehler finden. |
+| Bibliotheken | serde 1.0.228, serde_json 1.0.154 | Freigabe wurde mit der Baufreigabe angenommen (Annahme); neueste Versionen <14 Tage alt, daher ältere. |
+
+Erkenntnis aus der Arbeit: Das Appwrite-MCP kann Tabellen, Funktionen und Speicher in einem
+bestehenden Projekt verwalten, aber **kein neues Projekt anlegen**. Im Konto der Auftraggeberin
+gab es nur ein fremdes Projekt („Beloved“), das bewusst nicht angefasst wurde (Trennung von
+Test- und Live-Daten).

@@ -1,0 +1,157 @@
+{
+  "_hinweis": "rooted – Datenbankschema, Migration 001. Lizenz: EUPL-1.2. Wird zuerst im Appwrite-TESTprojekt (Projekt-ID endet auf -test) angewendet, nie zuerst im Live-Projekt. Mehrsprachige Felder (…_i18n) enthalten Text im JSON-Format, z. B. {\"de\":\"Lehrkraft\",\"en\":\"Teacher\"}.",
+  "migration": "001_grundschema",
+  "datenbank": {
+    "id": "rooted",
+    "name": "rooted"
+  },
+  "zugriff": {
+    "_hinweis": "Nutzer haben KEINE Schreibrechte auf Tabellenebene. Geschrieben wird ausschließlich von Rust-Functions (mit Server-Schlüssel), die zuvor die Rechte prüfen. Lesen dürfen Mitglieder des Teams der Einrichtung über Zeilenrechte (read(\"team:<einrichtungs-id>\")), die die Function beim Anlegen setzt.",
+    "tabellenrechte": [],
+    "zeilenrechte": true
+  },
+  "tabellen": [
+    {
+      "id": "einrichtungen",
+      "name": "Einrichtungen",
+      "spalten": [
+        { "key": "name", "typ": "string", "size": 128, "required": true },
+        { "key": "datenquelle", "typ": "enum", "elements": ["manuell", "synchronisiert"], "required": false, "default": "manuell" },
+        { "key": "fotos_manuell_ueberschreibbar", "typ": "boolean", "required": false, "default": false },
+        { "key": "sprachen_json", "typ": "string", "size": 200, "required": false, "default": "[\"de\"]" },
+        { "key": "standardsprache", "typ": "string", "size": 10, "required": false, "default": "de" },
+        { "key": "wurzel_beschriftung_i18n", "typ": "string", "size": 2000, "required": false, "default": "{\"de\":\"Jesus\"}" }
+      ],
+      "indizes": []
+    },
+    {
+      "id": "erscheinungsbild",
+      "name": "Erscheinungsbild",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "schrift_ueberschrift_datei", "typ": "string", "size": 36, "required": false },
+        { "key": "schrift_text_datei", "typ": "string", "size": 36, "required": false },
+        { "key": "farben_json", "typ": "string", "size": 2000, "required": false },
+        { "key": "logo_datei", "typ": "string", "size": 36, "required": false }
+      ],
+      "indizes": [
+        { "key": "u_einrichtung", "typ": "unique", "spalten": ["einrichtung_id"] }
+      ]
+    },
+    {
+      "id": "abteilungen",
+      "name": "Abteilungen",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "name_i18n", "typ": "string", "size": 2000, "required": true },
+        { "key": "farbe", "typ": "string", "size": 9, "required": false },
+        { "key": "reihenfolge", "typ": "integer", "required": false, "default": 0 },
+        { "key": "externe_id", "typ": "string", "size": 128, "required": false }
+      ],
+      "indizes": [
+        { "key": "i_einrichtung", "typ": "key", "spalten": ["einrichtung_id"] },
+        { "key": "u_externe_id", "typ": "unique", "spalten": ["einrichtung_id", "externe_id"] }
+      ]
+    },
+    {
+      "id": "stellen",
+      "name": "Stellen",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "titel_i18n", "typ": "string", "size": 2000, "required": true },
+        { "key": "geleitet_von", "typ": "string", "size": 36, "required": false },
+        { "key": "abteilung_id", "typ": "string", "size": 36, "required": false },
+        { "key": "standort", "typ": "string", "size": 128, "required": false },
+        { "key": "sortierung", "typ": "integer", "required": false, "default": 0 },
+        { "key": "quelle", "typ": "enum", "elements": ["manuell", "synchronisiert"], "required": false, "default": "manuell" },
+        { "key": "externe_id", "typ": "string", "size": 128, "required": false }
+      ],
+      "indizes": [
+        { "key": "i_einrichtung", "typ": "key", "spalten": ["einrichtung_id"] },
+        { "key": "i_geleitet_von", "typ": "key", "spalten": ["geleitet_von"] },
+        { "key": "i_abteilung", "typ": "key", "spalten": ["abteilung_id"] },
+        { "key": "u_externe_id", "typ": "unique", "spalten": ["einrichtung_id", "externe_id"] }
+      ]
+    },
+    {
+      "id": "personen",
+      "name": "Personen",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "vorname", "typ": "string", "size": 128, "required": true },
+        { "key": "nachname", "typ": "string", "size": 128, "required": true },
+        { "key": "foto_datei", "typ": "string", "size": 36, "required": false },
+        { "key": "foto_manuell", "typ": "boolean", "required": false, "default": false },
+        { "key": "email", "typ": "string", "size": 254, "required": false },
+        { "key": "externe_id", "typ": "string", "size": 128, "required": false },
+        { "key": "aktiv", "typ": "boolean", "required": false, "default": true },
+        { "key": "oeffentlich_erlaubt", "typ": "boolean", "required": false, "default": false }
+      ],
+      "indizes": [
+        { "key": "i_einrichtung", "typ": "key", "spalten": ["einrichtung_id"] },
+        { "key": "u_externe_id", "typ": "unique", "spalten": ["einrichtung_id", "externe_id"] }
+      ]
+    },
+    {
+      "id": "besetzungen",
+      "name": "Besetzungen",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "stelle_id", "typ": "string", "size": 36, "required": true },
+        { "key": "person_id", "typ": "string", "size": 36, "required": true },
+        { "key": "anteil_prozent", "typ": "integer", "required": false, "default": 100, "min": 1, "max": 100 }
+      ],
+      "indizes": [
+        { "key": "i_einrichtung", "typ": "key", "spalten": ["einrichtung_id"] },
+        { "key": "i_stelle", "typ": "key", "spalten": ["stelle_id"] },
+        { "key": "i_person", "typ": "key", "spalten": ["person_id"] }
+      ]
+    },
+    {
+      "id": "rollen",
+      "name": "Rollen",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "name", "typ": "string", "size": 64, "required": true },
+        { "key": "rechte_json", "typ": "string", "size": 1000, "required": true },
+        { "key": "abteilungen_json", "typ": "string", "size": 2000, "required": false }
+      ],
+      "indizes": [
+        { "key": "u_name", "typ": "unique", "spalten": ["einrichtung_id", "name"] }
+      ]
+    },
+    {
+      "id": "freigaben",
+      "name": "Freigaben",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "bezeichnung", "typ": "string", "size": 128, "required": true },
+        { "key": "code_hash", "typ": "string", "size": 64, "required": true },
+        { "key": "abteilungen_json", "typ": "string", "size": 2000, "required": false },
+        { "key": "felder_json", "typ": "string", "size": 1000, "required": true },
+        { "key": "sprachen_json", "typ": "string", "size": 200, "required": false },
+        { "key": "ablauf", "typ": "datetime", "required": false },
+        { "key": "widerrufen", "typ": "boolean", "required": false, "default": false }
+      ],
+      "indizes": [
+        { "key": "i_einrichtung", "typ": "key", "spalten": ["einrichtung_id"] },
+        { "key": "u_code_hash", "typ": "unique", "spalten": ["code_hash"] }
+      ]
+    },
+    {
+      "id": "aenderungen",
+      "name": "Änderungsprotokoll",
+      "spalten": [
+        { "key": "einrichtung_id", "typ": "string", "size": 36, "required": true },
+        { "key": "art", "typ": "string", "size": 32, "required": true },
+        { "key": "objekt_id", "typ": "string", "size": 36, "required": false },
+        { "key": "akteur", "typ": "string", "size": 128, "required": true },
+        { "key": "quelle", "typ": "enum", "elements": ["manuell", "synchronisiert", "offline_abgleich"], "required": true },
+        { "key": "einzelheiten", "typ": "string", "size": 4000, "required": false }
+      ],
+      "indizes": [
+        { "key": "i_einrichtung", "typ": "key", "spalten": ["einrichtung_id"] }
+      ]
+    }
+  ]
+}
