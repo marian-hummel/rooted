@@ -2,12 +2,14 @@
 # Die Tests und Sicherheitsprüfungen laufen vorher (Workflow „Prüfen“). Dieser Workflow wartet,
 # bis Appwrite den Stand von `main` gebaut und veröffentlicht hat, ruft dann die Site über
 # ihre öffentliche Adresse ab und legt bei einem Fehler selbst ein Issue an.
-# Adresse: Repository-Variable ROOTED_SITE_URL (Einstellungen → Variables); sonst die Standardadresse unten.
+# Zwei Adressen: `main` → Hauptadresse (nur main), `dev` → Dev-Adresse (letzter Dev-Stand).
+# Überschreibbar mit den Repository-Variablen ROOTED_SITE_URL und ROOTED_DEV_URL (Settings → Variables).
 name: Live-Prüfung
+run-name: Live-Prüfung (${{ github.ref_name }})
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      ROOTED_SITE_URL: ${{ vars.ROOTED_SITE_URL || 'https://organigrammer.appwrite.network' }}
+      ROOTED_SITE_URL: ${{ github.ref_name == 'dev' && (vars.ROOTED_DEV_URL || 'https://rooted-dev.appwrite.network') || (vars.ROOTED_SITE_URL || 'https://rooted.appwrite.network') }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +51,7 @@ jobs:
       - name: Bei Fehler ein Issue anlegen
         if: failure()
         run: |
-          gh issue create --title "Live-Prüfung nach Veröffentlichung fehlgeschlagen ($GITHUB_SHA)" \
+          gh issue create --title "Live-Prüfung nach Veröffentlichung fehlgeschlagen ($GITHUB_REF_NAME, $GITHUB_SHA)" \
             --body "Die Live-Prüfung für Commit $GITHUB_SHA ist fehlgeschlagen. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
 
           ---

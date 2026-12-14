@@ -419,3 +419,13 @@ Erkenntnisse beim Umbau:
 | Aktivierung | Bleibt bei „nur `main` wird automatisch live“ (Rückfrage beantwortet) | Appwrite Sites aktiviert nur Pushes auf den Produktionszweig. Jeden Zweig live zu schalten hieße, ungeprüften Code sofort öffentlich zu machen (umgehbar wäre auch die Sammelprüfung). Die Domain folgt dem aktiven Deployment, das stimmte. |
 | Live-Prüfung | `scripts/live_pruefen.ts`, Adresse nur aus Umgebungsvariable/Argument | Keine einrichtungsspezifische Adresse im Code; prüft nur öffentliche Seiten und dass die Umgebung „test“ ist. |
 | Netzwerk | Host der Site in der Cloud-Umgebung freigegeben | Ohne Freigabe konnte die Prüfung nicht laufen (Issue #78). |
+
+## 14.12.2026 – Zwei Adressen: dev und main (Prompt, sinngemäß)
+
+> rooted-dev.appwrite.network (letzter Dev-Stand), rooted.appwrite.network (nur main). Hier kannst du live testen, ob alles funktioniert. Implementiere, dass das immer so gemacht wird.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Dev-Stand | Fester Zweig `dev`; Domain-Regel in Appwrite an `dev` gebunden | Eine Appwrite-Domain kann nur einen Zweig verfolgen; wechselnde Arbeitszweige ließen sich nicht binden. Antwort der Auftraggeberin. |
+| Ablauf | Arbeitszweig → `dev` schieben → live testen → Merge auf `main` → Hauptadresse testen | Fehler zeigen sich auf dem Dev-Stand, nicht auf der Hauptadresse. |
+| Automatik | Workflow „Live-Prüfung“ für `dev` und `main`, Issue bei Fehler | Die Prüfung soll nicht vom Gedächtnis abhängen. |

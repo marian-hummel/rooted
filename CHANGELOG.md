@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (24) – Zwei Live-Adressen: dev und main
+- **Neu:** `rooted-dev.appwrite.network` zeigt den letzten Stand des Zweigs `dev`,
+  `rooted.appwrite.network` nur `main` (Appwrite-Domainregeln je an einen Zweig gebunden – eine Domain
+  kann nur einen Zweig verfolgen, deshalb der feste Zweig `dev`). Die Live-Prüfung läuft für beide
+  (Workflow bei Push auf `dev` und `main`; Skript mit Adresse). Warum: Änderungen erst auf dem
+  Dev-Stand praktisch testen, bevor sie nach `main` kommen.
+
 ## 14.12.2026 (23) – Auto-Deploy geprüft, Live-Prüfung nach jedem Update
 - **Geprüft:** Das neueste Deployment von `main` ist in Appwrite aktiv, die Domain der Site folgt ihm.
   Deployments von Entwicklungszweigen bleiben Vorschau (`activate: false`) – das ist Appwrites
