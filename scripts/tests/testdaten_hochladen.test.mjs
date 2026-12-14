@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Abbruch, PLATZHALTER, TABELLEN, plane, pruefeDaten, pruefeUmgebung } from "../testdaten_hochladen.mjs";
+import { Abbruch, PLATZHALTER, TABELLEN, plane, pruefeDaten, pruefeUmgebung, pruefeZielprojekt } from "../testdaten_hochladen.mjs";
 
 const lies = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const fes = lies("../testdaten/fes.json");
@@ -21,8 +21,12 @@ test("Nur in der Testumgebung – live, leer oder Tippfehler brechen ab", () => 
 
 test("Schreiben verlangt https, Projekt und echten Schlüssel; Kennungen werden geprüft", () => {
   const voll = { ...ok, APPWRITE_ENDPOINT: "https://fra.cloud.appwrite.io/v1", APPWRITE_PROJEKT_ID: "rooted-test", APPWRITE_API_SCHLUESSEL: "geheim" };
-  assert.equal(pruefeUmgebung(voll, ["--wirklich"]).wirklich, true);
-  assert.equal(pruefeUmgebung({ ...voll, APPWRITE_ENDPOINT: "http://localhost/v1" }, ["--wirklich"]).endpoint, "http://localhost/v1");
+  const ja = ["--wirklich", "--projekt=rooted-test"];
+  assert.equal(pruefeUmgebung(voll, ja).wirklich, true);
+  assert.equal(pruefeUmgebung({ ...voll, APPWRITE_ENDPOINT: "http://localhost/v1" }, ja).endpoint, "http://localhost/v1");
+  // Projekt muss ausdrücklich bestätigt werden (schützt vor alter .env mit Live-Projekt).
+  assert.throws(() => pruefeUmgebung(voll, ["--wirklich"]), Abbruch);
+  assert.throws(() => pruefeUmgebung(voll, ["--wirklich", "--projekt=anderes"]), Abbruch);
   for (const kaputt of [
     { APPWRITE_ENDPOINT: "http://beispiel.invalid/v1" },
     { APPWRITE_ENDPOINT: "kein-url" },
@@ -33,7 +37,7 @@ test("Schreiben verlangt https, Projekt und echten Schlüssel; Kennungen werden 
     { ROOTED_TEAM_ID: "team/../x" },
     { ROOTED_DATENBANK_ID: "db?x=1" },
   ]) {
-    assert.throws(() => pruefeUmgebung({ ...voll, ...kaputt }, ["--wirklich"]), Abbruch, JSON.stringify(kaputt));
+    assert.throws(() => pruefeUmgebung({ ...voll, ...kaputt }, ja), Abbruch, JSON.stringify(kaputt));
   }
   assert.throws(() => pruefeUmgebung(ok, ["--wirklich-nicht"]), Abbruch);
 });
@@ -58,4 +62,18 @@ test("Plan: jede Zeile mit den Rechten aus dem Kern, Team eingesetzt, $id nicht 
   }
   assert.deepEqual(plan.find((s) => s.tabelle === "stellen").rechte, ['read("team:team-test")']);
   assert.throws(() => plane(fes, {}, "team-test"), Abbruch, "ohne Rechte aus dem Kern wird nichts geplant");
+});
+
+test("Zielprojekt: nur mit erfundenen Test-Einrichtungen (oder leer) wird geschrieben", () => {
+  pruefeZielprojekt({ total: 0, rows: [] });
+  pruefeZielprojekt({ total: 2, rows: [{ $id: "fes" }, { $id: "musterschule" }] });
+  for (const kaputt of [
+    { total: 1, rows: [{ $id: "echte-schule" }] },
+    { total: 2, rows: [{ $id: "fes" }, { $id: "andere" }] },
+    { total: 300, rows: [{ $id: "fes" }] }, // mehr Einrichtungen als gelesen
+    { rows: [] },
+    null,
+  ]) {
+    assert.throws(() => pruefeZielprojekt(kaputt), Abbruch, JSON.stringify(kaputt));
+  }
 });

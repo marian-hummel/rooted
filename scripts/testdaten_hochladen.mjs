@@ -15,9 +15,17 @@
 //
 // Aufruf:
 //   node scripts/testdaten_hochladen.mjs              Probelauf: zeigt nur, was geschrieben würde
-//   node scripts/testdaten_hochladen.mjs --wirklich   schreibt (Upsert: vorhandene Zeilen werden ersetzt)
+//   node scripts/testdaten_hochladen.mjs --wirklich --projekt=<ID>
+//                                                     schreibt (Upsert: vorhandene Zeilen werden ersetzt)
 //
-// Der Schlüssel wird nie ausgegeben. Vorhandene Zeilen anderer Einrichtungen bleiben unberührt.
+// Sicherungen, damit nie in ein Live-Projekt geschrieben wird:
+//   1. UMGEBUNG muss ausdrücklich „test“ sein.
+//   2. Die Projekt-ID muss beim Schreiben ein zweites Mal von Hand bestätigt werden
+//      (--projekt=<ID> gleich APPWRITE_PROJEKT_ID) – schützt vor einer alten .env.
+//   3. Vor dem Schreiben liest das Skript die Einrichtungen im Zielprojekt. Steht dort
+//      irgendeine andere als die erfundenen Test-Einrichtungen, bricht es ab: Dann ist es
+//      vermutlich kein Testprojekt.
+// Der Schlüssel wird nie ausgegeben.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -47,7 +55,8 @@ export function pruefeUmgebung(env, argv) {
     throw new Abbruch(`UMGEBUNG muss „test“ sein (ist: „${umgebung || "leer"}“). Dieses Skript schreibt nie in ein Live-Projekt.`);
   }
   const wirklich = argv.includes("--wirklich");
-  const unbekannt = argv.filter((a) => a.startsWith("-") && a !== "--wirklich");
+  const bestaetigt = argv.find((a) => a.startsWith("--projekt="))?.slice("--projekt=".length) ?? "";
+  const unbekannt = argv.filter((a) => a.startsWith("-") && a !== "--wirklich" && !a.startsWith("--projekt="));
   if (unbekannt.length) throw new Abbruch(`Unbekannte Option: ${unbekannt.join(" ")}`);
   const team = env.ROOTED_TEAM_ID ?? "";
   if (!ID.test(team)) throw new Abbruch("ROOTED_TEAM_ID fehlt oder ist keine gültige Kennung.");
@@ -68,6 +77,9 @@ export function pruefeUmgebung(env, argv) {
   }
   const projekt = env.APPWRITE_PROJEKT_ID ?? "";
   if (!ID.test(projekt)) throw new Abbruch("APPWRITE_PROJEKT_ID fehlt oder ist ungültig.");
+  if (bestaetigt !== projekt) {
+    throw new Abbruch(`Bitte das Zielprojekt ausdrücklich bestätigen: --projekt=${projekt} (nur wenn das wirklich das Testprojekt ist).`);
+  }
   const schluessel = env.APPWRITE_API_SCHLUESSEL ?? "";
   if (!schluessel || schluessel === "platzhalter") throw new Abbruch("APPWRITE_API_SCHLUESSEL fehlt.");
   return { ...konfig, endpoint, projekt, schluessel };
@@ -104,15 +116,39 @@ export function plane(daten, rechteVorlage, team) {
   return plan;
 }
 
+/** Kennungen der erfundenen Test-Einrichtungen, die im Testprojekt stehen dürfen. */
+export const TEST_EINRICHTUNGEN = new Set(["fes", "musterschule"]);
+
+/**
+ * Wirft `Abbruch`, wenn das Zielprojekt andere Einrichtungen enthält als die erfundenen.
+ * `antwort` ist die Antwort von Appwrite auf „Zeilen der Tabelle einrichtungen auflisten“.
+ */
+export function pruefeZielprojekt(antwort) {
+  const zeilen = Array.isArray(antwort?.rows) ? antwort.rows : null;
+  if (!zeilen || typeof antwort.total !== "number") throw new Abbruch("Unerwartete Antwort beim Prüfen des Zielprojekts.");
+  if (antwort.total > zeilen.length) throw new Abbruch(`Das Zielprojekt enthält ${antwort.total} Einrichtungen – vermutlich kein Testprojekt.`);
+  const fremd = zeilen.map((z) => z.$id).filter((id) => !TEST_EINRICHTUNGEN.has(id));
+  if (fremd.length) {
+    throw new Abbruch(`Das Zielprojekt enthält andere Einrichtungen (${fremd.length}) – vermutlich kein Testprojekt. Nichts geschrieben.`);
+  }
+}
+
+function kopf(konfig) {
+  return { "content-type": "application/json", "x-appwrite-project": konfig.projekt, "x-appwrite-key": konfig.schluessel };
+}
+
+async function liesEinrichtungen(konfig) {
+  const adresse = `${konfig.endpoint}/tablesdb/${konfig.datenbank}/tables/einrichtungen/rows`;
+  const antwort = await fetch(adresse, { headers: kopf(konfig) });
+  if (!antwort.ok) throw new Abbruch(`Zielprojekt nicht lesbar (HTTP ${antwort.status}).`);
+  return antwort.json();
+}
+
 async function schreibe(konfig, schritt) {
   const adresse = `${konfig.endpoint}/tablesdb/${konfig.datenbank}/tables/${schritt.tabelle}/rows/${schritt.id}`;
   const antwort = await fetch(adresse, {
     method: "PUT", // Upsert: anlegen oder ersetzen
-    headers: {
-      "content-type": "application/json",
-      "x-appwrite-project": konfig.projekt,
-      "x-appwrite-key": konfig.schluessel,
-    },
+    headers: kopf(konfig),
     body: JSON.stringify({ data: schritt.daten, permissions: schritt.rechte }),
   });
   if (!antwort.ok) {
@@ -134,9 +170,10 @@ async function hauptprogramm() {
     if (schritte.length) console.log(`  ${tabelle}: ${schritte.length} Zeilen, Rechte ${schritte[0].rechte.join(", ")}`);
   }
   if (!konfig.wirklich) {
-    console.log("Probelauf – nichts geschrieben. Zum Schreiben: --wirklich");
+    console.log("Probelauf – nichts geschrieben. Zum Schreiben: --wirklich --projekt=<ID des Testprojekts>");
     return;
   }
+  pruefeZielprojekt(await liesEinrichtungen(konfig));
   console.log(`Schreibe ${plan.length} Zeilen ins Projekt „${konfig.projekt}“ …`);
   for (const schritt of plan) await schreibe(konfig, schritt);
   console.log("Fertig.");

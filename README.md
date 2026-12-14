@@ -71,8 +71,10 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
    ```
    Zum Schreiben zusätzlich `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` und
    `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Recht `rows.write`) setzen und
-   `--wirklich` anhängen. Das Skript bricht ab, wenn `UMGEBUNG` nicht ausdrücklich `test` ist,
-   die Adresse nicht https verwendet oder die Daten E-Mail-Adressen enthalten. Die Zeilenrechte
+   `--wirklich --projekt=<ID des Testprojekts>` anhängen. Das Skript bricht ab, wenn `UMGEBUNG`
+   nicht ausdrücklich `test` ist, die bestätigte Projekt-ID nicht passt, die Adresse nicht https
+   verwendet, die Daten E-Mail-Adressen enthalten oder im Zielprojekt schon andere als die
+   erfundenen Einrichtungen stehen (dann ist es vermutlich kein Testprojekt). Die Zeilenrechte
    kommen aus dem Rust-Kern (`scripts/zeilenrechte.json`).
 4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
 

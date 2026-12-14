@@ -2,7 +2,7 @@
 
 ## 14.12.2026 (13) – Testdaten ins Testprojekt hochladen (Issue #8)
 - **Neu: `scripts/testdaten_hochladen.mjs`** lädt die erfundenen FES-Beispieldaten per Upsert ins Appwrite-Testprojekt – ohne Bibliothek, nur `fetch`. Standard ist ein **Probelauf**, der nur zeigt, was geschrieben würde; geschrieben wird erst mit `--wirklich`.
-- **Sicherungen:** Abbruch, wenn `UMGEBUNG` nicht ausdrücklich `test` ist, die Adresse nicht https verwendet (außer localhost), Kennungen ungültig sind, Zeilen zu einer anderen Einrichtung gehören oder ein „@“ (E-Mail-Adresse) in den Daten steht. Der Schlüssel wird nie ausgegeben.
+- **Sicherungen:** Abbruch, wenn `UMGEBUNG` nicht ausdrücklich `test` ist, die Projekt-ID nicht zusätzlich mit `--projekt=<ID>` bestätigt wurde, im Zielprojekt andere als die erfundenen Einrichtungen stehen (nach Code-Review ergänzt: der Schalter allein bindet das Ziel nicht), die Adresse nicht https verwendet (außer localhost), Kennungen ungültig sind, Zeilen zu einer anderen Einrichtung gehören oder ein „@“ (E-Mail-Adresse) in den Daten steht. Der Schlüssel wird nie ausgegeben.
 - **Zeilenrechte aus dem Kern:** Das Beispielprogramm `zeilenrechte` schreibt `scripts/zeilenrechte.json`; das Skript setzt nur die Team-Kennung ein. Die automatische Prüfung erzeugt die Datei neu und schlägt an, wenn sie nicht zum Kern passt. Warum: keine zweite Rechte-Liste in JavaScript.
 - README „Installation“ mit dem Ablauf ergänzt; `.env.example` um `ROOTED_TEAM_ID`.
 
