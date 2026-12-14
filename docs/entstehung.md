@@ -89,7 +89,7 @@ Umgesetzt: Phase 1 (Rust-Kern) und Vorarbeiten für Phase 2 (Schema, Testdaten).
 | Entfernen einer Stelle | Unterstellte rücken zur Leitung der entfernten Stelle auf | Es entstehen nie „Waisen“. |
 | Schnittstelle (SCIM) | Darf nur im synchronisierten Modus schreiben, nur Struktur und Fotos | Kleinste nötige Rechte. |
 | Mehrsprachige Felder | JSON-Text in einer Spalte (`…_i18n`) | Appwrite-Tabellen ohne Extra-Tabelle je Sprache; einfach zu erweitern. |
-| Testdaten-Skript | Node ohne Bibliothek, Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
+| Testdaten-Skript | JavaScript ohne Bibliothek (heute mit Bun, siehe unten), Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
 | Tests | Zusicherungen für *alle* Kombinationen statt Einzelbeispiele; Gegenprobe durch absichtlich eingebaute Fehler | Zeigt, dass die Tests wirklich Fehler finden. |
 | Bibliotheken | serde 1.0.228, serde_json 1.0.154 | Freigabe wurde mit der Baufreigabe angenommen (Annahme); neueste Versionen <14 Tage alt, daher ältere. |
 
@@ -174,3 +174,14 @@ Lehre aus dem ausbleibenden Auto-Deploy (14.12.2026): Wird der Produktionszweig 
 `main` umgestellt, muss der Ordner `anwendung/` vorher auf `main` zusammengeführt sein. Sonst
 findet Appwrite dort nichts zu bauen, und neue Versionen gehen nicht mehr live – ohne
 Fehlermeldung, weil gar kein Deployment entsteht.
+
+## 14.12.2026 – Umstellung auf Bun (Prompt: „ich habe jetzt bun benutzt in appwrite und es
+## umgestellt wegen der Performance. Stelle das im projekt um, wenn nötig, dass es mit bun läuft alles.“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| JavaScript-Laufzeit | **Bun** statt Node.js – lokal für Skripte/Tests und in Appwrite (Functions/Sites) | Entscheidung der Auftraggeberin wegen Geschwindigkeit; gleiche Laufzeit lokal und auf dem Server. |
+| Anpassung am Code | Keine nötig | Die Skripte nutzen nur `node:`-Standardmodule, die Bun mitbringt. Geprüft: `bun scripts/testdaten_erzeugen.mjs` erzeugt byte-gleiche Testdaten, `bun test scripts/tests/` → 17 von 17 Tests bestanden (Bun 1.4.4). |
+| Node.js | Bleibt als Alternative lauffähig | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
+| Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
+| Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |

@@ -65,6 +65,7 @@ Nicht in Version 1: Druck/PDF-Export, Historie („Wie sah es vor einem Jahr aus
 | Backend | **Appwrite** | Anmeldung, Teams/Rechte, Datenbank, Fotos, Realtime, Functions |
 | Eigene Logik | **Rust** (Appwrite-Functions + WebAssembly im Browser) | Regeln, Abgleich, SCIM, Freigaben |
 | Lokale Daten | **IndexedDB** im Browser | Offline-Arbeiten |
+| JavaScript-Laufzeit | **Bun** (lokal und in Appwrite) | Skripte, Tests, Bauen von App und Website (`bun install`, `bun.lock`) |
 
 Der Auftraggeber hat diese Abweichung vom Standard der Projektregeln ausdrücklich freigegeben.
 Begründung und Vorteile stehen in `CLAUDE.md` (Abschnitt „Projektspezifische Abweichung“) und
@@ -385,7 +386,7 @@ Die Phasen mit Stand und nächsten Schritten stehen in [`roadmap.md`](roadmap.md
 |---|---|---|
 | astro | Website | MIT |
 | next, react, react-dom | App | MIT |
-| appwrite (Web-SDK), node-appwrite (Server-SDK für SSR) | Verbindung zu Appwrite | BSD-3-Clause |
+| appwrite (Web-SDK), node-appwrite (Server-SDK für SSR, läuft auch unter Bun) | Verbindung zu Appwrite | BSD-3-Clause |
 | appwrite-cli (Werkzeug, nicht in der App) | `appwrite.config.json` ins Projekt übertragen | BSD-3-Clause |
 | openruntimes, appwrite (Rust) | Rust-Functions: Laufzeit und offizielles SDK | BSD-3-Clause |
 | serde, serde_json (Rust) | Daten lesen/schreiben | MIT/Apache-2.0 |

@@ -4,7 +4,7 @@
 // Prüft das Datenbankschema (appwrite.config.json, Format der Appwrite-CLI) und
 // die Testdaten auf Fehler, BEVOR etwas in Appwrite angelegt wird. Läuft ohne
 // Zusatzbibliothek:
-//   node --test "scripts/tests/*.test.mjs"
+//   node --test "scripts/tests/*.test.mjs"   (alternativ: bun test scripts/tests/)
 // Dass Kern und Konfiguration dieselben Tabellen kennen, prüft `cargo test`.
 
 import test from "node:test";

@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (6) – Umstellung auf Bun
+- **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
+  Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.
+- Befehle in README und Skript-Kommentaren angepasst: `bun scripts/testdaten_erzeugen.mjs`,
+  `bun test scripts/tests/`. Am Code selbst war nichts zu ändern; mit Bun 1.4.4 geprüft
+  (Testdaten byte-gleich, 17 von 17 Tests bestanden). Node.js funktioniert weiterhin.
+- Umsetzungsplan und `docs/entstehung.md`: Bun als Laufzeit, spätere Pakete über `bun install`
+  mit Lock-Datei `bun.lock`.
+
 ## 14.12.2026 (5) – Auto-Deploy auf Appwrite repariert
 - **Behoben: Neue Versionen wurden nicht mehr automatisch veröffentlicht.** Ursache: Die
   Appwrite-Site wurde (wie vorgesehen) auf den Produktionszweig `main` umgestellt, die Anwendung
