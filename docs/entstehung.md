@@ -406,6 +406,7 @@ Erkenntnisse beim Umbau:
 
 | Thema | Entscheidung | Begründung |
 |---|---|---|
+| Datenbank-Engine | **PostgreSQL** als Engine unter Appwrite (`_APP_DB_ADAPTER=postgresql`); Zugriff weiter über TablesDB. Nicht die rohe „Managed PostgreSQL“. | Auftraggeber (14.12.2026, Prompt sinngemäß: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“). Die rohe Managed PostgreSQL hat laut Appwrite-Dokumentation keine Appwrite-Schicht (Zeilenrechte, Realtime, SDK) – das ist der dokumentierte Grund, dafür TablesDB auf PostgreSQL zu nutzen. Am Schema ändert sich nichts. |
 | Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
 | Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
 | Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |

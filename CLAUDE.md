@@ -79,6 +79,12 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   vom Auftraggeber am 14.12.2026 festgelegt – gilt auch für die Astro-Website.
   Typprüfung: `cd anwendung && bun run typen`. Begründung in docs/entstehung.md.
 - Build-Schritte (npm, cargo) sind dafür ausdrücklich erlaubt.
+- **Datenbank-Engine: PostgreSQL (vom Auftraggeber am 14.12.2026 festgelegt).** Grundsatz: In
+  Appwrite wird, wenn kein anderer Grund aus Leistung, Sicherheit o. Ä. dagegen spricht, nur
+  PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
+  `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
+  Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
+  ein Grund dokumentiert ist (siehe docs/entstehung.md). Ohne Rückfrage umsetzen.
 
 Vorteile, die diese Abweichung rechtfertigen:
 - Anmeldung, Rollen, Dateispeicher, Live-Aktualisierung und zeitgesteuerte

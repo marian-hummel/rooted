@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
+- **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
+  außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
+  `docs/architektur.md`, `docs/entstehung.md` und `README.md` (Voraussetzungen).
+- **Umsetzung:** Zugriff bleibt über TablesDB (Zeilenrechte, Realtime, SDK); selbst gehostetes Appwrite
+  läuft mit `_APP_DB_ADAPTER=postgresql`. Am Code und Schema (`appwrite.config.json`) ändert sich nichts,
+  da TablesDB engine-unabhängig ist.
+- **Warum nicht die rohe „Managed PostgreSQL“:** Ihr fehlt die Appwrite-Schicht (Zeilenrechte je Team,
+  Realtime, Auth-Anbindung); das wäre ein dokumentierter Grund gegen reines Postgres und würde eigenen
+  Rechte-Code erfordern.
+
 ## 14.12.2026 (25) – Inhalte von Stellen speichern (#40, Teil 1)
 - **Neu:** „Speichern“ übernimmt jetzt auch Titel (je Sprache), Aufgaben, Symbole und Markierung einer
   Stelle auf dem Server. Neue Änderungsart `stelle_inhalt` im Rust-Kern, geprüft mit Recht, Sprachcode,
