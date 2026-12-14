@@ -19,7 +19,7 @@
       "columns": [
         {
           "key": "name",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": true,
           "array": false
@@ -44,15 +44,16 @@
           "default": false
         },
         {
-          "key": "sprachen",
-          "type": "varchar",
-          "size": 10,
+          "key": "sprachen_json",
+          "type": "string",
+          "size": 200,
           "required": false,
-          "array": true
+          "array": false,
+          "default": "[\"de\"]"
         },
         {
           "key": "standardsprache",
-          "type": "varchar",
+          "type": "string",
           "size": 10,
           "required": false,
           "array": false,
@@ -60,7 +61,7 @@
         },
         {
           "key": "wurzel_beschriftung_i18n",
-          "type": "varchar",
+          "type": "string",
           "size": 2000,
           "required": false,
           "array": false,
@@ -78,70 +79,53 @@
       "rowSecurity": true,
       "columns": [
         {
+          "key": "einrichtung_id",
+          "type": "string",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
           "key": "schrift_ueberschrift_datei",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
           "key": "schrift_text_datei",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "farben_json",
+          "type": "string",
+          "size": 2000,
           "required": false,
           "array": false
         },
         {
           "key": "logo_datei",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "farbe_haupt",
-          "type": "varchar",
-          "size": 7,
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "farbe_akzent",
-          "type": "varchar",
-          "size": 7,
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "farbe_hintergrund",
-          "type": "varchar",
-          "size": 7,
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "farbe_text",
-          "type": "varchar",
-          "size": 7,
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "farbe_linien",
-          "type": "varchar",
-          "size": 7,
-          "required": false,
-          "array": false
-        },
-        {
-          "key": "farbe_karte",
-          "type": "varchar",
-          "size": 7,
           "required": false,
           "array": false
         }
       ],
-      "indexes": []
+      "indexes": [
+        {
+          "key": "u_einrichtung",
+          "type": "unique",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
     },
     {
       "$id": "abteilungen",
@@ -153,22 +137,22 @@
       "columns": [
         {
           "key": "einrichtung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "name_i18n",
-          "type": "varchar",
+          "type": "string",
           "size": 2000,
           "required": true,
           "array": false
         },
         {
           "key": "farbe",
-          "type": "varchar",
-          "size": 7,
+          "type": "string",
+          "size": 9,
           "required": false,
           "array": false
         },
@@ -181,7 +165,7 @@
         },
         {
           "key": "externe_id",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": false,
           "array": false
@@ -222,35 +206,35 @@
       "columns": [
         {
           "key": "einrichtung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "titel_i18n",
-          "type": "varchar",
+          "type": "string",
           "size": 2000,
           "required": true,
           "array": false
         },
         {
           "key": "geleitet_von",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
           "key": "abteilung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
           "key": "standort",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": false,
           "array": false
@@ -276,8 +260,29 @@
         },
         {
           "key": "externe_id",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "aufgaben_i18n",
+          "type": "string",
+          "size": 4000,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "symbole_json",
+          "type": "string",
+          "size": 1000,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "markierung_id",
+          "type": "string",
+          "size": 36,
           "required": false,
           "array": false
         }
@@ -337,28 +342,28 @@
       "columns": [
         {
           "key": "einrichtung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "vorname",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": true,
           "array": false
         },
         {
           "key": "nachname",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": true,
           "array": false
         },
         {
           "key": "foto_datei",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": false,
           "array": false
@@ -373,13 +378,13 @@
         {
           "key": "email",
           "type": "string",
-          "format": "email",
+          "size": 254,
           "required": false,
           "array": false
         },
         {
           "key": "externe_id",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": false,
           "array": false
@@ -434,21 +439,21 @@
       "columns": [
         {
           "key": "einrichtung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "stelle_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "person_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
@@ -497,6 +502,58 @@
       ]
     },
     {
+      "$id": "rollen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Rollen (veraltet)",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "string",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "size": 64,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "rechte_json",
+          "type": "string",
+          "size": 1000,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "abteilungen_json",
+          "type": "string",
+          "size": 2000,
+          "required": false,
+          "array": false
+        }
+      ],
+      "indexes": [
+        {
+          "key": "u_name",
+          "type": "unique",
+          "columns": [
+            "einrichtung_id",
+            "name"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
       "$id": "freigaben",
       "$permissions": [],
       "databaseId": "rooted",
@@ -506,45 +563,45 @@
       "columns": [
         {
           "key": "einrichtung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "bezeichnung",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": true,
           "array": false
         },
         {
           "key": "code_hash",
-          "type": "varchar",
+          "type": "string",
           "size": 64,
           "required": true,
           "array": false
         },
         {
-          "key": "abteilungen",
-          "type": "varchar",
-          "size": 36,
+          "key": "abteilungen_json",
+          "type": "string",
+          "size": 2000,
           "required": false,
-          "array": true
+          "array": false
         },
         {
-          "key": "felder",
-          "type": "varchar",
-          "size": 32,
-          "required": false,
-          "array": true
+          "key": "felder_json",
+          "type": "string",
+          "size": 1000,
+          "required": true,
+          "array": false
         },
         {
-          "key": "sprachen",
-          "type": "varchar",
-          "size": 10,
+          "key": "sprachen_json",
+          "type": "string",
+          "size": 200,
           "required": false,
-          "array": true
+          "array": false
         },
         {
           "key": "ablauf",
@@ -593,28 +650,28 @@
       "columns": [
         {
           "key": "einrichtung_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
           "key": "art",
-          "type": "varchar",
+          "type": "string",
           "size": 32,
           "required": true,
           "array": false
         },
         {
           "key": "objekt_id",
-          "type": "varchar",
+          "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
           "key": "akteur",
-          "type": "varchar",
+          "type": "string",
           "size": 128,
           "required": true,
           "array": false
@@ -632,36 +689,125 @@
           "array": false
         },
         {
-          "key": "geraet_id",
-          "type": "varchar",
-          "size": 64,
+          "key": "einzelheiten",
+          "type": "string",
+          "size": 4000,
           "required": false,
           "array": false
-        },
+        }
+      ],
+      "indexes": [
         {
-          "key": "ergebnis",
-          "type": "string",
-          "format": "enum",
-          "elements": [
-            "uebernommen",
-            "abgelehnt"
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
           ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "symbole",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Symbole",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "string",
+          "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "grund",
-          "type": "varchar",
+          "key": "bezeichnung_i18n",
+          "type": "string",
+          "size": 2000,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "form",
+          "type": "string",
           "size": 64,
           "required": false,
           "array": false
         },
         {
-          "key": "einzelheiten",
-          "type": "varchar",
-          "size": 4000,
+          "key": "pfad",
+          "type": "string",
+          "size": 1000,
           "required": false,
           "array": false
+        },
+        {
+          "key": "farbe",
+          "type": "string",
+          "size": 9,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "reihenfolge",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
+        }
+      ],
+      "indexes": [
+        {
+          "key": "i_einrichtung",
+          "type": "key",
+          "columns": [
+            "einrichtung_id"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "markierungen",
+      "$permissions": [],
+      "databaseId": "rooted",
+      "name": "Markierungen",
+      "enabled": true,
+      "rowSecurity": true,
+      "columns": [
+        {
+          "key": "einrichtung_id",
+          "type": "string",
+          "size": 36,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "bezeichnung_i18n",
+          "type": "string",
+          "size": 2000,
+          "required": true,
+          "array": false
+        },
+        {
+          "key": "farbe",
+          "type": "string",
+          "size": 9,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "reihenfolge",
+          "type": "integer",
+          "required": false,
+          "array": false,
+          "default": 0
         }
       ],
       "indexes": [

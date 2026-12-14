@@ -1,0 +1,26 @@
+{
+  "name": "rooted-anwendung",
+  "version": "0.1.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "type": "module",
+  "description": "rooted – die Anwendung (Next.js, serverseitig gerendert)",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "overrides": {
+    "baseline-browser-mapping": "2.11.41",
+    "caniuse-lite": "1.0.30001829"
+  }
+}

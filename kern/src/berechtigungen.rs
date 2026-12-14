@@ -34,10 +34,19 @@ pub enum Tabelle {
     Besetzungen,
     Freigaben,
     Aenderungen,
+    /// Frei definierbare Symbole je Einrichtung (z. B. „Hat Cloud-Zugang“).
+    Symbole,
+    /// Frei definierbare Markierungen je Einrichtung (z. B. „neu“, „gesucht“).
+    Markierungen,
 }
 
+/// Tabellen, die es im Testprojekt noch gibt, die aber nicht mehr benutzt werden.
+/// Sie werden mit einer Migration entfernt (siehe docs/roadmap.md); bis dahin
+/// erlaubt der Abgleichstest sie ausdrücklich.
+pub const VERALTETE_TABELLEN: [&str; 1] = ["rollen"];
+
 impl Tabelle {
-    pub const ALLE: [Tabelle; 8] = [
+    pub const ALLE: [Tabelle; 10] = [
         Tabelle::Einrichtungen,
         Tabelle::Erscheinungsbild,
         Tabelle::Abteilungen,
@@ -46,6 +55,8 @@ impl Tabelle {
         Tabelle::Besetzungen,
         Tabelle::Freigaben,
         Tabelle::Aenderungen,
+        Tabelle::Symbole,
+        Tabelle::Markierungen,
     ];
 
     /// Kennung der Tabelle in Appwrite.
@@ -59,6 +70,8 @@ impl Tabelle {
             Tabelle::Besetzungen => "besetzungen",
             Tabelle::Freigaben => "freigaben",
             Tabelle::Aenderungen => "aenderungen",
+            Tabelle::Symbole => "symbole",
+            Tabelle::Markierungen => "markierungen",
         }
     }
 }
@@ -128,7 +141,9 @@ pub fn zeilenrechte(tabelle: Tabelle, team_id: &str) -> Result<Vec<String>, Ungu
         | Tabelle::Stellen
         | Tabelle::Personen
         | Tabelle::Besetzungen
-        | Tabelle::Aenderungen => vec![lesen(t)],
+        | Tabelle::Aenderungen
+        | Tabelle::Symbole
+        | Tabelle::Markierungen => vec![lesen(t)],
         // Keine Baum-Regeln betroffen → die App schreibt direkt, Appwrite prüft.
         Tabelle::Erscheinungsbild => {
             let mut v = vec![lesen(t)];

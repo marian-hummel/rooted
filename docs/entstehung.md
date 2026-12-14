@@ -98,6 +98,42 @@ bestehenden Projekt verwalten, aber **kein neues Projekt anlegen**. Im Konto der
 gab es nur ein fremdes Projekt („Beloved“), das bewusst nicht angefasst wurde (Trennung von
 Test- und Live-Daten).
 
+## Erste Anwendung und Veröffentlichung auf Appwrite (14.12.2026)
+
+| Entscheidung | Wahl | Begründung |
+|---|---|---|
+| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. |
+| Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
+| Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
+| Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig vorläufig der Entwicklungszweig; nach dem Zusammenführen auf `main` umstellen. |
+| Baum | Reines CSS (verschachtelte Listen), Blattgruppen ab 5 Personen im Rahmen | Kein Skript nötig, sehr schnelles Laden; breite Ebenen bleiben lesbar. |
+| Analytik der Site | Abgeschaltet | Keine Statistik-Dienste (Datenschutz-Regel). |
+
+Lehre aus dem ersten fehlgeschlagenen Deployment: Eine Appwrite-Site, die ohne Angabe von
+Framework und Unterordner angelegt wird, baut im Repository-Stamm (Framework „other“, statisch) und
+findet kein `package.json`. Nötig sind Framework **Next.js**, Adapter **SSR**, Root-Verzeichnis
+**`anwendung`** und lesende Scopes (`databases.read`, `tables.read`, `rows.read`).
+
+## Redesign der Arbeitsfläche (14.12.2026)
+Prompt (sinngemäß): „Kein Header, nur der Canvas. Oben Mitte eine magische Suchleiste mit Glow, die auch
+filtert und Treffer markiert. Legende unten rechts, ausblendbar. Oben rechts Einstellungen (Schrift, Logo,
+Farben, verfügbare Sprachen; Anzeigesprache automatisch aus dem Browser). Unten links Bearbeiten, wenn man
+das Recht hat, dynamisch gelöst. Modern, smooth, intuitiv.“ Davor: Symbole, Markierungen (neu/hört auf/gesucht),
+Aufgaben je Stelle, Zoom wie Figma, Ein-/Ausklappen, FES-Dummy-Daten.
+
+Entscheidungen:
+- **Canvas per CSS-Transform direkt am Element** (kein React-Neuzeichnen beim Ziehen/Zoomen), weicher Flug
+  zu Karten per kurzer CSS-Animation. Detailgrad je Zoomstufe.
+- **Sprache automatisch aus dem Browser**, Umschalter entfällt (war langsam und ist nicht gewünscht).
+  Server schickt reduzierte Rohdaten, Baum entsteht im Browser (`reduziere()`, `baueBaum`).
+- **Suche als reine Funktion** (`lib/suche.js`), getestet; Umlaute (ä/ae) werden beide gefunden.
+- **Einstellungen nur auf dem Gerät** (localStorage, streng validiert: Hex-Farben, bekannte Schrift-Schlüssel,
+  Logo nur als geprüfte Bild-Datenadresse ≤ 300 KB). Org-weit speichern folgt mit der Anmeldung (Phase 6a).
+- **Bearbeiten als Entwurf** (`lib/bearbeiten.js`, unveränderliche Funktionen), weil Speichern Rechteprüfung auf
+  dem Server braucht (Appwrite-Function + Rust-Kern). Sichtbar nur mit `ROOTED_BEARBEITEN_VORSCHAU=ja` (Test).
+- **Profilbilder erzeugt** statt Unsplash: keine fremden Server, keine Bildrechte, keine echten Personen.
+- Kennungen je Tabelle sind projektweit eindeutig, daher tragen die FES-Daten die Vorsilbe `fes_`.
+
 ## 14.12.2026 – Umbau auf Appwrite-Funktionen (Prompt, wörtlich)
 
 > gehe den kompletten Code in Github durch und prüfe, was wirklich relevant ist.

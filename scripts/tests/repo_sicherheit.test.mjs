@@ -142,3 +142,52 @@ test("Test/Live-Trennung: Standard ist immer das Testprojekt", () => {
     assert.ok(!/projects?[/=:]\s*["']?[a-f0-9]{20}\b/i.test(lies(d)), `${d}: fest eingebaute Projekt-ID`);
   }
 });
+
+test("npm: nur freigegebene Bibliotheken, exakte Versionen, Lock-Datei eingecheckt", () => {
+  const erlaubt = new Set(["next", "react", "react-dom"]); // bewusst kurz – neue nur nach Zustimmung
+  for (const d of zuPruefen.filter((x) => x.endsWith("package.json"))) {
+    const p = JSON.parse(lies(d));
+    for (const abschnitt of ["dependencies", "devDependencies", "optionalDependencies"]) {
+      for (const [name, version] of Object.entries(p[abschnitt] ?? {})) {
+        assert.ok(erlaubt.has(name), `${d}: Bibliothek ${name} ist nicht freigegeben`);
+        assert.match(version, /^\d+\.\d+\.\d+$/, `${d}: ${name} nicht exakt festgelegt (${version})`);
+      }
+    }
+    for (const [name, version] of Object.entries(p.overrides ?? {})) {
+      assert.match(String(version), /^\d+\.\d+\.\d+$/, `${d}: Override ${name} nicht exakt`);
+    }
+    assert.ok(dateien.includes(d.replace("package.json", "package-lock.json")), `${d}: package-lock.json fehlt`);
+    assert.equal(p.license, "EUPL-1.2");
+  }
+});
+
+test("Anwendung: keine gefährlichen Konstrukte im Code", () => {
+  const code = zuPruefen.filter((d) => /^anwendung\/(src|tests)\/.*\.(js|mjs)$/.test(d) && !d.includes("/tests/"));
+  assert.ok(code.length > 0);
+  const verboten = [
+    [/dangerouslySetInnerHTML/, "ungefiltertes HTML"],
+    [/\beval\s*\(/, "eval"],
+    [/new Function\s*\(/, "new Function"],
+    [/\binnerHTML\b/, "innerHTML"],
+    [/document\.write/, "document.write"],
+    [/child_process/, "Programme starten"],
+    [/console\.(log|error|warn)\([^)]*(schluessel|SCHLUESSEL|key|KEY)/, "Schlüssel in Logs"],
+  ];
+  for (const d of code) {
+    const text = lies(d).replace(/\/\/.*$/gm, "");
+    for (const [re, was] of verboten) assert.ok(!re.test(text), `${d}: ${was}`);
+  }
+});
+
+test("Anwendung: Sicherheitskopfzeilen und keine Technik-Verrat sind eingestellt", () => {
+  const cfg = lies("anwendung/next.config.mjs");
+  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "poweredByHeader: false"]) {
+    assert.ok(cfg.includes(k), `next.config.mjs: ${k} fehlt`);
+  }
+});
+
+test("Anwendung: ohne Konfiguration ist die Testumgebung der Standard (Quelltext-Prüfung)", () => {
+  const k = lies("anwendung/src/lib/konfig.js");
+  assert.match(k, /UMGEBUNG \|\| "test"/);
+  assert.match(k, /ROOTED_LIVE_BESTAETIGT !== "ja"/);
+});

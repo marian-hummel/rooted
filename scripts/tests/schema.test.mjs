@@ -20,9 +20,9 @@ const konfiguration = lade("appwrite.config.json");
 const ID_FORM = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 const TYPEN = new Set(["varchar", "string", "integer", "boolean", "datetime"]);
 const FORMATE = new Set(["email", "enum"]);
-// Diese beiden Tabellen haben genau eine Zeile je Einrichtung; ihre Zeilen-ID
-// IST die Team-ID. Alle anderen tragen die Spalte einrichtung_id.
-const JE_EINRICHTUNG_EINE_ZEILE = new Set(["einrichtungen", "erscheinungsbild"]);
+// Die Zeilen-ID einer Einrichtung IST ihre Kennung. Alle anderen Tabellen tragen
+// die Spalte einrichtung_id.
+const OHNE_EINRICHTUNG_ID = new Set(["einrichtungen"]);
 
 const spaltenVon = (tabellenId) =>
   new Map(konfiguration.tables.find((t) => t.$id === tabellenId).columns.map((s) => [s.key, s]));
@@ -50,14 +50,13 @@ test("Tabellen und Spalten sind in sich stimmig (Appwrite-Regeln)", () => {
       spalten.set(s.key, s);
       // Appwrite erlaubt keinen Standardwert bei Pflicht- und Listenfeldern.
       assert.ok(!((s.required || s.array) && "default" in s), `${wo}: Standardwert nicht erlaubt`);
-      if (s.type === "varchar") {
+      // Klartext: „varchar“ (neu) oder „string“ ohne Format (so legt das Testprojekt sie an).
+      if (s.type === "varchar" || (s.type === "string" && !("format" in s))) {
         assert.ok(Number.isInteger(s.size) && s.size >= 1 && s.size <= 16383, `${wo}: Größe`);
         if (typeof s.default === "string") assert.ok(s.default.length <= s.size, `${wo}: Standardwert zu lang`);
-        assert.ok(!("format" in s), `${wo}: format nur bei type "string"`);
+        if (s.type === "varchar") assert.ok(!("format" in s), `${wo}: format nur bei type "string"`);
       }
-      if (s.type === "string") {
-        assert.ok(FORMATE.has(s.format), `${wo}: "string" nur mit Format (email/enum), sonst varchar`);
-      }
+      if ("format" in s) assert.ok(FORMATE.has(s.format), `${wo}: unbekanntes Format ${s.format}`);
       if (s.format === "enum") {
         assert.ok(Array.isArray(s.elements) && s.elements.length >= 2, `${wo}: Werte`);
         if ("default" in s) assert.ok(s.elements.includes(s.default), `${wo}: Standardwert nicht in Liste`);
@@ -70,8 +69,8 @@ test("Tabellen und Spalten sind in sich stimmig (Appwrite-Regeln)", () => {
       if (s.key.endsWith("_i18n") && typeof s.default === "string") {
         assert.doesNotThrow(() => JSON.parse(s.default), `${wo}: Standardwert ist kein JSON`);
       }
-      // Farben: genau „#rrggbb“.
-      if (s.key.startsWith("farbe")) assert.equal(s.size, 7, `${wo}: Farben haben 7 Zeichen`);
+      // Farben: „#rrggbb“ oder „#rrggbbaa“.
+      if (s.key === "farbe" || s.key.startsWith("farbe_")) assert.ok(s.size >= 7 && s.size <= 9, `${wo}: Farbgröße`);
     }
 
     const indexNamen = new Set();
@@ -88,7 +87,7 @@ test("Tabellen und Spalten sind in sich stimmig (Appwrite-Regeln)", () => {
 
 test("Mandantentrennung: jede Zeile gehört zu genau einer Einrichtung", () => {
   for (const t of konfiguration.tables) {
-    if (JE_EINRICHTUNG_EINE_ZEILE.has(t.$id)) continue;
+    if (OHNE_EINRICHTUNG_ID.has(t.$id)) continue;
     const sp = t.columns.find((s) => s.key === "einrichtung_id");
     assert.ok(sp, `${t.$id}: Spalte einrichtung_id fehlt`);
     assert.equal(sp.required, true, `${t.$id}.einrichtung_id muss Pflicht sein`);
@@ -133,5 +132,24 @@ test("Testdaten: nur Erfundenes, keine E-Mail-Adressen, passende Kennungen", () 
   const p = spaltenVon("personen");
   for (const person of t.personen) {
     assert.ok(person.vorname.length <= p.get("vorname").size && person.nachname.length <= p.get("nachname").size);
+  }
+});
+
+test("FES-Beispieldaten: erfunden, keine E-Mail-Adressen, passen ins Schema", () => {
+  const t = lade("scripts", "testdaten", "fes.json");
+  const text = JSON.stringify(t);
+  assert.ok(!/@/.test(text), "Beispieldaten enthalten ein @ (E-Mail-Adresse?)");
+  for (const [tabelle, zeilen] of Object.entries(t)) {
+    if (!Array.isArray(zeilen)) continue;
+    const spalten = spaltenVon(tabelle === "einrichtung" ? "einrichtungen" : tabelle);
+    for (const z of zeilen) {
+      assert.match(z.$id, ID_FORM, `${tabelle}: Kennung ${z.$id}`);
+      for (const [k, v] of Object.entries(z)) {
+        if (k === "$id") continue;
+        assert.ok(spalten.has(k), `${tabelle}.${k} gibt es im Schema nicht`);
+        const sp = spalten.get(k);
+        if (typeof v === "string" && sp.size) assert.ok(v.length <= sp.size, `${tabelle}.${k} zu lang`);
+      }
+    }
   }
 });

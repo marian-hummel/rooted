@@ -114,13 +114,29 @@ Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter 
 Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
 (siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
 
+## Veröffentlichung (Appwrite Sites, Auto-Deploy)
+Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
+Produktionszweig automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
+Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Scopes `databases.read`,
+`tables.read`, `rows.read`, Variablen `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`.
+Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
+(Hinweisband „Testumgebung“).
+
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
 
 ## Bedienung
-Folgt mit der Oberfläche. Rechte werden über Appwrite-Teams vergeben: Eine Einrichtung ist ein
-Team, jedes Recht eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
+- **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
+- **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
+- **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
+- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Die Anzeigesprache folgt
+  automatisch dem Browser. Gilt vorerst nur auf dem eigenen Gerät.
+- **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
+- **Bearbeiten (unten links):** nur mit Recht sichtbar. Vorerst ein **Entwurf im Browser**, der nicht
+  gespeichert wird (Speichern folgt mit Anmeldung und Serverprüfung).
+- **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
+  eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
 
 ## Datenschutzhinweis
 Geplant: Alle Daten (Namen, Positionen, optional Fotos) liegen auf einem selbst betriebenen
@@ -137,10 +153,10 @@ vom eigenen Server geladen, nicht von externen Diensten.
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
-- Noch keine lauffähige Anwendung; nur Kern, Schema, Testdaten und Prüfungen.
-- Das Datenbankschema ist noch in keinem Appwrite-Testprojekt angelegt.
-- Angemeldete Nutzer können Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
-  zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen` (Roadmap Phase 10).
+- Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
+- Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
+- Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
+  zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
 
 ## Verwendete Bibliotheken
 | Bibliothek | Version | Wofür | Lizenz |
@@ -157,7 +173,7 @@ Für die automatische Prüfung auf GitHub wird `actions/checkout` verwendet (MIT
 auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026.
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Redesign, Suche, Einstellungen, Entwurf-Bearbeiten).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

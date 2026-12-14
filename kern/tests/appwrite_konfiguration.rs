@@ -5,7 +5,7 @@
 // zusammenpassen: dieselben Tabellen und Buckets, und Appwrite verlässt sich
 // für den Zugriff ausschließlich auf Zeilen- und Dateirechte.
 
-use rooted_kern::berechtigungen::{Bucket, Tabelle};
+use rooted_kern::berechtigungen::{Bucket, Tabelle, VERALTETE_TABELLEN};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -27,8 +27,9 @@ fn ids(liste: &Value) -> BTreeSet<String> {
 #[test]
 fn tabellen_im_kern_und_in_appwrite_sind_dieselben() {
     let k = konfiguration();
-    let im_kern: BTreeSet<String> = Tabelle::ALLE.iter().map(|t| t.id().to_string()).collect();
-    assert_eq!(ids(&k["tables"]), im_kern);
+    let mut erwartet: BTreeSet<String> = Tabelle::ALLE.iter().map(|t| t.id().to_string()).collect();
+    erwartet.extend(VERALTETE_TABELLEN.iter().map(|t| t.to_string()));
+    assert_eq!(ids(&k["tables"]), erwartet);
 }
 
 #[test]

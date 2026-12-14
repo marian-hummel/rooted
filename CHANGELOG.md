@@ -31,6 +31,51 @@ mitbringt. Ergebnis und Begründungen: `docs/architektur.md`.
 - **Hinweis:** Im Appwrite-Konto gibt es inzwischen ein Projekt „rooted“. Es wurde nicht
   angefasst, weil seine ID nicht auf `-test` endet (Trennung Test/Live). Siehe Roadmap.
 
+## 14.12.2026 (5) – Redesign der Arbeitsfläche, Symbole, Markierungen, FES-Beispieldaten
+- **Neu: Komplettes Redesign.** Nur noch die Arbeitsfläche (Canvas, Figma-Stil, auch per Touch);
+  kein Kopfbereich mehr. Alles Weitere schwebt in Glas-Optik darüber: oben Mitte die Suche, oben
+  rechts die Einstellungen, unten links „Bearbeiten“ (nur mit Recht), unten rechts die ausblendbare
+  Legende. Warum: ruhige, moderne, intuitive Oberfläche.
+- **Neu: Suche mit Leuchtrand** (Namen, Positionen, Abteilungen, Aufgaben, Symbole, Markierungen,
+  Umlaute egal) und Filter (Abteilung, Markierung, Symbol, Besetzt/Unbesetzt). Treffer werden
+  hervorgehoben, der Rest tritt zurück, verdeckte Leitungen klappen auf, Enter fliegt zum Treffer.
+  Tasten: `/` oder Strg+K, Esc.
+- **Neu: Einstellungen** (Schriften, Farben/Vorlagen, Logo, angebotene Sprachen). Gelten vorerst nur
+  auf diesem Gerät (localStorage, streng geprüft); für alle speichern folgt mit der Anmeldung.
+- **Geändert: Sprache automatisch** nach Browser-Einstellung (kein Umschalter, kein Cookie mehr).
+  Der Server schickt nur die angezeigten Rohdatenfelder (Datensparsamkeit, `reduziere()`), der Baum
+  wird im Browser gebaut – Wechsel und Bearbeiten sind sofort da.
+- **Neu: Bearbeiten als Entwurf** im Browser (Stelle hinzufügen, Name, Position, Abteilung,
+  Aufgaben, Markierung, Symbole, löschen). Wird noch NICHT gespeichert: das kommt mit Anmeldung,
+  Rechteprüfung auf dem Server und den Rust-Functions. Der Knopf erscheint nur, wenn
+  `ROOTED_BEARBEITEN_VORSCHAU=ja` in der Testumgebung gesetzt ist.
+- **Neu: Symbole und Markierungen** je Einrichtung frei definierbar (Tabellen `symbole`,
+  `markierungen`, Migration 002), Alternativtext beim Darüberfahren, Aufgaben je Stelle.
+- **Neu: Erzeugte Profilbilder** (bunte SVG-Gesichter aus der Personen-Kennung, ohne Tokenverbrauch).
+  Unsplash bewusst nicht verwendet (Regel „nichts von fremden Servern“, Bildrechte/Datenschutz).
+- **Neu: FES-Beispieldaten** (erfunden: 75 Stellen, 71 Personen, 8 Abteilungen) mit Generator
+  `scripts/testdaten_fes.mjs`; in der Testdatenbank unter der Einrichtung `fes`.
+- **Tests:** Projektprüfung 26, Anwendung 45; Schematest prüft spätere Migrationen nur für ihre
+  neuen Tabellen; Konstante `SPEICHER_SCHLUESSEL` in `SPEICHER_NAME` umbenannt (Geheimnis-Muster).
+
+## 14.12.2026 (4) – Erste Anwendung (Next.js, nur lesen) und Auto-Deploy auf Appwrite
+- **Neu: `anwendung/`** (Next.js 16, SSR). Zeigt das Organigramm als umgekehrten Baum mit
+  Jesus als Wurzel, Abteilungsfarben, Gruppenrahmen bei vielen Mitarbeitenden, Sprachumschalter
+  und Testhinweis. Daten kommen per REST aus Appwrite; ohne ausdrückliche Live-Bestätigung
+  (`ROOTED_LIVE_BESTAETIGT=ja`) gilt immer die Testumgebung. Warum: schnelles Laden (SSR) und
+  eine erste, sichtbare Version.
+- **Neu: Bibliotheken** `next`, `react`, `react-dom` (exakte Versionen, Lock-Datei; transitive
+  Pakete jünger als 14 Tage per `overrides` auf ältere Versionen festgelegt).
+- **Neu: Tests** (24 in der Anwendung) und erweiterte Projektprüfung (21): npm-Bibliotheken nur
+  freigegebene, exakte Versionen, Lock-Datei, keine gefährlichen Konstrukte, Sicherheitskopfzeilen.
+- **Behoben: Deployment schlug fehl** („package.json nicht gefunden“). Ursache: Die Appwrite-Site
+  war auf Framework „other“/statisch, Root-Verzeichnis `./` und Branch `main` eingestellt; die App
+  liegt aber im Unterordner `anwendung/`. Jetzt: Framework Next.js, Adapter SSR, Root
+  `anwendung`, Scopes nur lesend (`databases/tables/rows.read`), Analytik der Site abgeschaltet
+  (keine Statistik-Dienste).
+- **Auto-Deploy:** Jeder Push auf den Produktionszweig löst ein Deployment aus. Vorläufig ist das
+  `claude/happy-mayer-cg95ei`; nach dem Zusammenführen nach `main` in der Site auf `main` umstellen.
+
 ## 14.12.2026 (3) – Bau beginnt: Rust-Kern, Schema, Testdaten, Tests
 - **Neu: Rust-Kern** (`kern/`, Phase 1 des Plans). Enthält den umgekehrten Baum mit der festen
   Wurzel „Jesus“ (Einfügen, Verschieben, Entfernen mit Nachrücken, Kreisschutz) und die
