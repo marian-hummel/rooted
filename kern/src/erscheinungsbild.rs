@@ -10,6 +10,7 @@
 //! |-------------------------|-------------|----------------------------------------------|
 //! | Text auf Hintergrund    | 4,5 : 1     | 1.4.3 Kontrast (normaler Text, Stufe AA)     |
 //! | Akzent auf Hintergrund  | 3 : 1       | 1.4.11 Kontrast von Bedienelementen (AA)     |
+//! | Weiße Schrift auf Akzent| 4,5 : 1     | 1.4.3 – Knöpfe der App sind weiß beschriftet |
 //!
 //! Die Linien des Baums werden bewusst nicht geprüft: Die Zuordnung ist auch ohne sie
 //! durch die Anordnung erkennbar, und dezente Linien sind gewollt (Annahme, siehe
@@ -92,6 +93,8 @@ pub enum Rolle {
     Text,
     Hintergrund,
     Akzent,
+    /// Die weiße Schrift auf Akzent-Knöpfen (fest in der App, siehe `globals.css`).
+    KnopfSchrift,
 }
 
 /// Ein Befund der Prüfung. Leere Liste = alles in Ordnung.
@@ -115,6 +118,13 @@ pub const MIN_TEXT: f64 = 4.5;
 /// Mindestkontrast für Bedienelemente und Hervorhebungen (WCAG 1.4.11, Stufe AA).
 pub const MIN_AKZENT: f64 = 3.0;
 
+/// Schriftfarbe auf Akzent-Knöpfen in der App.
+const WEISS: Farbe = Farbe {
+    r: 255,
+    g: 255,
+    b: 255,
+};
+
 /// Prüft ein Erscheinungsbild. Ungültige Farben werden gemeldet; Paare mit einer
 /// ungültigen Farbe werden dann nicht zusätzlich bewertet.
 pub fn pruefe_farben(farben: &Farben) -> Vec<Befund> {
@@ -130,20 +140,32 @@ pub fn pruefe_farben(farben: &Farben) -> Vec<Befund> {
     let hintergrund = lies(farben.hintergrund, Rolle::Hintergrund);
     let akzent = lies(farben.akzent, Rolle::Akzent);
 
-    let Some(hg) = hintergrund else {
-        return befunde;
-    };
     let paare = [
-        (text, Rolle::Text, MIN_TEXT),
-        (akzent, Rolle::Akzent, MIN_AKZENT),
+        (text, Rolle::Text, hintergrund, Rolle::Hintergrund, MIN_TEXT),
+        (
+            akzent,
+            Rolle::Akzent,
+            hintergrund,
+            Rolle::Hintergrund,
+            MIN_AKZENT,
+        ),
+        (
+            Some(WEISS),
+            Rolle::KnopfSchrift,
+            akzent,
+            Rolle::Akzent,
+            MIN_TEXT,
+        ),
     ];
-    for (vorne, rolle, mindestens) in paare {
-        let Some(vorne) = vorne else { continue };
-        let verhaeltnis = kontrast(vorne, hg);
+    for (vorne, rolle, hinten, rolle_hinten, mindestens) in paare {
+        let (Some(vorne), Some(hinten)) = (vorne, hinten) else {
+            continue;
+        };
+        let verhaeltnis = kontrast(vorne, hinten);
         if verhaeltnis < mindestens {
             befunde.push(Befund::KontrastZuGering {
                 vordergrund: rolle,
-                hintergrund: Rolle::Hintergrund,
+                hintergrund: rolle_hinten,
                 verhaeltnis: (verhaeltnis * 100.0).floor() / 100.0,
                 mindestens,
             });
@@ -220,7 +242,7 @@ mod tests {
             ("#000000", "#fafafa", "#4f46e5"),
             ("#14210f", "#f3f7f1", "#2e7d32"),
             ("#0b2233", "#eef5fa", "#0277bd"),
-            ("#f3f4f6", "#111827", "#a78bfa"),
+            ("#f3f4f6", "#111827", "#7b55ec"),
         ] {
             let befunde = pruefe_farben(&Farben {
                 text,
@@ -241,7 +263,7 @@ mod tests {
             hintergrund: "#ffffff",
             akzent: "#eeeeee",
         });
-        assert_eq!(befunde.len(), 2);
+        assert_eq!(befunde.len(), 3); // Text, Akzent und weiße Knopfschrift
         let Befund::KontrastZuGering {
             vordergrund,
             verhaeltnis,
@@ -253,6 +275,28 @@ mod tests {
         };
         assert_eq!((*vordergrund, *mindestens), (Rolle::Text, MIN_TEXT));
         assert!(*verhaeltnis < MIN_TEXT);
+    }
+
+    #[test]
+    fn weisse_knopfschrift_auf_hellem_akzent_wird_gemeldet() {
+        // Fall aus dem Code-Review: #888888 erfüllt 3 : 1 zum weißen Hintergrund knapp,
+        // weiße Schrift darauf hat aber nur etwa 3,5 : 1.
+        let befunde = pruefe_farben(&Farben {
+            text: "#000000",
+            hintergrund: "#ffffff",
+            akzent: "#888888",
+        });
+        assert!(
+            befunde.iter().any(|b| matches!(
+                b,
+                Befund::KontrastZuGering {
+                    vordergrund: Rolle::KnopfSchrift,
+                    hintergrund: Rolle::Akzent,
+                    ..
+                }
+            )),
+            "{befunde:?}"
+        );
     }
 
     #[test]
