@@ -865,13 +865,14 @@
         "sites.read",
         "sites.write"
       ],
-      "schedule": "17 * * * *",
+      "schedule": "",
       "timeout": 60,
       "enabled": true,
       "logging": true,
       "entrypoint": "src/lib.rs",
       "commands": "",
-      "path": "dist/funktionen/aufraeumen"
+      "path": "dist/funktionen/aufraeumen",
+      "interval": 60
     }
   ]
 }

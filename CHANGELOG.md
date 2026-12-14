@@ -5,6 +5,8 @@
   löscht bei jeder Site alle Deployments außer den 5 neuesten. Das aktive Deployment und laufende
   Bauten werden nie gelöscht. Warum: Bei jedem Push entsteht ein Deployment (aktuell 14); Appwrite kann
   nur nach Alter in Tagen aufräumen, nicht nach Anzahl.
+- **Zeitplan:** alle 60 Minuten (`interval`), weil der aktuelle Tarif keine Cron-Ausdrücke erlaubt.
+- **Einmalig bereinigt:** 10 alte Deployments der Site gelöscht (aktives blieb erhalten); der Speicher des Tarifs war voll.
 - **Geändert:** `scripts/function_packen.ts` packt auch Functions ohne Kern; CI baut die neue Function mit.
 - **Bibliotheken:** keine neuen (dieselben wie `aenderungen`).
 

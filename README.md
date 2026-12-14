@@ -227,7 +227,7 @@ Noch von Hand, bis die Appwrite-CLI freigegeben ist:
 ### Function `aufraeumen` (Deployments begrenzen)
 Hält bei **jeder Site** des Projekts nur die **5 neuesten Deployments** und löscht ältere
 automatisch – das aktive Deployment und laufende Bauten bleiben immer erhalten. Sie läuft
-zeitgesteuert (`17 * * * *`, also stündlich) und braucht nur die Rechte `sites.read` und
+zeitgesteuert (alle 60 Minuten; der kostenlose Appwrite-Tarif erlaubt nur Intervalle, keine Cron-Ausdrücke) und braucht nur die Rechte `sites.read` und
 `sites.write`; es werden keine Daten an fremde Dienste gesendet. Einrichtung wie bei `aenderungen`
 (`bun scripts/function_packen.ts aufraeumen`, Laufzeit Rust 1.83, Einstiegspunkt `src/lib.rs`,
 Ausführen: niemand, Zeitplan und Scopes laut `appwrite.config.json`). Die Zahl 5 steht als `BEHALTEN`
