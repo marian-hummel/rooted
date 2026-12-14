@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (21) – Automatisch nur 5 Site-Deployments behalten
+- **Neu:** Appwrite-Function `aufraeumen` (Rust, `funktionen/aufraeumen`), stündlich per Cron:
+  löscht bei jeder Site alle Deployments außer den 5 neuesten. Das aktive Deployment und laufende
+  Bauten werden nie gelöscht. Warum: Bei jedem Push entsteht ein Deployment (aktuell 14); Appwrite kann
+  nur nach Alter in Tagen aufräumen, nicht nach Anzahl.
+- **Geändert:** `scripts/function_packen.ts` packt auch Functions ohne Kern; CI baut die neue Function mit.
+- **Bibliotheken:** keine neuen (dieselben wie `aenderungen`).
+
 ## 14.12.2026 (20) – Zusammengeführt: Zielschema (#11) + TypeScript/Bun
 - **Zusammengeführt:** Der Pull Request zum Zielschema (Eintrag 17) und die Umstellung auf TypeScript
   und Bun (Einträge 18 und 19) sind jetzt in einem Stand vereint.

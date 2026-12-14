@@ -386,3 +386,14 @@ Erkenntnisse beim Umbau:
 | Typen | `sprachen` und `symbole` als `string[]` in `typen.ts`; die Typprüfung erfasst `appwrite/migrationen/` | Schema = Wirklichkeit; auch Migrationen sollen geprüft sein. |
 | Neue Prüfregel | `repo_sicherheit.test.ts` meldet jede `.js`/`.mjs`/`.cjs`/`.jsx`-Datei; einzige Ausnahme ist das von wasm-bindgen erzeugte `kern-wasm/kern.js` | So kann JavaScript nicht unbemerkt zurückkommen. |
 | Geprüft ohne Node.js | Typprüfung, App-Tests (55), Skript-Tests (40), Rust-Tests, `cargo fmt`/`clippy`, Testdaten (unverändert), Bauen der App | Nachweis, dass wirklich nur Bun nötig ist. |
+
+## Function `aufraeumen` – Deployments begrenzen (14.12.2026)
+- **Anforderung (Auftraggeber):** „Bei Sites sollen immer nur 5 Seiten gespeichert sein, ältere werden
+  automatisch gelöscht.“ Gemeint sind die Deployments (Versionen) einer Appwrite-Site.
+- **Entscheidung:** Eigene Rust-Function mit Cron-Zeitplan (stündlich), weil Appwrites
+  `deploymentRetention` nur Tage kennt, keine Anzahl. Auswahlregel als reine, getestete Funktion
+  (`logik::zu_loeschen`); Netzwerkteil nutzt das schon freigegebene Appwrite-SDK.
+- **Schutzregeln (Annahme):** Aktives Deployment und noch laufende Bauten werden nie gelöscht, auch
+  wenn sie nicht unter den 5 neuesten sind – sonst wäre die Website weg bzw. ein Bau würde abgebrochen.
+  Dadurch können kurzzeitig mehr als 5 übrig sein.
+- **Rechte:** nur `sites.read`, `sites.write`; Schlüssel kurzlebig von Appwrite.

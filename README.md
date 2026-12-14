@@ -224,6 +224,15 @@ Noch von Hand, bis die Appwrite-CLI freigegeben ist:
    Variable `ROOTED_DATENBANK_ID` (Standard `rooted`). Dieselben Werte stehen in `appwrite.config.json`.
 3. Den Inhalt von `dist/funktionen/aenderungen/` als Archiv (`.tar.gz`) als neues Deployment hochladen.
 
+### Function `aufraeumen` (Deployments begrenzen)
+Hält bei **jeder Site** des Projekts nur die **5 neuesten Deployments** und löscht ältere
+automatisch – das aktive Deployment und laufende Bauten bleiben immer erhalten. Sie läuft
+zeitgesteuert (`17 * * * *`, also stündlich) und braucht nur die Rechte `sites.read` und
+`sites.write`; es werden keine Daten an fremde Dienste gesendet. Einrichtung wie bei `aenderungen`
+(`bun scripts/function_packen.ts aufraeumen`, Laufzeit Rust 1.83, Einstiegspunkt `src/lib.rs`,
+Ausführen: niemand, Zeitplan und Scopes laut `appwrite.config.json`). Die Zahl 5 steht als `BEHALTEN`
+in `funktionen/aufraeumen/src/logik.rs`.
+
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
@@ -321,7 +330,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Zielschema zusammengeführt; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (neue Function `aufraeumen` begrenzt Site-Deployments auf 5).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

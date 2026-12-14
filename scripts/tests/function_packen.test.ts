@@ -21,7 +21,19 @@ test("Cargo.toml zeigt danach auf den mitgelieferten Kern", () => {
   const neu = eigenstaendigeCargoToml('[dependencies]\nrooted-kern = { path = "../../kern" }\n');
   assert.match(neu, /path = "kern"/);
   assert.match(neu, /^\[workspace\]$/m);
-  assert.throws(() => eigenstaendigeCargoToml("[dependencies]\n"), /verweist nicht/);
+  // Functions ohne Kern (z. B. „aufraeumen“) bekommen nur den leeren [workspace]-Abschnitt.
+  assert.doesNotMatch(eigenstaendigeCargoToml("[dependencies]\n"), /path = "kern"/);
+});
+
+test("Function ohne Kern wird ohne Kern-Ordner gepackt", () => {
+  const ziel = mkdtempSync(join(tmpdir(), "rooted-packen-"));
+  try {
+    const ordner = packe("aufraeumen", ziel);
+    assert.ok(existsSync(join(ordner, "src", "lib.rs")));
+    assert.ok(!existsSync(join(ordner, "kern")));
+  } finally {
+    rmSync(ziel, { recursive: true, force: true });
+  }
 });
 
 test("gepackter Ordner enthält Function, Kern, Lock-Datei und Lizenz", () => {
