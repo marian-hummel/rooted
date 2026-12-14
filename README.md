@@ -29,6 +29,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
 | Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| Desktop- und Mobil-Apps (Vorschlag: installierbare Web-App, dann Tauri 2) | zur Entscheidung, siehe [Roadmap](docs/roadmap.md) Abschnitt E |
 
 ## Aufbau des Projekts
 ```
@@ -220,7 +221,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (ruhigere Suchleiste im Glas-Look).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

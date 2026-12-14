@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (15) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
+- **Neu auf GitHub:** 46 Issues (#26–#71), Meilensteine „6 – Desktop und Mobil“, „7 – Betrieb und
+  Pflege“, „Q – Qualität und Sicherheit (laufend)“, „Später (nach Version 1)“ und die Labels
+  `qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb`.
+- **Inhalt:** Tests (Teststrategie, End-to-End inkl. Offline/Konflikt, Abdeckung, Barrierefreiheit,
+  Vertragstests Kern nativ/WASM/Function), Clean Code (Linting, Typprüfung, ein Prüfbefehl,
+  Dependabot mit 14 Tagen Wartezeit), Dokumentation (ADR, Handbuch, CONTRIBUTING/SECURITY),
+  Security by Design (Bedrohungsmodell, CSP, CodeQL, Zwei-Faktor, Schutz lokaler Daten, SBOM),
+  Local-First (Speicher-Schnittstelle, sichtbarer Abgleich, Fotos offline), fehlende Funktionen
+  für Version 1 und Betrieb (Anleitung, Backups, Releases, Leistung).
+- **Desktop und Mobil:** Empfehlung „erst installierbare Web-App, dann Tauri 2“ als
+  Entscheidungs-Issue #26 – **noch nicht freigegeben**, keine Bibliothek eingebaut.
+- `docs/roadmap.md` um die Abschnitte C–F, Q und „Später“ ergänzt; Bibliotheksliste im
+  Umsetzungsplan um die vorgeschlagenen Werkzeuge erweitert. Warum: Wunsch der Auftraggeberin
+  nach Best Practices und Desktop-/Mobil-Unterstützung für echtes Offline-Arbeiten.
+
 ## 14.12.2026 (14) – Ruhigere Suchleiste im Glas-Look
 - **Geändert:** Die Suchleiste hat keinen bunten, drehenden Regenbogenrand mehr. Stattdessen:
   milchig-transparentes Glas mit Unschärfe dahinter, feine helle Lichtkante, weicher Schatten.

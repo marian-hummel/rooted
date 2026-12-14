@@ -263,3 +263,39 @@ Entscheidungen: Regenbogen-Verlauf und Drehanimation entfernt. Glasfläche aus `
 (`inset box-shadow`), weil ein Verlauf hinter durchscheinendem Glas die ganze Fläche einfärbt.
 Fokus: 4-px-Ring in der Akzentfarbe mit 12 % Deckkraft – passt sich jeder Einrichtungsfarbe an.
 Geprüft hell und dunkel mit einer lokalen Vorschau auf erfundenen FES-Daten.
+
+## 14.12.2026 – Roadmap mit Best Practices, Desktop und Mobil (Prompt, wörtlich)
+
+> erstelle in github die rooted roadmap. Erstelel dazu noch weitere features und wichtige sachen,
+> damit best-practises umgesetzt werden.
+> * Tests * Clean Code * gute Dokumentation * Security by Design
+> * Local-First (offline usable) but with Appwrite as BaaS
+> * ich will doch gerne Desktop und Mobile support dazu haben damit das offline first richtig
+>   rauskommen kann. Dafür bitte Tauri implementieren bzw. nochmal abwägen, was am besten passt,
+>   aber es soll lightweight, sicher und schnell sein und unglaublich gut funktionen (kompatibel
+>   sein). Auch React Native oder so wäre denkbar, wenn das einfach so geht oder ionic oder was
+>   es da alles gibt...
+> * was du noch für wichtig hältst in diesem ganzen Kontext
+
+Entscheidungen:
+- **Roadmap = GitHub-Issues + Meilensteine**, wie bisher. Die Projekt-Tafel („Projects“) lässt
+  sich aus dieser Arbeitsumgebung nicht anlegen; die Anleitung dafür steht in `roadmap.md`.
+- **Desktop und Mobil – Empfehlung, noch nicht umgesetzt:** erst installierbare Web-App (PWA),
+  dann **Tauri 2**. Ausschlaggebend: Der Rust-Kern läuft dort nativ (gleiche Regeln wie auf dem
+  Server, ohne WebAssembly-Umweg), die React-Oberfläche bleibt, die Apps sind klein, das
+  Sicherheitsmodell verbietet standardmäßig alles. Abgewogen und verworfen: Capacitor/Ionic
+  (Desktop nur über Electron), React Native (Oberfläche neu schreiben, Kern nur über Brücke),
+  Electron (groß, mehr Fallstricke), nur PWA (Safari/iOS kann lokale Daten löschen). Weil
+  CLAUDE.md Technikwechsel und neue Bibliotheken nur mit Zustimmung erlaubt, ist das ein
+  Entscheidungs-Issue (#26), kein Umbau.
+- **Folge für die Architektur:** Next.js-SSR läuft nicht in einer Tauri-App. Deshalb zwei
+  vorbereitende Issues ohne Bibliothek: eine Speicher-Schnittstelle (#36, IndexedDB im Browser,
+  SQLite in den Apps) und ein statischer Export der Oberfläche (#28). Appwrite bleibt die
+  verbindliche Quelle; es bleibt beim einen Schreibweg über die Function `aenderungen`.
+- **Zusätzlich für wichtig gehalten:** Schutz lokaler Daten (Abmelden und Entzug der
+  Mitgliedschaft löschen, #38), Barrierefreiheit nach BITV (#51), Datenschutz-Paket für
+  Einrichtungen (#47), Backups mit Wiederherstellungstest (#66), Leistungsbudget für große
+  Träger (#69), vertraulicher Meldeweg für Sicherheitslücken (#59).
+- **Annahmen:** Unterstützte Systeme laut Vorschlag in #34 (u. a. Safari ab 17, WebKitGTK ab
+  2.44); Kosten für Signierzertifikate/Apple-Konto sind noch nicht geklärt (#35).
+

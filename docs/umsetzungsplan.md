@@ -394,6 +394,12 @@ Die Phasen mit Stand und nächsten Schritten stehen in [`roadmap.md`](roadmap.md
 | reqwest (Rust) | Fotos aus SCIM abrufen (nur falls das Appwrite-SDK nicht reicht) | MIT/Apache-2.0 |
 | csv (Rust) | CSV-Import | MIT/Unlicense |
 | sha2, rand (Rust) | Schlüssel/Codes erzeugen und hashen (Krypto nie selbst bauen) | MIT/Apache-2.0 |
+| tauri, tauri-build, @tauri-apps/cli, @tauri-apps/api | Desktop- und Mobil-Apps (Vorschlag, #26) | MIT/Apache-2.0 |
+| tauri-plugin-deep-link, tauri-plugin-updater, keyring | Anmeldung in Apps, signierte Updates, Schlüsselbund (#31, #35) | MIT/Apache-2.0 |
+| rusqlite (mit `bundled`) | Lokale Daten in den Apps (#30) | MIT |
+| @playwright/test, @axe-core/playwright (nur Entwicklung) | End-to-End- und Barrierefreiheitstests (#49, #51) | Apache-2.0 / MPL-2.0 |
+| @biomejs/biome, typescript (nur Entwicklung) | Formatierung, Linting, Typprüfung (#53, #54) | MIT/Apache-2.0 / Apache-2.0 |
+| cargo-deny, cargo-llvm-cov (nur CI) | Lizenzen und Sicherheitsmeldungen, Testabdeckung (#57, #50) | MIT/Apache-2.0 |
 
 Bewusst **ohne** Zusatzbibliothek: IndexedDB-Zugriff, Service Worker, Baum-Layout, Suche und
 SCIM-Verarbeitung (das Format ist einfaches JSON). Alle Lizenzen sind mit der EUPL 1.2 vereinbar.
