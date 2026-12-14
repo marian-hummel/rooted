@@ -1,0 +1,131 @@
+{
+  "_hinweis": "rooted – Migration 002. Lizenz: EUPL-1.2. Wird zuerst im Appwrite-TESTprojekt angewendet. Ergänzt: frei definierbare Symbole je Einrichtung (Tabelle symbole), frei definierbare Markierungen wie „neu“, „hört auf“, „gesucht“ (Tabelle markierungen) und je Stelle eine kurze Aufgabenbeschreibung (aufgaben_i18n, mehrsprachig), eine Liste von Symbol-Schlüsseln (symbole_json, z. B. [\"cloud\",\"mail\"]) und eine Markierung (markierung_id).",
+  "migration": "002_symbole_aufgaben",
+  "datenbank": {
+    "id": "rooted"
+  },
+  "zugriff": {
+    "_hinweis": "Wie in Migration 001: Nutzer haben keine Schreibrechte auf Tabellenebene; geschrieben wird nur von Rust-Functions nach Rechteprüfung.",
+    "tabellenrechte": [],
+    "zeilenrechte": true
+  },
+  "aenderungen": [
+    {
+      "tabelle": "stellen",
+      "neue_spalten": [
+        {
+          "key": "aufgaben_i18n",
+          "typ": "string",
+          "size": 4000,
+          "required": false
+        },
+        {
+          "key": "symbole_json",
+          "typ": "string",
+          "size": 1000,
+          "required": false
+        },
+        {
+          "key": "markierung_id",
+          "typ": "string",
+          "size": 36,
+          "required": false
+        }
+      ]
+    }
+  ],
+  "tabellen": [
+    {
+      "id": "symbole",
+      "name": "Symbole",
+      "_hinweis": "Jede Einrichtung legt ihre Symbole selbst an. 'form' wählt ein eingebautes Symbol, 'pfad' erlaubt ein eigenes (SVG-Pfaddaten im 24x24-Raster, streng geprüft). 'bezeichnung_i18n' ist der Text beim Darüberfahren (Alternativtext).",
+      "spalten": [
+        {
+          "key": "einrichtung_id",
+          "typ": "string",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "bezeichnung_i18n",
+          "typ": "string",
+          "size": 2000,
+          "required": true
+        },
+        {
+          "key": "form",
+          "typ": "string",
+          "size": 64,
+          "required": false
+        },
+        {
+          "key": "pfad",
+          "typ": "string",
+          "size": 1000,
+          "required": false
+        },
+        {
+          "key": "farbe",
+          "typ": "string",
+          "size": 9,
+          "required": false
+        },
+        {
+          "key": "reihenfolge",
+          "typ": "integer",
+          "required": false,
+          "default": 0
+        }
+      ],
+      "indizes": [
+        {
+          "key": "i_einrichtung",
+          "typ": "key",
+          "spalten": [
+            "einrichtung_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "markierungen",
+      "name": "Markierungen",
+      "_hinweis": "Farbige Schilder an einer Stelle, z. B. „neu“ (grün), „hört auf“ (orange), „gesucht“ (dunkelblau). Jede Einrichtung definiert eigene. 'bezeichnung_i18n' ist der angezeigte Text.",
+      "spalten": [
+        {
+          "key": "einrichtung_id",
+          "typ": "string",
+          "size": 36,
+          "required": true
+        },
+        {
+          "key": "bezeichnung_i18n",
+          "typ": "string",
+          "size": 2000,
+          "required": true
+        },
+        {
+          "key": "farbe",
+          "typ": "string",
+          "size": 9,
+          "required": false
+        },
+        {
+          "key": "reihenfolge",
+          "typ": "integer",
+          "required": false,
+          "default": 0
+        }
+      ],
+      "indizes": [
+        {
+          "key": "i_einrichtung",
+          "typ": "key",
+          "spalten": [
+            "einrichtung_id"
+          ]
+        }
+      ]
+    }
+  ]
+}

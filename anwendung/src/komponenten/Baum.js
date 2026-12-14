@@ -4,17 +4,19 @@
 // Der umgekehrte Baum: Jesus als Wurzel UNTEN, darüber die Leitungen, ganz oben
 // die Mitarbeitenden. Aufgebaut als verschachtelte Listen – die Linien und die
 // Umkehrung (spaltenweise von unten nach oben) erledigt das CSS in globals.css.
-// Dadurch braucht die Seite kein JavaScript im Browser und ist sofort sichtbar.
+// Gleichrangige stehen nebeneinander, Abhängige untereinander.
 //
 // Damit der Baum nicht endlos breit wird, werden Mitarbeitende ohne eigene
 // Unterstellte (die „Blätter“) ab einer bestimmten Anzahl in einer Gruppe mit
-// Rahmen zusammengefasst – in der Farbe ihrer Abteilung.
+// Rahmen zusammengefasst – in der Farbe ihrer Abteilung. Eingeklappte Leitungen
+// zeigen ihre Unterstellten nicht.
 
+import { memo } from "react";
 import Personenkarte from "./Personenkarte";
 
 const MAX_TIEFE = 60;
-const AB_WIEVIELEN_GRUPPIEREN = 4; // mehr als 4 Blätter unter einer Leitung → Gruppe
-const MAX_SPALTEN = 5;
+const AB_WIEVIELEN_GRUPPIEREN = 2; // mehr als 2 Blätter unter einer Leitung → Gruppe
+const MAX_SPALTEN = 3;
 
 /** Gemeinsame Farbe einer Gruppe: die der Abteilung, wenn alle gleich sind. */
 function gruppenFarbe(blaetter) {
@@ -22,21 +24,19 @@ function gruppenFarbe(blaetter) {
   return farben.size === 1 ? [...farben][0] : "#6b7280";
 }
 
-function Gruppe({ blaetter, textUnbesetzt }) {
+/** Hervorhebung bei Suche: „treffer“, „gedimmt“ oder nichts (keine Suche aktiv). */
+const markierung = (treffer, id) => (treffer ? (treffer.has(id) ? "treffer" : "gedimmt") : null);
+
+function Gruppe({ blaetter, treffer, gewaehlt, ...rest }) {
   // Möglichst gleichmäßige Zeilen: 14 Personen → 3 Zeilen à 5 statt 2 à 5 + 1 à 4 …
   const zeilen = Math.ceil(blaetter.length / MAX_SPALTEN);
   const spalten = Math.ceil(blaetter.length / zeilen);
-  const name = blaetter[0].abteilungName;
   return (
     <li className="gruppe-li">
-      <ul
-        className="blattgruppe"
-        style={{ "--spalten": spalten, "--ring": gruppenFarbe(blaetter) }}
-        aria-label={name || undefined}
-      >
+      <ul className="blattgruppe" style={{ "--spalten": spalten, "--ring": gruppenFarbe(blaetter) }} aria-label={blaetter[0].abteilungName || undefined}>
         {blaetter.map((b) => (
           <li key={b.id}>
-            <Personenkarte knoten={b} textUnbesetzt={textUnbesetzt} />
+            <Personenkarte knoten={b} zugeklappt={false} markiert={markierung(treffer, b.id)} gewaehlt={gewaehlt === b.id} {...rest} />
           </li>
         ))}
       </ul>
@@ -44,42 +44,51 @@ function Gruppe({ blaetter, textUnbesetzt }) {
   );
 }
 
-function Knoten({ k, tiefe, textUnbesetzt }) {
-  const weiter = tiefe < MAX_TIEFE;
+function Knoten({ k, tiefe, zu, treffer, gewaehlt, ...rest }) {
+  const zugeklappt = zu.has(k.id);
+  const weiter = tiefe < MAX_TIEFE && !zugeklappt;
   const blaetter = weiter ? k.kinder.filter((c) => c.kinder.length === 0) : [];
   const gruppieren = blaetter.length > AB_WIEVIELEN_GRUPPIEREN;
   const aeste = gruppieren ? k.kinder.filter((c) => c.kinder.length > 0) : k.kinder;
   const hatKinder = weiter && k.kinder.length > 0;
   return (
     <li>
-      <Personenkarte knoten={k} textUnbesetzt={textUnbesetzt} />
+      <Personenkarte knoten={k} zugeklappt={zugeklappt} markiert={markierung(treffer, k.id)} gewaehlt={gewaehlt === k.id} {...rest} />
       {hatKinder && (
         <ul>
           {aeste.map((kind) => (
-            <Knoten key={kind.id} k={kind} tiefe={tiefe + 1} textUnbesetzt={textUnbesetzt} />
+            <Knoten key={kind.id} k={kind} tiefe={tiefe + 1} zu={zu} treffer={treffer} gewaehlt={gewaehlt} {...rest} />
           ))}
-          {gruppieren && <Gruppe blaetter={blaetter} textUnbesetzt={textUnbesetzt} />}
+          {gruppieren && <Gruppe blaetter={blaetter} treffer={treffer} gewaehlt={gewaehlt} {...rest} />}
         </ul>
       )}
     </li>
   );
 }
 
-export default function Baum({ wurzeln, wurzelText, textUnbesetzt }) {
+function Baum({ wurzeln, wurzelText, zu, treffer, gewaehlt, bearbeiten, texte, onKlick, onZaehler, onDetails, onPlus }) {
+  const rest = { texte, bearbeiten, onKlick, onZaehler, onDetails, onPlus };
   return (
-    <div className="baum-rahmen" role="region" aria-label="Organigramm" tabIndex={0}>
-      <ul className="baum">
-        <li className="wurzel">
-          <div className="wurzel-karte">{wurzelText}</div>
-          {wurzeln.length > 0 && (
-            <ul>
-              {wurzeln.map((k) => (
-                <Knoten key={k.id} k={k} tiefe={1} textUnbesetzt={textUnbesetzt} />
-              ))}
-            </ul>
+    <ul className="baum">
+      <li className="wurzel">
+        <div className="wurzel-karte">
+          {bearbeiten && (
+            <button type="button" className="plus plus-wurzel" aria-label={texte.neueStelleOben} title={texte.neueStelleOben} onClick={() => onPlus(null)}>
+              +
+            </button>
           )}
-        </li>
-      </ul>
-    </div>
+          {wurzelText}
+        </div>
+        {wurzeln.length > 0 && (
+          <ul>
+            {wurzeln.map((k) => (
+              <Knoten key={k.id} k={k} tiefe={1} zu={zu} treffer={treffer} gewaehlt={gewaehlt} {...rest} />
+            ))}
+          </ul>
+        )}
+      </li>
+    </ul>
   );
 }
+
+export default memo(Baum);

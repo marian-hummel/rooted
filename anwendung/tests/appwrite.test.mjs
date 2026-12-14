@@ -82,3 +82,35 @@ test("Einrichtung unbekannt (404) → null", async () => {
   const r = await ladeOrganigramm(konf, f);
   assert.equal(r.einrichtung, null);
 });
+
+test("Zwischenspeicher: gleiche Anfrage innerhalb der Frist ruft Appwrite nicht erneut ab", async () => {
+  const aufrufe = [];
+  const api = falscheApi(3, aufrufe);
+  let zeit = 1000;
+  const k = { ...konf, einrichtungId: "cachetest", cacheSekunden: 10 };
+  await ladeOrganigramm(k, api, () => zeit);
+  const nachErstem = aufrufe.length;
+  await ladeOrganigramm(k, api, () => zeit + 5000);
+  assert.equal(aufrufe.length, nachErstem, "innerhalb von 10 s kein neuer Abruf");
+  await ladeOrganigramm(k, api, () => zeit + 11000);
+  assert.equal(aufrufe.length, nachErstem * 2, "nach Ablauf wird neu geladen");
+});
+
+test("Zwischenspeicher: ohne cacheSekunden wird nie zwischengespeichert", async () => {
+  const aufrufe = [];
+  const api = falscheApi(1, aufrufe);
+  const k = { ...konf, einrichtungId: "ohnecache" };
+  await ladeOrganigramm(k, api);
+  const n = aufrufe.length;
+  await ladeOrganigramm(k, api);
+  assert.equal(aufrufe.length, n * 2);
+});
+
+test("Zwischenspeicher: getrennt nach Einrichtung (kein Datenmix)", async () => {
+  const aufrufe = [];
+  const api = falscheApi(1, aufrufe);
+  await ladeOrganigramm({ ...konf, einrichtungId: "eins", cacheSekunden: 10 }, api, () => 1);
+  const n = aufrufe.length;
+  await ladeOrganigramm({ ...konf, einrichtungId: "zwei", cacheSekunden: 10 }, api, () => 1);
+  assert.equal(aufrufe.length, n * 2);
+});

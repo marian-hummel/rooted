@@ -108,6 +108,7 @@ for (const { datei, inhalt } of migrationen) {
     // Sonst könnte ein erneuter SCIM-Abgleich Doppelte erzeugen.
     for (const id of ["stellen", "personen", "abteilungen"]) {
       const t = inhalt.tabellen.find((x) => x.id === id);
+      if (!t) continue; // spätere Migrationen enthalten nur ihre neuen Tabellen
       assert.ok(
         t.indizes.some((i) => i.typ === "unique" && i.spalten.join() === "einrichtung_id,externe_id"),
         `${id}: eindeutiger Index (einrichtung_id, externe_id) fehlt`,

@@ -49,5 +49,12 @@ export function leseKonfig(kopf, umgebungsvariablen = process.env) {
   if (!idForm.test(datenbank)) throw new KonfigFehler("ROOTED_DATENBANK_ID ist ungültig.");
   if (einrichtungId && !idForm.test(einrichtungId)) throw new KonfigFehler("ROOTED_EINRICHTUNG_ID ist ungültig.");
 
-  return { umgebung, endpoint, projekt, schluessel, datenbank, einrichtungId };
+  // Kurzer Zwischenspeicher für die Daten (Sekunden, 0 = aus). Beschleunigt wiederholte Aufrufe,
+  // darf aber nur genutzt werden, solange die Anzeige für alle gleich ist (noch ohne Anmeldung).
+  const cache = Number(env.ROOTED_CACHE_SEKUNDEN ?? 20);
+  const cacheSekunden = Number.isFinite(cache) ? Math.min(Math.max(cache, 0), 300) : 20;
+  // Entwurfsmodus zum Ausprobieren des Bearbeitens – nur in der Testumgebung. Echte Rechte
+  // (Anmeldung, Rollen) werden auf dem Server geprüft und kommen in Phase 4.
+  const bearbeitenVorschau = umgebung === "test" && env.ROOTED_BEARBEITEN_VORSCHAU === "ja";
+  return { umgebung, endpoint, projekt, schluessel, datenbank, einrichtungId, cacheSekunden, bearbeitenVorschau };
 }

@@ -111,3 +111,84 @@ test("leseI18n: nie ein Absturz, auch bei Unsinn", () => {
     assert.equal(typeof leseI18n(x), "object");
   }
 });
+
+// ---------- Symbole, Markierungen, Aufgaben, Sprachwahl ----------
+import { symbolPfad, leseSchluessel, EINGEBAUTE_FORMEN } from "../src/lib/symbole.js";
+import { texteFuer, fmt } from "../src/lib/texte.js";
+
+test("Symbole: eigener Pfad wird nur bei strenger Form übernommen", () => {
+  assert.equal(symbolPfad({ pfad: "M1 1L5 5z" }), "M1 1L5 5z");
+  for (const boes of ['M1 1"><script>alert(1)</script>', "M1 1 <x>", 'M1" onload="x', "javascript:alert(1)", "M" + "1 ".repeat(600)]) {
+    assert.equal(symbolPfad({ pfad: boes, form: "cloud" }), EINGEBAUTE_FORMEN.cloud, `Pfad muss abgelehnt werden: ${boes.slice(0, 30)}`);
+  }
+});
+
+test("Symbole: unbekannte oder gefährliche Form fällt auf das Standardsymbol zurück", () => {
+  for (const f of ["__proto__", "constructor", "toString", "gibt-es-nicht", undefined, 5]) {
+    assert.equal(symbolPfad({ form: f }), EINGEBAUTE_FORMEN.person);
+  }
+});
+
+test("Symbole: Liste der Schlüssel wird defensiv gelesen", () => {
+  assert.deepEqual(leseSchluessel('["a","b"]'), ["a", "b"]);
+  assert.deepEqual(leseSchluessel('["a",5,null]'), ["a"]);
+  assert.deepEqual(leseSchluessel("kaputt"), []);
+  assert.deepEqual(leseSchluessel('{"a":1}'), []);
+  assert.equal(leseSchluessel(JSON.stringify(Array.from({ length: 100 }, (_, i) => `s${i}`))).length, 12);
+});
+
+test("Baum: Aufgaben, Symbole und Markierung kommen in der gewählten Sprache an", () => {
+  const daten = {
+    abteilungen: [],
+    stellen: [
+      {
+        $id: "s1", titel_i18n: '{"de":"Leitung"}', geleitet_von: null, sortierung: 0,
+        aufgaben_i18n: '{"de":"Eins\\nZwei\\n\\n  ","en":"One"}', symbole_json: '["c","unbekannt"]', markierung_id: "neu",
+      },
+    ],
+    personen: [{ $id: "p1", vorname: "A", nachname: "B", aktiv: true }],
+    besetzungen: [{ stelle_id: "s1", person_id: "p1" }],
+    symbole: [{ $id: "c", bezeichnung_i18n: '{"de":"Cloud-Zugang","en":"Cloud access"}', form: "cloud", farbe: "#112233" }],
+    markierungen: [{ $id: "neu", bezeichnung_i18n: '{"de":"neu","en":"new"}', farbe: "javascript:evil" }],
+  };
+  const de = baueBaum(daten, "de", "de").wurzeln[0];
+  assert.deepEqual(de.aufgaben, ["Eins", "Zwei"]);
+  assert.equal(de.symbole.length, 1, "unbekannte Symbol-Schlüssel werden ignoriert");
+  assert.equal(de.symbole[0].text, "Cloud-Zugang");
+  assert.equal(de.markierung.text, "neu");
+  assert.match(de.markierung.farbe, /^#[0-9a-f]{6}$/i, "ungültige Farbe wird ersetzt");
+  assert.equal(de.personen[0].id, "p1");
+  const en = baueBaum(daten, "en", "de").wurzeln[0];
+  assert.deepEqual(en.aufgaben, ["One"]);
+  assert.equal(en.symbole[0].text, "Cloud access");
+  assert.equal(en.markierung.text, "new");
+});
+
+test("Baum: Anzahl der Unterstellten zählt alle Ebenen und übersteht Kreise", () => {
+  const stellen = [
+    { $id: "a", titel_i18n: "{}", geleitet_von: null },
+    { $id: "b", titel_i18n: "{}", geleitet_von: "a" },
+    { $id: "c", titel_i18n: "{}", geleitet_von: "b" },
+    { $id: "d", titel_i18n: "{}", geleitet_von: "b" },
+  ];
+  const ergebnis = baueBaum({ stellen }, "de", "de");
+  assert.equal(ergebnis.wurzeln[0].anzahlUnterstellte, 3);
+  const kreis = baueBaum({ stellen: [{ $id: "x", titel_i18n: "{}", geleitet_von: "y" }, { $id: "y", titel_i18n: "{}", geleitet_von: "x" }] }, "de", "de");
+  assert.ok(Number.isFinite(kreis.anzahlStellen)); // hängt nicht
+});
+
+test("Sprachwahl: Abfrage vor Cookie vor Browsersprache, nur aktive Sprachen", () => {
+  const aktiv = ["de", "en"];
+  assert.equal(bestimmeSprache("en", "de", aktiv, "de", "de"), "en");
+  assert.equal(bestimmeSprache(undefined, "de", aktiv, "de", "en"), "en");
+  assert.equal(bestimmeSprache(undefined, "en-US,en;q=0.9", aktiv, "de", undefined), "en");
+  assert.equal(bestimmeSprache("fr", "fr", aktiv, "de", "xx"), "de");
+});
+
+test("Texte: Rückfall auf Deutsch und Zahleneinsatz", () => {
+  assert.equal(texteFuer("fr").aufgaben, "Aufgaben");
+  assert.equal(texteFuer("en").aufgaben, "Responsibilities");
+  assert.equal(texteFuer("__proto__").aufgaben, "Aufgaben");
+  assert.equal(fmt("{n} Unterstellte", 3), "3 Unterstellte");
+  for (const [k, v] of Object.entries(texteFuer("en"))) assert.equal(typeof v, "string", `Text ${k} muss ein String sein (Server→Browser)`);
+});

@@ -89,7 +89,14 @@ Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückli
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
 
 ## Bedienung
-Folgt.
+- **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
+- **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
+- **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
+- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Die Anzeigesprache folgt
+  automatisch dem Browser. Gilt vorerst nur auf dem eigenen Gerät.
+- **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
+- **Bearbeiten (unten links):** nur mit Recht sichtbar. Vorerst ein **Entwurf im Browser**, der nicht
+  gespeichert wird (Speichern folgt mit Anmeldung und Serverprüfung).
 
 ## Datenschutzhinweis
 Geplant: Alle Daten (Namen, Positionen, optional Fotos) liegen auf einem selbst betriebenen
@@ -103,6 +110,8 @@ vom eigenen Server geladen, nicht von externen Diensten.
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
+- Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
+- Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
 - Noch keine lauffähige Anwendung; nur Kern, Schema und Testdaten.
 - Das Datenbankschema ist noch in keinem Appwrite-Projekt angelegt.
 
@@ -117,7 +126,7 @@ Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt u
 14 Tage alt. Weitere (Next.js, Astro, Appwrite-SDK …) sind geplant, siehe Umsetzungsplan 12.1.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026.
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Redesign, Suche, Einstellungen, Entwurf-Bearbeiten).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
