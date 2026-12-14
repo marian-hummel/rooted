@@ -1,6 +1,8 @@
 // rooted – Organigramm für christliche Einrichtungen
 // SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
-// ERZEUGT von scripts/kern_wasm_bauen.mjs (wasm-bindgen) – nicht von Hand ändern.
+// ERZEUGT von scripts/kern_wasm_bauen.ts (wasm-bindgen) – nicht von Hand ändern.
+
+/* @ts-self-types="./kern.d.ts" */
 
 /**
  * Darf der Nutzer diese Aktion (z. B. `"stelle_anlegen"`)? Für das Ein- und Ausblenden von

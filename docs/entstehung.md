@@ -102,7 +102,7 @@ Test- und Live-Daten).
 
 | Entscheidung | Wahl | Begründung |
 |---|---|---|
-| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. |
+| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. **Am 14.12.2026 durch TypeScript ersetzt** (siehe Abschnitt „Umstellung auf TypeScript“). |
 | Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
 | Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
 | Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig ist `main` (seit 14.12.2026). Andere Zweige erzeugen nur Vorschau-Deployments. |
@@ -182,7 +182,7 @@ Fehlermeldung, weil gar kein Deployment entsteht.
 |---|---|---|
 | JavaScript-Laufzeit | **Bun** statt Node.js – lokal für Skripte/Tests und in Appwrite (Functions/Sites) | Entscheidung der Auftraggeberin wegen Geschwindigkeit; gleiche Laufzeit lokal und auf dem Server. |
 | Anpassung am Code | Keine nötig | Die Skripte nutzen nur `node:`-Standardmodule, die Bun mitbringt. Geprüft: `bun scripts/testdaten_erzeugen.mjs` erzeugt byte-gleiche Testdaten, `bun test scripts/tests/` → 17 von 17 Tests bestanden (Bun 1.4.4). |
-| Node.js | Bleibt als Alternative lauffähig | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
+| Node.js | Bleibt als Alternative lauffähig – **am 14.12.2026 aufgehoben: nur noch Bun** (siehe unten) | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
 | Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
 | Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |
 
@@ -327,3 +327,62 @@ Entscheidungen: Regenbogen-Verlauf und Drehanimation entfernt. Glasfläche aus `
 (`inset box-shadow`), weil ein Verlauf hinter durchscheinendem Glas die ganze Fläche einfärbt.
 Fokus: 4-px-Ring in der Akzentfarbe mit 12 % Deckkraft – passt sich jeder Einrichtungsfarbe an.
 Geprüft hell und dunkel mit einer lokalen Vorschau auf erfundenen FES-Daten.
+
+## 14.12.2026 – Umstellung auf TypeScript (Prompts, wörtlich)
+
+> warum wurde sich für javascript anstatt typescript entschieden bei nextjs?
+
+> typescript basiert auf python, richtig? ist das kritisch? ist es gut gewartet? was ist sicherer
+> javascript oder typescript?
+
+> Dann baue alles in typescript um, das will ich dann auch in astro nutzen. halte das fest
+
+Klargestellt vor der Entscheidung: TypeScript hat nichts mit Python zu tun. Es ist JavaScript mit
+Typangaben (Microsoft, Apache-2.0, gut gepflegt) und wird vor der Ausführung zu JavaScript. Im
+Betrieb ist es darum genauso sicher wie JavaScript. Es hilft beim Entwickeln, weil es
+Flüchtigkeitsfehler früh findet. Daten von außen prüft es im Betrieb **nicht**.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Sprache | **TypeScript** für App (`anwendung/`), App-Tests und Hilfsskripte (`scripts/`); verbindlich auch für die geplante **Website (Astro)** | Entscheidung der Auftraggeberin. Fehler an der Grenze App ↔ Rust-Kern (Feldnamen, Antwortformen) fallen schon beim Schreiben auf; eine Sprache für alle JavaScript-Teile. Astro unterstützt TypeScript von sich aus. |
+| Version | `typescript` **6.0.3** (nicht 7.x) | 6.0 ist die letzte in JavaScript geschriebene Fassung: keine weiteren Pakete, von Next.js direkt unterstützt, seit April 2026 erprobt. TypeScript 7 (in Go neu geschrieben) bringt je Betriebssystem ein eigenes Programmpaket mit; ob Next.js damit schon prüft, war offen. Umstieg später als eigener Schritt. |
+| Typbeschreibungen | `@types/react` 19.2.18, `@types/react-dom` 19.2.7 (passend zu React 19.2), `@types/node` 22.20.7 (passend zu Node 22) | Für React und Node nötig. Alle älter als 14 Tage. Nur Entwicklung, nicht im Betrieb. |
+| Strenge | App: `strict` + `noUncheckedIndexedAccess`; App-Tests und Skripte: `strict` ohne `noUncheckedIndexedAccess` | In der App soll jeder fehlende Wert bedacht werden. In Tests prüft `assert` ohnehin jeden Wert; dort würde die Regel nur Ausrufezeichen erzwingen. |
+| Gemeinsame Typen | `anwendung/src/lib/typen.ts` (Tabellenzeilen, Knoten, Filter); Antworten des Kerns in `lib/kern.ts` | Eine Stelle statt verstreuter Annahmen. Felder aus der Datenbank sind bewusst fast alle optional – die Anzeige muss mit unvollständigen Zeilen zurechtkommen. |
+| Kern-Typen | wasm-bindgen erzeugt `kern-wasm/kern.d.ts` (Schalter `--no-typescript` entfernt) | Typen kommen aus dem Rust-Code selbst und können nicht veralten; die automatische Prüfung vergleicht sie mit. Der Kern (`.wasm`) blieb byte-gleich. |
+| Skripte | `.ts`, laufen direkt mit Bun (zunächst auch mit Node.js ≥ 22.18 – am selben Tag gestrichen, siehe unten) | Kein Übersetzungsschritt, keine zusätzliche Datei. |
+| Typprüfung der Skripte | Mit dem TypeScript der App (`cd anwendung && bun run typen`), Typen für Node über `typeRoots` | Keine zweite `package.json`/Lock-Datei im Projektstamm. |
+| Automatische Prüfung | Neuer Schritt „Typen prüfen“; Skripte laufen dort mit Bun statt Node | Node auf den GitHub-Runnern ist nicht sicher ≥ 22.18; Bun ist die Projekt-Laufzeit. |
+| Prüfregel | Suche nach `eval`, `innerHTML` … in `repo_sicherheit.test.ts` erfasst `.ts`/`.tsx` | Sonst wäre die App nach dem Umbenennen ungeprüft geblieben (die Regel suchte nur `.js`/`.mjs`). |
+| Nicht geändert | Rust-Kern und Functions (bleiben Rust); erzeugte `kern-wasm/kern.js` (bleibt JavaScript, mit `kern.d.ts` daneben) | Projektregel: eigene Backend-Logik nur in Rust. |
+
+Erkenntnisse beim Umbau:
+- Next.js trägt beim ersten Bauen selbst Pfade in `tsconfig.json` ein und legt `next-env.d.ts` an;
+  diese Datei und `*.tsbuildinfo` stehen in `.gitignore`.
+- TypeScript prüft auch die Tests. Dabei fiel auf, dass Testdaten teils ohne `$id` gebaut waren –
+  ergänzt, damit sie der echten Tabellenform entsprechen.
+
+## 14.12.2026 – Nur Bun, kein Node.js (Prompt, wörtlich)
+
+> ich will kein nodejs! ich will einfach nur alles auf bun laufen lassen geht das nicht typescript in bun allein?
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Laufzeit | **Ausschließlich Bun** – Skripte, Tests, Typprüfung, Next.js (Entwickeln, Bauen, Starten). Node.js wird nirgends mehr genannt oder gebraucht. | Entscheidung der Auftraggeberin. Bun führt TypeScript selbst aus. |
+| `package.json` | Befehle mit `bun --bun …` (`next dev/build/start`, `tsc`); `engines` nennt nur noch Bun | Die Programme `next` und `tsc` sind als Node-Programme gekennzeichnet. Ohne `--bun` würde `bun run` ein installiertes Node.js vorziehen. Geprüft auf einem Rechner ohne erreichbares Node.js. |
+| `node:`-Module, `node:test` | Bleiben | Das sind die Namen der Standardmodule (Dateien, Pfade, Tests), die Bun selbst mitbringt – kein Node.js. Ein Wechsel auf `bun:test` bräuchte ein weiteres Typpaket. |
+| `@types/node` | Bleibt | Reine Typbeschreibung dieser Standardmodule; auch das Bun-eigene Typpaket baut darauf auf. |
+| GitHub-Prüfung | Bun wird dort weiterhin über `npm install --global bun@1.4.4` installiert | Auf den GitHub-Rechnern ist npm vorinstalliert; danach läuft alles mit Bun. Ein Wechsel auf die Aktion `oven-sh/setup-bun` wäre eine neue Abhängigkeit (wartet auf Zustimmung). |
+
+
+## 14.12.2026 – Pull Requests zusammengeführt, Vorgaben geprüft (Prompt, wörtlich)
+
+> „merge danach alle pull requests zusammen und schaue, dass wirklich alles eingehalten ist wie
+> gewünscht mit typescript, bun usw."
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Zielschema-PR (#11) | Mit der TypeScript/Bun-Umstellung zusammengeführt; Migration und ihre Tests als `.ts`, Aufruf mit `bun` | Die PR war noch in JavaScript (`.mjs`, `node …`) geschrieben. |
+| Typen | `sprachen` und `symbole` als `string[]` in `typen.ts`; die Typprüfung erfasst `appwrite/migrationen/` | Schema = Wirklichkeit; auch Migrationen sollen geprüft sein. |
+| Neue Prüfregel | `repo_sicherheit.test.ts` meldet jede `.js`/`.mjs`/`.cjs`/`.jsx`-Datei; einzige Ausnahme ist das von wasm-bindgen erzeugte `kern-wasm/kern.js` | So kann JavaScript nicht unbemerkt zurückkommen. |
+| Geprüft ohne Node.js | Typprüfung, App-Tests (55), Skript-Tests (40), Rust-Tests, `cargo fmt`/`clippy`, Testdaten (unverändert), Bauen der App | Nachweis, dass wirklich nur Bun nötig ist. |

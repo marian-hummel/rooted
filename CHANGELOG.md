@@ -1,5 +1,52 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (20) – Zusammengeführt: Zielschema (#11) + TypeScript/Bun
+- **Zusammengeführt:** Der Pull Request zum Zielschema (Eintrag 17) und die Umstellung auf TypeScript
+  und Bun (Einträge 18 und 19) sind jetzt in einem Stand vereint.
+- **Geändert:** Die Migration heißt jetzt `appwrite/migrationen/002_zielschema.ts`, ihre Tests
+  `scripts/tests/migration_002.test.ts` – beide in TypeScript, Aufruf mit `bun`. Die Typprüfung
+  (`bun run typen`) erfasst auch `appwrite/migrationen/`. Warum: Vorgabe „alles in TypeScript, nur Bun“.
+- **Typen angepasst:** `sprachen` (Einrichtung) und `symbole` (Stelle) sind in
+  `anwendung/src/lib/typen.ts` jetzt Listen (`string[]`) statt JSON-Text.
+- **Neue Prüfregel:** `scripts/tests/repo_sicherheit.test.ts` meldet jede JavaScript-Datei (außer dem
+  von wasm-bindgen erzeugten `kern-wasm/kern.js`), damit es bei „nur TypeScript“ bleibt.
+- Inhalt und Verhalten der Migration sind unverändert; alle 7 Migrationstests laufen mit Bun.
+
+## 14.12.2026 (19) – Nur noch Bun, kein Node.js
+- **Geändert:** Alles läuft ausschließlich mit Bun. Die Befehle in `anwendung/package.json` starten
+  Next.js und TypeScript mit `bun --bun`, damit nie ein installiertes Node.js benutzt wird; `engines`
+  nennt nur noch Bun. Alle Hinweise auf Node.js als Alternative sind aus README, Skripten und
+  Kommentaren entfernt. Warum: Wunsch der Auftraggeberin – eine Laufzeit, lokal und in Appwrite.
+- Geprüft ohne erreichbares Node.js: Typprüfung, App-Tests, Skript-Tests, Testdaten und Bauen der App.
+- Bleibt: `node:`-Standardmodule und `@types/node` – das sind Bun-Bestandteile bzw. ihre
+  Typbeschreibung, kein Node.js.
+
+## 14.12.2026 (18) – Umstellung auf TypeScript
+- **Geändert:** Die App (`anwendung/`) und alle Hilfsskripte (`scripts/`) sind jetzt in **TypeScript**
+  geschrieben statt in JavaScript (`.ts`/`.tsx` statt `.js`/`.mjs`). Warum: Entscheidung der
+  Auftraggeberin. TypeScript findet Flüchtigkeitsfehler (falsche Feldnamen, vergessene leere Werte,
+  falsche Aufrufe) schon beim Schreiben – besonders an der Grenze zwischen App und Rust-Kern. Im Betrieb
+  läuft weiterhin dasselbe JavaScript; Daten von außen werden wie bisher im Code und im Kern geprüft.
+- **Neu:** `anwendung/src/lib/typen.ts` beschreibt die Tabellenzeilen (wie in `appwrite.config.json`),
+  Baumknoten und Filter an einer Stelle. Der Kern liefert seine Typbeschreibung jetzt mit
+  (`kern-wasm/kern.d.ts`, von wasm-bindgen erzeugt); der Kern selbst ist byte-gleich geblieben.
+- **Neu:** `bun run typen` (im Ordner `anwendung`) prüft App, App-Tests und Skripte; die automatische
+  Prüfung auf GitHub macht das bei jedem Push. Strenge Einstellungen (`strict`,
+  `noUncheckedIndexedAccess` in der App); in Tests und Skripten etwas lockerer, weil dort `assert`
+  ohnehin jeden Wert prüft.
+- **Skripte** laufen direkt mit Bun (`bun scripts/testdaten_erzeugen.ts`) oder mit Node.js ab 22.18 –
+  ohne Übersetzungsschritt. Die automatische Prüfung nutzt dafür jetzt Bun. Die erzeugten Testdaten sind
+  bis auf den Dateinamen im Hinweistext unverändert.
+- **Bibliotheken (Zustimmung vom 14.12.2026, nur für die Entwicklung):** `typescript` 6.0.3
+  (Apache-2.0), `@types/react` 19.2.18, `@types/react-dom` 19.2.7, `@types/node` 22.20.7 (je MIT);
+  mittelbar `csstype` 3.2.4 und `undici-types` 6.21.0 (MIT). Die Prüfregel für Pakete kennt sie.
+- **Prüfregel erweitert:** Die Suche nach gefährlichen Konstrukten (`eval`, `innerHTML` …) in
+  `scripts/tests/repo_sicherheit.test.ts` erfasst jetzt `.ts`/`.tsx` – sonst wäre die App nach der
+  Umstellung nicht mehr geprüft worden.
+- `.gitignore`: von TypeScript/Next.js erzeugte Dateien (`*.tsbuildinfo`, `next-env.d.ts`).
+- **Festgehalten:** Auch die geplante Website (Astro) wird in TypeScript geschrieben (siehe
+  `docs/entstehung.md` und CLAUDE.md).
+
 ## 14.12.2026 (17) – Zielschema im Testprojekt (Issue #11)
 - **Neu: `appwrite/migrationen/002_zielschema.mjs`** (nur `fetch`, keine Bibliothek) in zwei Schritten:
   `--schritt=erweitern` legt Listenspalten an (`einrichtungen.sprachen`, `stellen.symbole`,
