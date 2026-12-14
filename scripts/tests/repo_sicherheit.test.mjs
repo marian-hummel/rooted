@@ -123,12 +123,17 @@ test("Rust: keine unsicheren Abkürzungen im Kern", () => {
 });
 
 test("Rust: Bibliotheken sind exakt festgelegt (=Version) und erlaubt", () => {
-  const erlaubt = new Set(["serde", "serde_json"]); // bewusst kurz – neue nur nach Zustimmung
+  // Bewusst kurz – neue nur nach Zustimmung. openruntimes und appwrite: Zustimmung am
+  // 14.12.2026 (Issue #9); tokio bringt das Appwrite-SDK ohnehin mit, die Function nutzt es
+  // nur, um das SDK auszuführen.
+  const erlaubt = new Set(["serde", "serde_json", "openruntimes", "appwrite", "tokio"]);
   for (const d of zuPruefen.filter((x) => x.endsWith("Cargo.toml"))) {
-    const abschnitt = lies(d).split(/^\[dependencies\]/m)[1];
+    const abschnitt = lies(d).split(/^\[dependencies\]/m)[1]?.split(/^\[/m)[0];
     if (!abschnitt) continue;
     for (const zeile of abschnitt.split("\n").filter((z) => /^[a-z_-]+\s*=/.test(z))) {
       const name = zeile.split("=")[0].trim();
+      // Eigene Pakete im selben Projekt (Pfadangabe) sind keine fremden Bibliotheken.
+      if (name.startsWith("rooted-") && /path\s*=\s*"\.\.\//.test(zeile)) continue;
       assert.ok(erlaubt.has(name), `${d}: Bibliothek ${name} ist nicht freigegeben`);
       assert.match(zeile, /"=\d+\.\d+\.\d+"/, `${d}: ${name} nicht exakt festgelegt`);
     }

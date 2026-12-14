@@ -94,6 +94,22 @@ Regel: **Der Kern (`kern/`) spricht nie mit Netz oder Datenbank.** Er bekommt Da
 eine Entscheidung zurück. Anschluss-Code (Function, Browser) ist dünn und enthält keine
 Fachregeln. So lässt sich der Kern vollständig ohne Appwrite testen.
 
+### Die Function `aenderungen` (`funktionen/aenderungen/`)
+
+- `src/logik.rs`: reine Logik ohne Netz – Anfrage prüfen (Größe, Form, Kennungen), Zeilen ↔
+  `Stelle`, Schreibplan (nur geänderte Spalten), Protokollzeile, Antwort. Mit Unit-Tests.
+- `src/lib.rs`: dünner Anschluss an Appwrite – Aufrufer aus `x-appwrite-user-id`, bestätigte
+  Mitgliedschaft im Team der Einrichtung → `Rolle::aus_team_rollen`, Einrichtung und Stellen laden,
+  `kern::aenderung::wende_alle_an`, dann **eine** Transaktion: Stellen, Protokoll in `aenderungen`
+  und die Einrichtungszeile (unverändert „berührt“, damit gleichzeitige Änderungen derselben
+  Einrichtung als Konflikt erkannt werden; dann wird bis zu dreimal neu geladen und geprüft).
+- Anfrage: `{"einrichtung_id":"…","aenderungen":[…],"titel":{"neu1":{"de":"…"}}}`; Antwort:
+  `{"ergebnisse":[{"ok":true},{"ok":false,"grund":{"code":"kreis",…}}]}` oder bei einem Fehler der
+  ganzen Anfrage `{"fehler":{"code":"kein_mitglied"}}` (Codes in `kern::aenderung::Anfragefehler`).
+- Appwrite baut Functions nur aus ihrem eigenen Ordner. `scripts/function_packen.mjs` legt deshalb
+  eine Kopie des Kerns hinein (`dist/funktionen/aenderungen/`). Laufzeit: **rust-1.83** (die einzige
+  Rust-Version bei Appwrite); die automatische Prüfung baut den gepackten Ordner mit Rust 1.83.
+
 ## 5. Der Kern (`kern/`)
 
 | Modul | Aufgabe | Wichtigste Teile |

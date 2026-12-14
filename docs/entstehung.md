@@ -252,6 +252,38 @@ Entscheidungen:
   **nicht** gebaut: Einrichtungsspezifische Kennungen dürfen nicht ins geteilte Projekt
   (Teilbarkeit). Letzte Sicherung bleibt: Live-Schlüssel existieren nur auf dem Server.
 
+## 14.12.2026 – Nächste Issues umsetzen (Prompt, wörtlich)
+
+> setze die nächsten issues um
+
+Rückfragen und Antworten: #9 Rust-Bibliotheken für die Function – „Ja, beide“ (openruntimes,
+appwrite); #12 WebAssembly – „wasm-bindgen“; #11 Testprojekt umbauen – „Ja, per fetch-Skript“;
+#10/#15 Anmeldung – „E-Mail/Passwort, Label betreiber“ (nur Nutzer mit dem Appwrite-Label
+`betreiber` dürfen Einrichtungen anlegen). Reihenfolge: #9 → #12 → #11 → #10 → #15.
+
+Entscheidungen zu #9 (Function `aenderungen`):
+- **Logik und Anschluss getrennt:** `logik.rs` ohne Netz (vollständig getestet), `lib.rs` nur
+  Appwrite-Aufrufe. Fachregeln bleiben ausschließlich im Kern.
+- **Rust 1.83:** Appwrite bietet nur diese Rust-Laufzeit an. Deshalb appwrite 0.20.0 statt 0.28.0 und
+  tokio 1.53.3 statt 1.54.1 (beide verlangen sonst neuere Rust-Versionen). `resolver = "3"` geht
+  nicht, weil Cargo 1.83 ihn nicht kennt; stattdessen `.cargo/config.toml`. Geprüft mit echtem
+  Rust 1.83 lokal und in der automatischen Prüfung.
+- **Paketname:** Die Bibliothek heißt `openruntimes-types-for-rust` (von Appwrite/Open Runtimes
+  gepflegt). Das Paket mit dem Namen `openruntimes` ist zurückgezogen und hat nichts damit zu tun –
+  ein Beispiel dafür, warum Paketnamen genau geprüft werden.
+- **tokio direkt:** Das SDK arbeitet asynchron; die Appwrite-Laufzeit ruft `main` aber synchron auf.
+  tokio steckt ohnehin im SDK, die Function startet damit nur eine kleine Laufzeit.
+- **Gleichzeitige Änderungen:** Appwrite erkennt Konflikte nur an Zeilen, die eine Transaktion
+  selbst ändert. Zwei Anfragen, die verschiedene Stellen verschieben, könnten zusammen einen Kreis
+  bilden. Darum „berührt“ jede Transaktion die Einrichtungszeile (gleicher Wert). **Annahme:** auch
+  ein Schreiben mit unverändertem Wert gilt bei Appwrite als Änderung; wird mit #11 im Testprojekt
+  geprüft, sonst kommt eine Zählerspalte dazu.
+- **Packen statt Umbau:** Appwrite baut nur den Function-Ordner; ein kleines Node-Skript legt den Kern
+  hinein. So bleibt der Kern an einer Stelle im Projekt.
+- **Protokoll ohne Namen:** In `aenderungen` steht nur die Nutzer-Kennung (`user:<id>`).
+- **Höchstens 40 Änderungen je Anfrage**, weil der kleinste Appwrite-Tarif 100 Vorgänge je
+  Transaktion erlaubt; die Function zählt vor dem Schreiben noch einmal genau nach.
+
 ## 14.12.2026 – Suchleiste ruhiger (Prompt, wörtlich)
 
 > mir gefällt nicht, dass die farbe um die suchleiste so bunt sind. etwas weniger penetrant und

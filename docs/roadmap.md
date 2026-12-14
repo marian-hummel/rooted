@@ -28,6 +28,7 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
 | 1a Umbau auf Appwrite | Rechte = Team-Rollen, ein Schreibweg (`aenderung`), Zeilenrechte aus dem Kern, Schema als `appwrite.config.json`, automatische Prüfung. Siehe [`architektur.md`](architektur.md). |
 | 2 Erste Anwendung | Next.js-App (nur lesen) mit Suche, Einstellungen, Entwurf-Bearbeiten; Auto-Deploy aus `main` über Appwrite Sites; läuft mit Bun |
 | 3 Kern-Grundlagen (Meilenstein 1) | Kontrastprüfung (#4), Freigabe-Filter (#5), Offline-Abgleich (#6), übersetzte Fehlercodes (#7), Testdaten-Upload (#8) |
+| 4 Function `aenderungen` (#9) | Rust-Function: Mitgliedschaft → Rolle → Kern prüft → eine Transaktion; packen für Appwrite, Bau mit Rust 1.83 in der automatischen Prüfung. Offen: Einrichten im Testprojekt und Speichern aus der App (mit #11 und #10) |
 | 2a Zusammenführung | Alle Entwicklungszweige auf `main`; Schema = Wirklichkeit des Testprojekts; App in der automatischen Prüfung |
 
 ## Reihenfolge der Umsetzung
@@ -46,7 +47,7 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
 
 | Nr. | Issue | Was fehlt |
 |---|---|---|
-| 6 | [#9](https://github.com/marian-hummel/rooted/issues/9) Function `aenderungen` (Rust) | Zustimmung: `openruntimes`, `appwrite` (Rust, BSD-3) |
+| 6 | [#9](https://github.com/marian-hummel/rooted/issues/9) Function `aenderungen` (Rust) | ✅ erledigt (14.12.2026) |
 | 7 | [#10](https://github.com/marian-hummel/rooted/issues/10) Anmeldung in der App | Auth-Richtlinien im Testprojekt; Microsoft-Anmeldung ja/nein |
 | 8 | [#11](https://github.com/marian-hummel/rooted/issues/11) Testdatenbank auf Zielschema umbauen | Freigabe, Daten im Testprojekt umzubauen; `appwrite-cli` oder `fetch` |
 | 9 | [#12](https://github.com/marian-hummel/rooted/issues/12) Kern als WebAssembly | Zustimmung: `wasm-bindgen` oder Weg ohne Bibliothek |

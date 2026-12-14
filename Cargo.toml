@@ -2,4 +2,4 @@
 # Hier werden alle Rust-Teile gesammelt (gemeinsamer Kern, später die Appwrite-Functions).
 [workspace]
 resolver = "2"
-members = ["kern"]
+members = ["kern", "funktionen/aenderungen"]

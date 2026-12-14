@@ -28,7 +28,8 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
-| Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig gebaut und getestet (8 Tests); im Testprojekt noch nicht eingerichtet, die App ruft sie erst mit der Anmeldung auf |
+| Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
 ## Aufbau des Projekts
 ```
@@ -42,15 +43,19 @@ kern/                  Rust: alle Fachregeln (läuft später im Browser und in A
   src/abgleich.rs        Offline-Abgleich: hybride logische Uhr und Konfliktregeln
   src/codes.rs           Liste aller Codes, die die App übersetzen muss
   tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
+funktionen/aenderungen/ Appwrite-Function (Rust): Strukturänderungen prüfen und speichern
+  src/logik.rs           reine Logik ohne Netz (mit Tests)
+  src/lib.rs             Anschluss an Appwrite (Mitgliedschaft, Zeilen, Transaktion)
 anwendung/             Next.js-App (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen und hochladen; Prüfungen für Schema und Projektregeln
+scripts/               Testdaten erzeugen und hochladen, Functions packen; Prüfungen für Schema und Projektregeln
 docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
 ```
 
 ## Voraussetzungen
 Zum Entwickeln und Testen:
-- **Rust** (aktuelle stabile Version, https://rustup.rs)
+- **Rust** (aktuelle stabile Version, https://rustup.rs). Die Functions müssen zusätzlich mit
+  **Rust 1.83** bauen, denn nur diese Version bietet Appwrite an (`rustup toolchain install 1.83`).
 - **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
   Alternativ funktionieren die Skripte unverändert mit **Node.js** ab Version 20
   (`node scripts/testdaten_erzeugen.mjs`, `node --test "scripts/tests/*.test.mjs"`).
@@ -117,6 +122,13 @@ Startet die Anwendung lokal unter http://localhost:3000 (Zugangsdaten nur über 
 `.env.example`).
 
 ```bash
+node scripts/function_packen.mjs aenderungen
+```
+Packt die Function `aenderungen` mit einer Kopie des Kerns nach `dist/funktionen/aenderungen/`
+(Appwrite bekommt beim Bauen nur diesen einen Ordner). Probebau wie bei Appwrite:
+`cd dist/funktionen/aenderungen && cargo +1.83 build --locked`.
+
+```bash
 cargo clippy --all-targets -- -D warnings
 ```
 Statische Prüfung des Rust-Codes auf typische Fehler.
@@ -167,6 +179,15 @@ in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht 
 schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
 aktuellen Stand von `main` in den Zweig übernehmen.
 
+### Function `aenderungen` einrichten (Testprojekt)
+Noch von Hand, bis die Appwrite-CLI freigegeben ist:
+1. `node scripts/function_packen.mjs aenderungen` ausführen.
+2. In der Appwrite-Konsole eine Function `aenderungen` anlegen: Laufzeit **Rust 1.83**, Einstiegspunkt
+   `src/lib.rs`, Ausführen erlaubt für **Users** (angemeldete Nutzer – wer Mitglied welcher
+   Einrichtung ist, prüft die Function selbst), Scopes **`rows.read`, `rows.write`, `teams.read`**,
+   Variable `ROOTED_DATENBANK_ID` (Standard `rooted`). Dieselben Werte stehen in `appwrite.config.json`.
+3. Den Inhalt von `dist/funktionen/aenderungen/` als Archiv (`.tar.gz`) als neues Deployment hochladen.
+
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
@@ -195,10 +216,24 @@ die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählte
 Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
 vom eigenen Server geladen, nicht von externen Diensten.
 
+Jede gespeicherte Strukturänderung wird in der Tabelle `aenderungen` protokolliert (was, welche
+Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort **nicht**
+gespeichert. Die Function `aenderungen` läuft auf demselben Appwrite-Server und schickt keine Daten
+an Dritte.
+
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
 - Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
+  Die Function `aenderungen` dafür ist fertig, die App ruft sie aber erst nach der Anmeldung auf.
+- Die Function `aenderungen` ist nur mit Unit-Tests geprüft, noch nicht im Appwrite-Testprojekt
+  ausgeführt. Sie erwartet das Zielschema (Rechte nur über Teams, Zeilen-ID der Einrichtung =
+  Team-ID); das Testprojekt wird darauf erst mit Issue #11 umgebaut.
+- Gleichzeitige Änderungen: Die Function verlässt sich darauf, dass Appwrite beim Abschluss einer
+  Transaktion einen Konflikt meldet, wenn dieselbe Zeile (die Einrichtungszeile) inzwischen
+  geändert wurde. Das wird mit #11 im Testprojekt nachgeprüft.
+- Eine Anfrage darf höchstens 40 Änderungen enthalten (Grenze von Appwrite: 100 Vorgänge je
+  Transaktion im kleinsten Tarif).
 - Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
 - Noch keine Anmeldung: Die Seite ist öffentlich. Außerhalb der Testumgebung erscheinen Namen
   deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
@@ -211,16 +246,21 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 | serde | 1.0.228 | Daten (JSON) lesen und schreiben | MIT oder Apache-2.0 |
 | serde_json | 1.0.154 | JSON | MIT oder Apache-2.0 |
 | (mittelbar) serde_core, serde_derive, itoa, memchr, zmij | siehe `Cargo.lock` | von serde_json benötigt | MIT / Apache-2.0 / Unlicense |
+| openruntimes-types-for-rust (im Code `openruntimes`) | 1.0.3 | Anschluss der Function an die Appwrite-Laufzeit (nur Function) | MIT |
+| appwrite (offizielles Rust-SDK) | 0.20.0 | Zugriff der Function auf Tabellen, Teams und Transaktionen | BSD-3-Clause |
+| tokio | 1.53.3 | führt das SDK aus (bringt das SDK ohnehin mit) | MIT |
+| (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
 Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
-14 Tage alt. Weitere (Appwrite-CLI, Appwrite-SDKs, Next.js, Astro …) sind geplant und warten auf
+14 Tage alt. Für die Function sind bewusst ältere Versionen gewählt, die noch mit Rust 1.83
+bauen (neuere appwrite- und tokio-Versionen verlangen Rust 1.85 bzw. 1.88). Weitere (Appwrite-CLI, Appwrite-SDKs, Next.js, Astro …) sind geplant und warten auf
 Zustimmung, siehe Umsetzungsplan 12.1 und Roadmap.
 
 Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bun 1.4.4 aus dem
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (ruhigere Suchleiste im Glas-Look).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Function `aenderungen` in Rust).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

@@ -113,6 +113,26 @@ impl From<Fehler> for Ablehnung {
     }
 }
 
+/// Warum eine **ganze Anfrage** an die Function `aenderungen` scheitert (im
+/// Unterschied zu [`Ablehnung`], die eine einzelne Änderung betrifft). Als JSON
+/// ein Code wie `{"code":"kein_mitglied"}`, den die Oberfläche übersetzt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
+pub enum Anfragefehler {
+    /// Ohne Anmeldung (kein Nutzer im Aufruf).
+    NichtAngemeldet,
+    /// Angemeldet, aber nicht (bestätigtes) Mitglied im Team der Einrichtung.
+    KeinMitglied,
+    /// Die Anfrage ist kein gültiges JSON in der erwarteten Form.
+    AnfrageUngueltig,
+    /// Zu groß oder zu viele Änderungen auf einmal.
+    AnfrageZuGross,
+    /// Die Einrichtung gibt es nicht.
+    EinrichtungUnbekannt,
+    /// Auf dem Server ist etwas schiefgegangen (Einzelheiten nur im Protokoll).
+    Serverfehler,
+}
+
 /// Prüft Rechte und Regeln und wendet die Änderung an. Bei einer Ablehnung
 /// bleibt der Baum **unverändert**.
 pub fn wende_an(
