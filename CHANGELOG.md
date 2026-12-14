@@ -60,7 +60,8 @@
 - **Im Testprojekt angewendet:** Schritt „erweitern“ (Teams `musterschule` und `fes`, Rechte auf allen
   Zeilen, Sprachen und Symbole übertragen). Mangels API-Schlüssel in dieser Sitzung über das
   Appwrite-MCP mit denselben Schritten statt über das Skript; ein späterer Lauf des Skripts mit
-  Testschlüssel sollte „Nichts zu tun“ melden. „aufraeumen“ folgt, sobald diese Version auf `main` ist.
+  Testschlüssel sollte „Nichts zu tun“ melden. „aufraeumen“ wurde nach dem Merge und dem Ausrollen der
+  App ebenfalls angewendet: alte JSON-Spalten und die leere Tabelle `rollen` sind gelöscht.
 - **App, Testdaten, Schema:** lesen und schreiben jetzt `sprachen` und `symbole` als Listen;
   `appwrite.config.json` ohne `rollen`, mit den neuen Spalten. Die Function trägt im Protokoll
   `ergebnis: "uebernommen"` ein.

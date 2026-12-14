@@ -51,7 +51,7 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
 |---|---|---|
 | 6 | [#9](https://github.com/marian-hummel/rooted/issues/9) Function `aenderungen` (Rust) | ✅ erledigt (14.12.2026) |
 | 7 | [#10](https://github.com/marian-hummel/rooted/issues/10) Anmeldung in der App | Auth-Richtlinien im Testprojekt; Microsoft-Anmeldung ja/nein |
-| 8 | [#11](https://github.com/marian-hummel/rooted/issues/11) Testdatenbank auf Zielschema umbauen | ✅ erledigt (14.12.2026); Schritt „aufraeumen“ nach dem Merge |
+| 8 | [#11](https://github.com/marian-hummel/rooted/issues/11) Testdatenbank auf Zielschema umbauen | ✅ erledigt (14.12.2026), auch „aufraeumen“ im Testprojekt |
 | 9 | [#12](https://github.com/marian-hummel/rooted/issues/12) Kern als WebAssembly | ✅ erledigt (14.12.2026) |
 | 10 | [#15](https://github.com/marian-hummel/rooted/issues/15) Function `einrichtung-anlegen` | Wer darf Einrichtungen anlegen? |
 | 11 | [#13](https://github.com/marian-hummel/rooted/issues/13) Offline arbeiten | baut auf 3, 6, 9 auf |
