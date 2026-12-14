@@ -221,7 +221,7 @@ Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse gepr�
 ```bash
 ROOTED_SITE_URL=https://deine-site.appwrite.network bun scripts/live_pruefen.ts
 ```
-Das Skript wartet bis zu 4 Minuten auf das Deployment. Es ruft nur öffentliche Seiten ab.
+Das Skript wartet bis zu 4 Minuten auf das Deployment. **Automatisch:** Der GitHub-Workflow „Live-Prüfung“ (`.github/workflows/live-pruefen.yml`) macht das bei jedem Push auf `main` selbst: Er wartet, bis Appwrite den Stand gebaut hat, prüft die Site und legt bei einem Fehler ein Issue an. Die Adresse steht in der Repository-Variable `ROOTED_SITE_URL` (sonst gilt eine Standardadresse im Workflow). Es ruft nur öffentliche Seiten ab.
 Beim Betrieb der KI-Hilfe muss der Host der Site im Netzwerk der Umgebung freigegeben sein.
 
 ### Function `aenderungen` einrichten (Testprojekt)

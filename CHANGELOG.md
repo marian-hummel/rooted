@@ -8,6 +8,7 @@
 - **Neu:** `scripts/live_pruefen.ts` ruft nach einem Update Start, Anmeldung und `/status` der Site
   ab und prüft, dass die Umgebung „test“ ist. Mit kleinem Test (`scripts/tests/live_pruefen.test.ts`).
   Warum: Nach jedem Update soll praktisch bestätigt sein, dass die Seite wirklich funktioniert.
+- **Neu:** Workflow „Live-Prüfung“ prüft bei jedem Push auf `main` automatisch praktisch über die URL (nach Tests und Sicherheitsprüfungen, die schon vorher laufen); bei Fehler entsteht ein Issue.
 - **Regel:** In `CLAUDE.md` steht, dass nach jedem Update die Live-Prüfung läuft und bei Abweichung
   ein Issue angelegt wird.
 
