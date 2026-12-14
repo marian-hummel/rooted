@@ -105,7 +105,7 @@ Test- und Live-Daten).
 | Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. |
 | Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
 | Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
-| Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig vorläufig der Entwicklungszweig; nach dem Zusammenführen auf `main` umstellen. |
+| Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig ist `main` (seit 14.12.2026). Andere Zweige erzeugen nur Vorschau-Deployments. |
 | Baum | Reines CSS (verschachtelte Listen), Blattgruppen ab 5 Personen im Rahmen | Kein Skript nötig, sehr schnelles Laden; breite Ebenen bleiben lesbar. |
 | Analytik der Site | Abgeschaltet | Keine Statistik-Dienste (Datenschutz-Regel). |
 
@@ -113,3 +113,8 @@ Lehre aus dem ersten fehlgeschlagenen Deployment: Eine Appwrite-Site, die ohne A
 Framework und Unterordner angelegt wird, baut im Repository-Stamm (Framework „other“, statisch) und
 findet kein `package.json`. Nötig sind Framework **Next.js**, Adapter **SSR**, Root-Verzeichnis
 **`anwendung`** und lesende Scopes (`databases.read`, `tables.read`, `rows.read`).
+
+Lehre aus dem ausbleibenden Auto-Deploy (14.12.2026): Wird der Produktionszweig der Site auf
+`main` umgestellt, muss der Ordner `anwendung/` vorher auf `main` zusammengeführt sein. Sonst
+findet Appwrite dort nichts zu bauen, und neue Versionen gehen nicht mehr live – ohne
+Fehlermeldung, weil gar kein Deployment entsteht.

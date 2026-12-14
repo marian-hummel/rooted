@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (5) – Auto-Deploy auf Appwrite repariert
+- **Behoben: Neue Versionen wurden nicht mehr automatisch veröffentlicht.** Ursache: Die
+  Appwrite-Site wurde (wie vorgesehen) auf den Produktionszweig `main` umgestellt, die Anwendung
+  im Ordner `anwendung/` war aber nur auf dem Entwicklungszweig `claude/happy-mayer-cg95ei` und
+  nie nach `main` zusammengeführt worden. Auf `main` fand Appwrite daher nichts zu bauen.
+  Lösung: Die Anwendung wird mit diesem Stand nach `main` zusammengeführt; danach löst jeder Push
+  auf `main` wieder ein Deployment aus.
+- **Merksatz:** Pushes auf andere Zweige erzeugen in Appwrite nur Vorschau-Deployments, die nicht
+  live geschaltet werden. Live geht nur, was auf `main` landet.
+
 ## 14.12.2026 (4) – Erste Anwendung (Next.js, nur lesen) und Auto-Deploy auf Appwrite
 - **Neu: `anwendung/`** (Next.js 16, SSR). Zeigt das Organigramm als umgekehrten Baum mit
   Jesus als Wurzel, Abteilungsfarben, Gruppenrahmen bei vielen Mitarbeitenden, Sprachumschalter
