@@ -132,6 +132,10 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
 
 ### Arbeitsweise
+- **Live-Prüfung nach jedem Update (Auftraggeber, 14.12.2026):** Nach jeder Änderung, die auf `main`
+  landet, wartet auf das Deployment und führt `ROOTED_SITE_URL=https://organigrammer.appwrite.network
+  bun scripts/live_pruefen.ts` aus. Klappt etwas nicht wie erwartet, ein Issue anlegen.
+  Live wird nur, was auf `main` landet; Zweige bleiben Vorschau.
 - Gibt es docs/steckbrief.md (Startgespräch), halte dich an den dort
   vereinbarten Umfang. Geht ein Wunsch darüber hinaus, sag es mir, bevor du
   baust, und frag den Agenten lotse, falls vorhanden.

@@ -215,6 +215,15 @@ in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht 
 schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
 aktuellen Stand von `main` in den Zweig übernehmen.
 
+### Prüfung nach jedem Update (Live-Check)
+Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse geprüft (Start, Anmeldung,
+`/status`, Umgebung „test“):
+```bash
+ROOTED_SITE_URL=https://deine-site.appwrite.network bun scripts/live_pruefen.ts
+```
+Das Skript wartet bis zu 4 Minuten auf das Deployment. Es ruft nur öffentliche Seiten ab.
+Beim Betrieb der KI-Hilfe muss der Host der Site im Netzwerk der Umgebung freigegeben sein.
+
 ### Function `aenderungen` einrichten (Testprojekt)
 Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
@@ -333,7 +342,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Live-Prüfung nach jedem Update; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

@@ -409,3 +409,13 @@ Erkenntnisse beim Umbau:
 | Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
 | Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
 | Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |
+
+## 14.12.2026 – Auto-Deploy und Live-Prüfung (Prompt, sinngemäß)
+
+> Irgendwie wird nicht mehr automatisch die neueste Version in Appwrite aktiviert. Stelle es so ein, dass das immer passiert. Prüfe bei jedem Update praktisch über die Site-URL, ob alles funktioniert. Wenn etwas nicht klappt wie erwartet, erstelle ein Issue.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Aktivierung | Bleibt bei „nur `main` wird automatisch live“ (Rückfrage beantwortet) | Appwrite Sites aktiviert nur Pushes auf den Produktionszweig. Jeden Zweig live zu schalten hieße, ungeprüften Code sofort öffentlich zu machen (umgehbar wäre auch die Sammelprüfung). Die Domain folgt dem aktiven Deployment, das stimmte. |
+| Live-Prüfung | `scripts/live_pruefen.ts`, Adresse nur aus Umgebungsvariable/Argument | Keine einrichtungsspezifische Adresse im Code; prüft nur öffentliche Seiten und dass die Umgebung „test“ ist. |
+| Netzwerk | Host der Site in der Cloud-Umgebung freigegeben | Ohne Freigabe konnte die Prüfung nicht laufen (Issue #78). |

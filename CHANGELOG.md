@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (23) – Auto-Deploy geprüft, Live-Prüfung nach jedem Update
+- **Geprüft:** Das neueste Deployment von `main` ist in Appwrite aktiv, die Domain der Site folgt ihm.
+  Deployments von Entwicklungszweigen bleiben Vorschau (`activate: false`) – das ist Appwrites
+  Verhalten und gewollt: Live ist, was nach Prüfung auf `main` landet. Auftraggeberin hat am
+  14.12.2026 bestätigt, dass es dabei bleibt (Issue #78).
+- **Neu:** `scripts/live_pruefen.ts` ruft nach einem Update Start, Anmeldung und `/status` der Site
+  ab und prüft, dass die Umgebung „test“ ist. Mit kleinem Test (`scripts/tests/live_pruefen.test.ts`).
+  Warum: Nach jedem Update soll praktisch bestätigt sein, dass die Seite wirklich funktioniert.
+- **Regel:** In `CLAUDE.md` steht, dass nach jedem Update die Live-Prüfung läuft und bei Abweichung
+  ein Issue angelegt wird.
+
 ## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
 - **Neu:** Angemeldete Nutzer mit Recht sehen im Bearbeiten-Modus den Knopf „Speichern“. Die App
   vergleicht den Entwurf mit dem letzten gespeicherten Stand (`lib/speichern.ts`) und schickt die
