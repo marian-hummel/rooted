@@ -138,6 +138,10 @@ pub struct Abgleich {
 enum Feld {
     Leitung,
     Abteilung,
+    Titel,
+    Aufgaben,
+    Symbole,
+    Markierung,
 }
 
 fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
@@ -146,6 +150,27 @@ fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
         Aenderung::StelleVerschieben { id, .. } => (id, Some(Feld::Leitung)),
         Aenderung::StelleZuordnen { id, .. } => (id, Some(Feld::Abteilung)),
         Aenderung::StelleEntfernen { id } => (id, None),
+        // Ändert eine Inhaltsänderung genau ein Feld, gilt für dieses Feld „später gewinnt“.
+        // Mehrere Felder auf einmal werden der Reihe nach angewendet (ohne Überholt-Meldung).
+        Aenderung::StelleInhalt {
+            id,
+            titel,
+            aufgaben,
+            symbole,
+            markierung,
+        } => {
+            let gesetzt = [
+                (titel.is_some(), Feld::Titel),
+                (aufgaben.is_some(), Feld::Aufgaben),
+                (symbole.is_some(), Feld::Symbole),
+                (markierung.is_some(), Feld::Markierung),
+            ];
+            let mut felder = gesetzt.iter().filter(|(an, _)| *an).map(|(_, f)| *f);
+            match (felder.next(), felder.next()) {
+                (Some(f), None) => (id, Some(f)),
+                _ => (id, None),
+            }
+        }
     }
 }
 

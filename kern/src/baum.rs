@@ -99,6 +99,8 @@ pub enum Fehler {
     Kreis(String),
     /// Die Wurzel „Jesus“ darf nicht verändert werden.
     WurzelUnveraenderlich,
+    /// Ein Inhaltsfeld ist zu lang oder ungültig (Wert = Name des Felds, z. B. „titel“).
+    UngueltigerInhalt(String),
 }
 
 impl fmt::Display for Fehler {
@@ -128,6 +130,12 @@ impl fmt::Display for Fehler {
             ),
             Fehler::WurzelUnveraenderlich => {
                 write!(f, "Die Wurzel „Jesus“ kann nicht verändert werden.")
+            }
+            Fehler::UngueltigerInhalt(feld) => {
+                write!(
+                    f,
+                    "Der Inhalt des Felds „{feld}“ ist zu lang oder ungültig."
+                )
             }
         }
     }

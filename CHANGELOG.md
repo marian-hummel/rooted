@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (25) – Inhalte speichern: Titel, Aufgaben, Symbole, Markierung (#40, Teil 1)
+- **Neu im Kern:** Änderungsart `stelle_inhalt` (Rechte wie „Stelle ändern“ je Abteilung; Grenzen für
+  Titel 120 und Aufgaben 2000 Zeichen, höchstens 8 Sprachen, 12 Symbole; Wurzel „Jesus“ unveränderlich),
+  neuer Fehlercode `ungueltiger_inhalt` (de/en übersetzt). Beim Offline-Abgleich gilt „später gewinnt“
+  je Feld. Neue Tests, auch im Zufalls-Sicherheitstest.
+- **Function `aenderungen`:** schreibt Inhalte in dieselbe Transaktion; andere Sprachen bleiben beim
+  Ändern erhalten, Texte, die nicht in die Spalte passen, werden abgelehnt.
+- **App:** „Speichern“ sendet je geändertem Feld eine Änderung. WebAssembly neu gebaut.
+- **Warum:** Bisher blieben Inhalte ein Entwurf. Personen (Namen) folgen im nächsten Schritt.
+
 ## 14.12.2026 (24) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
