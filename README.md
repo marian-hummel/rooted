@@ -27,10 +27,10 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
 | **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
-| **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
-| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig gebaut und getestet (8 Tests); im Testprojekt noch nicht eingerichtet, die App ruft sie erst mit der Anmeldung auf |
+| **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
+| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
-| Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
 ## Aufbau des Projekts
 ```
@@ -274,22 +274,22 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 - Die Anmeldung ist nur Voraussetzung für Rechte-Knöpfe: Das Organigramm selbst ist weiterhin ohne
   Anmeldung lesbar. Die Auth-Richtlinien (Passwortlänge, Sitzungsdauer) stellt man in der
   Appwrite-Konsole ein. Das Cookie zählt als technisch notwendig (keine Einwilligung nötig).
-- Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
-  Die Function `aenderungen` dafür ist fertig, die App ruft sie aber erst nach der Anmeldung auf.
-- Die Function `aenderungen` ist nur mit Unit-Tests geprüft, noch nicht im Appwrite-Testprojekt
-  eingerichtet und ausgeführt. Das Testprojekt hat seit dem 14.12.2026 das Zielschema (ein Team je
-  Einrichtung, Listenspalten), die Function kann also jetzt eingerichtet werden (mit #10).
+- Gespeichert wird bisher nur die **Struktur** (anlegen, verschieben, Abteilung, entfernen). Titel,
+  Aufgaben, Symbole, Personen und die Einstellungen (Erscheinungsbild) bleiben Entwurf bzw. gelten nur
+  auf dem eigenen Gerät (Issues folgen in der Roadmap).
+- Die Function `aenderungen` läuft im Appwrite-Testprojekt (Git-Anbindung an `main`). Geprüft ist:
+  Sie startet und weist Nicht-Mitglieder ab. Ein erfolgreicher Schreibvorgang mit echter
+  Nutzersitzung ist noch nicht ausprobiert (die Entwicklungsumgebung erreicht Appwrite nicht direkt).
 - Gleichzeitige Änderungen: Die Function verlässt sich darauf, dass Appwrite beim Abschluss einer
   Transaktion einen Konflikt meldet, wenn dieselbe Zeile (die Einrichtungszeile) inzwischen
-  geändert wurde. Das ist noch nicht im Testprojekt nachgeprüft; es geschieht, sobald die Function
-  dort läuft (#10).
+  geändert wurde. Das ist noch nicht nachgeprüft.
 - `.claude/settings.json` erlaubt Claude Code alle Aufrufe des Appwrite-MCP ohne Rückfrage
   (Wunsch des Auftraggebers; es gibt nur ein Testprojekt). **Wer rooted übernimmt und eine
   Live-Datenbank anbindet, sollte diese Freigabe entfernen.**
 - Eine Anfrage darf höchstens 40 Änderungen enthalten (Grenze von Appwrite: 100 Vorgänge je
   Transaktion im kleinsten Tarif).
 - Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
-- Noch keine Anmeldung: Die Seite ist öffentlich. Außerhalb der Testumgebung erscheinen Namen
+- Das Organigramm ist ohne Anmeldung lesbar (öffentlich). Außerhalb der Testumgebung erscheinen Namen
   deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
@@ -333,7 +333,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung, Speichern der Struktur über die Function; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
