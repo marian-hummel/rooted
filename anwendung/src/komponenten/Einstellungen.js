@@ -7,12 +7,27 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MAX_LOGO_BYTES, SCHRIFTEN, STANDARD, VORLAGEN, leseEinstellungen } from "../lib/einstellungen";
+import { fehlertext } from "../lib/fehlertexte";
+import { ladeKern } from "../lib/kern";
 
 export default function Einstellungen({ texte, einst, onAendern, sprachen, sprache, browserSprachen }) {
   const [offen, setOffen] = useState(false);
   const [fehler, setFehler] = useState("");
+  // Kontrastprüfung mit dem Rust-Kern (dieselbe Regel wie später auf dem Server).
+  const [befunde, setBefunde] = useState([]);
+  const { text, hintergrund, akzent } = einst.farben;
+  useEffect(() => {
+    if (!offen) return;
+    let aktuell = true;
+    ladeKern()
+      .then((kern) => aktuell && setBefunde(kern.pruefeFarben({ text, hintergrund, akzent })))
+      .catch(() => aktuell && setBefunde([])); // ohne Kern keine Warnung – die Farben bleiben nutzbar
+    return () => {
+      aktuell = false;
+    };
+  }, [offen, text, hintergrund, akzent]);
 
   const setzeFarbe = (schluessel, wert) => onAendern({ ...einst, farben: { ...einst.farben, [schluessel]: wert } });
   const waehleVorlage = (v) => onAendern({ ...einst, farben: { akzent: v.akzent, hintergrund: v.hintergrund, linien: v.linien, text: v.text } });
@@ -85,6 +100,11 @@ export default function Einstellungen({ texte, einst, onAendern, sprachen, sprac
                 </label>
               ))}
             </div>
+            {befunde.length > 0 && (
+              <ul className="klein kontrastwarnung" role="status">
+                {befunde.map((b, i) => <li key={i}>{fehlertext(b, sprache)}</li>)}
+              </ul>
+            )}
           </section>
 
           <section>

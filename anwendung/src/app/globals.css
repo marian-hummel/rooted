@@ -134,6 +134,9 @@ h1, h2, h3 { font-family: var(--schrift-titel); }
 .textknopf:hover { background: color-mix(in srgb, var(--akzent) 12%, var(--papier)); }
 .textknopf.gefahr { color: #b91c1c; border-color: #fca5a5; }
 .klein { margin: .25rem 0 0; font-size: .75rem; color: var(--leise); }
+/* Feste Farben: Die Warnung muss gerade dann lesbar sein, wenn die eingestellten Farben es nicht sind. */
+.kontrastwarnung { padding: .45rem .7rem .45rem 1.6rem; border-radius: .6rem; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.kontrastwarnung li { margin-top: .2rem; }
 
 /* ---------- Runde und schwebende Knöpfe ---------- */
 .rund-knopf, .schweber {

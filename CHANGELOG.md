@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (16) – Rust-Kern im Browser (WebAssembly, Issue #12)
+- **Neu: `kern-wasm/`** macht den Rust-Kern als WebAssembly für die App nutzbar: Änderungen vorab
+  prüfen (`wende_an`), Rechte für Knöpfe (`darf`) und Kontrastprüfung (`pruefe_farben`). Warum: Die App
+  soll sofort und auch ohne Internet dieselben Regeln anwenden wie der Server.
+- **Neu in der App:** `lib/kern.js` lädt den Kern bei Bedarf vom eigenen Server (rund 250 KB). Erste
+  Anwendung: In den **Einstellungen** erscheint ein Hinweis, wenn Text- oder Akzentfarben schlecht
+  lesbar sind (WCAG AA). Der Hinweis hat feste, immer lesbare Farben.
+- **Neu: `scripts/kern_wasm_bauen.mjs`** baut den Kern mit Rust 1.83 und `wasm-bindgen-cli` 0.2.130.
+  Das Ergebnis ist eingecheckt, weil Appwrite Sites kein Rust hat; die automatische Prüfung baut es nach
+  und schlägt an, wenn es nicht mehr zum Kern passt. Lokale Ordnerpfade werden beim Bauen ersetzt
+  (gleiches Ergebnis auf jedem Rechner, keine Pfade in der veröffentlichten Datei).
+- **Bibliothek (Zustimmung vom 14.12.2026):** `wasm-bindgen` 0.2.130 (MIT oder Apache-2.0); dazu das
+  Bauwerkzeug `wasm-bindgen-cli` derselben Version.
+- Release-Bauten sind jetzt auf Größe optimiert (`opt-level = "s"`, LTO).
+- **Tests:** 5 Rust-Tests für die Hülle, 6 App-Tests (dieselben Regeln in JavaScript; alle
+  Farbvorlagen bestehen), 3 Tests für das Bauskript.
+
 ## 14.12.2026 (15) – Function `aenderungen` in Rust (Issue #9)
 - **Neu: `funktionen/aenderungen/`** – der eine Schreibweg für die Struktur auf dem Server. Die Function
   erkennt den Aufrufer, liest seine Team-Rollen in der Einrichtung, prüft jede Änderung mit **demselben

@@ -29,6 +29,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig gebaut und getestet (8 Tests); im Testprojekt noch nicht eingerichtet, die App ruft sie erst mit der Anmeldung auf |
+| **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
 | Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
 ## Aufbau des Projekts
@@ -43,12 +44,13 @@ kern/                  Rust: alle Fachregeln (läuft später im Browser und in A
   src/abgleich.rs        Offline-Abgleich: hybride logische Uhr und Konfliktregeln
   src/codes.rs           Liste aller Codes, die die App übersetzen muss
   tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
+kern-wasm/             derselbe Kern als WebAssembly für den Browser (dünne Hülle)
 funktionen/aenderungen/ Appwrite-Function (Rust): Strukturänderungen prüfen und speichern
   src/logik.rs           reine Logik ohne Netz (mit Tests)
   src/lib.rs             Anschluss an Appwrite (Mitgliedschaft, Zeilen, Transaktion)
 anwendung/             Next.js-App (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen und hochladen, Functions packen; Prüfungen für Schema und Projektregeln
+scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen; Prüfungen für Schema und Projektregeln
 docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
 ```
 
@@ -56,6 +58,9 @@ docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlag
 Zum Entwickeln und Testen:
 - **Rust** (aktuelle stabile Version, https://rustup.rs). Die Functions müssen zusätzlich mit
   **Rust 1.83** bauen, denn nur diese Version bietet Appwrite an (`rustup toolchain install 1.83`).
+- Nur wer den Kern für den Browser neu bauen will: das Ziel `wasm32-unknown-unknown` für Rust 1.83
+  und das Werkzeug `wasm-bindgen-cli` in genau Version 0.2.130 (Befehle siehe unten). Das Ergebnis
+  liegt fertig im Projekt; für die App allein ist das nicht nötig.
 - **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
   Alternativ funktionieren die Skripte unverändert mit **Node.js** ab Version 20
   (`node scripts/testdaten_erzeugen.mjs`, `node --test "scripts/tests/*.test.mjs"`).
@@ -129,6 +134,15 @@ Packt die Function `aenderungen` mit einer Kopie des Kerns nach `dist/funktionen
 `cd dist/funktionen/aenderungen && cargo +1.83 build --locked`.
 
 ```bash
+node scripts/kern_wasm_bauen.mjs
+```
+Baut den Kern als WebAssembly neu (`anwendung/public/kern/kern_bg.wasm` und
+`anwendung/src/lib/kern-wasm/kern.js`). Nötig nach jeder Änderung am Kern; die automatische
+Prüfung meldet es sonst. Einmalig vorher:
+`rustup target add wasm32-unknown-unknown --toolchain 1.83` und
+`cargo install wasm-bindgen-cli --version =0.2.130 --locked`.
+
+```bash
 cargo clippy --all-targets -- -D warnings
 ```
 Statische Prüfung des Rust-Codes auf typische Fehler.
@@ -196,7 +210,8 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
 - **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
 - **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
-- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Die Anzeigesprache folgt
+- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
+  lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
   automatisch dem Browser. Gilt vorerst nur auf dem eigenen Gerät.
 - **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
 - **Bearbeiten (unten links):** nur mit Recht sichtbar. Vorerst ein **Entwurf im Browser**, der nicht
@@ -214,7 +229,8 @@ Geräts gespeichert. Es werden keine Daten an externe KI-Dienste oder Server in 
 übertragen. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
 die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählten Felder und
 Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
-vom eigenen Server geladen, nicht von externen Diensten.
+vom eigenen Server geladen, nicht von externen Diensten. Der Rust-Kern läuft im Browser als
+WebAssembly; die Datei kommt ebenfalls vom eigenen Server und rechnet nur auf dem Gerät.
 
 Jede gespeicherte Strukturänderung wird in der Tabelle `aenderungen` protokolliert (was, welche
 Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort **nicht**
@@ -248,6 +264,7 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 | (mittelbar) serde_core, serde_derive, itoa, memchr, zmij | siehe `Cargo.lock` | von serde_json benötigt | MIT / Apache-2.0 / Unlicense |
 | openruntimes-types-for-rust (im Code `openruntimes`) | 1.0.3 | Anschluss der Function an die Appwrite-Laufzeit (nur Function) | MIT |
 | appwrite (offizielles Rust-SDK) | 0.20.0 | Zugriff der Function auf Tabellen, Teams und Transaktionen | BSD-3-Clause |
+| wasm-bindgen | 0.2.130 | Rust-Kern als WebAssembly mit JavaScript verbinden (nur `kern-wasm`) | MIT oder Apache-2.0 |
 | tokio | 1.53.3 | führt das SDK aus (bringt das SDK ohnehin mit) | MIT |
 | (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
@@ -256,11 +273,14 @@ Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt u
 bauen (neuere appwrite- und tokio-Versionen verlangen Rust 1.85 bzw. 1.88). Weitere (Appwrite-CLI, Appwrite-SDKs, Next.js, Astro …) sind geplant und warten auf
 Zustimmung, siehe Umsetzungsplan 12.1 und Roadmap.
 
+Zum Bauen des WebAssembly-Kerns dient das Werkzeug `wasm-bindgen-cli` 0.2.130 (MIT oder
+Apache-2.0, dasselbe Projekt wie `wasm-bindgen`); es läuft nur beim Bauen, nicht in der App.
+
 Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bun 1.4.4 aus dem
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Function `aenderungen` in Rust).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Rust-Kern als WebAssembly im Browser, Kontrastwarnung).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
