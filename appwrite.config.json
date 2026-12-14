@@ -44,12 +44,11 @@
           "default": false
         },
         {
-          "key": "sprachen_json",
+          "key": "sprachen",
           "type": "string",
-          "size": 200,
+          "size": 10,
           "required": false,
-          "array": false,
-          "default": "[\"de\"]"
+          "array": true
         },
         {
           "key": "standardsprache",
@@ -273,11 +272,11 @@
           "array": false
         },
         {
-          "key": "symbole_json",
+          "key": "symbole",
           "type": "string",
-          "size": 1000,
+          "size": 36,
           "required": false,
-          "array": false
+          "array": true
         },
         {
           "key": "markierung_id",
@@ -502,58 +501,6 @@
       ]
     },
     {
-      "$id": "rollen",
-      "$permissions": [],
-      "databaseId": "rooted",
-      "name": "Rollen (veraltet)",
-      "enabled": true,
-      "rowSecurity": true,
-      "columns": [
-        {
-          "key": "einrichtung_id",
-          "type": "string",
-          "size": 36,
-          "required": true,
-          "array": false
-        },
-        {
-          "key": "name",
-          "type": "string",
-          "size": 64,
-          "required": true,
-          "array": false
-        },
-        {
-          "key": "rechte_json",
-          "type": "string",
-          "size": 1000,
-          "required": true,
-          "array": false
-        },
-        {
-          "key": "abteilungen_json",
-          "type": "string",
-          "size": 2000,
-          "required": false,
-          "array": false
-        }
-      ],
-      "indexes": [
-        {
-          "key": "u_name",
-          "type": "unique",
-          "columns": [
-            "einrichtung_id",
-            "name"
-          ],
-          "orders": [
-            "ASC",
-            "ASC"
-          ]
-        }
-      ]
-    },
-    {
       "$id": "freigaben",
       "$permissions": [],
       "databaseId": "rooted",
@@ -583,11 +530,11 @@
           "array": false
         },
         {
-          "key": "abteilungen_json",
+          "key": "abteilungen",
           "type": "string",
-          "size": 2000,
+          "size": 36,
           "required": false,
-          "array": false
+          "array": true
         },
         {
           "key": "felder_json",
@@ -597,11 +544,11 @@
           "array": false
         },
         {
-          "key": "sprachen_json",
+          "key": "sprachen",
           "type": "string",
-          "size": 200,
+          "size": 10,
           "required": false,
-          "array": false
+          "array": true
         },
         {
           "key": "ablauf",
@@ -692,6 +639,24 @@
           "key": "einzelheiten",
           "type": "string",
           "size": 4000,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "geraet",
+          "type": "string",
+          "size": 64,
+          "required": false,
+          "array": false
+        },
+        {
+          "key": "ergebnis",
+          "type": "string",
+          "format": "enum",
+          "elements": [
+            "uebernommen",
+            "abgelehnt"
+          ],
           "required": false,
           "array": false
         }

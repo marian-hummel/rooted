@@ -51,15 +51,10 @@ export function bestimmeSprache(wunsch, acceptLanguage, aktive, standard, gemerk
   return kandidaten.find((k) => erlaubt.has(k)) ?? standard;
 }
 
-/** Aktive Sprachen der Einrichtung (mit Rückfall auf Deutsch). */
+/** Aktive Sprachen der Einrichtung (Listenspalte `sprachen`, mit Rückfall auf Deutsch). */
 export function aktiveSprachen(einrichtung) {
-  let liste = [];
-  try {
-    liste = JSON.parse(einrichtung?.sprachen_json ?? "[]");
-  } catch {
-    liste = [];
-  }
-  liste = Array.isArray(liste) ? liste.filter((s) => typeof s === "string") : [];
+  const roh = einrichtung?.sprachen;
+  let liste = Array.isArray(roh) ? roh.filter((s) => typeof s === "string") : [];
   const standard = einrichtung?.standardsprache || "de";
   if (!liste.includes(standard)) liste.unshift(standard);
   return { liste, standard };
@@ -140,7 +135,7 @@ export function baueBaum(
         .map((z) => z.trim())
         .filter(Boolean)
         .slice(0, 20),
-      symbole: leseSchluessel(s.symbole_json)
+      symbole: leseSchluessel(s.symbole)
         .map((k) => symbolNachId.get(k))
         .filter(Boolean),
       markierung: markierungNachId.get(s.markierung_id) ?? null,
@@ -221,9 +216,9 @@ export function reduziere(d, { nurMitEinwilligung = true } = {}) {
     return z;
   });
   return {
-    einrichtung: nur(d.einrichtung ?? {}, ["$id", "name", "sprachen_json", "standardsprache", "wurzel_beschriftung_i18n"]),
+    einrichtung: nur(d.einrichtung ?? {}, ["$id", "name", "sprachen", "standardsprache", "wurzel_beschriftung_i18n"]),
     abteilungen: liste(d.abteilungen, ["name_i18n", "farbe", "reihenfolge"]),
-    stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole_json", "markierung_id"]),
+    stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole", "markierung_id"]),
     personen,
     besetzungen: liste(d.besetzungen, ["stelle_id", "person_id"]),
     symbole: liste(d.symbole, ["bezeichnung_i18n", "form", "pfad", "farbe", "reihenfolge"]),
