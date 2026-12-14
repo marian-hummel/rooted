@@ -22,6 +22,7 @@
 //! Appwrite selbst (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`,
 //! Kopfzeile `x-appwrite-key` mit den Rechten aus `appwrite.config.json`).
 
+pub mod einrichtung;
 pub mod logik;
 
 use appwrite::error::AppwriteError;
@@ -56,6 +57,16 @@ pub fn main(context: Context) -> Response {
             return fehler(&context, Anfragefehler::Serverfehler);
         }
     };
+    // Zweiter Weg: Einrichtung anlegen (nur Label „betreiber“, siehe einrichtung.rs).
+    if context.req.path.trim_end_matches('/') == "/einrichtung-anlegen" {
+        return match laufzeit.block_on(einrichtung::bearbeite(&context)) {
+            Ok(a) => context.res.json(a, None, None),
+            Err(f) => {
+                let (koerper, status) = f.antwort();
+                context.res.json(koerper, Some(status), None)
+            }
+        };
+    }
     match laufzeit.block_on(bearbeite(&context)) {
         Ok(antwort) => context.res.json(antwort, None, None),
         Err(f) => fehler(&context, f),

@@ -28,7 +28,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
-| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
+| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
 | Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
@@ -218,7 +218,7 @@ aktuellen Stand von `main` in den Zweig übernehmen.
 ### Function `aenderungen` einrichten (Testprojekt)
 Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
-   `src/lib.rs`, Ausführen für **Users**, Scopes **`rows.read`, `rows.write`, `teams.read`**,
+   `src/lib.rs`, Ausführen für **Users**, Scopes **`rows.read`, `rows.write`, `teams.read`, `teams.write`, `users.read`**,
    Variable `ROOTED_DATENBANK_ID`, Standard `rooted`) und mit dem Repository verbinden
    (Branch `main`, Root-Ordner leer lassen).
 2. Als **Build-Befehl** eintragen (setzt aus dem Repo ein eigenständiges Paket zusammen: der Kern liegt
@@ -227,6 +227,11 @@ Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 3. Alternativ von Hand: `bun scripts/function_packen.ts aenderungen` und den Ordner
    `dist/funktionen/aenderungen/` hochladen.
 Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
+
+### Einrichtung anlegen (`/einrichtung-anlegen`)
+Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
+Scopes: `users.read`, `teams.write`. Wer anlegen darf, bestimmt das Label `betreiber` am Nutzerkonto
+(Konsole → Auth → Nutzer → Labels). Eine Oberfläche dafür gibt es noch nicht.
 
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
@@ -333,7 +338,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung, Speichern der Struktur über die Function; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
