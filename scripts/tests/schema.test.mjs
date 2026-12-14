@@ -3,7 +3,7 @@
 //
 // Prüft das Datenbankschema (appwrite/migrationen/*.json) und die Testdaten auf
 // Fehler, BEVOR etwas in Appwrite angelegt wird. Läuft ohne Zusatzbibliothek:
-//   node --test scripts/tests/
+//   bun test scripts/tests/      (alternativ: node --test "scripts/tests/*.test.mjs")
 
 import test from "node:test";
 import assert from "node:assert/strict";

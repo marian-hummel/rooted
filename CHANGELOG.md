@@ -45,6 +45,15 @@
 - **Auto-Deploy:** Jeder Push auf den Produktionszweig löst ein Deployment aus. Vorläufig ist das
   `claude/happy-mayer-cg95ei`; nach dem Zusammenführen nach `main` in der Site auf `main` umstellen.
 
+## 14.12.2026 (4a) – Umstellung auf Bun (Skripte und Tests)
+- **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
+  Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.
+- Befehle in README und Skript-Kommentaren angepasst: `bun scripts/testdaten_erzeugen.mjs`,
+  `bun test scripts/tests/`. Am Code selbst war nichts zu ändern; mit Bun 1.4.4 geprüft
+  (Testdaten byte-gleich, 17 von 17 Tests bestanden). Node.js funktioniert weiterhin.
+- Umsetzungsplan und `docs/entstehung.md`: Bun als Laufzeit, spätere Pakete über `bun install`
+  mit Lock-Datei `bun.lock`.
+
 ## 14.12.2026 (3) – Bau beginnt: Rust-Kern, Schema, Testdaten, Tests
 - **Neu: Rust-Kern** (`kern/`, Phase 1 des Plans). Enthält den umgekehrten Baum mit der festen
   Wurzel „Jesus“ (Einfügen, Verschieben, Entfernen mit Nachrücken, Kreisschutz) und die

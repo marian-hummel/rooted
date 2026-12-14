@@ -24,10 +24,14 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 ## Voraussetzungen
 Zum Entwickeln und Testen:
 - **Rust** (aktuelle stabile Version, https://rustup.rs)
-- **Node.js** ab Version 20 (nur für Testdaten und Prüfskripte, keine weiteren Pakete nötig)
+- **Bun** ab Version 1.2 (https://bun.sh) für Testdaten und Prüfskripte, keine weiteren Pakete
+  nötig. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
+  Alternativ funktionieren die Skripte unverändert mit **Node.js** ab Version 20
+  (`node scripts/testdaten_erzeugen.mjs`, `node --test "scripts/tests/*.test.mjs"`).
 
 Für den späteren Betrieb: ein Appwrite-Projekt (selbst gehostet oder Appwrite Cloud, Region
-Frankfurt). Details folgen mit der Installationsanleitung.
+Frankfurt). Als JavaScript-Laufzeit ist dort **Bun** eingestellt (schneller als Node.js).
+Details folgen mit der Installationsanleitung.
 
 ## Installation
 Folgt, sobald die erste lauffähige Version existiert.
@@ -42,12 +46,12 @@ Führt die Rust-Tests aus: Baum-Regeln, Rechte, Sicherheitstests (siehe unten) u
 der Testdaten.
 
 ```bash
-node scripts/testdaten_erzeugen.mjs
+bun scripts/testdaten_erzeugen.mjs
 ```
 Erzeugt die erfundenen Testdaten neu (`scripts/testdaten/musterschule.json`).
 
 ```bash
-node --test "scripts/tests/*.test.mjs"
+bun test scripts/tests/
 ```
 Prüft das Datenbankschema, die Testdaten und das Projekt selbst (keine Zugangsdaten im
 Projekt, nichts von fremden Servern nachladen, Lizenzhinweis in jeder Quelldatei).
