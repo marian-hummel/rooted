@@ -60,7 +60,7 @@ export default async function Startseite({ searchParams }) {
 
   return (
     <Anwendung
-      daten={reduziere(daten)}
+      daten={reduziere(daten, { nurMitEinwilligung: konf.umgebung !== "test" })}
       startSprache={startSprache}
       festgelegt={festgelegt}
       testumgebung={konf.umgebung === "test"}

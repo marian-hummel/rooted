@@ -17,7 +17,9 @@ function streuwert(text) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
 }
-const wahl = (liste, h, verschiebung) => liste[((h >>> verschiebung) ^ (h >>> (verschiebung + 7))) % liste.length];
+// `^` liefert eine vorzeichenbehaftete Zahl; `>>> 0` macht sie wieder positiv, sonst wäre der
+// Index manchmal negativ und die Farbe fehlte.
+const wahl = (liste, h, verschiebung) => liste[(((h >>> verschiebung) ^ (h >>> (verschiebung + 7))) >>> 0) % liste.length];
 
 function Frisur({ stil, farbe }) {
   switch (stil) {

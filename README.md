@@ -140,7 +140,8 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 ## Bekannte Grenzen
 - Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
 - Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
-- Noch keine lauffähige Anwendung; nur Kern, Schema und Testdaten.
+- Noch keine Anmeldung: Die Seite ist öffentlich. Außerhalb der Testumgebung erscheinen Namen
+  deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Das Datenbankschema ist noch in keinem Appwrite-Projekt angelegt.
 
 ## Verwendete Bibliotheken

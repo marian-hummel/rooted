@@ -14,6 +14,14 @@
   Build-Befehl `bun --bun run build` (vorher `npm install` / `npm run build`, obwohl schon Bun
   eingestellt war). Site-Statistik abgeschaltet – sie war entgegen der Doku eingeschaltet.
 - **Projektprüfung:** verlangt jetzt `bun.lock` und verbietet eine zusätzliche `package-lock.json`.
+- **Behoben (Datenschutz): Namen nur mit Einwilligung.** Außerhalb der Testumgebung schickt der
+  Server Vor- und Nachnamen nur noch, wenn bei der Person „Öffentliche Anzeige erlaubt“ gesetzt ist;
+  sonst bleibt die Karte ohne Namen. Vorher hätte eine Live-Konfiguration alle Namen öffentlich
+  gezeigt (Hinweis der automatischen Code-Prüfung von Appwrite, Umsetzungsplan Abschnitt 8).
+- **Behoben:** Profilbilder bekamen bei manchen Kennungen keinen Hautton (negativer Index).
+- **Behoben:** FES-Testdaten versehen jetzt auch Symbole und Markierungen mit der Vorsilbe `fes_`,
+  damit sie neben anderen Beispieldaten importiert werden können. Achtung: Bereits in Appwrite
+  importierte FES-Daten haben noch die alten Kennungen und müssten neu eingespielt werden.
 
 ## 14.12.2026 (5) – Redesign der Arbeitsfläche, Symbole, Markierungen, FES-Beispieldaten
 - **Neu: Komplettes Redesign.** Nur noch die Arbeitsfläche (Canvas, Figma-Stil, auch per Touch);
