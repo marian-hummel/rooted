@@ -125,8 +125,8 @@ test("Rust: keine unsicheren Abkürzungen im Kern", () => {
 test("Rust: Bibliotheken sind exakt festgelegt (=Version) und erlaubt", () => {
   // Bewusst kurz – neue nur nach Zustimmung. openruntimes und appwrite: Zustimmung am
   // 14.12.2026 (Issue #9); tokio bringt das Appwrite-SDK ohnehin mit, die Function nutzt es
-  // nur, um das SDK auszuführen.
-  const erlaubt = new Set(["serde", "serde_json", "openruntimes", "appwrite", "tokio"]);
+  // nur, um das SDK auszuführen. wasm-bindgen: Zustimmung am 14.12.2026 (Issue #12).
+  const erlaubt = new Set(["serde", "serde_json", "openruntimes", "appwrite", "tokio", "wasm-bindgen"]);
   for (const d of zuPruefen.filter((x) => x.endsWith("Cargo.toml"))) {
     const abschnitt = lies(d).split(/^\[dependencies\]/m)[1]?.split(/^\[/m)[0];
     if (!abschnitt) continue;

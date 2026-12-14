@@ -94,6 +94,18 @@ Regel: **Der Kern (`kern/`) spricht nie mit Netz oder Datenbank.** Er bekommt Da
 eine Entscheidung zurück. Anschluss-Code (Function, Browser) ist dünn und enthält keine
 Fachregeln. So lässt sich der Kern vollständig ohne Appwrite testen.
 
+### Der Kern im Browser (`kern-wasm/`)
+
+- Dünne Hülle um den Kern mit `wasm-bindgen`. Drei Funktionen, Ein- und Ausgabe als JSON-Text:
+  `wende_an` (Änderungen vorab prüfen), `darf` (Knöpfe nach Recht), `pruefe_farben` (Kontrast).
+- `scripts/kern_wasm_bauen.mjs` baut mit Rust 1.83 und `wasm-bindgen-cli` 0.2.130. Das Ergebnis ist
+  **eingecheckt** (`anwendung/public/kern/kern_bg.wasm`, `anwendung/src/lib/kern-wasm/kern.js`),
+  weil Appwrite Sites die App nur mit Bun baut. Lokale Pfade werden beim Bauen durch feste Namen
+  ersetzt; so ist die Datei überall Byte für Byte gleich, und die automatische Prüfung baut sie nach
+  und vergleicht.
+- `anwendung/src/lib/kern.js` lädt den Kern erst bei Bedarf (`ladeKern()`), Tests laden ihn ohne Netz
+  (`ladeKernAusBytes`).
+
 ### Die Function `aenderungen` (`funktionen/aenderungen/`)
 
 - `src/logik.rs`: reine Logik ohne Netz – Anfrage prüfen (Größe, Form, Kennungen), Zeilen ↔

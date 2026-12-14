@@ -284,6 +284,20 @@ Entscheidungen zu #9 (Function `aenderungen`):
 - **Höchstens 40 Änderungen je Anfrage**, weil der kleinste Appwrite-Tarif 100 Vorgänge je
   Transaktion erlaubt; die Function zählt vor dem Schreiben noch einmal genau nach.
 
+Entscheidungen zu #12 (Kern als WebAssembly):
+- **Eigene kleine Hülle `kern-wasm`** statt `wasm-bindgen` im Kern selbst: Der Kern bleibt frei von
+  Browser-Technik und wird auf dem Server unverändert genutzt.
+- **JSON-Texte als Schnittstelle:** keine weitere Bibliothek (etwa `serde-wasm-bindgen`) nötig; in
+  JavaScript reicht `JSON.parse`. Fehlerhafte Eingaben liefern den Code `anfrage_ungueltig`.
+- **Ergebnis eingecheckt:** Appwrite Sites baut nur mit Bun. Damit niemand eine veraltete Datei
+  übersieht, baut die automatische Prüfung nach und vergleicht Byte für Byte. Dafür feste Versionen
+  (Rust 1.83, wasm-bindgen-cli 0.2.130) und `--remap-path-prefix` gegen lokale Pfade in der Datei.
+- **Laden bei Bedarf** vom eigenen Server (`public/kern/`), nichts von fremden Servern.
+- **Erste sichtbare Nutzung: Kontrastwarnung** in den Einstellungen. Knöpfe nach Recht brauchen
+  die Anmeldung (#10), die Vorabprüfung beim Bearbeiten das Speichern über die Function (#10/#13).
+- Beim Ausprobieren gefunden: Die Warnung stand zuerst in der (schlecht lesbaren) Textfarbe – jetzt
+  feste Farben.
+
 ## 14.12.2026 – Suchleiste ruhiger (Prompt, wörtlich)
 
 > mir gefällt nicht, dass die farbe um die suchleiste so bunt sind. etwas weniger penetrant und
