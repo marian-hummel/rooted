@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (24) – PostgreSQL als Datenbank-Engine festgelegt
+- **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
+  außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
+  `docs/architektur.md`, `docs/entstehung.md` und `README.md` (Voraussetzungen).
+- **Umsetzung:** Zugriff bleibt über TablesDB (Zeilenrechte, Realtime, SDK); selbst gehostetes Appwrite
+  läuft mit `_APP_DB_ADAPTER=postgresql`. Am Code und Schema (`appwrite.config.json`) ändert sich nichts,
+  da TablesDB engine-unabhängig ist.
+- **Warum nicht die rohe „Managed PostgreSQL“:** Ihr fehlt die Appwrite-Schicht (Zeilenrechte je Team,
+  Realtime, Auth-Anbindung); das wäre ein dokumentierter Grund gegen reines Postgres und würde eigenen
+  Rechte-Code erfordern.
+
 ## 14.12.2026 (23) – Einrichtung anlegen (#15)
 - **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).
   Nur Nutzer mit dem Appwrite-Label `betreiber` (setzt der Betreiber in der Konsole) können damit

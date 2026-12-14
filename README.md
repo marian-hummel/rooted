@@ -68,7 +68,8 @@ Zum Entwickeln und Testen:
   mit `bun --bun`).
 
 Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
-Appwrite Cloud, Region Frankfurt). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
+Appwrite Cloud, Region Frankfurt). Als Datenbank-Engine unter Appwrite ist **PostgreSQL** vorgesehen
+(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
 (wartet noch auf Zustimmung, siehe Roadmap).
 
 ## Installation
@@ -338,7 +339,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
