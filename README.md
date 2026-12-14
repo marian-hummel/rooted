@@ -232,7 +232,8 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
 - **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
 - **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
-- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
+- **Einstellungen (oben rechts):** Aussehen des Organigramms (*Wie ein Baum* mit Ästen, Blättern, Wurzelwerk und
+  Bibelvers Offenbarung 22,16 – oder *Schlicht*), Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
   lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
   automatisch dem Browser. Gilt vorerst nur auf dem eigenen Gerät.
 - **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
@@ -327,7 +328,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Baum-Stil mit Wurzelschriftzug; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

@@ -399,3 +399,15 @@ Erkenntnisse beim Umbau:
 | Knöpfe | Rust-Kern (`darf`, WebAssembly) entscheidet, ob „Bearbeiten“ erscheint | Dieselbe Regel wie auf dem Server |
 | Abmelden | Löscht localStorage, sessionStorage und IndexedDB | Gemeinsam genutzte Geräte |
 | Teilumfang | Speichern und Erscheinungsbild folgen separat | Function `aenderungen` ist noch nicht im Testprojekt eingerichtet |
+
+
+## 14.12.2026 – Baum-Stil (Prompt: „… das ganze Organigramm vom Stil her etwas einem Baum ähnlich, die Wurzel Jesus in einem schönen Schriftzug und die Bibelstelle darunter … einstellbar: wirklich wie ein Baum oder ganz normal“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Umschalter | Einstellung `baumstil` = `baum` (Standard) oder `schlicht`, auf dem Gerät gespeichert, streng geprüft | Wunsch: einstellbar; gleiche Mechanik wie Farben/Schriften |
+| Umsetzung | Nur CSS und ein kleines SVG (`Wurzelwerk` in `Baum.tsx`); Klasse `stil-baum` bzw. `stil-schlicht` am Baum | Kein Build-Zusatz, keine Bibliothek, nichts von fremden Servern |
+| Schriftzug | Systemschriften mit Schreibschrift-Reihenfolge (Segoe Script, Snell Roundhand, Brush Script, Chancery, `cursive`) | Keine Fremdschrift laden; eigene Schrift der Einrichtung kommt später aus dem eigenen Dateispeicher |
+| Bibelstelle | Offenbarung 22,16: „Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.“ (Luther 1912; englisch KJV) | Eindeutigste Stelle für „Jesus ist die Wurzel“; beide Übersetzungen sind gemeinfrei (die Lutherbibel 2017 ist es nicht) |
+| Blätter | Zwei CSS-Blätter je Verbindung (`.blatt`), in Gruppen von Mitarbeitenden weggelassen | Gruppen haben schon einen Rahmen; sonst wird es unruhig |
+| Annahme | Vers/Quelle stehen in `lib/texte.ts`, noch nicht pro Einrichtung einstellbar | Erst bei Bedarf in die Einrichtungs-Daten verlagern |

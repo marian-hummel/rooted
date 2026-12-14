@@ -66,6 +66,11 @@ const de = {
   sprachenHinweis: "Die Anzeige richtet sich automatisch nach der Sprache des Browsers. Hier legst du fest, welche Sprachen angeboten werden.",
   browserSprache: "Browsersprache",
   angezeigt: "angezeigt",
+  baumstil: "Aussehen des Organigramms",
+  baumstilBaum: "Wie ein Baum (Äste, Blätter, Wurzel)",
+  baumstilSchlicht: "Schlicht",
+  wurzelVers: "Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.",
+  wurzelStelle: "Offenbarung 22,16 (Luther 1912)",
   einstellungenZurueck: "Auf Standard zurücksetzen",
   einstellungenHinweis: "Gilt vorerst nur auf diesem Gerät. Für alle speichern folgt mit der Anmeldung.",
   // Legende
@@ -164,6 +169,11 @@ const en: Partial<Texte> = {
   sprachenHinweis: "The display follows the browser language automatically. Here you choose which languages are offered.",
   browserSprache: "Browser language",
   angezeigt: "shown",
+  baumstil: "Look of the chart",
+  baumstilBaum: "Like a tree (branches, leaves, roots)",
+  baumstilSchlicht: "Plain",
+  wurzelVers: "I am the root and the offspring of David, and the bright and morning star.",
+  wurzelStelle: "Revelation 22:16 (KJV)",
   einstellungenZurueck: "Reset to default",
   einstellungenHinweis: "For now this applies to this device only. Saving for everyone comes with sign-in.",
   // Legend

@@ -18,11 +18,16 @@ export interface Einstellungen {
   schriftTitel: Schrift;
   schriftNamen: Schrift;
   farben: Farbsatz;
+  /** Aussehen des Organigramms: „baum“ (Äste, Blätter, Wurzelwerk) oder „schlicht“ (klassisch). */
+  baumstil: Baumstil;
   /** Logo als data:-Adresse (nur PNG/JPG/WebP/SVG) oder null. */
   logo: string | null;
   /** Angebotene Sprachen; null = alle Sprachen der Einrichtung. */
   sprachen: string[] | null;
 }
+
+export const BAUMSTILE = ["baum", "schlicht"] as const;
+export type Baumstil = (typeof BAUMSTILE)[number];
 
 export interface Farbsatz {
   akzent: string;
@@ -54,6 +59,7 @@ export const STANDARD: Einstellungen = {
   schriftTitel: "system",
   schriftNamen: "system",
   farben: { akzent: VORLAGEN.hell.akzent, hintergrund: VORLAGEN.hell.hintergrund, linien: VORLAGEN.hell.linien, text: VORLAGEN.hell.text },
+  baumstil: "baum",
   logo: null,
   sprachen: null, // null = alle Sprachen der Einrichtung
 };
@@ -81,6 +87,7 @@ export function leseEinstellungen(roh: string | null | undefined): Einstellungen
     schriftTitel: schrift(e.schriftTitel, STANDARD.schriftTitel),
     schriftNamen: schrift(e.schriftNamen, STANDARD.schriftNamen),
     farben: { akzent: farbe("akzent"), hintergrund: farbe("hintergrund"), linien: farbe("linien"), text: farbe("text") },
+    baumstil: BAUMSTILE.find((b) => b === e.baumstil) ?? STANDARD.baumstil,
     logo: typeof e.logo === "string" && e.logo.length <= MAX_LOGO_BYTES * 1.4 && LOGO.test(e.logo) ? e.logo : null,
     sprachen: Array.isArray(e.sprachen)
       ? e.sprachen.filter((s: unknown): s is string => typeof s === "string" && /^[a-z]{2,3}$/.test(s)).slice(0, 20)

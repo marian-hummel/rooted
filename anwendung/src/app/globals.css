@@ -232,18 +232,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Verbindungslinien (gespiegelte Version eines normalen Baums) */
 .baum li::before, .baum li::after {
   content: ""; position: absolute; bottom: 0; width: 50%; height: var(--abstand);
-  border-bottom: 2px solid var(--linie);
+  border-bottom: var(--dicke, 2px) solid var(--linie);
 }
 .baum li::before { right: 50%; }
-.baum li::after { left: 50%; border-left: 2px solid var(--linie); }
+.baum li::after { left: 50%; border-left: var(--dicke, 2px) solid var(--linie); }
 .baum li:only-child::before, .baum li:only-child::after { display: none; }
 .baum li:only-child { padding-bottom: var(--abstand); }
 .baum li:first-child::before, .baum li:last-child::after { border: 0 none; }
-.baum li:last-child::before { border-right: 2px solid var(--linie); border-radius: 0 0 8px 0; }
+.baum li:last-child::before { border-right: var(--dicke, 2px) solid var(--linie); border-radius: 0 0 8px 0; }
 .baum li:first-child::after { border-radius: 0 0 0 8px; }
 .baum ul ul::before {
   content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand);
-  border-left: 2px solid var(--linie);
+  border-left: var(--dicke, 2px) solid var(--linie);
 }
 /* Die Wurzel hat nichts unter sich */
 .baum > li.wurzel { padding-bottom: 0; }
@@ -251,13 +251,47 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Linie von den obersten Stellen zur Wurzel */
 .baum > li.wurzel > ul { padding-bottom: var(--abstand); }
 .baum > li.wurzel > ul::before {
-  content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand); border-left: 2px solid var(--linie);
+  content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand); border-left: var(--dicke, 2px) solid var(--linie);
 }
 
 .wurzel-karte {
   position: relative; padding: .6rem 2rem; border-radius: 999px; background: #3b2a1a; color: #fff; font-family: var(--schrift-titel);
   font-weight: 700; font-size: 1.1rem; letter-spacing: .02em;
 }
+
+/* ---------- Baum-Stil: Äste, Blätter, Wurzelwerk und Bibelvers ----------
+   Nur Zeichnung per CSS/SVG, alles im Projekt. Im Stil „schlicht“ greift nichts davon. */
+.baum .blatt { display: none; }
+.baum.stil-baum {
+  --ast: #7a5638; --laub: #5a9a4a; --laub2: #3f7d3a;
+  --linie: var(--ast); --dicke: 3px;
+}
+.stil-baum .blatt { display: block; position: absolute; left: 50%; bottom: -1px; width: 0; height: 0; pointer-events: none; }
+/* Zwei Blätter pro Verbindung: eines nach links, eines nach rechts, leicht versetzt. */
+.stil-baum .blatt::before, .stil-baum .blatt::after {
+  content: ""; position: absolute; width: 24px; height: 12px; background: var(--laub);
+  border-radius: 0 100% 0 100%; transform-origin: 0 100%;
+}
+.stil-baum .blatt::before { left: 1px; bottom: 8px; transform: rotate(-34deg); }
+.stil-baum .blatt::after { right: -1px; bottom: 16px; background: var(--laub2); transform: scaleX(-1) rotate(-34deg); }
+.stil-baum li:nth-child(even) > .blatt::before { background: var(--laub2); }
+.stil-baum li:nth-child(even) > .blatt::after { background: var(--laub); }
+/* Gruppen: kein Blatt an den einzelnen Karten, der Rahmen reicht */
+.stil-baum ul.blattgruppe .blatt { display: none; }
+.stil-baum ul.blattgruppe { border-style: solid; border-color: color-mix(in srgb, var(--ring, #6b7280) 55%, var(--ast)); }
+
+/* Die Wurzel: Schriftzug, darunter das Wurzelwerk, darunter der Bibelvers */
+.stil-baum li.wurzel > .wurzel-karte {
+  background: none; color: var(--ast); padding: 0 1rem; border-radius: 0; text-align: center;
+  font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", "Apple Chancery", "URW Chancery L", "Z003", cursive;
+  font-style: italic; font-weight: 600; font-size: 5rem; line-height: 1.1; letter-spacing: 0;
+}
+.stil-baum li.wurzel > .wurzelwerk { order: 3; display: block; width: 30rem; height: auto; color: var(--ast); margin-top: -.2rem;
+  -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.stil-baum li.wurzel > .wurzel-vers { order: 4; margin: .3rem 0 0; max-width: 24rem; text-align: center; }
+.stil-baum .wurzel-vers blockquote { margin: 0; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.3rem; line-height: 1.45; }
+.stil-baum .wurzel-vers figcaption { margin-top: .4rem; font-size: .95rem; color: var(--leise); letter-spacing: .04em; }
+.stil-schlicht .wurzelwerk, .stil-schlicht .wurzel-vers { display: none; }
 
 /* ---------- Gruppen von Mitarbeitenden ohne eigene Unterstellte ---------- */
 /* Rahmen in der Abteilungsfarbe (der Wert --ring wird von der Seite gesetzt). */
