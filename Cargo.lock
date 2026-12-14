@@ -756,6 +756,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rooted-einrichtung-anlegen"
+version = "0.1.0"
+dependencies = [
+ "appwrite",
+ "openruntimes-types-for-rust",
+ "rooted-kern",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "rooted-kern"
 version = "0.1.0"
 dependencies = [

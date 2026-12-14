@@ -854,6 +854,28 @@
       "entrypoint": "src/lib.rs",
       "commands": "",
       "path": "dist/funktionen/aenderungen"
+    },
+    {
+      "$id": "einrichtung-anlegen",
+      "name": "einrichtung-anlegen",
+      "runtime": "rust-1.83",
+      "execute": [
+        "users"
+      ],
+      "events": [],
+      "scopes": [
+        "users.read",
+        "teams.read",
+        "teams.write",
+        "rows.write"
+      ],
+      "schedule": "",
+      "timeout": 15,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/lib.rs",
+      "commands": "",
+      "path": "dist/funktionen/einrichtung-anlegen"
     }
   ]
 }

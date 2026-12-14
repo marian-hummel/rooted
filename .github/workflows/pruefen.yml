@@ -36,12 +36,14 @@ jobs:
         run: |
           cargo run -q --locked -p rooted-kern --example zeilenrechte > scripts/zeilenrechte.json
           git diff --exit-code scripts/zeilenrechte.json
-      - name: Function „aenderungen“ packen und mit Rust 1.83 bauen (wie Appwrite)
+      - name: Functions packen und mit Rust 1.83 bauen (wie Appwrite)
         # Appwrite bietet für Functions nur die Laufzeit rust-1.83 an.
         run: |
           rustup toolchain install 1.83 --profile minimal
-          bun scripts/function_packen.ts aenderungen
-          cd dist/funktionen/aenderungen && cargo +1.83 build --locked
+          for f in aenderungen einrichtung-anlegen; do
+            bun scripts/function_packen.ts "$f"
+            (cd "dist/funktionen/$f" && cargo +1.83 build --locked)
+          done
       - name: Kern als WebAssembly ist aktuell (Rust 1.83, wasm-bindgen 0.2.130)
         # Gleiche Werkzeugversionen wie lokal, damit die Datei Byte für Byte gleich ist.
         run: |

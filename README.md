@@ -29,6 +29,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
+| **Function `einrichtung-anlegen`** (`funktionen/einrichtung-anlegen/`, Rust): legt Team, Einrichtung und Erscheinungsbild an – nur für Nutzer mit dem Label `betreiber` | fertig, 3 Tests; Einrichtung im Testprojekt siehe unten |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
 | Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
@@ -228,6 +229,12 @@ Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
    `dist/funktionen/aenderungen/` hochladen.
 Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
 
+### Function `einrichtung-anlegen` einrichten (Testprojekt)
+Wie `aenderungen` (Git-Anbindung, Build-Befehl mit dem Namen `einrichtung-anlegen` und
+`rooted-einrichtung-anlegen` statt `aenderungen`/`rooted-aenderungen`). Scopes: `users.read`,
+`teams.read`, `teams.write`, `rows.write`; Ausführen für **Users**. Wer anlegen darf, bestimmt das
+Label `betreiber` am Nutzerkonto (Konsole → Auth → Nutzer → Labels). Eine Oberfläche dafür gibt es noch nicht.
+
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
@@ -333,7 +340,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung, Speichern der Struktur über die Function; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

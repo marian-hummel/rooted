@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (23) – Function `einrichtung-anlegen` (#15)
+- **Neu:** Rust-Function `funktionen/einrichtung-anlegen/`. Nur Nutzer mit dem Appwrite-Label
+  `betreiber` (setzt der Betreiber in der Konsole) können damit eine Einrichtung anlegen: Team
+  (Kennung = Einrichtungs-Kennung), Anleger als `owner`, Zeilen `einrichtungen` und
+  `erscheinungsbild` mit den Zeilenrechten aus dem Kern. Scheitert ein Schritt, wird alles wieder
+  entfernt. Antworten: 401 nicht angemeldet, 403 `kein_betreiber`, 400 ungültig, 409 `id_vergeben`.
+- Die automatische Prüfung packt und baut jetzt alle Functions mit Rust 1.83.
+- Die Function-Beschreibung steht auch in `appwrite.config.json`. 3 neue Tests.
+- **Release-Texte** liegen unter `docs/releases/` (GitHub-Releases kann diese Sitzung nicht anlegen).
+
 ## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
 - **Neu:** Angemeldete Nutzer mit Recht sehen im Bearbeiten-Modus den Knopf „Speichern“. Die App
   vergleicht den Entwurf mit dem letzten gespeicherten Stand (`lib/speichern.ts`) und schickt die
