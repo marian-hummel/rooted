@@ -21,6 +21,8 @@ import { fmt, texteFuer } from "../lib/texte";
 import type { Filter, Organigrammdaten, Steuerung, SymbolAnzeige } from "../lib/typen";
 import { BearbeitenLeiste, StellenEditor } from "./Bearbeiten";
 import Detail from "./Detail";
+import Konto from "./Konto";
+import { ladeKern } from "../lib/kern";
 import Einstellungen from "./Einstellungen";
 import Legende from "./Legende";
 import Organigramm from "./Organigramm";
@@ -36,10 +38,13 @@ interface Eigenschaften {
   /** Über ?sprache= fest gewählte Sprache, sonst null. */
   festgelegt: string | null;
   testumgebung: boolean;
+  /** Vorschau-Modus der Testumgebung (Entwurf ohne Anmeldung). */
   darfBearbeiten: boolean;
+  /** Angemeldeter Nutzer: Anzeigename und Rollen im Team der Einrichtung; null = nicht angemeldet. */
+  nutzer: { name: string; rollen: string[] } | null;
 }
 
-export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten }: Eigenschaften) {
+export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer }: Eigenschaften) {
   const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser
   const [einst, setEinst] = useState<EinstellungenDaten>(STANDARD);
   const [browserSprachen, setBrowserSprachen] = useState<string[]>([]);
@@ -49,6 +54,21 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
   const [detailId, setDetailId] = useState<string | null>(null); // Stelle im Detailfenster
   const [legendeOffen, setLegendeOffen] = useState(false);
   const [trefferNr, setTrefferNr] = useState(-1);
+  // Der Bearbeiten-Knopf erscheint nur mit dem passenden Recht. Die Regel kommt aus dem Rust-Kern
+  // (dieselbe wie auf dem Server, der beim Speichern verbindlich entscheidet).
+  const [darfStruktur, setDarfStruktur] = useState(false);
+  const rollenSchluessel = nutzer ? nutzer.rollen.join("|") : "";
+  useEffect(() => {
+    if (!nutzer) { setDarfStruktur(false); return; }
+    let aktuell = true;
+    ladeKern().then((k) => {
+      const r = k.darf(nutzer.rollen, "stelle_anlegen");
+      if (aktuell) setDarfStruktur("erlaubt" in r && r.erlaubt);
+    }, () => aktuell && setDarfStruktur(false));
+    return () => { aktuell = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rollenSchluessel, !!nutzer]);
+  const darfBearbeiten = vorschau || darfStruktur;
   const steuerung = useRef<Steuerung>(null);
 
   const { liste: aktive, standard } = useMemo(() => aktiveSprachen(daten.einrichtung), [daten.einrichtung]);
@@ -182,6 +202,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
           onSpringe={springe}
         />
         <div className="oben-rechts">
+          <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} />
           <Einstellungen texte={texte} einst={einst} onAendern={aendereEinstellungen} sprachen={aktive} sprache={sprache} browserSprachen={browserSprachen} />
         </div>
       </div>
