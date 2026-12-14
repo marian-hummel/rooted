@@ -1,13 +1,16 @@
 # Änderungsprotokoll
 
-## 14.12.2026 (23) – Function `einrichtung-anlegen` (#15)
-- **Neu:** Rust-Function `funktionen/einrichtung-anlegen/`. Nur Nutzer mit dem Appwrite-Label
-  `betreiber` (setzt der Betreiber in der Konsole) können damit eine Einrichtung anlegen: Team
-  (Kennung = Einrichtungs-Kennung), Anleger als `owner`, Zeilen `einrichtungen` und
-  `erscheinungsbild` mit den Zeilenrechten aus dem Kern. Scheitert ein Schritt, wird alles wieder
-  entfernt. Antworten: 401 nicht angemeldet, 403 `kein_betreiber`, 400 ungültig, 409 `id_vergeben`.
-- Die automatische Prüfung packt und baut jetzt alle Functions mit Rust 1.83.
-- Die Function-Beschreibung steht auch in `appwrite.config.json`. 3 neue Tests.
+## 14.12.2026 (23) – Einrichtung anlegen (#15)
+- **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).
+  Nur Nutzer mit dem Appwrite-Label `betreiber` (setzt der Betreiber in der Konsole) können damit
+  eine Einrichtung anlegen: Team (Kennung = Einrichtungs-Kennung), Anleger als `owner`, Zeilen
+  `einrichtungen` und `erscheinungsbild` mit den Zeilenrechten aus dem Kern. Scheitert ein Schritt,
+  wird alles wieder entfernt. Antworten: 401 nicht angemeldet, 403 `kein_betreiber`, 400 ungültig,
+  409 `id_vergeben`. 3 neue Tests.
+- **Warum nicht als eigene Function:** Der Appwrite-Tarif des Testprojekts erlaubt nur zwei Functions
+  (die zweite ist die Platzhalter-Function `aufraeumen`). Die Logik ist getrennt gehalten und lässt
+  sich später abspalten. Preis: Die Function `aenderungen` braucht dafür die zusätzlichen Scopes
+  `users.read` und `teams.write`; geprüft wird im Code (Label bzw. Teamrolle).
 - **Release-Texte** liegen unter `docs/releases/` (GitHub-Releases kann diese Sitzung nicht anlegen).
 
 ## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
