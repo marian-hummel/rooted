@@ -76,6 +76,14 @@ Statische Prüfung des Rust-Codes auf typische Fehler.
 Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
 (siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
 
+## Veröffentlichung (Appwrite Sites, Auto-Deploy)
+Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
+Produktionszweig automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
+Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Scopes `databases.read`,
+`tables.read`, `rows.read`, Variablen `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`.
+Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
+(Hinweisband „Testumgebung“).
+
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
