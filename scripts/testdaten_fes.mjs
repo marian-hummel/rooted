@@ -246,13 +246,17 @@ const daten = {
 };
 // Kennungen sind je Tabelle für das ganze Projekt eindeutig. Damit die FES-Daten neben anderen
 // Beispieldaten (z. B. der Musterschule) in derselben Datenbank liegen können, bekommen
-// Abteilungen, Stellen, Personen und Besetzungen die Vorsilbe „fes_“.
-const P = (id) => (id == null ? id : `fes_${id}`);
+// alle Tabellen (auch Symbole und Markierungen) die Vorsilbe „fes_“.
+const P = (id) => (id == null || id === "" ? id : `fes_${id}`);
 for (const a of abteilungen) a.$id = P(a.$id);
+for (const y of symbole) y.$id = P(y.$id);
+for (const m of markierungen) m.$id = P(m.$id);
 for (const s of stellen) {
   s.$id = P(s.$id);
   s.geleitet_von = P(s.geleitet_von);
   s.abteilung_id = P(s.abteilung_id);
+  s.markierung_id = P(s.markierung_id);
+  if (s.symbole_json) s.symbole_json = JSON.stringify(JSON.parse(s.symbole_json).map(P));
 }
 for (const p of personen) p.$id = P(p.$id);
 for (const b of besetzungen) {

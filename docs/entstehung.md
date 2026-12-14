@@ -196,6 +196,7 @@ Fehlermeldung, weil gar kein Deployment entsteht.
 | Lock-Datei | `bun.lock` statt `package-lock.json`, per `bun install` übernommen | Gleiche Versionen und Prüfsummen (54 Pakete geprüft); genau eine Lock-Datei. |
 | Appwrite-Befehle | `bun install --frozen-lockfile`, `bun --bun run build` | `--frozen-lockfile` baut nur, was in der Lock-Datei steht; `--bun` lässt auch Next.js unter Bun laufen (lokal geprüft). |
 | Site-Statistik | Abgeschaltet | War entgegen der Doku eingeschaltet; Regel „keine Statistik-Dienste“. |
+| Namen öffentlich | Standard: nur mit Einwilligung (`oeffentlich_erlaubt`), nur die Testumgebung zeigt alle | Die Seite hat noch keine Anmeldung, ist also öffentlich. Sicherer Standard statt Abschalten von Hand. |
 
 ## 14.12.2026 – Zusammenführen, Feature-Issues, Umsetzung (Prompt, wörtlich)
 

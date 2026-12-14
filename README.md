@@ -183,6 +183,8 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 ## Bekannte Grenzen
 - Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
 - Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
+- Noch keine Anmeldung: Die Seite ist öffentlich. Außerhalb der Testumgebung erscheinen Namen
+  deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
 

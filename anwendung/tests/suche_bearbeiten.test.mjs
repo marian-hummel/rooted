@@ -150,3 +150,22 @@ test("Datensparsamkeit: nicht angezeigte Felder verlassen den Server nicht", () 
   assert.ok(!JSON.stringify(r).includes("a@b.de"));
   assert.deepEqual(r.symbole, []);
 });
+
+test("Einwilligung: ohne „Öffentliche Anzeige erlaubt“ verlassen Namen den Server nicht", () => {
+  const roh = {
+    personen: [
+      { $id: "p1", vorname: "Erika", nachname: "Muster", aktiv: true, oeffentlich_erlaubt: true },
+      { $id: "p2", vorname: "Max", nachname: "Beispiel", aktiv: true, oeffentlich_erlaubt: false },
+      { $id: "p3", vorname: "Lea", nachname: "Probe", aktiv: true },
+    ],
+  };
+  // Standard (z. B. live): nur mit Einwilligung
+  const r = reduziere(roh);
+  assert.equal(r.personen[0].vorname, "Erika");
+  assert.equal(r.personen[1].vorname, "");
+  assert.equal(r.personen[2].nachname, "");
+  assert.ok(!JSON.stringify(r).includes("Beispiel") && !JSON.stringify(r).includes("Probe"));
+  // Testumgebung mit erfundenen Daten: alle Namen
+  const t = reduziere(roh, { nurMitEinwilligung: false });
+  assert.equal(t.personen[1].vorname, "Max");
+});

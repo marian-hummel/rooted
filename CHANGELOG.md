@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (8) – Korrekturen aus der Code-Prüfung von Appwrite (PR 2)
+- **Behoben (Datenschutz): Namen nur mit Einwilligung.** Außerhalb der Testumgebung schickt der
+  Server Vor- und Nachnamen nur noch, wenn bei der Person „Öffentliche Anzeige erlaubt“ gesetzt ist;
+  sonst bleibt die Karte ohne Namen. Vorher hätte eine Live-Konfiguration alle Namen öffentlich
+  gezeigt (Hinweis der automatischen Code-Prüfung von Appwrite, Umsetzungsplan Abschnitt 8).
+- **Behoben:** Profilbilder bekamen bei manchen Kennungen keinen Hautton (negativer Index).
+- **Behoben:** FES-Testdaten versehen jetzt auch Symbole und Markierungen mit der Vorsilbe `fes_`,
+  damit sie neben anderen Beispieldaten importiert werden können. Achtung: Bereits in Appwrite
+  importierte FES-Daten haben noch die alten Kennungen und müssten neu eingespielt werden.
+
 ## 14.12.2026 (7) – Alle Entwicklungszweige zusammengeführt
 - **Zusammengeführt:** Umbau auf Appwrite-Funktionen (Rust-Kern, `appwrite.config.json`,
   automatische Prüfung), erste Anwendung mit Auto-Deploy, Redesign der Arbeitsfläche mit
@@ -29,7 +39,6 @@
   Build-Befehl `bun --bun run build` (vorher `npm install` / `npm run build`, obwohl schon Bun
   eingestellt war). Site-Statistik abgeschaltet – sie war entgegen der Doku eingeschaltet.
 - **Projektprüfung:** verlangt jetzt `bun.lock` und verbietet eine zusätzliche `package-lock.json`.
-
 ## 14.12.2026 (6) – Umstellung auf Bun
 - **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
   Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.

@@ -204,14 +204,27 @@ const nur = (zeile, felder) => Object.fromEntries(felder.filter((f) => f in zeil
  * Reduziert die Datenbankzeilen auf das, was die Anzeige braucht, bevor sie an den Browser
  * gehen. Nicht angezeigte Felder (z. B. E-Mail-Adressen, Zeitstempel, Rechte) verlassen
  * den Server gar nicht erst – Datensparsamkeit.
+ *
+ * Einwilligung: Standardmäßig (`nurMitEinwilligung = true`) gehen Namen nur an den Browser,
+ * wenn bei der Person „Öffentliche Anzeige erlaubt“ (`oeffentlich_erlaubt`) gesetzt ist; sonst
+ * bleibt die Karte ohne Namen (nur Position). Nur die Testumgebung mit erfundenen Daten
+ * schaltet das ab. So kann eine Live-Konfiguration nie versehentlich Namen offenlegen.
  */
-export function reduziere(d) {
+export function reduziere(d, { nurMitEinwilligung = true } = {}) {
   const liste = (zeilen, felder) => (zeilen ?? []).map((z) => nur(z, ["$id", ...felder]));
+  const personen = (d.personen ?? []).map((p) => {
+    const z = nur(p, ["$id", "vorname", "nachname", "aktiv"]);
+    if (nurMitEinwilligung && p.oeffentlich_erlaubt !== true) {
+      z.vorname = "";
+      z.nachname = "";
+    }
+    return z;
+  });
   return {
     einrichtung: nur(d.einrichtung ?? {}, ["$id", "name", "sprachen_json", "standardsprache", "wurzel_beschriftung_i18n"]),
     abteilungen: liste(d.abteilungen, ["name_i18n", "farbe", "reihenfolge"]),
     stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole_json", "markierung_id"]),
-    personen: liste(d.personen, ["vorname", "nachname", "aktiv"]),
+    personen,
     besetzungen: liste(d.besetzungen, ["stelle_id", "person_id"]),
     symbole: liste(d.symbole, ["bezeichnung_i18n", "form", "pfad", "farbe", "reihenfolge"]),
     markierungen: liste(d.markierungen, ["bezeichnung_i18n", "farbe", "reihenfolge"]),
