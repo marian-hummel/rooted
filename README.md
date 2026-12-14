@@ -236,7 +236,10 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
   lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
   automatisch dem Browser. Gilt vorerst nur auf dem eigenen Gerät.
 - **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
-- **Bearbeiten (unten links):** nur mit Recht sichtbar. Vorerst ein **Entwurf im Browser**, der nicht
+- **Anmelden / Abmelden (oben rechts):** E-Mail und Passwort. Konten legt die Einrichtung in Appwrite
+  an und macht sie zu Mitgliedern des Teams der Einrichtung. Beim Abmelden löscht die App die lokalen
+  Daten dieses Geräts.
+- **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). Vorerst ein **Entwurf im Browser**, der nicht
   gespeichert wird (Speichern folgt mit Anmeldung und Serverprüfung).
 - **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
   eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
@@ -262,6 +265,9 @@ an Dritte.
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
+- Die Anmeldung ist nur Voraussetzung für Rechte-Knöpfe: Das Organigramm selbst ist weiterhin ohne
+  Anmeldung lesbar. Die Auth-Richtlinien (Passwortlänge, Sitzungsdauer) stellt man in der
+  Appwrite-Konsole ein. Das Cookie zählt als technisch notwendig (keine Einwilligung nötig).
 - Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
   Die Function `aenderungen` dafür ist fertig, die App ruft sie aber erst nach der Anmeldung auf.
 - Die Function `aenderungen` ist nur mit Unit-Tests geprüft, noch nicht im Appwrite-Testprojekt
@@ -321,7 +327,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Zielschema zusammengeführt; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

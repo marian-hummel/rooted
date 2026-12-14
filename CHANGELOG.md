@@ -1,5 +1,20 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (21) – Anmeldung mit E-Mail und Passwort (#10, erster Teil)
+- **Neu:** Seite `/anmelden` und Knopf „Anmelden“/„Abmelden“ oben rechts. Die Anmeldung läuft über
+  Appwrite (`/account/sessions/email`, ohne Zusatzbibliothek). Das Sitzungsgeheimnis liegt nur in einem
+  `httpOnly`-Cookie (`rooted_sitzung`, `SameSite=Lax`, bei https `Secure`), nie im Browser-Code.
+- **Neu:** Der Bearbeiten-Knopf erscheint nur noch mit dem Recht `stelle_anlegen`. Die Rollen liest der
+  Server bei jedem Aufruf aus der **bestätigten** Team-Mitgliedschaft der Einrichtung; die Regel selbst
+  kommt aus dem Rust-Kern (WebAssembly). Eine bloße Einladung gibt keine Rechte.
+- **Neu:** Beim Abmelden werden die lokalen Daten des Geräts gelöscht (Einstellungen, IndexedDB).
+- **Datenschutz:** Fehlermeldung bei falscher Anmeldung unterscheidet nicht zwischen „Konto unbekannt“
+  und „Passwort falsch“.
+- **Noch offen in #10:** Speichern des Bearbeitens (Function `aenderungen` einrichten) und
+  organisationsweites Speichern des Erscheinungsbilds. Auth-Richtlinien (Passwortlänge, Sitzungsdauer)
+  sind eine Einstellung in der Appwrite-Konsole des Testprojekts.
+- Tests: `anwendung/tests/sitzung.test.ts` (4 neue).
+
 ## 14.12.2026 (20) – Zusammengeführt: Zielschema (#11) + TypeScript/Bun
 - **Zusammengeführt:** Der Pull Request zum Zielschema (Eintrag 17) und die Umstellung auf TypeScript
   und Bun (Einträge 18 und 19) sind jetzt in einem Stand vereint.

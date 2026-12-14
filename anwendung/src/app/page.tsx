@@ -3,13 +3,15 @@
 //
 // Startseite: zeigt das Organigramm der konfigurierten Einrichtung (nur lesen).
 // Wird bei jeder Anfrage auf dem Server erzeugt (SSR), die Seite kommt also
-// fertig im Browser an. Anmeldung und Bearbeiten folgen in späteren Schritten.
+// fertig im Browser an. Wer angemeldet ist, bekommt seine Rollen mit; der Bearbeiten-Knopf
+// erscheint nur mit dem passenden Recht (Speichern über Functions folgt, siehe Roadmap).
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Anwendung from "../komponenten/Anwendung";
 import { ladeOrganigramm } from "../lib/appwrite";
 import { aktiveSprachen, bestimmeSprache, reduziere } from "../lib/baumdaten";
 import { KonfigFehler, leseKonfig } from "../lib/konfig";
+import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,14 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
     return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
   }
 
+  // Angemeldet? Ein ungültiges oder abgelaufenes Cookie zählt wie "nicht angemeldet".
+  let nutzer = null;
+  try {
+    nutzer = await ladeNutzer(konf, (await cookies()).get(COOKIE_NAME)?.value);
+  } catch (e) {
+    console.error("Nutzer konnte nicht geprüft werden:", e instanceof Error ? e.message : e);
+  }
+
   // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.
   // Der Browser wählt danach selbst nach seinen Einstellungen (kein Cookie, kein Umschalter).
   const { liste: sprachen, standard } = aktiveSprachen(daten.einrichtung);
@@ -65,6 +75,7 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
       festgelegt={festgelegt}
       testumgebung={konf.umgebung === "test"}
       darfBearbeiten={konf.bearbeitenVorschau}
+      nutzer={nutzer ? { name: nutzer.name, rollen: nutzer.rollen } : null}
     />
   );
 }

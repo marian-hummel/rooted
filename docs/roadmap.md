@@ -30,6 +30,7 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
 | 3 Kern-Grundlagen (Meilenstein 1) | Kontrastprüfung (#4), Freigabe-Filter (#5), Offline-Abgleich (#6), übersetzte Fehlercodes (#7), Testdaten-Upload (#8) |
 | 4 Function `aenderungen` (#9) | Rust-Function: Mitgliedschaft → Rolle → Kern prüft → eine Transaktion; packen für Appwrite, Bau mit Rust 1.83 in der automatischen Prüfung. Offen: Einrichten im Testprojekt und Speichern aus der App (mit #11 und #10) |
 | 5 Kern im Browser (#12) | `kern-wasm` mit wasm-bindgen; Bau mit Rust 1.83, Ergebnis eingecheckt und in der automatischen Prüfung nachgebaut; Kontrastwarnung in den Einstellungen. Knöpfe nach Recht und Vorabprüfung beim Bearbeiten folgen mit der Anmeldung (#10) und dem Offline-Arbeiten (#13) |
+| 6a Anmeldung (#10, Teil 1) | E-Mail/Passwort über Appwrite, httpOnly-Cookie, Rollen aus der Team-Mitgliedschaft, Bearbeiten-Knopf nach Recht, Abmelden löscht lokale Daten. Offen: Speichern (Function einrichten), Erscheinungsbild organisationsweit |
 | 6 Zielschema (#11) | Migration 002 per `fetch`: Listenspalten, Team je Einrichtung, Zeilenrechte aus dem Kern, Tabelle `rollen` entfällt; im Testprojekt angewendet |
 | 2a Zusammenführung | Alle Entwicklungszweige auf `main`; Schema = Wirklichkeit des Testprojekts; App in der automatischen Prüfung |
 

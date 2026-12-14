@@ -386,3 +386,16 @@ Erkenntnisse beim Umbau:
 | Typen | `sprachen` und `symbole` als `string[]` in `typen.ts`; die Typprüfung erfasst `appwrite/migrationen/` | Schema = Wirklichkeit; auch Migrationen sollen geprüft sein. |
 | Neue Prüfregel | `repo_sicherheit.test.ts` meldet jede `.js`/`.mjs`/`.cjs`/`.jsx`-Datei; einzige Ausnahme ist das von wasm-bindgen erzeugte `kern-wasm/kern.js` | So kann JavaScript nicht unbemerkt zurückkommen. |
 | Geprüft ohne Node.js | Typprüfung, App-Tests (55), Skript-Tests (40), Rust-Tests, `cargo fmt`/`clippy`, Testdaten (unverändert), Bauen der App | Nachweis, dass wirklich nur Bun nötig ist. |
+
+
+## 14.12.2026 – Anmeldung (#10) (Prompts: „setze die nächsten issues um“, „mach weiter“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Verfahren | E-Mail/Passwort, kein Microsoft-Login (Antwort der Auftraggeberin) | Weniger Abhängigkeiten, kein Fremddienst |
+| Umsetzung | Appwrite-REST per `fetch`, Server-Aktionen von Next.js, keine neue Bibliothek | Regel „keine Bibliothek ohne Zustimmung“; Next.js prüft die Herkunft von Aktionen selbst |
+| Sitzung | Geheimnis aus der Antwort (Anmeldung mit Server-Schlüssel) in `httpOnly`-Cookie | Für Skripte im Browser unlesbar; Appwrite Sites liefert den Schlüssel je Anfrage |
+| Rollen | Bei jedem Aufruf aus der bestätigten Team-Mitgliedschaft (Team-ID = Einrichtungs-ID), mit Server-Schlüssel gelesen | Rechte nie dem Browser glauben; unabhängig von Datenschutz-Einstellungen der Mitgliederliste |
+| Knöpfe | Rust-Kern (`darf`, WebAssembly) entscheidet, ob „Bearbeiten“ erscheint | Dieselbe Regel wie auf dem Server |
+| Abmelden | Löscht localStorage, sessionStorage und IndexedDB | Gemeinsam genutzte Geräte |
+| Teilumfang | Speichern und Erscheinungsbild folgen separat | Function `aenderungen` ist noch nicht im Testprojekt eingerichtet |
