@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (24) – Erscheinungsbild für die ganze Einrichtung (#43)
+- **Neu:** „Für alle speichern“ in den Einstellungen (nur mit dem Recht „Erscheinungsbild bearbeiten“).
+  Schriften, Farben und angebotene Sprachen stehen dann in `erscheinungsbild.farben_json` und gelten
+  auf jedem Gerät, das keine eigenen Geräte-Einstellungen hat (Gerätespeicher hat Vorrang als Offline-Kopie).
+- **Sicherheit in drei Schichten:** Recht aus der Team-Rolle (Rust-Kern, auf dem Server), Kontrastprüfung
+  (Rust-Kern; zu schwacher Kontrast wird abgelehnt) und Appwrite-Zeilenrechte – geschrieben wird mit der
+  Sitzung des Nutzers, nicht mit dem Server-Schlüssel. Gelesene Werte werden streng geprüft.
+- **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
+- Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
+
 ## 14.12.2026 (23) – Einrichtung anlegen (#15)
 - **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).
   Nur Nutzer mit dem Appwrite-Label `betreiber` (setzt der Betreiber in der Konsole) können damit

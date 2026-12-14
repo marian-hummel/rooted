@@ -3,7 +3,7 @@
 //
 // Einstellungen oben rechts: Schriften, Farben, Logo und verfügbare Sprachen.
 // Die Anzeigesprache wird NICHT hier gewählt, sie folgt automatisch den Browser-Einstellungen.
-// Alles wird vorerst nur auf diesem Gerät gespeichert (siehe lib/einstellungen.ts).
+// Gespeichert wird auf diesem Gerät; mit Recht auch für die ganze Einrichtung (siehe lib/einstellungen.ts).
 
 "use client";
 
@@ -31,11 +31,14 @@ interface Eigenschaften {
   /** Aktuell angezeigte Sprache. */
   sprache: string;
   browserSprachen: string[];
+  /** Nur mit Recht: speichert für die ganze Einrichtung; liefert eine Meldung zum Anzeigen. */
+  onFuerAlle?: () => Promise<string>;
 }
 
-export default function Einstellungen({ texte, einst, onAendern, sprachen, sprache, browserSprachen }: Eigenschaften) {
+export default function Einstellungen({ texte, einst, onAendern, sprachen, sprache, browserSprachen, onFuerAlle }: Eigenschaften) {
   const [offen, setOffen] = useState(false);
   const [fehler, setFehler] = useState("");
+  const [alleMeldung, setAlleMeldung] = useState("");
   // Kontrastprüfung mit dem Rust-Kern (dieselbe Regel wie später auf dem Server).
   const [befunde, setBefunde] = useState<Meldung[]>([]);
   const { text, hintergrund, akzent } = einst.farben;
@@ -156,6 +159,10 @@ export default function Einstellungen({ texte, einst, onAendern, sprachen, sprac
           </section>
 
           <button type="button" className="textknopf" onClick={() => onAendern({ ...STANDARD })}>{texte.einstellungenZurueck}</button>
+          {onFuerAlle && (
+            <button type="button" className="textknopf" onClick={async () => setAlleMeldung(await onFuerAlle())}>{texte.fuerAlleSpeichern}</button>
+          )}
+          {alleMeldung && <p className="klein" role="status">{alleMeldung}</p>}
           <p className="klein">{texte.einstellungenHinweis}</p>
         </div>
       )}

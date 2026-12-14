@@ -67,7 +67,9 @@ const de = {
   browserSprache: "Browsersprache",
   angezeigt: "angezeigt",
   einstellungenZurueck: "Auf Standard zurücksetzen",
-  einstellungenHinweis: "Gilt vorerst nur auf diesem Gerät. Für alle speichern folgt mit der Anmeldung.",
+  einstellungenHinweis: "Gilt auf diesem Gerät. Mit dem Recht „Erscheinungsbild bearbeiten“ kann man es für alle speichern.",
+  fuerAlleSpeichern: "Für alle speichern",
+  fuerAlleGespeichert: "Für alle gespeichert.",
   // Legende
   legende: "Legende",
   legendeAus: "Legende ausblenden",
@@ -169,7 +171,9 @@ const en: Partial<Texte> = {
   browserSprache: "Browser language",
   angezeigt: "shown",
   einstellungenZurueck: "Reset to default",
-  einstellungenHinweis: "For now this applies to this device only. Saving for everyone comes with sign-in.",
+  einstellungenHinweis: "Applies to this device. With the permission “Edit appearance” you can save it for everyone.",
+  fuerAlleSpeichern: "Save for everyone",
+  fuerAlleGespeichert: "Saved for everyone.",
   // Legend
   legende: "Legend",
   legendeAus: "Hide legend",

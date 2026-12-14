@@ -88,6 +88,15 @@ export function leseEinstellungen(roh: string | null | undefined): Einstellungen
   };
 }
 
+/**
+ * Der Teil der Darstellung, der für die ganze Einrichtung gespeichert wird (Spalte `farben_json`,
+ * höchstens 2000 Zeichen). Das Logo bleibt auf dem Gerät (es passt nicht in die Spalte; eigener
+ * Dateispeicher folgt). Gelesen wird es wieder mit `leseEinstellungen` – also streng geprüft.
+ */
+export function alsServerText(e: Einstellungen): string {
+  return JSON.stringify({ schriftTitel: e.schriftTitel, schriftNamen: e.schriftNamen, farben: e.farben, sprachen: e.sprachen });
+}
+
 /** Helligkeit 0…1 einer Hex-Farbe (für „dunkel oder hell“). */
 export function helligkeit(hex: string): number {
   const n = HEX.test(hex) ? parseInt(hex.slice(1), 16) : 0xffffff;
