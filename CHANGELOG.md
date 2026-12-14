@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (25) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+- **Neu:** Kopf der README mit den Statusanzeigen „Prüfen“ und „README-Grafiken“ (von GitHub selbst,
+  aktualisieren sich bei jedem Lauf von allein, kein Drittdienst).
+- **Vorbereitet, aber auskommentiert:** shields.io (letzter Commit, Commits/Monat, Release, Issues, Sterne)
+  und star-history.com (Sternverlauf). **Warum aus:** Das Repository ist privat; diese Dienste
+  können es nicht lesen und würden nur Fehlerbilder zeigen. Einschalten, sobald es öffentlich ist
+  (Hinweis im README-Kopf). Eintrag zu externen Diensten im Datenschutzhinweis ergänzt.
+
 ## 14.12.2026 (24) – Interaktive Grafiken („Widgets“) in der README
 - **Neu:** Abschnitt „Auf einen Blick“ in der README mit vier Grafiken: **Teststand** (Tests je
   Bereich), **Testanteil am Code**, **Commit-Heatmap** (53 Wochen, aus der Git-Geschichte) und

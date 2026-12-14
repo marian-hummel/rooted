@@ -424,3 +424,12 @@ Erkenntnisse beim Umbau:
 | Barrierefreiheit | Titel/Beschreibung je SVG, Alternativtexte, Kontrast ≥ WCAG AA, `prefers-reduced-motion` | Nutzer sind keine Entwickler; Grafiken dürfen niemanden ausschließen |
 | Annahme | Kartenfarbe fest dunkelgrün statt hell/dunkel-abhängig | SVG in `<img>` kennt das GitHub-Farbschema nicht; eine feste Karte ist in beiden lesbar |
 
+## 14.12.2026 – Live-Widgets (Prompt: „ich will die widgets als richtige widgets wie in anderen projekten wo man die star-history sieht … das sich automatisch aktualisiert und keine png files“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Fremddienste | shields.io und star-history.com vorbereitet, aber auskommentiert | Auftraggeberin wünscht solche Widgets (damit ist die Rückfrage nach CLAUDE.md beantwortet); sie können das **private** Repository nicht lesen |
+| Sofort aktiv | GitHub-eigene Workflow-Anzeigen (`…/badge.svg`) | Aktualisieren sich selbst, kein Drittanbieter, funktionieren im privaten Repo für Berechtigte |
+| Eigene SVG-Grafiken | Bleiben (sind SVG, keine PNG) | Zeigen Testzahlen und Testanteil, die kein Dienst kennt |
+| Offen | Einschalten bei Veröffentlichung im Code-Pool; Repository-Name dann ggf. ersetzen | Einrichtungsspezifischer Name darf nicht fest eingebaut bleiben |
+

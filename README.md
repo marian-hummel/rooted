@@ -1,5 +1,28 @@
 # rooted – Organigramm für christliche Einrichtungen
 
+[![Prüfen](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml)
+[![README-Grafiken](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
+
+<!--
+  LIVE-WIDGETS VON DRITTANBIETERN – erst einschalten, wenn das Repository ÖFFENTLICH ist.
+  shields.io und star-history.com können private Repositories nicht lesen (zeigen dann Fehler).
+  Zum Einschalten die Kommentarzeichen entfernen. Bei Übernahme durch eine andere Einrichtung
+  „marian-hummel/rooted“ durch das eigene Repository ersetzen. Eintrag in „Datenschutzhinweis“ beachten.
+
+[![Letzter Commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
+[![Commits pro Monat](https://img.shields.io/github/commit-activity/m/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/graphs/commit-activity)
+[![Release](https://img.shields.io/github/v/release/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/releases)
+[![Offene Issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
+[![Sterne](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+
+<a href="https://star-history.com/#marian-hummel/rooted&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date&theme=dark">
+    <img alt="Verlauf der GitHub-Sterne" src="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date" width="600">
+  </picture>
+</a>
+-->
+
 > **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte, Änderungen) ist fertig und getestet,
 > das Datenbankschema liegt im Format der Appwrite-CLI bereit. Oberfläche, Functions und Website
 > folgen.
@@ -340,6 +363,13 @@ Jede gespeicherte Strukturänderung wird in der Tabelle `aenderungen` protokolli
 Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort **nicht**
 gespeichert. Die Function `aenderungen` läuft auf demselben Appwrite-Server und schickt keine Daten
 an Dritte.
+
+**Externe Dienste in der README (nur Anzeige, keine Daten der Anwendung):** Die Statusanzeige
+„Prüfen“ kommt von GitHub selbst. Die auskommentierten Live-Anzeigen (shields.io, star-history.com)
+sind aus, solange das Repository privat ist; werden sie eingeschaltet, ruft GitHub die Bilder von
+diesen Diensten ab und übermittelt dabei nur den öffentlichen Repository-Namen, keine Nutzerdaten
+(GitHub leitet die Bilder über einen eigenen Proxy, die IP-Adresse der Leserinnen und Leser geht
+nicht an die Dienste). Die Anwendung selbst lädt nichts von fremden Servern.
 
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
