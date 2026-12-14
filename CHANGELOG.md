@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (8) – Kontrastprüfung im Kern (Issue #4)
+- **Neu: `kern::erscheinungsbild`** prüft die Farben eines Erscheinungsbilds nach WCAG AA: Text auf Hintergrund mindestens 4,5 : 1, Akzent auf Hintergrund mindestens 3 : 1. Ungültige Farbangaben werden gemeldet statt still ersetzt. Ergebnisse als Codes (`kontrast_zu_gering`, `ungueltige_farbe`) für die Übersetzung. Warum: Barrierefreiheit – Einrichtungen sollen keine unlesbaren Farben einstellen können.
+- Die vier Farbvorlagen der App bestehen die Prüfung (Test).
+
 ## 14.12.2026 (8) – Korrekturen aus der Code-Prüfung von Appwrite (PR 2)
 - **Behoben (Datenschutz): Namen nur mit Einwilligung.** Außerhalb der Testumgebung schickt der
   Server Vor- und Nachnamen nur noch, wenn bei der Person „Öffentliche Anzeige erlaubt“ gesetzt ist;

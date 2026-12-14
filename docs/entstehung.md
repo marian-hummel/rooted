@@ -214,3 +214,9 @@ Entscheidungen:
 - Die Arbeit danach ist als GitHub-Issues (Feature-Requests) geplant; `docs/roadmap.md` verweist
   auf sie in der Reihenfolge der Umsetzung.
 
+### Umsetzung der Issues (14.12.2026)
+- **#4 Kontrastprüfung:** Geprüft werden Text/Hintergrund (4,5 : 1, WCAG 1.4.3) und
+  Akzent/Hintergrund (3 : 1, WCAG 1.4.11). **Annahme:** Die Linien des Baums werden nicht geprüft,
+  weil die Zuordnung auch ohne sie aus der Anordnung erkennbar ist und dezente Linien gewollt sind
+  (die Vorlage „Hell“ hätte sonst nur 2,4 : 1). Werte werden abgerundet gemeldet, damit 4,499 nie
+  als „4,5“ erscheint. Die Anzeige in der App folgt mit dem Kern als WebAssembly (#12).
