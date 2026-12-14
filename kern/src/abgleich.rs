@@ -151,17 +151,19 @@ fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
 
 /// Führt alle Einträge in den Basis-Baum zusammen. `server_ms` ist die Uhrzeit des Servers.
 pub fn fuehre_zusammen(basis: &[Stelle], vorgaenge: &[Vorgang<'_>], server_ms: u64) -> Abgleich {
-    // 1. Nach Zeitstempel sortieren; doppelt gesendete Einträge (gleicher Zeitstempel) nur
-    //    einmal. Bei gleichem Zeitstempel und verschiedenem Inhalt zählt der „kleinere“
-    //    Inhalt – so hängt auch das nicht von der Eingangsreihenfolge ab.
-    let mut sortiert: Vec<&Vorgang> = vorgaenge.iter().collect();
-    sortiert.sort_by(|a, b| {
-        a.eintrag
-            .zeit
-            .cmp(&b.eintrag.zeit)
-            .then_with(|| json(&a.eintrag.aenderung).cmp(&json(&b.eintrag.aenderung)))
+    // 1. Nach Zeitstempel sortieren. Nur **genau gleiche** Vorgänge (gleicher Zeitstempel,
+    //    gleicher Inhalt, gleicher Kontext) gelten als doppelt gesendet und zählen einmal.
+    //    Verschiedene Änderungen mit gleichem Zeitstempel (z. B. zwei Browser-Tabs mit
+    //    derselben Geräte-Kennung) bleiben beide erhalten; ihre Reihenfolge ergibt sich aus
+    //    Inhalt und Kontext – so hängt nichts von der Eingangsreihenfolge ab.
+    let mut sortiert: Vec<(&Vorgang, String, String)> = vorgaenge
+        .iter()
+        .map(|v| (v, json(&v.eintrag.aenderung), format!("{:?}", v.kontext)))
+        .collect();
+    sortiert.sort_by(|(a, a_inhalt, a_kontext), (b, b_inhalt, b_kontext)| {
+        (&a.eintrag.zeit, a_inhalt, a_kontext).cmp(&(&b.eintrag.zeit, b_inhalt, b_kontext))
     });
-    sortiert.dedup_by(|b, a| a.eintrag.zeit == b.eintrag.zeit);
+    sortiert.dedup_by(|b, a| a.0.eintrag.zeit == b.0.eintrag.zeit && a.1 == b.1 && a.2 == b.2);
 
     let mut stellen = basis.to_vec();
     let mut ergebnisse: Vec<(Zeitstempel, Result<(), Konflikt>)> =
@@ -172,7 +174,7 @@ pub fn fuehre_zusammen(basis: &[Stelle], vorgaenge: &[Vorgang<'_>], server_ms: u
     // Übernommene Bearbeitungen je Stelle (für „Löschen gewinnt“ rückwirkend).
     let mut bearbeitungen: HashMap<String, Vec<usize>> = HashMap::new();
 
-    for v in sortiert {
+    for (v, _, _) in sortiert {
         let zeit = v.eintrag.zeit.clone();
         let aenderung = &v.eintrag.aenderung;
         if zeit.millis > server_ms.saturating_add(MAX_VORLAUF_MS) {
@@ -431,6 +433,51 @@ mod tests {
         ];
         let e = fuehre_zusammen(&basis(), &v, 10);
         assert_eq!(e.ergebnisse, vec![(z(1, "a"), Ok(()))]);
+    }
+
+    #[test]
+    fn gleiche_zeit_verschiedene_aenderungen_bleiben_beide() {
+        // Hinweis aus dem Code-Review: zwei Tabs mit derselben Geräte-Kennung.
+        let r = Rolle::admin();
+        let a = Aenderung::StelleAnlegen {
+            stelle: Stelle::neu("tab1", Some("sl")),
+        };
+        let b = Aenderung::StelleAnlegen {
+            stelle: Stelle::neu("tab2", Some("sl")),
+        };
+        for v in [
+            [
+                vorgang(z(1, "a"), a.clone(), &r, Datenquelle::Manuell),
+                vorgang(z(1, "a"), b.clone(), &r, Datenquelle::Manuell),
+            ],
+            [
+                vorgang(z(1, "a"), b.clone(), &r, Datenquelle::Manuell),
+                vorgang(z(1, "a"), a.clone(), &r, Datenquelle::Manuell),
+            ],
+        ] {
+            let e = fuehre_zusammen(&basis(), &v, 10);
+            assert_eq!(e.ergebnisse.len(), 2);
+            assert!(
+                e.stellen.iter().any(|s| s.id == "tab1")
+                    && e.stellen.iter().any(|s| s.id == "tab2")
+            );
+        }
+    }
+
+    #[test]
+    fn gleicher_vorgang_mit_anderem_kontext_haengt_nicht_von_der_reihenfolge_ab() {
+        let admin = Rolle::admin();
+        let leser = Rolle::lesen();
+        let x = verschiebe("er", "gl");
+        let v1 = [
+            vorgang(z(1, "a"), x.clone(), &admin, Datenquelle::Manuell),
+            vorgang(z(1, "a"), x.clone(), &leser, Datenquelle::Manuell),
+        ];
+        let v2 = [v1[1].clone(), v1[0].clone()];
+        assert_eq!(
+            fuehre_zusammen(&basis(), &v1, 10),
+            fuehre_zusammen(&basis(), &v2, 10)
+        );
     }
 
     #[test]

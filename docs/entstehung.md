@@ -234,4 +234,6 @@ Entscheidungen:
   **übernommene** Änderung; wird die spätere abgelehnt (z. B. Kreis), bleibt die frühere gültig.
   „Löschen gewinnt“ gilt auch rückwirkend für frühere Bearbeitungen derselben Stelle.
   **Annahme:** 5 Minuten Vorlauf gegenüber der Server-Uhr sind erlaubt; was darüber liegt,
-  wird abgelehnt (Schutz vor manipulierten Zeitstempeln).
+  wird abgelehnt (Schutz vor manipulierten Zeitstempeln). Als „doppelt gesendet“ gilt nur ein
+  Vorgang mit gleichem Zeitstempel, Inhalt **und** Kontext (Code-Review). Die App sollte trotzdem
+  je Tab eine eigene Geräte-Kennung verwenden (Hinweis für #13).
