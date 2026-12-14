@@ -5,8 +5,9 @@
 // erfundenen Personen, einer unbesetzten Stelle und einer Leitung über
 // Abteilungsgrenzen hinweg. Es werden keine echten Personendaten verwendet.
 //
-// Aufruf (ohne Zusatzbibliothek, nur Node.js ab Version 20):
-//   node scripts/testdaten_erzeugen.mjs
+// Aufruf (ohne Zusatzbibliothek, mit Bun – wie in Appwrite eingestellt):
+//   bun scripts/testdaten_erzeugen.mjs
+// Funktioniert unverändert auch mit Node.js ab Version 20 (`node …`).
 // schreibt scripts/testdaten/musterschule.json. Das Ergebnis ist immer gleich
 // (kein Zufall), damit Tests nachvollziehbar bleiben.
 //
