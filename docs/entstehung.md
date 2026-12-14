@@ -409,3 +409,18 @@ Erkenntnisse beim Umbau:
 | Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
 | Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
 | Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |
+
+## 14.12.2026 – README-Widgets (Prompt: „baue in das readme file coole interaktive widgets ein, wie z.B. den teststand oder die testabdeckung oder eine commit oder release heatmap. überlege, was du reinpasst...“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Was „interaktiv“ heißen kann | In einer GitHub-README läuft kein JavaScript. Möglich sind: CSS-Animationen und Tooltips in SVG-Bildern, Mermaid-Diagramme, einklappbare `<details>` | Ehrlich benennen, was geht; „klickbare“ Widgets gäbe es nur auf der geplanten Website |
+| Erzeugung | Eigenes Bun-Skript `scripts/readme_widgets.ts` schreibt SVGs nach `docs/widgets/`, kein Dienst wie shields.io | CLAUDE.md: nichts von fremden Servern nachladen; keine neue Bibliothek |
+| Inhalt | Teststand, Testanteil, Commit-Heatmap, Roadmap-Fortschritt mit Releases, Mermaid-Bausteinbild | Alles ist aus dem Projekt selbst ableitbar; passt für Einrichtungen, die rooted übernehmen |
+| Testabdeckung | Nicht als „Abdeckung“ bezeichnet, sondern als „Testanteil“ (Testcode zu übrigem Code) | Echte Abdeckung braucht `cargo-llvm-cov` o. ä. – neue Werkzeuge nur nach Zustimmung. **Offen:** Zustimmung erfragen |
+| Ergebnis „bestanden“ | Nicht gezeigt; nur gezählt | Ob Tests bestehen, weiß nur ein Testlauf; dafür gibt es die Actions-Anzeige |
+| Aktualisierung | Täglicher Workflow, Pull Request statt Schreiben auf `main` | Projektregel „jede Änderung über Pull Request“ |
+| Ausgabe deterministisch | „Heute“ = Datum des letzten Commits, keine Uhrzeit in den Dateien | Sonst gäbe es täglich sinnlose Änderungen |
+| Barrierefreiheit | Titel/Beschreibung je SVG, Alternativtexte, Kontrast ≥ WCAG AA, `prefers-reduced-motion` | Nutzer sind keine Entwickler; Grafiken dürfen niemanden ausschließen |
+| Annahme | Kartenfarbe fest dunkelgrün statt hell/dunkel-abhängig | SVG in `<img>` kennt das GitHub-Farbschema nicht; eine feste Karte ist in beiden lesbar |
+
