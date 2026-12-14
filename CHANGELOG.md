@@ -1,5 +1,28 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (15) – Function `aenderungen` in Rust (Issue #9)
+- **Neu: `funktionen/aenderungen/`** – der eine Schreibweg für die Struktur auf dem Server. Die Function
+  erkennt den Aufrufer, liest seine Team-Rollen in der Einrichtung, prüft jede Änderung mit **demselben
+  Rust-Kern** wie der Browser und speichert alle geänderten Stellen samt Protokoll in **einer**
+  Appwrite-Transaktion (alles oder nichts). Gleichzeitige Änderungen derselben Einrichtung werden als
+  Konflikt erkannt und neu geprüft – so entstehen keine Kreise. Warum: Ohne Serverprüfung könnte jeder
+  mit Schreibrecht die Baum-Regeln umgehen.
+- **Neu im Kern: `Anfragefehler`** (`nicht_angemeldet`, `kein_mitglied`, `anfrage_ungueltig`,
+  `anfrage_zu_gross`, `einrichtung_unbekannt`, `serverfehler`) mit Texten auf Deutsch und Englisch.
+- **Neu: `scripts/function_packen.mjs`** packt die Function mit einer Kopie des Kerns, weil Appwrite
+  nur den Function-Ordner baut. Die automatische Prüfung baut das Paket mit **Rust 1.83**.
+- **Bibliotheken (Zustimmung vom 14.12.2026):** `openruntimes-types-for-rust` 1.0.3 (MIT; das Paket
+  heißt so, im Code `openruntimes` – ein gleichnamiges Paket `openruntimes` ist zurückgezogen und wird
+  **nicht** verwendet), `appwrite` 0.20.0 (BSD-3) und `tokio` 1.53.3 (MIT, kommt ohnehin mit dem SDK).
+  Warum diese älteren Versionen: Appwrite bietet nur Rust 1.83 an; neuere appwrite- und
+  tokio-Versionen verlangen Rust 1.88 bzw. 1.85. Dazu `rust-version = "1.83"` in den Paketen und
+  `.cargo/config.toml`, damit `cargo update` nur passende Versionen wählt.
+- Die Prüfregel für Bibliotheken (`scripts/tests/repo_sicherheit.test.mjs`) kennt die drei neuen
+  Bibliotheken; eigene Pakete mit Pfadangabe zählen nicht als fremde Bibliothek.
+- `appwrite.config.json`: Eintrag `functions` mit Laufzeit, Scopes (`rows.read`, `rows.write`,
+  `teams.read`) und Ausführrecht für angemeldete Nutzer.
+- **Noch offen:** Einrichten im Testprojekt und Speichern aus der App (folgt mit #11 und #10).
+
 ## 14.12.2026 (14) – Ruhigere Suchleiste im Glas-Look
 - **Geändert:** Die Suchleiste hat keinen bunten, drehenden Regenbogenrand mehr. Stattdessen:
   milchig-transparentes Glas mit Unschärfe dahinter, feine helle Lichtkante, weicher Schatten.

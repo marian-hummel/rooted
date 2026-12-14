@@ -15,7 +15,7 @@
 use serde::Serialize;
 
 use crate::abgleich::{Konflikt, Zeitstempel};
-use crate::aenderung::Ablehnung;
+use crate::aenderung::{Ablehnung, Anfragefehler};
 use crate::baum::Fehler;
 use crate::erscheinungsbild::{Befund, Rolle as Farbrolle};
 use crate::freigabe::Gesperrt;
@@ -84,6 +84,12 @@ pub fn alle() -> Codes {
         }),
         code(&Gesperrt::Widerrufen),
         code(&Gesperrt::Abgelaufen),
+        code(&Anfragefehler::NichtAngemeldet),
+        code(&Anfragefehler::KeinMitglied),
+        code(&Anfragefehler::AnfrageUngueltig),
+        code(&Anfragefehler::AnfrageZuGross),
+        code(&Anfragefehler::EinrichtungUnbekannt),
+        code(&Anfragefehler::Serverfehler),
     ];
     let mut codes: Vec<String> = beispiele.to_vec();
     codes.sort();
@@ -110,7 +116,15 @@ pub fn alle() -> Codes {
 /// Wächter für den Compiler: Jede Aufzählung wird ohne „sonstige“ abgefragt. Eine neue
 /// Variante bricht deshalb hier den Bau, bis sie oben in [`alle`] ergänzt ist.
 #[allow(dead_code)]
-fn vollstaendig(f: &Fehler, g: &Grund, k: &Konflikt, b: &Befund, s: &Gesperrt, r: &Farbrolle) {
+fn vollstaendig(
+    f: &Fehler,
+    g: &Grund,
+    k: &Konflikt,
+    b: &Befund,
+    s: &Gesperrt,
+    r: &Farbrolle,
+    a: &Anfragefehler,
+) {
     match f {
         Fehler::LeereId
         | Fehler::ReservierteId
@@ -144,6 +158,14 @@ fn vollstaendig(f: &Fehler, g: &Grund, k: &Konflikt, b: &Befund, s: &Gesperrt, r
     match r {
         Farbrolle::Text | Farbrolle::Hintergrund | Farbrolle::Akzent | Farbrolle::KnopfSchrift => {}
     }
+    match a {
+        Anfragefehler::NichtAngemeldet
+        | Anfragefehler::KeinMitglied
+        | Anfragefehler::AnfrageUngueltig
+        | Anfragefehler::AnfrageZuGross
+        | Anfragefehler::EinrichtungUnbekannt
+        | Anfragefehler::Serverfehler => {}
+    }
 }
 
 #[cfg(test)]
@@ -155,7 +177,7 @@ mod tests {
         let c = alle();
         assert_eq!(
             c.codes.len(),
-            22,
+            28,
             "jede Fehlerart hat einen eigenen Code: {:?}",
             c.codes
         );

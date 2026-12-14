@@ -867,5 +867,28 @@
       "encryption": true,
       "antivirus": true
     }
+  ],
+  "functions": [
+    {
+      "$id": "aenderungen",
+      "name": "aenderungen",
+      "runtime": "rust-1.83",
+      "execute": [
+        "users"
+      ],
+      "events": [],
+      "scopes": [
+        "rows.read",
+        "rows.write",
+        "teams.read"
+      ],
+      "schedule": "",
+      "timeout": 15,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/lib.rs",
+      "commands": "",
+      "path": "dist/funktionen/aenderungen"
+    }
   ]
 }
