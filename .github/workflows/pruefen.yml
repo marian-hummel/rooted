@@ -1,0 +1,52 @@
+# rooted – automatische Prüfung bei jedem Push und Pull Request. Lizenz: EUPL-1.2
+# Führt dieselben Prüfungen aus, die man lokal startet (siehe README, „Entwickeln und Testen“).
+# Nutzt nur die vorinstallierten Werkzeuge der GitHub-Runner (Rust, Node) und actions/checkout.
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust-Kern testen
+        run: cargo test --locked
+      - name: Rust statisch prüfen (clippy)
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Rust-Formatierung prüfen
+        run: cargo fmt --check
+      - name: Testdaten sind aktuell (Skript erzeugt dieselbe Datei)
+        run: |
+          node scripts/testdaten_erzeugen.mjs
+          git diff --exit-code scripts/testdaten/
+      - name: Schema, Testdaten und Projektregeln prüfen
+        run: node --test "scripts/tests/*.test.mjs"
+      - name: FES-Beispieldaten sind aktuell
+        run: |
+          node scripts/testdaten_fes.mjs
+          git diff --exit-code scripts/testdaten/
+
+  anwendung:
+    # Die Next.js-App mit Bun – wie Appwrite Sites: genau die Pakete aus bun.lock, testen, bauen.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anwendung
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bun installieren (offizielles npm-Paket, Version fest)
+        run: npm install --global bun@1.4.4
+      - name: Pakete exakt nach Lock-Datei installieren
+        run: bun install --frozen-lockfile
+      - name: App-Tests
+        run: bun test tests/
+      - name: App bauen (wie Appwrite Sites)
+        run: bun --bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

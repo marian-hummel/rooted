@@ -4,12 +4,18 @@
 //! Gemeinsamer Kern von rooted.
 //!
 //! Alles, was fachlich "richtig" sein muss, steht hier und nirgendwo sonst:
-//! * [`baum`]   – der umgekehrte Baum mit der festen Wurzel „Jesus“,
-//! * [`rechte`] – wer darf was (abhängig von Rolle, Datenquelle und Abteilung).
+//! * [`baum`]           – der umgekehrte Baum mit der festen Wurzel „Jesus“,
+//! * [`rechte`]         – wer darf was (Rolle aus Appwrite-Team-Rollen, Datenquelle, Abteilung),
+//! * [`aenderung`]      – der eine Weg zum Schreiben: Rechte + Baum-Regeln prüfen, dann ändern,
+//! * [`berechtigungen`] – welche Appwrite-Berechtigungen jede Zeile und Datei bekommt.
 //!
-//! Dieser Kern wird später zweimal übersetzt: als WebAssembly für den Browser
-//! (damit auch offline geprüft wird) und für die Appwrite-Functions (damit der
-//! Server verbindlich prüft). So können beide sich nie widersprechen.
+//! Dieser Kern wird zweimal übersetzt: als WebAssembly für den Browser
+//! (Offline-Arbeiten, sofortige Rückmeldung) und als Teil der Appwrite-Functions
+//! (verbindliche Prüfung auf dem Server). So können sich App und Server nie
+//! widersprechen. Der Kern selbst spricht nie mit dem Netz oder der Datenbank –
+//! das erledigen dünne Anschluss-Schichten außen herum (siehe docs/architektur.md).
 
+pub mod aenderung;
 pub mod baum;
+pub mod berechtigungen;
 pub mod rechte;

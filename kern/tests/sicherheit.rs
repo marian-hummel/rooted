@@ -9,6 +9,7 @@
 // Dazu werden alle Kombinationen durchprobiert bzw. tausende Zufallsfälle erzeugt
 // (ohne Zusatzbibliothek, mit festem Startwert, damit Fehler nachvollziehbar sind).
 
+use rooted_kern::aenderung::*;
 use rooted_kern::baum::*;
 use rooted_kern::rechte::*;
 use std::time::{Duration, Instant};
@@ -35,35 +36,10 @@ impl Zufall {
 // 1. Rechte: vollständige Prüfung aller Kombinationen
 // ===========================================================================
 
-const ALLE_RECHTE: [Recht; 9] = [
-    Recht::Lesen,
-    Recht::StrukturBearbeiten,
-    Recht::AbteilungenVerwalten,
-    Recht::FotosBearbeiten,
-    Recht::LinksVerwalten,
-    Recht::NutzerVerwalten,
-    Recht::DatenquelleUmschalten,
-    Recht::ErscheinungsbildBearbeiten,
-    Recht::UebersetzungenBearbeiten,
-];
-
-const ALLE_AKTIONEN: [Aktion; 15] = [
-    Aktion::Ansehen,
-    Aktion::StelleAnlegen,
-    Aktion::StelleAendern,
-    Aktion::StelleVerschieben,
-    Aktion::StelleLoeschen,
-    Aktion::PersonAnlegen,
-    Aktion::PersonAendern,
-    Aktion::PersonLoeschen,
-    Aktion::AbteilungVerwalten,
-    Aktion::FotoAendern,
-    Aktion::LinkVerwalten,
-    Aktion::NutzerVerwalten,
-    Aktion::DatenquelleUmschalten,
-    Aktion::ErscheinungsbildAendern,
-    Aktion::UebersetzungAendern,
-];
+// Die Listen kommen aus dem Kern; dort sichert ein Test ab, dass sie
+// vollständig sind (neue Aktion vergessen → Test schlägt fehl).
+const ALLE_RECHTE: [Recht; 9] = Recht::ALLE;
+const ALLE_AKTIONEN: [Aktion; 15] = Aktion::ALLE;
 
 const MODI: [Datenquelle; 2] = [Datenquelle::Manuell, Datenquelle::Synchronisiert];
 
@@ -494,6 +470,136 @@ fn verschieben_erzeugt_nie_einen_kreis_in_zufallsbaeumen() {
             assert_eq!(pruefe_baum(&kopie), Ok(()));
             if ergebnis.is_ok() {
                 baum = kopie;
+            }
+        }
+    }
+}
+
+// ===========================================================================
+// 5. Appwrite-Team-Rollen und der zentrale Änderungsweg
+// ===========================================================================
+
+#[test]
+fn falsch_geschriebene_team_rollen_geben_keine_rechte() {
+    // Nur exakt „owner“ bzw. exakte Rechtenamen zählen. Alles andere ergibt
+    // höchstens das Leserecht, das jedes Mitglied ohnehin hat.
+    for boese in [
+        "Owner",
+        "OWNER",
+        " owner",
+        "owner ",
+        "admin",
+        "*",
+        "",
+        "lesen*",
+        "Fotos_Bearbeiten",
+        "fotos-bearbeiten",
+        "struktur_bearbeiten ",
+    ] {
+        let r = Rolle::aus_team_rollen(&[boese]);
+        assert_eq!(r.rechte, vec![Recht::Lesen], "{boese:?}");
+    }
+}
+
+#[test]
+fn abteilungsrolle_schraenkt_nur_ein_und_gibt_nie_mehr() {
+    // Eine Abteilungsrolle allein gibt kein Schreibrecht – und zusammen mit
+    // owner schränkt sie den Admin auf die Abteilung ein.
+    let nur_abt = Rolle::aus_team_rollen(&["abt_kita"]);
+    assert_eq!(nur_abt.rechte, vec![Recht::Lesen]);
+    let admin_kita = Rolle::aus_team_rollen(&["owner", "abt_kita"]);
+    assert!(!pruefe(
+        Akteur::Nutzer(&admin_kita),
+        Aktion::StelleLoeschen,
+        Datenquelle::Manuell,
+        Some("realschule")
+    )
+    .ist_erlaubt());
+}
+
+#[test]
+fn zufaellige_aenderungen_halten_rechte_und_baum_ein() {
+    // Tausende zufällige Änderungen von zufälligen Rollen in beiden Modi:
+    // Wird eine übernommen, MUSS die Rechteprüfung sie erlauben; danach ist
+    // der Baum immer gültig. Wird sie abgelehnt, bleibt der Baum gleich.
+    let abteilungen = [None, Some("kita"), Some("realschule")];
+    for startwert in 1..=10u64 {
+        let mut z = Zufall(startwert.wrapping_mul(0x2545_F491_4F6C_DD1D));
+        let mut baum: Vec<Stelle> = vec![Stelle::neu("gf", None)];
+        let mut zaehler = 0usize;
+        for _ in 0..2000 {
+            let maske = z.bis(1 << ALLE_RECHTE.len()) as u32;
+            let scope = match z.bis(3) {
+                0 => None,
+                1 => Some(vec!["kita".to_string()]),
+                _ => Some(vec!["realschule".to_string()]),
+            };
+            let rolle = rolle_aus_maske(maske, scope);
+            let modus = MODI[z.bis(2)];
+            let akteur = if z.bis(10) == 0 {
+                Akteur::Schnittstelle
+            } else {
+                Akteur::Nutzer(&rolle)
+            };
+            let k = Kontext { akteur, modus };
+            let irgendeine = |z: &mut Zufall, baum: &[Stelle]| -> String {
+                if z.bis(8) == 0 {
+                    "gibt_es_nicht".into()
+                } else {
+                    baum[z.bis(baum.len())].id.clone()
+                }
+            };
+            let abt = abteilungen[z.bis(3)].map(str::to_string);
+            let aenderung = match z.bis(4) {
+                0 => {
+                    zaehler += 1;
+                    let mut s =
+                        Stelle::neu(&format!("n{zaehler}"), Some(&irgendeine(&mut z, &baum)));
+                    s.abteilung = abt;
+                    Aenderung::StelleAnlegen { stelle: s }
+                }
+                1 => Aenderung::StelleVerschieben {
+                    id: irgendeine(&mut z, &baum),
+                    neue_leitung: Some(irgendeine(&mut z, &baum)),
+                },
+                2 => Aenderung::StelleZuordnen {
+                    id: irgendeine(&mut z, &baum),
+                    abteilung: abt,
+                },
+                _ => Aenderung::StelleEntfernen {
+                    id: irgendeine(&mut z, &baum),
+                },
+            };
+            let vorher = baum.clone();
+            match wende_an(&mut baum, &aenderung, k) {
+                Ok(()) => {
+                    // Übernommen → die Rechteprüfung muss es erlaubt haben.
+                    let abt_vorher = |id: &str| {
+                        vorher
+                            .iter()
+                            .find(|s| s.id == id)
+                            .and_then(|s| s.abteilung.clone())
+                    };
+                    let geprueft = match &aenderung {
+                        Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
+                        Aenderung::StelleVerschieben { id, .. }
+                        | Aenderung::StelleEntfernen { id } => vec![abt_vorher(id)],
+                        Aenderung::StelleZuordnen { id, abteilung } => {
+                            vec![abt_vorher(id), abteilung.clone()]
+                        }
+                    };
+                    for a in geprueft {
+                        assert!(
+                            pruefe(akteur, aenderung.aktion(), modus, a.as_deref()).ist_erlaubt(),
+                            "ohne Recht übernommen: {aenderung:?}"
+                        );
+                    }
+                }
+                Err(_) => assert_eq!(baum, vorher, "Ablehnung darf nichts verändern"),
+            }
+            assert_eq!(pruefe_baum(&baum), Ok(()));
+            if baum.is_empty() {
+                baum.push(Stelle::neu("gf", None));
             }
         }
     }

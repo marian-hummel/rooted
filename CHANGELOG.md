@@ -1,6 +1,31 @@
 # Änderungsprotokoll
 
-## 14.12.2026 (6) – Auto-Deploy repariert, Anwendung läuft mit Bun
+## 14.12.2026 (8) – Korrekturen aus der Code-Prüfung von Appwrite (PR 2)
+- **Behoben (Datenschutz): Namen nur mit Einwilligung.** Außerhalb der Testumgebung schickt der
+  Server Vor- und Nachnamen nur noch, wenn bei der Person „Öffentliche Anzeige erlaubt“ gesetzt ist;
+  sonst bleibt die Karte ohne Namen. Vorher hätte eine Live-Konfiguration alle Namen öffentlich
+  gezeigt (Hinweis der automatischen Code-Prüfung von Appwrite, Umsetzungsplan Abschnitt 8).
+- **Behoben:** Profilbilder bekamen bei manchen Kennungen keinen Hautton (negativer Index).
+- **Behoben:** FES-Testdaten versehen jetzt auch Symbole und Markierungen mit der Vorsilbe `fes_`,
+  damit sie neben anderen Beispieldaten importiert werden können. Achtung: Bereits in Appwrite
+  importierte FES-Daten haben noch die alten Kennungen und müssten neu eingespielt werden.
+
+## 14.12.2026 (7) – Alle Entwicklungszweige zusammengeführt
+- **Zusammengeführt:** Umbau auf Appwrite-Funktionen (Rust-Kern, `appwrite.config.json`,
+  automatische Prüfung), erste Anwendung mit Auto-Deploy, Redesign der Arbeitsfläche mit
+  FES-Beispieldaten und die Umstellung auf Bun. Warum: Vier parallele Stände sollen ein
+  gemeinsamer, lauffähiger Stand auf `main` werden.
+- **Angepasst:** `appwrite.config.json` beschreibt jetzt genau die Tabellen, die im Testprojekt
+  wirklich existieren und die die App liest (u. a. `sprachen_json`, `symbole`, `markierungen`,
+  `aufgaben_i18n`); die Tabelle `rollen` ist als veraltet markiert. Der Rust-Kern kennt dieselben
+  Tabellen (Test erzwingt das). Warum: Ein `push` des Schemas darf keine Daten löschen und die
+  laufende App nicht brechen. Der Umbau auf das Zielschema folgt als eigener Schritt.
+- **Entfernt:** `appwrite/migrationen/002_symbole_aufgaben.json` – Inhalt steckt jetzt in
+  `appwrite.config.json`.
+- **Neu:** Die automatische Prüfung (GitHub Actions) testet und baut auch die App (`anwendung/`,
+  mit Bun 1.4.4 und `bun install --frozen-lockfile` wie in Appwrite) und prüft, dass die FES-Beispieldaten reproduzierbar sind.
+
+## 14.12.2026 (6b) – Auto-Deploy repariert, Anwendung läuft mit Bun
 - **Behoben: Neue Versionen gingen nicht mehr automatisch live.** Ursache: Die Appwrite-Site
   baut den Zweig `main` aus dem Ordner `anwendung/`. Dieser Ordner war aber nie nach `main`
   zusammengeführt worden (nur auf Entwicklungszweigen). Auf `main` entstand deshalb gar kein
@@ -14,14 +39,55 @@
   Build-Befehl `bun --bun run build` (vorher `npm install` / `npm run build`, obwohl schon Bun
   eingestellt war). Site-Statistik abgeschaltet – sie war entgegen der Doku eingeschaltet.
 - **Projektprüfung:** verlangt jetzt `bun.lock` und verbietet eine zusätzliche `package-lock.json`.
-- **Behoben (Datenschutz): Namen nur mit Einwilligung.** Außerhalb der Testumgebung schickt der
-  Server Vor- und Nachnamen nur noch, wenn bei der Person „Öffentliche Anzeige erlaubt“ gesetzt ist;
-  sonst bleibt die Karte ohne Namen. Vorher hätte eine Live-Konfiguration alle Namen öffentlich
-  gezeigt (Hinweis der automatischen Code-Prüfung von Appwrite, Umsetzungsplan Abschnitt 8).
-- **Behoben:** Profilbilder bekamen bei manchen Kennungen keinen Hautton (negativer Index).
-- **Behoben:** FES-Testdaten versehen jetzt auch Symbole und Markierungen mit der Vorsilbe `fes_`,
-  damit sie neben anderen Beispieldaten importiert werden können. Achtung: Bereits in Appwrite
-  importierte FES-Daten haben noch die alten Kennungen und müssten neu eingespielt werden.
+## 14.12.2026 (6) – Umstellung auf Bun
+- **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
+  Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.
+- Befehle in README und Skript-Kommentaren angepasst: `bun scripts/testdaten_erzeugen.mjs`,
+  `bun test scripts/tests/`. Am Code selbst war nichts zu ändern; mit Bun 1.4.4 geprüft
+  (Testdaten byte-gleich, 17 von 17 Tests bestanden). Node.js funktioniert weiterhin.
+- Umsetzungsplan und `docs/entstehung.md`: Bun als Laufzeit, spätere Pakete über `bun install`
+  mit Lock-Datei `bun.lock`.
+
+## 14.12.2026 (5) – Auto-Deploy auf Appwrite repariert
+- **Behoben: Neue Versionen wurden nicht mehr automatisch veröffentlicht.** Ursache: Die
+  Appwrite-Site wurde (wie vorgesehen) auf den Produktionszweig `main` umgestellt, die Anwendung
+  im Ordner `anwendung/` war aber nur auf dem Entwicklungszweig `claude/happy-mayer-cg95ei` und
+  nie nach `main` zusammengeführt worden. Auf `main` fand Appwrite daher nichts zu bauen.
+  Lösung: Die Anwendung wird mit diesem Stand nach `main` zusammengeführt; danach löst jeder Push
+  auf `main` wieder ein Deployment aus.
+- **Merksatz:** Pushes auf andere Zweige erzeugen in Appwrite nur Vorschau-Deployments, die nicht
+  live geschaltet werden. Live geht nur, was auf `main` landet.
+
+## 14.12.2026 (4) – Umbau auf Appwrite-Funktionen, Grundgerüst zum Weiterentwickeln
+Warum: Prüfung des gesamten Codes darauf, was selbst gebaut war, obwohl Appwrite es fertig
+mitbringt. Ergebnis und Begründungen: `docs/architektur.md`.
+- **Rechte = Appwrite-Team-Rollen** statt eigener Tabelle `rollen`. Einladen, Rollen vergeben,
+  Entfernen übernimmt Appwrite. Neu im Kern: `Rolle::aus_team_rollen`, `Recht::team_rolle`,
+  `owner` = alle Rechte, `abt_<id>` = Abteilungsbeschränkung.
+- **Neu: `kern::aenderung`** – ein einziger Weg für alle Strukturänderungen (online und offline):
+  erst Rechte, dann Baum-Regeln, dann ändern. Beim Zuordnen zu einer Abteilung wird das Recht für
+  die alte *und* die neue Abteilung geprüft. Unbekannte Felder im JSON werden abgelehnt.
+- **Neu: `kern::berechtigungen`** – legt an einer Stelle fest, welche Appwrite-Zeilen- und
+  Dateirechte jede Zeile/Datei bekommt. Lesen direkt aus Appwrite (dadurch SSR und Realtime ohne
+  eigene Schnittstelle); Erscheinungsbild und Fotos schreibt die App direkt, Appwrite prüft.
+- **Fehler als Codes**: Ablehnungen kommen als JSON-Code (`{"code":"kreis","wert":"gf"}`),
+  damit die Oberfläche sie in jede Sprache übersetzen kann. Deutsche Fehlertexte nennen Rechte
+  jetzt verständlich („Fotos bearbeiten“ statt „FotosBearbeiten“).
+- **Schema ersetzt:** `appwrite/migrationen/001_grundschema.json` (eigenes Format, ohne Werkzeug)
+  → `appwrite.config.json` im offiziellen Format der Appwrite-CLI, inklusive Speicher-Buckets
+  (Fotos; Logo/Schriften) mit Größengrenze, erlaubten Dateitypen, Virenscan, Verschlüsselung.
+  Tabelle `rollen` entfällt; `einrichtungen`/`erscheinungsbild` haben die Team-ID als Zeilen-ID;
+  Listen als echte Listenspalten statt JSON-Text; Farben als einzelne Spalten; Protokoll um
+  Gerät und Ergebnis (übernommen/abgelehnt) erweitert.
+- **Tests:** 87 Rust-Tests (vorher 57), u. a. Zufallsprüfung des Änderungswegs, feindliche
+  Team-Rollen, feindliche Team-Kennungen in Berechtigungen, Abgleich Kern ↔ Appwrite-Konfiguration;
+  Vollständigkeitsprüfung der Rechte-/Aktionslisten. Schema-Tests auf das neue Format umgestellt.
+- **Neu: automatische Prüfung** bei jedem Push (`.github/workflows/pruefen.yml`): Tests, clippy,
+  Formatierung, Testdaten aktuell, Projektregeln.
+- **Dokumentation:** neu `docs/architektur.md` (Appwrite-Funktionsübersicht, Bausteine, Rezepte
+  zum Erweitern) und `docs/roadmap.md`; Umsetzungsplan auf Version 3, README, `entstehung.md`.
+- **Hinweis:** Im Appwrite-Konto gibt es inzwischen ein Projekt „rooted“. Es wurde nicht
+  angefasst, weil seine ID nicht auf `-test` endet (Trennung Test/Live). Siehe Roadmap.
 
 ## 14.12.2026 (5) – Redesign der Arbeitsfläche, Symbole, Markierungen, FES-Beispieldaten
 - **Neu: Komplettes Redesign.** Nur noch die Arbeitsfläche (Canvas, Figma-Stil, auch per Touch);
@@ -67,15 +133,6 @@
   (keine Statistik-Dienste).
 - **Auto-Deploy:** Jeder Push auf den Produktionszweig löst ein Deployment aus. Vorläufig ist das
   `claude/happy-mayer-cg95ei`; nach dem Zusammenführen nach `main` in der Site auf `main` umstellen.
-
-## 14.12.2026 (4a) – Umstellung auf Bun (Skripte und Tests)
-- **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
-  Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.
-- Befehle in README und Skript-Kommentaren angepasst: `bun scripts/testdaten_erzeugen.mjs`,
-  `bun test scripts/tests/`. Am Code selbst war nichts zu ändern; mit Bun 1.4.4 geprüft
-  (Testdaten byte-gleich, 17 von 17 Tests bestanden). Node.js funktioniert weiterhin.
-- Umsetzungsplan und `docs/entstehung.md`: Bun als Laufzeit, spätere Pakete über `bun install`
-  mit Lock-Datei `bun.lock`.
 
 ## 14.12.2026 (3) – Bau beginnt: Rust-Kern, Schema, Testdaten, Tests
 - **Neu: Rust-Kern** (`kern/`, Phase 1 des Plans). Enthält den umgekehrten Baum mit der festen

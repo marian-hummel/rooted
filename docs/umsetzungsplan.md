@@ -1,7 +1,8 @@
 # Umsetzungsplan „rooted“
 
-> Stand: 14.12.2026 · Status: **Version 2, abgestimmt mit dem Auftraggeber** (verbleibende
-> Fragen in Abschnitt 12) · Lizenz: EUPL 1.2
+> Stand: 14.12.2026 · Status: **Version 3** – Fachkonzept abgestimmt; technische Umsetzung
+> auf Appwrite-Funktionen umgestellt (siehe [`architektur.md`](architektur.md)), nächste
+> Schritte in [`roadmap.md`](roadmap.md). Offene Fragen in Abschnitt 13 · Lizenz: EUPL 1.2
 
 Dieses Dokument beschreibt, wie die Organigramm-Software gebaut wird. Es ist bewusst so
 geschrieben, dass auch Nicht-Entwickler den Aufbau nachvollziehen können.
@@ -102,10 +103,11 @@ nie widersprechen.
                                   │ Appwrite                                   │
                                   │  ├─ Auth + Teams (Rollen)                  │
                                   │  ├─ TablesDB (Daten)                       │
-                                  │  ├─ Storage (Fotos)                        │
+                                  │  ├─ Storage (Fotos, Logo, Schriften)       │
+                                  │  ├─ Sites (hostet Website und App)         │
                                   │  ├─ Realtime (Live-Aktualisierung)         │
                                   │  └─ Functions (Rust):                      │
-                                  │       • sync     – Offline-Änderungen übernehmen
+                                  │       • aenderungen – jede Strukturänderung (online + offline)
                                   │       • scim     – SCIM-2.0-Schnittstelle   │
                                   │       • import   – Dateien/Abruf (CSV, JSON)│
                                   │       • teilen   – öffentliche Ansicht filtern
@@ -131,10 +133,11 @@ Appwrite bietet (Stand heute) **keinen fertigen Offline-Abgleich für Web-Apps**
 einfach und nachvollziehbar selbst gebaut – auf Basis von Appwrite-Functions und Realtime:
 
 1. Jede Bearbeitung wird **sofort lokal** gespeichert und zusätzlich als **Änderung** in eine
-   Warteschlange („Ausgang“) geschrieben, z. B. `{ art: "verschieben", karte: X, neue_leitung: Y }`.
+   Warteschlange („Ausgang“) geschrieben, z. B. `{ "art": "stelle_verschieben", "id": "X", "neue_leitung": "Y" }` (Typ `Aenderung` im Kern).
 2. Jede Änderung bekommt einen **Zeitstempel** (hybride logische Uhr) und die Geräte-ID.
-3. Sobald Internet da ist, schickt die App den Ausgang an die Function **`sync`** (Rust).
-4. `sync` prüft Rechte und Regeln (mit `kern`), übernimmt gültige Änderungen und antwortet mit
+3. Sobald Internet da ist, schickt die App den Ausgang an die Function **`aenderungen`** (Rust).
+   Online passiert genau dasselbe, nur sofort – es gibt keinen zweiten Schreibweg.
+4. `aenderungen` prüft Rechte und Regeln (mit `kern`), übernimmt gültige Änderungen und antwortet mit
    allen Änderungen, die das Gerät noch nicht kennt.
 5. Über **Appwrite Realtime** erfahren andere geöffnete Geräte sofort davon.
 
@@ -200,7 +203,7 @@ Anwendung – jede Einrichtung kann ihr eigenes Umwandlungsskript (auch mit KI) 
 ### 6.3 Was im synchronisierten Modus noch bearbeitet werden darf
 
 - **Struktur, Personen, Positionen, Abteilungen**: nur über die Schnittstelle. Die Sperre gilt
-  **auf dem Server** (Appwrite-Rechte + Prüfung in `sync`), nicht nur in der Oberfläche.
+  **auf dem Server** (Appwrite-Zeilenrechte + Prüfung in der Function `aenderungen`), nicht nur in der Oberfläche.
 - **Fotos**: kommen über die Schnittstelle, können aber **zusätzlich** in rooted geändert werden –
   sofern die Rolle das Recht „Fotos bearbeiten“ hat. Eine manuelle Foto-Änderung wird markiert und
   vom nächsten Abgleich nicht überschrieben (einstellbar).
@@ -225,11 +228,14 @@ Rechte werden pro **Rolle** vergeben; Admins können eigene Rollen anlegen und H
 | Übersetzungen bearbeiten | | einstellbar | ✔ |
 | Eigene Sprache wählen | ✔ | ✔ | ✔ |
 
-Technisch: Appwrite Teams (eine Einrichtung = ein Team) für die Mitgliedschaft; die Rechte je
-Rolle liegen in einer Tabelle und werden **bei jedem Aufruf** in den Rust-Functions geprüft.
-Direkte Schreibrechte auf die Tabellen haben Nutzer nicht – geschrieben wird nur über Functions.
-Rechte können optional auf einzelne Abteilungen beschränkt werden (z. B. Kitaleitung darf nur
-die Kita bearbeiten).
+Technisch: **Appwrite Teams** – eine Einrichtung = ein Team, jedes Recht = eine **Team-Rolle**
+(z. B. `fotos_bearbeiten`), `owner` = Admin. Einladen und Rollen vergeben übernimmt Appwrite.
+„Rollen“ wie *Bearbeitung* sind in der Oberfläche Vorlagen, die mehrere Team-Rollen setzen.
+Die Struktur wird nur über die Function `aenderungen` geschrieben, die **bei jedem Aufruf** mit
+dem Kern prüft. Erscheinungsbild und Fotos schreibt die App direkt; Appwrite prüft dabei die
+Team-Rolle über Zeilen- bzw. Dateirechte. Rechte können auf einzelne Abteilungen beschränkt
+werden (Team-Rolle `abt_<abteilung>`, z. B. Kitaleitung darf nur die Kita bearbeiten).
+Einzelheiten: [`architektur.md`](architektur.md), Abschnitt 6.
 
 ## 8. Öffentliches Teilen
 
@@ -304,45 +310,41 @@ Regeln:
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `einrichtungen` | name, datenquelle (manuell/synchronisiert), fotos_manuell_ueberschreibbar, sprachen, standardsprache, wurzel_beschriftung (je Sprache, Standard „Jesus“) |
-| `erscheinungsbild` | einrichtung, schrift_ueberschrift (Datei-ID), schrift_text (Datei-ID), farben (Haupt, Akzent, Hintergrund, Text, Linien, Karte), logo (Datei-ID) |
+| `einrichtungen` (Zeilen-ID = Team-ID) | name, datenquelle (manuell/synchronisiert), fotos_manuell_ueberschreibbar, sprachen, standardsprache, wurzel_beschriftung (je Sprache, Standard „Jesus“) |
+| `erscheinungsbild` (Zeilen-ID = Team-ID) | schrift_ueberschrift (Datei-ID), schrift_text (Datei-ID), logo (Datei-ID), farbe_haupt, _akzent, _hintergrund, _text, _linien, _karte |
 | `abteilungen` | einrichtung, name (je Sprache), farbe, reihenfolge, externe_id |
 | `stellen` (Karten im Baum) | einrichtung, titel (je Sprache), **geleitet_von** (Stelle darunter oder Wurzel), abteilung, standort, sortierung, quelle, externe_id |
 | `personen` | vorname, nachname, foto (Datei-ID), foto_manuell, e-mail (optional), externe_id, aktiv, oeffentlich_erlaubt |
 | `besetzungen` | stelle, person, anteil (optional) |
-| `rollen` | einrichtung, name, rechte (Liste), abteilungen (optional) |
 | `freigaben` | einrichtung, code (nur als Hash gespeichert), abteilungen, felder, ablauf, widerrufen |
-| `aenderungen` | Protokoll aller übernommenen Änderungen (wer, wann, was, Quelle) |
+| `aenderungen` | Protokoll aller Änderungen (wer, wann, was, Quelle, Gerät, übernommen/abgelehnt mit Grund) |
+
+Rollen und Rechte stehen **nicht** in einer Tabelle, sondern sind Team-Rollen in Appwrite.
+Die vollständige Definition steht in `appwrite.config.json`.
 
 Die Wurzel „Jesus“ ist **kein** Datensatz, der gelöscht werden könnte, sondern fest im `kern`
 verankert. Mehrere Einrichtungen (z. B. Träger mit Schule und Kita an verschiedenen Orten) sind
 über Appwrite Teams möglich; der Normalfall ist **eine Einrichtung mit mehreren Abteilungen**.
 
-Datenbank-Änderungen nur über **Migrationsskripte** (`appwrite/migrationen/`), zuerst im
-Test-Projekt geprüft.
+Datenbank-Änderungen nur über `appwrite.config.json` (Format der Appwrite-CLI), zuerst im
+Test-Projekt übertragen; Datenumbauten zusätzlich als nummeriertes Skript in `appwrite/migrationen/`.
 
 ## 10. Projektaufbau (ein Repository)
 
 ```
 rooted/
-├─ website/                 Astro: Vorstellung + Dokumentation
-├─ app/                     Next.js: die eigentliche Anwendung
-├─ kern/                    Rust: Fachlogik (→ WebAssembly + Functions)
-├─ funktionen/
-│  ├─ sync/                 Offline-Änderungen übernehmen
-│  ├─ scim/                 SCIM-2.0-Schnittstelle
-│  ├─ import/               CSV/JSON-Import
-│  └─ teilen/               öffentliche Ansicht (gefiltert)
-├─ appwrite/                Appwrite-Konfiguration, Migrationen
-├─ beispiele/
-│  └─ umwandlung/           Beispielskript: Export → SCIM
-├─ scripts/
-│  └─ testdaten_erzeugen    erfundene Testdaten im TEST-Projekt
-├─ docs/
-├─ .env.example, README.md, CHANGELOG.md, LICENSE
+├─ kern/                    Rust: Fachregeln (→ WebAssembly + Functions)   [vorhanden]
+├─ appwrite.config.json     Datenbank und Speicher (Appwrite-CLI)          [vorhanden]
+├─ scripts/                 Testdaten und Prüfungen                       [vorhanden]
+├─ docs/                    Plan, Architektur, Roadmap, Entstehung         [vorhanden]
+├─ .github/workflows/       automatische Prüfung bei jedem Push           [vorhanden]
+├─ funktionen/              Rust-Functions: aenderungen, teilen, scim …   [Roadmap Phase 3+]
+├─ app/                     Next.js: die eigentliche Anwendung            [Roadmap Phase 4]
+├─ website/                 Astro: Vorstellung + Dokumentation            [Roadmap Phase 10]
+└─ beispiele/umwandlung/    Beispielskript: Export → SCIM                 [Roadmap Phase 9]
 ```
 
-(Der Repository-Name `organigrammer` kann bleiben oder später in `rooted` umbenannt werden.)
+Ordner entstehen erst, wenn es Inhalt für sie gibt – keine leeren Platzhalter.
 
 ## 11. Test- und Live-Daten, Datenschutz, Sicherheit
 
@@ -365,30 +367,18 @@ rooted/
 - Fotos nur mit Einwilligung; öffentliche Anzeige nur mit gesonderter Einwilligung (Abschnitt 8).
 
 **Sicherheit**
-- Rechte bei **jedem** Aufruf auf dem Server prüfen; Nutzer schreiben nie direkt in Tabellen.
+- Rechte bei **jedem** Aufruf auf dem Server prüfen: Struktur nur über die Function (Kern prüft),
+  alles andere über Appwrite-Zeilen- und Dateirechte. Keine Tabellenrechte für Nutzer.
 - SCIM-Schlüssel und Freigabe-Codes nur als Hash speichern, lange Zufallswerte.
 - Eingaben begrenzen (Längen, Bildgröße 5 MB, nur JPEG/PNG/WebP), Ausgaben maskieren (React
   standardmäßig, kein `dangerouslySetInnerHTML`), Schutz gegen fremde Formulare (CSRF).
-- Begrenzung der Aufrufe (Rate-Limit) für SCIM und öffentliche Links.
+- Begrenzung der Aufrufe (Rate-Limit) für SCIM und öffentliche Links: eingebaute
+  Missbrauchsgrenzen von Appwrite (Cloud zusätzlich Firewall-Regeln), kein eigener Zähler.
 - Sicherheitsdurchgang (Agent *sicherheits-pruefer* bzw. Auftrag C) nach jeder Phase.
 
 ## 12. Umsetzung in kleinen, ausprobierbaren Schritten
 
-| Phase | Ergebnis zum Ausprobieren |
-|---|---|
-| **0 Grundlagen** | Repository-Gerüst, Dokumentation, Technikentscheidung. *(erledigt)* |
-| **1 Kern** | Rust-Modul `kern` mit Tests: „Wurzel Jesus bleibt“, „Kreis wird verhindert“, „Rechte: Lesen darf nichts ändern“. *(erledigt, 14.12.2026)* |
-| **2 Appwrite-Test-Projekt** | Tabellen per Migration, `testdaten_erzeugen` füllt erfundene Daten. *(Schema und Testdaten fertig; Anlegen in Appwrite wartet auf das Projekt `rooted-test`)* |
-| **3 Anzeige** | Next.js zeigt den umgekehrten Baum mit Abteilungsrahmen und Personenkarten (SSR), nur lesend. |
-| **4 Bearbeiten (online)** | Anlegen, Bearbeiten, Verschieben, Löschen; Rollen und Rechte. |
-| **5 Suche & Filter** | Sofortsuche und Filter über `kern.wasm`. |
-| **6 Offline** | Service Worker, IndexedDB, Ausgang, Function `sync`. Test: WLAN aus, bearbeiten, WLAN an. |
-| **6a Erscheinungsbild** | Schriften und Farben hochladen/wählen, Live-Vorschau, Kontrastprüfung. |
-| **6b Mehrsprachigkeit** | Oberfläche Deutsch/Englisch, Inhalte je Sprache, Nutzersprache im Profil. |
-| **7 Öffentliches Teilen** | Freigabe-Links mit Feldauswahl, Function `teilen`. |
-| **8 Synchronisiert** | Umschalter, Server-Sperre, SCIM-Schnittstelle, CSV-Import, Beispiel-Umwandlungsskript. |
-| **9 Website** | Astro-Seite mit Vorstellung, Dokumentation (aus `docs/`), Anmelden-Knopf. |
-| **10 Betrieb** | Anleitung Appwrite-Einrichtung, Backup, Sicherheitsdurchgang, Veröffentlichung im Code-Pool. |
+Die Phasen mit Stand und nächsten Schritten stehen in [`roadmap.md`](roadmap.md).
 
 ### 12.1 Voraussichtlich nötige Bibliotheken (zur Zustimmung, noch nicht eingebaut)
 
@@ -397,9 +387,11 @@ rooted/
 | astro | Website | MIT |
 | next, react, react-dom | App | MIT |
 | appwrite (Web-SDK), node-appwrite (Server-SDK für SSR, läuft auch unter Bun) | Verbindung zu Appwrite | BSD-3-Clause |
+| appwrite-cli (Werkzeug, nicht in der App) | `appwrite.config.json` ins Projekt übertragen | BSD-3-Clause |
+| openruntimes, appwrite (Rust) | Rust-Functions: Laufzeit und offizielles SDK | BSD-3-Clause |
 | serde, serde_json (Rust) | Daten lesen/schreiben | MIT/Apache-2.0 |
 | wasm-bindgen (Rust) | Rust im Browser | MIT/Apache-2.0 |
-| reqwest (Rust) | Fotos abrufen, Appwrite-API | MIT/Apache-2.0 |
+| reqwest (Rust) | Fotos aus SCIM abrufen (nur falls das Appwrite-SDK nicht reicht) | MIT/Apache-2.0 |
 | csv (Rust) | CSV-Import | MIT/Unlicense |
 | sha2, rand (Rust) | Schlüssel/Codes erzeugen und hashen (Krypto nie selbst bauen) | MIT/Apache-2.0 |
 
