@@ -298,6 +298,24 @@ Entscheidungen zu #12 (Kern als WebAssembly):
 - Beim Ausprobieren gefunden: Die Warnung stand zuerst in der (schlecht lesbaren) Textfarbe – jetzt
   feste Farben.
 
+Entscheidungen zu #11 (Zielschema im Testprojekt, Antwort „Ja, per fetch-Skript“):
+- **Zwei Schritte statt einem:** „erweitern“ fügt nur hinzu (neue Spalten, Teams, Rechte, kopierte
+  Daten), „aufraeumen“ löscht erst, wenn die App die neuen Spalten liest. So ist die App auf `main`
+  zu keinem Zeitpunkt kaputt. „aufraeumen“ prüft vor dem Löschen, dass jede Zeile übertragen ist,
+  und löscht `rollen` nur, wenn die Tabelle leer ist.
+- **Team-ID = Einrichtungs-ID:** keine zusätzliche Zuordnungstabelle; `ROOTED_TEAM_ID` entfällt.
+- **Ungültige Listeneinträge** (keine Kennung, keine Sprache) werden beim Kopieren weggelassen.
+- **Ausführung in dieser Sitzung über das Appwrite-MCP**, weil hier kein API-Schlüssel vorliegt
+  (Geheimnisse werden bewusst nicht angezeigt). Die Schritte entsprechen dem Skript; Sammel-
+  Aktualisierungen je Einrichtung bzw. je gleicher Symbolliste. Vorher geprüft: im Projekt stehen nur
+  die erfundenen Einrichtungen `musterschule` und `fes`.
+- **Beobachtet:** Die FES-Stellen im Testprojekt verweisen auf Symbole ohne `fes_`-Vorsilbe (Stand
+  eines älteren Uploads); die Symboltabelle passt dazu. Übernommen wie vorgefunden.
+- Prompt dazwischen (wörtlich): „kannst du nicht einfach machen, dass alle aktionen in appwrite mcp
+  automatisch immer erlaubt werden, ich will nicht jedesmal drücken..“ und „es gibt aber keine
+  live-datenbank, deshalb kannst du das jetzt problemlos machen...“ → `.claude/settings.json` erlaubt
+  das Appwrite-MCP; die README rät, das bei einer Live-Datenbank zu entfernen.
+
 ## 14.12.2026 – Suchleiste ruhiger (Prompt, wörtlich)
 
 > mir gefällt nicht, dass die farbe um die suchleiste so bunt sind. etwas weniger penetrant und
