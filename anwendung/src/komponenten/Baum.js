@@ -66,6 +66,50 @@ function Knoten({ k, tiefe, zu, treffer, gewaehlt, ...rest }) {
   );
 }
 
+/**
+ * Das Zeichen der Wurzel: Ostermorgen – Kreuz auf dem Hügel, das offene Grab mit Licht
+ * in der Öffnung, der weggerollte Stein und die aufgehende Sonne. Reine Vektorgrafik
+ * (nichts wird nachgeladen), deshalb in jeder Zoomstufe scharf.
+ */
+function Wurzelzeichen() {
+  return (
+    <svg className="wurzel-zeichen" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="wurzel-himmel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2f2b4f" />
+          <stop offset=".45" stopColor="#8a4f5a" />
+          <stop offset=".72" stopColor="#f0a85a" />
+          <stop offset="1" stopColor="#fde7a8" />
+        </linearGradient>
+        <radialGradient id="wurzel-sonne">
+          <stop offset="0" stopColor="#fffbe8" />
+          <stop offset=".5" stopColor="#ffe9a6" stopOpacity=".9" />
+          <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="wurzel-kreis">
+          <circle cx="50" cy="50" r="47" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#wurzel-kreis)">
+        <rect width="100" height="100" fill="url(#wurzel-himmel)" />
+        {/* aufgehende Sonne hinter dem Hügel */}
+        <circle cx="50" cy="70" r="30" fill="url(#wurzel-sonne)" />
+        {/* Hügel */}
+        <path d="M0 74 C 20 62, 40 60, 58 66 S 88 72, 100 70 L100 100 L0 100 Z" fill="#3b2a1a" />
+        {/* Kreuz auf dem Hügel */}
+        <path d="M31 18 V64 M22 30 H40" stroke="#3b2a1a" strokeWidth="4.5" strokeLinecap="round" fill="none" />
+        {/* Grabfelsen mit offener, leuchtender Öffnung */}
+        <path d="M48 77 C 48 61, 56 55, 65 55 C 74 55, 81 62, 81 77 Z" fill="#634630" stroke="#2e2014" strokeWidth="1" />
+        <path d="M59 77 V70 A 6 6 0 0 1 71 70 V77 Z" fill="#fff1c2" />
+        {/* weggerollter Stein */}
+        <circle cx="86.5" cy="73" r="6" fill="#8a6a4a" stroke="#2e2014" strokeWidth="1" />
+      </g>
+      {/* goldener Ring */}
+      <circle cx="50" cy="50" r="47" fill="none" stroke="#c9a227" strokeWidth="3" />
+    </svg>
+  );
+}
+
 function Baum({ wurzeln, wurzelText, zu, treffer, gewaehlt, bearbeiten, texte, onKlick, onZaehler, onDetails, onPlus }) {
   const rest = { texte, bearbeiten, onKlick, onZaehler, onDetails, onPlus };
   return (
@@ -77,7 +121,8 @@ function Baum({ wurzeln, wurzelText, zu, treffer, gewaehlt, bearbeiten, texte, o
               +
             </button>
           )}
-          {wurzelText}
+          <Wurzelzeichen />
+          <span className="wurzel-name">{wurzelText}</span>
         </div>
         {wurzeln.length > 0 && (
           <ul>

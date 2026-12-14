@@ -263,3 +263,22 @@ Entscheidungen: Regenbogen-Verlauf und Drehanimation entfernt. Glasfläche aus `
 (`inset box-shadow`), weil ein Verlauf hinter durchscheinendem Glas die ganze Fläche einfärbt.
 Fokus: 4-px-Ring in der Akzentfarbe mit 12 % Deckkraft – passt sich jeder Einrichtungsfarbe an.
 Geprüft hell und dunkel mit einer lokalen Vorschau auf erfundenen FES-Daten.
+
+## 14.12.2026 – Ein-/Ausklappen ohne Verrutschen, neue Wurzel (Prompts, wörtlich)
+
+> wenn ich die untergeordneten User einfahre, dann verschiebt sich der user selbst komplett, sodass
+> man wieder dorthin muss, also es verschwindet aus dem sichtfeld. wenn ich ein- oder ausfahre, dann
+> soll sich nichts verschieben, sondern ich will, dass es am selben platz bleibt vom anschauen her
+
+> Jesus als Wurzel ist noch nicht schön umgesetzt, überlege dir etwas schöneres, vielleicht ein
+> symbol mit kreuz und offenem Grab und einem schönen Schriftzug Jesus.
+
+Entscheidungen: Ursache war die Zentrierung – wird der Baum schmaler oder breiter, wandern alle
+Karten. Lösung in `Organigramm.js` („Anker“): vor dem Umschalten die Bildschirmlage der Karte
+messen, nach dem Neuzeichnen (`useLayoutEffect`, also vor der Anzeige) erneut messen und die
+Verschiebung von der Ansicht abziehen. So gibt es kein sichtbares Springen. Läuft gerade eine
+weiche Kamerafahrt, wird sie vorher ans Ziel gesetzt, damit nicht ein Zwischenstand gemessen wird.
+Wurzel: Emblem als eingebettetes SVG in `Baum.js` (Kreuz, offenes Grab, Stein, Morgensonne) –
+das offene Grab mit Licht steht für die Auferstehung. Schrift: Palatino/Book Antiqua/Georgia
+(auf den Geräten vorhanden), Farbe über `--text`, damit alle Farbvorlagen passen.
+Geprüft mit einer lokalen Vorschau auf erfundenen FES-Daten: Kartenlage vor/nach dem Klappen identisch.

@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (15) – Ansicht bleibt beim Ein-/Ausklappen stehen; neue Wurzel „Jesus“
+- **Behoben:** Beim Ein- oder Ausklappen einer Leitung rutschte die angeklickte Karte zur Seite
+  und verschwand aus dem Blick, weil sich die Breite des (zentrierten) Baums änderte. Jetzt
+  merkt sich die App die Bildschirmlage der Karte vorher und schiebt die Ansicht nach dem
+  Neuzeichnen genau so nach, dass die Karte an derselben Stelle bleibt. Bei „Alle ein-/ausklappen“
+  bleibt die Wurzel stehen. Warum: Wunsch der Auftraggeberin – man soll nicht neu suchen müssen.
+- **Geändert:** Die Wurzel ist kein brauner Balken mit Text mehr, sondern ein rundes Emblem
+  (Ostermorgen: Kreuz auf dem Hügel, offenes Grab mit Licht, weggerollter Stein, aufgehende Sonne,
+  goldener Ring) mit einem Schriftzug in klassischer Serifenschrift und feiner goldener Zierlinie.
+  Reine Vektorgrafik und vorhandene Systemschriften – nichts wird nachgeladen.
+
 ## 14.12.2026 (14) – Ruhigere Suchleiste im Glas-Look
 - **Geändert:** Die Suchleiste hat keinen bunten, drehenden Regenbogenrand mehr. Stattdessen:
   milchig-transparentes Glas mit Unschärfe dahinter, feine helle Lichtkante, weicher Schatten.
