@@ -1,0 +1,16 @@
+# Zugangsdaten und lokale Einstellungen – nie veröffentlichen
+.env
+.env.*
+!.env.example
+
+# Interne Berichte – nie veröffentlichen
+docs/pruefbericht.md
+docs/sicherheitsbericht.md
+docs/steckbrief.md
+
+# Build-Ergebnisse und Abhängigkeiten
+node_modules/
+.next/
+dist/
+target/
+pkg/
