@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (5) – Auto-Deploy auf Appwrite repariert
+- **Behoben: Neue Versionen wurden nicht mehr automatisch veröffentlicht.** Ursache: Die
+  Appwrite-Site wurde (wie vorgesehen) auf den Produktionszweig `main` umgestellt, die Anwendung
+  im Ordner `anwendung/` war aber nur auf dem Entwicklungszweig `claude/happy-mayer-cg95ei` und
+  nie nach `main` zusammengeführt worden. Auf `main` fand Appwrite daher nichts zu bauen.
+  Lösung: Die Anwendung wird mit diesem Stand nach `main` zusammengeführt; danach löst jeder Push
+  auf `main` wieder ein Deployment aus.
+- **Merksatz:** Pushes auf andere Zweige erzeugen in Appwrite nur Vorschau-Deployments, die nicht
+  live geschaltet werden. Live geht nur, was auf `main` landet.
+
 ## 14.12.2026 (4) – Umbau auf Appwrite-Funktionen, Grundgerüst zum Weiterentwickeln
 Warum: Prüfung des gesamten Codes darauf, was selbst gebaut war, obwohl Appwrite es fertig
 mitbringt. Ergebnis und Begründungen: `docs/architektur.md`.

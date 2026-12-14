@@ -116,7 +116,7 @@ Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlich
 
 ## Veröffentlichung (Appwrite Sites, Auto-Deploy)
 Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
-Produktionszweig automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
+Produktionszweig `main` automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
 Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Scopes `databases.read`,
 `tables.read`, `rows.read`, Variablen `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`.
 Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
