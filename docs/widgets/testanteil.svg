@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="266" viewBox="0 0 600 266" role="img" aria-labelledby="t d">
   <title id="t">Testanteil am Code</title>
-  <desc id="d">Anteil Testcode je Bereich. Rust-Kern: 56 Prozent; Function: 17 Prozent; Kern im Browser: 48 Prozent; App: 17 Prozent; Skripte, Schema, Regeln: 38 Prozent. Das ist keine Zeilenabdeckung.</desc>
+  <desc id="d">Anteil Testcode je Bereich. Rust-Kern: 56 Prozent; Function: 17 Prozent; Kern im Browser: 48 Prozent; App: 17 Prozent; Skripte, Schema, Regeln: 32 Prozent. Das ist keine Zeilenabdeckung.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #e8f3ec; }
     .leise { fill: #9ab8a8; }
@@ -20,7 +20,7 @@
   </style>
   <rect x=".5" y=".5" width="599" height="265" rx="12" fill="#10241b" stroke="#2c4a3b"/>
   <text x="20" y="30" class="titel">Testanteil am Code</text>
-  <text x="20" y="48" class="unter leise">36 % aller Codezeilen sind Testcode (ohne Leerzeilen)</text>
+  <text x="20" y="48" class="unter leise">35 % aller Codezeilen sind Testcode (ohne Leerzeilen)</text>
   <text x="20" y="97" class="klein">Rust-Kern</text>
   <rect x="170" y="84" width="330" height="16" rx="4" fill="#1d3a2c"/>
   <rect class="balken" style="animation-delay:0.00s" x="170" y="84" width="185.5" height="16" rx="4" fill="#f2c75c"/>
@@ -39,8 +39,8 @@
   <text x="512" y="187" class="wert">17 %</text>
   <text x="20" y="217" class="klein">Skripte, Schema, Regeln</text>
   <rect x="170" y="204" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="balken" style="animation-delay:0.48s" x="170" y="204" width="125.8" height="16" rx="4" fill="#f2c75c"/>
-  <text x="512" y="217" class="wert">38 %</text>
+  <rect class="balken" style="animation-delay:0.48s" x="170" y="204" width="105.9" height="16" rx="4" fill="#f2c75c"/>
+  <text x="512" y="217" class="wert">32 %</text>
   <rect x="20" y="235" width="10" height="10" rx="2" fill="#f2c75c"/>
   <text x="36" y="244" class="klein leise">Testcode</text>
   <rect x="100" y="235" width="10" height="10" rx="2" fill="#1d3a2c" stroke="#2c4a3b"/>
