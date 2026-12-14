@@ -204,7 +204,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Kontrastprüfung im Kern).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Arbeitsweise: Ideen zuerst als GitHub-Issue).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

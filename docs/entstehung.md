@@ -220,3 +220,18 @@ Entscheidungen:
   weil die Zuordnung auch ohne sie aus der Anordnung erkennbar ist und dezente Linien gewollt sind
   (die Vorlage „Hell“ hätte sonst nur 2,4 : 1). Werte werden abgerundet gemeldet, damit 4,499 nie
   als „4,5“ erscheint. Die Anzeige in der App folgt mit dem Kern als WebAssembly (#12).
+
+## 14.12.2026 – Ideen zuerst als Issue (Prompt, wörtlich)
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als
+> sinnvolles Issue in Github angelegt wird. Dann soll immer geprüft werden welche Issues und
+> Feature Requests offen sind und sinnvollerweise in welcher Reihenfolge umgesetzt werden sollten.
+
+Entscheidungen:
+- Neuer Abschnitt „Ideen und Wünsche: erst Issue, dann bauen“ in `CLAUDE.md` mit fester
+  Issue-Gliederung, damit Issues auch für Nicht-Entwickler verständlich und prüfbar sind.
+- Reihenfolge-Maßstäbe: Sicherheit/Datenschutz/Fehler zuerst, dann Abhängigkeiten, dann
+  Nutzen im Verhältnis zum Aufwand, Bündeln, Passung zur Roadmap-Phase.
+- **Annahme:** Kleinigkeiten (Tippfehler, eine Zeile Doku) und ausdrücklich „sofort“
+  gewünschte Änderungen brauchen kein Issue, damit der Ablauf nicht unnötig schwer wird.
+- **Annahme:** Die vorgeschlagene Reihenfolge wird erst nach Zustimmung umgesetzt; Issues werden
+  nie eigenmächtig geschlossen. `docs/roadmap.md` bleibt die mitgepflegte Übersicht.
