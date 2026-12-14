@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (11) – Offline-Abgleich im Kern: hybride logische Uhr und Konfliktregeln (Issue #6)
+- **Neu: `kern::abgleich`** – jede Änderung im Ausgang eines Geräts bekommt einen Zeitstempel aus einer hybriden logischen Uhr (Zeit + Zähler + Gerät; steigt auch, wenn die Geräte-Uhr zurückgeht). `fuehre_zusammen` sortiert alle Änderungen und wendet sie über den einen Schreibweg an. Konfliktregeln aus dem Umsetzungsplan 4.2: verschiedene Felder → beide bleiben; dasselbe Feld → spätere gewinnt (`ueberholt`); Löschen gewinnt (`geloescht`); Kreis und synchronisierter Modus → `abgelehnt`. Doppelt gesendete Änderungen zählen einmal. Warum: Grundlage für Offline-Arbeiten – alle Geräte kommen immer zum selben Ergebnis.
+- **Sicherheit:** Zeitstempel mehr als 5 Minuten vor der Server-Uhr werden abgelehnt (`zeit_in_der_zukunft`), sonst könnte ein Gerät mit falscher oder manipulierter Uhr jeden Konflikt gewinnen.
+- **Tests:** Einzelfälle je Regel und Zufallstest über 1500 Abläufe mit drei Geräten: gleiche Änderungen in beliebiger Reihenfolge ergeben denselben Baum, der Baum bleibt immer gültig.
+
 ## 14.12.2026 (10) – Filter für öffentliche Freigabe-Links im Kern (Issue #5)
 - **Neu: `kern::freigabe`** erzeugt die öffentliche Ansicht eines Links als **neue, kleine** Datenstruktur: nur freigegebene Abteilungen, Felder und Sprachen; Namen und Fotos nur mit Einwilligung der Person (`oeffentlich_erlaubt`); inaktive Personen nie; E-Mail und Personen-Kennungen gar nicht erst. Gesperrte und abgelaufene Links liefern nichts. Ausgeblendete Stellen werden übersprungen, Unterstellte hängen an der nächsten sichtbaren Leitung. Warum: Datenschutz-Grundsatz „ausgeblendete Daten verlassen nie den Server“ an einer Stelle festlegen und prüfen.
 - **Tests:** Einzelfälle plus Zufallstest über 3000 zufällige Einrichtungen und Link-Einstellungen. Der Zufallstest fand dabei einen Fehler (bei fehlerhaften Daten mit Kreis konnte eine Stelle als ihre eigene Leitung erscheinen) – behoben.

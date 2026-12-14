@@ -7,6 +7,7 @@
 //! * [`baum`]           – der umgekehrte Baum mit der festen Wurzel „Jesus“,
 //! * [`rechte`]         – wer darf was (Rolle aus Appwrite-Team-Rollen, Datenquelle, Abteilung),
 //! * [`aenderung`]      – der eine Weg zum Schreiben: Rechte + Baum-Regeln prüfen, dann ändern,
+//! * [`abgleich`]       – Offline-Abgleich: hybride logische Uhr und Konfliktregeln,
 //! * [`berechtigungen`] – welche Appwrite-Berechtigungen jede Zeile und Datei bekommt,
 //! * [`erscheinungsbild`] – Farben prüfen (Kontrast nach WCAG AA),
 //! * [`freigabe`]       – was ein öffentlicher Link zeigen darf (Datenschutz).
@@ -17,6 +18,7 @@
 //! widersprechen. Der Kern selbst spricht nie mit dem Netz oder der Datenbank –
 //! das erledigen dünne Anschluss-Schichten außen herum (siehe docs/architektur.md).
 
+pub mod abgleich;
 pub mod aenderung;
 pub mod baum;
 pub mod berechtigungen;

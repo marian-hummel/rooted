@@ -228,3 +228,10 @@ Entscheidungen:
   gezeigt. Der Kern liest keine Uhr: die Function übergibt die aktuelle Zeit (testbar).
   **Annahme:** Ist eine Abteilungsauswahl gesetzt, erscheinen Stellen ohne Abteilung (z. B.
   Gesamtleitung) nicht; ihre Unterstellten hängen dann direkt an der Wurzel.
+- **#6 Abgleich:** Hybride logische Uhr statt reiner Geräte-Uhrzeit, weil Geräte-Uhren falsch
+  gehen können; die Ordnung (Zeit, Zähler, Gerät) ist vollständig, daher entscheidet nie der
+  Zufall. „Dasselbe Feld“ wird nach dem Anwenden entschieden: Gewinner ist die letzte
+  **übernommene** Änderung; wird die spätere abgelehnt (z. B. Kreis), bleibt die frühere gültig.
+  „Löschen gewinnt“ gilt auch rückwirkend für frühere Bearbeitungen derselben Stelle.
+  **Annahme:** 5 Minuten Vorlauf gegenüber der Server-Uhr sind erlaubt; was darüber liegt,
+  wird abgelehnt (Schutz vor manipulierten Zeitstempeln).
