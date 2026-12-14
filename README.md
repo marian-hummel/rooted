@@ -216,13 +216,17 @@ schlagen dort mit „No files found … at the configured root directory“ fehl
 aktuellen Stand von `main` in den Zweig übernehmen.
 
 ### Function `aenderungen` einrichten (Testprojekt)
-Noch von Hand, bis die Appwrite-CLI freigegeben ist:
-1. `bun scripts/function_packen.ts aenderungen` ausführen.
-2. In der Appwrite-Konsole eine Function `aenderungen` anlegen: Laufzeit **Rust 1.83**, Einstiegspunkt
-   `src/lib.rs`, Ausführen erlaubt für **Users** (angemeldete Nutzer – wer Mitglied welcher
-   Einrichtung ist, prüft die Function selbst), Scopes **`rows.read`, `rows.write`, `teams.read`**,
-   Variable `ROOTED_DATENBANK_ID` (Standard `rooted`). Dieselben Werte stehen in `appwrite.config.json`.
-3. Den Inhalt von `dist/funktionen/aenderungen/` als Archiv (`.tar.gz`) als neues Deployment hochladen.
+Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
+1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
+   `src/lib.rs`, Ausführen für **Users**, Scopes **`rows.read`, `rows.write`, `teams.read`**,
+   Variable `ROOTED_DATENBANK_ID`, Standard `rooted`) und mit dem Repository verbinden
+   (Branch `main`, Root-Ordner leer lassen).
+2. Als **Build-Befehl** eintragen (setzt aus dem Repo ein eigenständiges Paket zusammen: der Kern liegt
+   im Repo-Stamm, die Laufzeit erwartet das Paket `handler`):
+   `sed -e 's#\.\./\.\./kern#kern#' -e 's#^name = "rooted-aenderungen"#name = "handler"#' funktionen/aenderungen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aenderungen/src src && rm -rf anwendung kern-wasm docs scripts dist target appwrite funktionen kern/tests Cargo.lock`
+3. Alternativ von Hand: `bun scripts/function_packen.ts aenderungen` und den Ordner
+   `dist/funktionen/aenderungen/` hochladen.
+Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
 
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
@@ -239,7 +243,9 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Anmelden / Abmelden (oben rechts):** E-Mail und Passwort. Konten legt die Einrichtung in Appwrite
   an und macht sie zu Mitgliedern des Teams der Einrichtung. Beim Abmelden löscht die App die lokalen
   Daten dieses Geräts.
-- **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). Vorerst ein **Entwurf im Browser**, der nicht
+- **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). „Speichern“
+  übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) auf dem Server.
+  Titel, Aufgaben, Symbole und Personen bleiben vorerst Entwurf. Vorerst ein **Entwurf im Browser**, der nicht
   gespeichert wird (Speichern folgt mit Anmeldung und Serverprüfung).
 - **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
   eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).

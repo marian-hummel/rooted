@@ -22,9 +22,13 @@ interface LeisteEigenschaften {
   onEnde: () => void;
   onVerwerfen: () => void;
   onNeueWurzel: () => void;
+  /** Nur angemeldet: speichert den Entwurf auf dem Server. */
+  onSpeichern?: () => void;
+  meldung?: string | null;
+  laeuft?: boolean;
 }
 
-export function BearbeitenLeiste({ texte, aktiv, onStart, onEnde, onVerwerfen, onNeueWurzel }: LeisteEigenschaften) {
+export function BearbeitenLeiste({ texte, aktiv, onStart, onEnde, onVerwerfen, onNeueWurzel, onSpeichern, meldung, laeuft }: LeisteEigenschaften) {
   if (!aktiv) {
     return (
       <div className="unten-links" data-keinzug>
@@ -39,9 +43,11 @@ export function BearbeitenLeiste({ texte, aktiv, onStart, onEnde, onVerwerfen, o
     <div className="unten-links bearbeiten-leiste" data-keinzug role="toolbar" aria-label={texte.bearbeiten}>
       <span className="entwurf">{texte.entwurf}</span>
       <p className="klein">{texte.bearbeitenHinweis}</p>
+      {meldung && <p className="klein" role="status">{meldung}</p>}
       <div className="aktionen">
         <button type="button" className="textknopf" onClick={onNeueWurzel}>+ {texte.neueStelleOben}</button>
         <button type="button" className="textknopf" onClick={onVerwerfen}>{texte.entwurfVerwerfen}</button>
+        {onSpeichern && <button type="button" className="schweber akzent" disabled={laeuft} onClick={onSpeichern}>{texte.speichern}</button>}
         <button type="button" className="schweber akzent" onClick={onEnde}>{texte.bearbeitenBeenden}</button>
       </div>
     </div>

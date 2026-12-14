@@ -42,23 +42,24 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
     return <Hinweis titel="Keine Einrichtung ausgewählt" text="ROOTED_EINRICHTUNG_ID ist nicht gesetzt." />;
   }
 
-  let daten;
-  try {
-    daten = await ladeOrganigramm(konf);
-  } catch (e) {
-    console.error("Laden fehlgeschlagen:", e instanceof Error ? e.message : e);
-    return <Hinweis titel="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
-  }
-  if (!daten.einrichtung) {
-    return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
-  }
-
   // Angemeldet? Ein ungültiges oder abgelaufenes Cookie zählt wie "nicht angemeldet".
   let nutzer = null;
   try {
     nutzer = await ladeNutzer(konf, (await cookies()).get(COOKIE_NAME)?.value);
   } catch (e) {
     console.error("Nutzer konnte nicht geprüft werden:", e instanceof Error ? e.message : e);
+  }
+
+  let daten;
+  try {
+    // Angemeldete sehen immer frische Daten (nach dem Speichern darf nichts Altes erscheinen).
+    daten = await ladeOrganigramm(nutzer ? { ...konf, cacheSekunden: 0 } : konf);
+  } catch (e) {
+    console.error("Laden fehlgeschlagen:", e instanceof Error ? e.message : e);
+    return <Hinweis titel="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
+  }
+  if (!daten.einrichtung) {
+    return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
   }
 
   // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.

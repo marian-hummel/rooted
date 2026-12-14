@@ -1,5 +1,19 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
+- **Neu:** Angemeldete Nutzer mit Recht sehen im Bearbeiten-Modus den Knopf „Speichern“. Die App
+  vergleicht den Entwurf mit dem letzten gespeicherten Stand (`lib/speichern.ts`) und schickt die
+  Änderungen (anlegen, verschieben, Abteilung zuordnen, entfernen) über eine Server-Aktion
+  (`app/speichern.ts`) an die Appwrite-Function `aenderungen`. Die Function prüft Rechte und
+  Baum-Regeln mit dem Rust-Kern; die App zeigt abgelehnte Änderungen als übersetzten Text.
+  Die Einrichtung setzt der Server fest – nie die Angabe aus dem Browser.
+- **Neu:** Angemeldete sehen immer frische Daten (kein 20-Sekunden-Zwischenspeicher).
+- **Function im Testprojekt:** Sie ist per Git mit `main` verbunden. Weil Appwrite nur einen Ordner
+  baut, der Kern aber daneben liegt, setzt ihr Build-Befehl (siehe README) beim Bauen eine
+  eigenständige `Cargo.toml` zusammen; das Paket muss für die Rust-Laufzeit `handler` heißen.
+- **Noch nicht gespeichert:** Titel, Aufgaben, Symbole, Personen (die Function kennt nur Struktur).
+- Tests: `anwendung/tests/speichern.test.ts` (3 neue).
+
 ## 14.12.2026 (21) – Anmeldung mit E-Mail und Passwort (#10, erster Teil)
 - **Neu:** Seite `/anmelden` und Knopf „Anmelden“/„Abmelden“ oben rechts. Die Anmeldung läuft über
   Appwrite (`/account/sessions/email`, ohne Zusatzbibliothek). Das Sitzungsgeheimnis liegt nur in einem

@@ -399,3 +399,13 @@ Erkenntnisse beim Umbau:
 | Knöpfe | Rust-Kern (`darf`, WebAssembly) entscheidet, ob „Bearbeiten“ erscheint | Dieselbe Regel wie auf dem Server |
 | Abmelden | Löscht localStorage, sessionStorage und IndexedDB | Gemeinsam genutzte Geräte |
 | Teilumfang | Speichern und Erscheinungsbild folgen separat | Function `aenderungen` ist noch nicht im Testprojekt eingerichtet |
+
+## 14.12.2026 – Speichern, Git-Deployment, Arbeitsweise (Prompts, wörtlich)
+
+> ich will, dass du mich nie mehr fragst, wenn du etwas in appwrite machst, bis wir die ersten offiziellen releases haben [...] jetzt haben wir dummy daten usw. du darfst also einfach alles in appwrite machen. mache einfach und höre nicht auf. frage mich allgemein nichts mehr, sondern implementiere einfach ein feature nach dem anderen. wenn dir zwischendrin bugs, sicherheitslücken o.ä. auffallen erstelle sie als issues und setze auch sie um...
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
+| Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
+| Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |
