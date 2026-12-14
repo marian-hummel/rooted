@@ -1,272 +1,395 @@
-# Umsetzungsplan „Wurzelwerk“ (Arbeitstitel)
+# Umsetzungsplan „rooted“
 
-> Stand: 14.12.2026 · Status: **Entwurf, wartet auf Rückmeldung zu den offenen Fragen (Abschnitt 11)**
-> Lizenz: EUPL 1.2
+> Stand: 14.12.2026 · Status: **Version 2, abgestimmt mit dem Auftraggeber** (verbleibende
+> Fragen in Abschnitt 12) · Lizenz: EUPL 1.2
 
-Dieses Dokument beschreibt, wie die Organigramm-Software gebaut werden soll. Es ist bewusst
-so geschrieben, dass auch Nicht-Entwickler den Aufbau nachvollziehen können.
+Dieses Dokument beschreibt, wie die Organigramm-Software gebaut wird. Es ist bewusst so
+geschrieben, dass auch Nicht-Entwickler den Aufbau nachvollziehen können.
 
 ---
 
 ## 1. Idee in einem Satz
 
 Ein Organigramm für christliche Einrichtungen, das **umgekehrt** aufgebaut ist: Die Wurzel
-ist **Jesus**, darauf stehen die Mitarbeitenden, und Leitung steht **unter** den Menschen,
-denen sie dient (dienende Leitung, Mk 10,43–45). Es funktioniert auch **ohne Internet**
-und gleicht sich später ab.
+ist **immer Jesus**, darauf stehen die Abteilungen und Mitarbeitenden, und Leitung steht
+**unter** den Menschen, denen sie dient (dienende Leitung, Mk 10,43–45). Es funktioniert auch
+**ohne Internet** und gleicht sich später ab.
+
+**Name: rooted** – „in ihm verwurzelt und gegründet“ (Kol 2,7, engl. *rooted and built up in him*).
 
 ```
-        Mitarbeiterin   Mitarbeiter   Mitarbeiterin        ← Blätter (oben)
-               \            |            /
-                 Bereichsleitung Grundschule               ← dient den Mitarbeitenden
-                            |
-                      Schulleitung                         ← dient der Bereichsleitung
-                            |
-                   ════  Jesus  ════                       ← Wurzel (unten, fest)
+   ┌─ Realschule ──────────────┐ ┌─ Kita ───────────────┐ ┌─ Verwaltung ─────────┐
+   │ Lehrkraft Lehrkraft  …    │ │ Erzieherin Erzieher  │ │ Sekretariat  Technik │
+   │        \     |    /       │ │       \     /        │ │        \     /       │
+   │     Realschulleitung      │ │     Kitaleitung      │ │  Verwaltungsleitung  │
+   └────────────┬──────────────┘ └─────────┬────────────┘ └──────────┬───────────┘
+                 \__________________________|_________________________/
+                                    Geschäftsführung
+                                            |
+                                  ══════  Jesus  ══════        ← Wurzel, immer da
 ```
 
-## 2. Namensvorschläge
+## 2. Funktionsumfang (Version 1)
 
-| Name | Bedeutung | Bewertung |
-|---|---|---|
-| **Wurzelwerk** (Empfehlung) | „In ihm verwurzelt und gegründet“ (Kol 2,7). Ein Baum mit Wurzel unten – genau das Bild der Anwendung. | Kurz, deutsch, sofort verständlich, kein Fachjargon. |
-| Fundament | „Einen anderen Grund kann niemand legen als den, der gelegt ist: Jesus Christus“ (1 Kor 3,11). | Stark, aber eher Bau- als Baumbild. |
-| Weinstock | „Ich bin der Weinstock, ihr seid die Reben“ (Joh 15,5). | Schönes Bild, aber als Produktname etwas sperrig. |
-| Dienbaum | Verbindet Baum und dienende Leitung. | Eigenständig, aber erklärungsbedürftig. |
+1. **Umgekehrter Baum** mit fester, nicht löschbarer Wurzel „Jesus“.
+2. **Abteilungen** (z. B. Realschule, Kita, Verwaltung) als farbig umrahmte Gruppen im Baum –
+   auf einen Blick sichtbar, wer wem zugehört und wer wen leitet. Ein- und ausklappbar.
+3. **Personenkarte** nach Vorlage `docs/vorlagen/personenkarte.png`: rundes Bild
+   (Silhouette, wenn kein Foto), Vor- und Nachname fett, Position grau in Klammern.
+4. **Mitarbeitende anlegen** mit wenigen Klicks: „+“ an einer Karte → Person darüber einfügen.
+5. **Verschieben** per Ziehen oder „Neue Leitung wählen“ (mit Schutz gegen Kreise).
+6. **Rollen/Positionen** setzen (Schulleitung, Lehrkraft, Erzieherin, Hausmeister …).
+7. **Suche** nach Name, Position, Abteilung – sofort, auch offline.
+8. **Filter** nach Abteilung, Position, Standort, „unbesetzte Stellen“.
+9. **Offline-first**: Anlegen und Bearbeiten ohne Internet, späterer Abgleich.
+10. **Datenquelle umschaltbar**: *Manuell* **oder** *Synchronisiert* (SCIM-Schnittstelle,
+    siehe Abschnitt 6). Im synchronisierten Modus ist die Struktur nicht manuell änderbar.
+11. **Fein einstellbare Rechte**: Neue Konten dürfen standardmäßig **nur lesen**.
+12. **Öffentliches Teilen** per Link, mit Auswahl, was sichtbar ist (Abteilungen, Namen,
+    Rollen, Bilder …).
+13. **Website** (Astro) mit Vorstellung, Dokumentation und „Anmelden“-Knopf zur App.
+14. **Eigenes Erscheinungsbild (CI)** pro Einrichtung: Schriftarten für Überschriften
+    (Abteilungen) und für Namen/Texte, Farben, Logo – ohne Programmierkenntnisse einstellbar.
+15. **Mehrsprachigkeit**: Oberfläche und Inhalte (Positionen, Abteilungsnamen …) in mehreren
+    Sprachen; angezeigt wird die Standardsprache des jeweiligen Nutzers.
 
-Vorschlag: **Wurzelwerk** für das Produkt, Adresse z. B. `wurzelwerk.<einrichtung>.de`.
-Vor der Festlegung prüfen: Marken- und Domain-Konflikte (manuelle Recherche, nicht durch KI).
+Nicht in Version 1: Druck/PDF-Export, Historie („Wie sah es vor einem Jahr aus?“).
 
-## 3. Funktionsumfang (Version 1)
-
-1. **Umgekehrter Baum** mit fester Wurzel „Jesus“, darauf beliebig tiefe Ebenen.
-2. **Personenkarte** nach Vorlage `docs/vorlagen/personenkarte.png`: rundes Bild
-   (Platzhalter-Silhouette, wenn kein Foto), Vor- und Nachname fett, Position grau in Klammern.
-3. **Mitarbeitende anlegen** mit wenigen Klicks: „+“ an einer Karte → Person darüber einfügen.
-4. **Verschieben** per Ziehen oder über „Neue Leitung wählen“ (mit Schutz gegen Kreise).
-5. **Rollen/Positionen** setzen (z. B. Schulleitung, Lehrkraft, Erzieherin, Hausmeister).
-6. **Suche** nach Name, Position, Bereich – sofort, auch offline.
-7. **Filter** nach Bereich, Position, Standort, „unbesetzte Stellen“.
-8. **Offline-first**: Anlegen und Bearbeiten ohne Internet, späterer Abgleich.
-9. **Datenquelle umschaltbar**: *Manuell* **oder** *HR-Synchronisation* – im HR-Modus ist die
-   manuelle Bearbeitung von Personen und Struktur gesperrt.
-10. **Website** (Astro) mit Vorstellung, Dokumentation und „Anmelden“-Knopf zur App.
-
-Nicht in Version 1 (bewusst weggelassen): Druck/PDF-Export, Mehrsprachigkeit, Historie-Ansicht
-(„Wie sah das Organigramm vor einem Jahr aus?“). Können später folgen.
-
-## 4. Technik (vom Auftraggeber gewünscht)
+## 3. Technik
 
 | Teil | Technik | Aufgabe |
 |---|---|---|
-| Website | **Astro** (statisch erzeugt) | Vorstellung, Dokumentation, Link „Anmelden“ |
-| App | **Next.js** (App Router, SSR) + React | Organigramm bearbeiten, suchen, filtern |
-| Backend-as-a-Service | **Appwrite** (selbst gehostet per Docker Compose) | Anmeldung, Datenbank, Dateien (Fotos), Rechte, Funktionen |
-| Eigene Backend-Logik | **Rust** | Abgleich (Sync), Baum-Prüfungen, HR-Anbindung |
-| Lokale Datenhaltung | Browser-Datenbank **IndexedDB** | Offline-Arbeiten |
+| Website | **Astro** (statisch erzeugt) | Vorstellung, Dokumentation, Anmelden |
+| App | **Next.js** (App Router, SSR) + React | Organigramm ansehen, bearbeiten, teilen |
+| Backend | **Appwrite** | Anmeldung, Teams/Rechte, Datenbank, Fotos, Realtime, Functions |
+| Eigene Logik | **Rust** (Appwrite-Functions + WebAssembly im Browser) | Regeln, Abgleich, SCIM, Freigaben |
+| Lokale Daten | **IndexedDB** im Browser | Offline-Arbeiten |
 
-### 4.1 Abweichung von den Projektregeln (CLAUDE.md) – bitte bewusst bestätigen
+Der Auftraggeber hat diese Abweichung vom Standard der Projektregeln ausdrücklich freigegeben.
+Begründung und Vorteile stehen in `CLAUDE.md` (Abschnitt „Projektspezifische Abweichung“) und
+in `docs/entstehung.md`.
 
-Die Projektregeln sehen als Standard *Python/Flask/SQLite*, *keinen Build-Schritt für den
-Browser* und *so wenig bewegliche Teile wie möglich* vor. Der gewünschte Aufbau weicht davon ab:
-
-- **Build-Schritte** für Astro, Next.js und Rust/WebAssembly (npm, cargo).
-- **Mehr bewegliche Teile**: Website, App, Appwrite (bringt intern ca. 15–20 Container mit:
-  MariaDB, Redis, Worker …) und Rust-Funktionen.
-- **Für andere Schulen schwerer zu übernehmen**: Wer das Projekt anpassen will, braucht
-  Kenntnisse in TypeScript, Rust und Appwrite.
-
-Begründung, warum es trotzdem sinnvoll sein kann: Offline-first mit Abgleich, Anmeldung,
-Rechteverwaltung und Foto-Speicher sind mit Appwrite fertig vorhanden und müssen nicht selbst
-gebaut werden; Rust erlaubt, **dieselbe Prüflogik** im Browser (WebAssembly) und auf dem Server
-zu verwenden. Diese Entscheidung wird in `docs/entstehung.md` festgehalten, sobald sie bestätigt ist.
-
-### 4.2 Warum Rust zweimal läuft (Kern-Idee)
+### 3.1 Warum Rust zweimal läuft
 
 Ein gemeinsames Rust-Modul **`kern`** enthält die gesamte Fachlogik:
 
-- Baum-Regeln (genau eine Wurzel „Jesus“, keine Kreise, keine verwaisten Knoten),
+- Baum-Regeln (genau eine Wurzel „Jesus“, keine Kreise, keine verwaisten Karten),
 - Anwenden und Zusammenführen von Änderungen (Konfliktlösung),
+- Rechteprüfung (wer darf was in welchem Modus),
 - Such-Index und Filter,
-- Berechnung der Baum-Anordnung (Layout).
+- Berechnung der Baum-Anordnung inkl. Abteilungsrahmen (Layout),
+- Freigabe-Filter für öffentliche Links.
 
-Dieses Modul wird **zweimal übersetzt**:
-
-1. als **WebAssembly** für den Browser → läuft lokal und offline,
-2. als **Appwrite-Funktion** (Rust-Laufzeit) auf dem Server → prüft verbindlich.
-
-So gilt „alles Backend ist Rust – auf Appwrite *und* lokal“, und Browser und Server können sich
+Es wird **zweimal übersetzt**: als **WebAssembly** für den Browser (läuft offline) und als Teil
+der **Appwrite-Functions** (prüft verbindlich auf dem Server). Browser und Server können sich so
 nie widersprechen.
 
-## 5. Architektur
+## 4. Architektur
 
 ```
-  ┌───────────────────────┐        ┌───────────────────────────────────────────┐
-  │ Website (Astro)        │  Link  │ App (Next.js, SSR)                         │
-  │ www.<domain>           │ ─────► │ app.<domain>                               │
-  │ Vorstellung, Doku      │        │  ├─ Server: erste Seite fertig gerendert   │
-  └───────────────────────┘        │  ├─ Service Worker: App offline verfügbar   │
-                                   │  ├─ IndexedDB: lokale Daten + Änderungsliste│
-                                   │  └─ kern.wasm (Rust): Regeln, Suche, Layout │
-                                   └──────────────┬──────────────────────────────┘
-                                                  │ wenn online: Änderungen senden/holen
-                                                  ▼
-                                   ┌───────────────────────────────────────────┐
-                                   │ Appwrite (selbst gehostet, Docker Compose) │
-                                   │  ├─ Auth + Teams (Rollen)                  │
-                                   │  ├─ TablesDB (Daten)                       │
-                                   │  ├─ Storage (Fotos)                        │
-                                   │  ├─ Realtime (Live-Aktualisierung)         │
-                                   │  └─ Functions (Rust):                      │
-                                   │       • sync      – Änderungen prüfen/übernehmen
-                                   │       • hr-import – HR-Daten zeitgesteuert holen
-                                   └──────────────┬─────────────────────────────┘
-                                                  │ nur im HR-Modus
-                                                  ▼
-                                          HR-Software (Schnittstelle)
+  ┌──────────────────────┐        ┌───────────────────────────────────────────┐
+  │ Website (Astro)       │  Link  │ App (Next.js, SSR)                         │
+  │ www.<domain>          │ ─────► │ app.<domain>                               │
+  │ Vorstellung, Doku     │        │  ├─ Server: erste Seite fertig gerendert   │
+  └──────────────────────┘        │  ├─ Service Worker: App offline verfügbar   │
+                                  │  ├─ IndexedDB: lokale Daten + Ausgang       │
+  Öffentlicher Link  ───────────► │  ├─ /teilen/<code>: öffentliche Ansicht     │
+  (ohne Anmeldung)                │  └─ kern.wasm (Rust)                        │
+                                  └──────────────┬──────────────────────────────┘
+                                                 ▼
+                                  ┌───────────────────────────────────────────┐
+                                  │ Appwrite                                   │
+                                  │  ├─ Auth + Teams (Rollen)                  │
+                                  │  ├─ TablesDB (Daten)                       │
+                                  │  ├─ Storage (Fotos)                        │
+                                  │  ├─ Realtime (Live-Aktualisierung)         │
+                                  │  └─ Functions (Rust):                      │
+                                  │       • sync     – Offline-Änderungen übernehmen
+                                  │       • scim     – SCIM-2.0-Schnittstelle   │
+                                  │       • import   – Dateien/Abruf (CSV, JSON)│
+                                  │       • teilen   – öffentliche Ansicht filtern
+                                  └──────────────▲─────────────────────────────┘
+                                                 │ SCIM 2.0 (Standard)
+                        ┌────────────────────────┴───────────────────────┐
+                        │ HR-/Verwaltungssoftware, z. B. Atlantis,        │
+                        │ Identitätsdienste, oder ein Umwandlungsskript   │
+                        └────────────────────────────────────────────────┘
 ```
 
-### 5.1 Schnell laden (SSR + lokal)
+### 4.1 Schnell laden (SSR + lokal)
 
-- **Erster Besuch**: Next.js rendert das Organigramm auf dem Server (Server Components,
-  Anmeldung über Appwrite-Sitzungs-Cookie) → sofort sichtbar.
-- **Jeder weitere Besuch**: Die App kommt aus dem Service-Worker-Zwischenspeicher, die Daten aus
-  IndexedDB → praktisch ohne Wartezeit, auch ohne Netz. Danach wird im Hintergrund abgeglichen.
-- Ehrlicher Hinweis: Bei einer Anwendung hinter einer Anmeldung bringt der lokale Speicher mehr
-  Geschwindigkeit als SSR. SSR hilft vor allem beim allerersten Aufruf.
+- **Erster Besuch**: Next.js rendert das Organigramm auf dem Server (Anmeldung über
+  Appwrite-Sitzungs-Cookie) → sofort sichtbar. Öffentliche Links werden ebenfalls per SSR
+  ausgeliefert und sind damit auch ohne JavaScript lesbar.
+- **Jeder weitere Besuch**: App aus dem Service-Worker-Zwischenspeicher, Daten aus IndexedDB →
+  praktisch ohne Wartezeit, auch ohne Netz. Abgleich im Hintergrund.
 
-### 5.2 Offline-first und Abgleich
+### 4.2 Offline-first und Abgleich
 
-Appwrite selbst bietet (Stand heute) **keinen fertigen Offline-Abgleich für Web-Apps**. Er wird
-deshalb selbst gebaut – bewusst einfach:
+Appwrite bietet (Stand heute) **keinen fertigen Offline-Abgleich für Web-Apps**. Er wird deshalb
+einfach und nachvollziehbar selbst gebaut – auf Basis von Appwrite-Functions und Realtime:
 
 1. Jede Bearbeitung wird **sofort lokal** gespeichert und zusätzlich als **Änderung** in eine
-   Warteschlange („Ausgang“) geschrieben, z. B. `{ art: "verschieben", knoten: X, neue_leitung: Y }`.
+   Warteschlange („Ausgang“) geschrieben, z. B. `{ art: "verschieben", karte: X, neue_leitung: Y }`.
 2. Jede Änderung bekommt einen **Zeitstempel** (hybride logische Uhr) und die Geräte-ID.
-3. Sobald Internet da ist, schickt die App den Ausgang an die Appwrite-Funktion **`sync`** (Rust).
-4. `sync` prüft Rechte und Regeln, übernimmt gültige Änderungen in die Datenbank und
-   antwortet mit allen Änderungen, die das Gerät noch nicht kennt.
+3. Sobald Internet da ist, schickt die App den Ausgang an die Function **`sync`** (Rust).
+4. `sync` prüft Rechte und Regeln (mit `kern`), übernimmt gültige Änderungen und antwortet mit
+   allen Änderungen, die das Gerät noch nicht kennt.
 5. Über **Appwrite Realtime** erfahren andere geöffnete Geräte sofort davon.
 
-**Konfliktregeln** (verständlich und vorhersagbar):
+**Konfliktregeln:**
 
 | Fall | Regel |
 |---|---|
 | Zwei Personen ändern **verschiedene Felder** derselben Karte | Beide Änderungen bleiben. |
-| Zwei Personen ändern **dasselbe Feld** | Die spätere Änderung gewinnt; die andere wird im Protokoll angezeigt. |
-| Verschieben würde einen **Kreis** erzeugen | Die spätere Verschiebung wird abgelehnt, Nutzer bekommt einen Hinweis. |
-| Karte wurde gelöscht, offline aber noch bearbeitet | Löschen gewinnt; Bearbeitung landet im Hinweis-Protokoll. |
-| HR-Modus aktiv, offline wurde manuell geändert | Änderung wird abgelehnt (HR ist die einzige Quelle). |
+| Zwei Personen ändern **dasselbe Feld** | Die spätere Änderung gewinnt; die andere erscheint unter „Nicht übernommen“. |
+| Verschieben würde einen **Kreis** erzeugen | Spätere Verschiebung wird abgelehnt, mit Hinweis. |
+| Karte gelöscht, offline aber noch bearbeitet | Löschen gewinnt; Bearbeitung erscheint unter „Nicht übernommen“. |
+| Synchronisierter Modus aktiv, offline wurde Struktur geändert | Änderung wird abgelehnt. |
 
-Für Rückfragen bleibt jede abgelehnte Änderung in einer Liste „Nicht übernommen“ sichtbar.
+## 5. Abteilungen und Darstellung
 
-### 5.3 Datenquelle: Manuell oder HR-Synchronisation
+- Eine **Abteilung** (Realschule, Kita, Verwaltung …) hat Name, Farbe, Reihenfolge und
+  optional eine Leitungsstelle.
+- Jede Stelle gehört zu genau einer Abteilung (oder zu keiner, z. B. die Geschäftsführung).
+- Darstellung: Jede Abteilung erscheint als **farbiger Rahmen** um ihren Zweig, mit
+  Überschrift. Abteilungen lassen sich einklappen (zeigt dann nur Leitung + Anzahl Personen).
+- Die Leitungsbeziehung (wer leitet wen) ist unabhängig von der Abteilung gespeichert. So sind
+  auch abteilungsübergreifende Leitungen möglich (z. B. die Verwaltungsleitung leitet die
+  Hausmeister beider Standorte); sie werden als Linie über den Rahmen hinweg gezeichnet.
+- Das Layout (umgekehrter Baum, Abstände, Rahmen) berechnet `kern` – ohne Zusatzbibliothek.
 
-Pro Einrichtung gibt es eine Einstellung `datenquelle = manuell | hr`.
+## 6. Datenquelle: Manuell oder Synchronisiert (SCIM)
 
-- **Manuell**: Bearbeiten in der App wie oben.
-- **HR**: Die Funktion `hr-import` (Rust, zeitgesteuert z. B. stündlich, plus Knopf „Jetzt
-  abgleichen“) holt Personen, Positionen und Vorgesetzten-Beziehungen aus der HR-Software.
-  - Die App blendet alle Bearbeiten-Knöpfe für Struktur und Personen aus.
-  - **Durchgesetzt wird die Sperre auf dem Server**: In Appwrite haben Nutzer dann nur
-    Leserechte auf diese Tabellen; schreiben darf nur die Funktion. `sync` lehnt manuelle
-    Änderungen ab.
-  - Weiterhin erlaubt (Vorschlag): Fotos und rein darstellende Einstellungen (z. B. Farben).
-- **Umschalten** nur durch Admins, mit Vorschau („Was würde sich ändern?“). Beim Wechsel
-  *manuell → HR* werden Personen über eine externe Kennung (Personalnummer oder E-Mail)
-  zugeordnet; nicht zuordenbare Karten werden aufgelistet, bevor etwas gelöscht wird.
-- **Adapter-Prinzip**: In Rust gibt es eine Schnittstelle `HrQuelle`, für jede HR-Software einen
-  Adapter. Als erster, immer verfügbarer Adapter: **CSV-/JSON-Import** (geht mit fast jeder
-  Software per Export). Danach der Adapter für die gewünschte HR-Software (siehe offene Frage 1).
+Pro Einrichtung gibt es eine Einstellung `datenquelle = manuell | synchronisiert`.
+Umschalten dürfen nur Admins, mit Vorschau („Was würde sich ändern?“).
 
-## 6. Datenmodell (Appwrite TablesDB)
+### 6.1 Offener Standard statt Einzelanbindung
 
-Personen und Stellen sind getrennt – so sind **unbesetzte Stellen** und **Personen mit
-mehreren Aufgaben** möglich.
+Statt für jede Software eine eigene Anbindung zu bauen, bietet rooted eine
+**SCIM-2.0-Schnittstelle** an (RFC 7643/7644, offener Standard für den Austausch von
+Personen- und Gruppendaten). Damit lässt sich praktisch alles anschließen:
+
+| Weg | Für wen |
+|---|---|
+| **Direkt per SCIM** | Systeme, die SCIM bereits sprechen (z. B. viele Identitätsdienste und HR-Systeme). |
+| **Umwandlungsskript** | Systeme ohne SCIM (z. B. Atlantis vom Softwarehaus Heiner – Exportmöglichkeiten noch zu prüfen): Export → kleines Skript wandelt in SCIM um → sendet an rooted. Wir liefern ein Beispielskript mit. |
+| **Datei-Import** (CSV/JSON) | Einmalige Übernahme oder Systeme, die nur Dateien exportieren. Nutzt intern dieselbe Logik. |
+
+So bleibt rooted offen, und Anpassungen an eine bestimmte Software passieren **außerhalb** der
+Anwendung – jede Einrichtung kann ihr eigenes Umwandlungsskript (auch mit KI) schreiben.
+
+### 6.2 Was über SCIM übertragen wird
+
+| SCIM-Feld | Bedeutung in rooted |
+|---|---|
+| `User` (`name.givenName`, `name.familyName`, `title`) | Person mit Vor-/Nachname und Position |
+| `externalId` | Eindeutige Kennung aus dem Quellsystem (Zuordnung beim Abgleich) |
+| `enterprise:manager` | **Wer leitet diese Person** → Baumstruktur |
+| `enterprise:department` bzw. `Group` | **Abteilung** (Realschule, Kita …) |
+| `photos` | **Foto** – wird abgerufen und in Appwrite Storage gespeichert |
+| `active` | Ausgeschiedene Personen werden ausgeblendet statt hart gelöscht |
+
+- Die Function **`scim`** (Rust) stellt die Endpunkte `/Users` und `/Groups` bereit, geschützt
+  durch einen geheimen Schlüssel pro Einrichtung (wird nur einmal angezeigt, jederzeit erneuerbar).
+- Personen ohne Leitung im Quellsystem werden an die oberste Stelle (z. B. Geschäftsführung)
+  bzw. direkt auf die Wurzel „Jesus“ gesetzt.
+- Ein **Abgleich-Protokoll** zeigt Admins, was wann übernommen oder abgelehnt wurde.
+
+### 6.3 Was im synchronisierten Modus noch bearbeitet werden darf
+
+- **Struktur, Personen, Positionen, Abteilungen**: nur über die Schnittstelle. Die Sperre gilt
+  **auf dem Server** (Appwrite-Rechte + Prüfung in `sync`), nicht nur in der Oberfläche.
+- **Fotos**: kommen über die Schnittstelle, können aber **zusätzlich** in rooted geändert werden –
+  sofern die Rolle das Recht „Fotos bearbeiten“ hat. Eine manuelle Foto-Änderung wird markiert und
+  vom nächsten Abgleich nicht überschrieben (einstellbar).
+- **Darstellung** (Erscheinungsbild, Reihenfolge der Abteilungen) und **Übersetzungen**:
+  bleiben bearbeitbar.
+
+## 7. Rechte
+
+Rechte werden pro **Rolle** vergeben; Admins können eigene Rollen anlegen und Häkchen setzen.
+**Jedes neue Konto bekommt automatisch die Rolle „Lesen“** – sonst nichts.
+
+| Recht | Lesen (Standard) | Bearbeitung | Admin |
+|---|:-:|:-:|:-:|
+| Organigramm ansehen, suchen, filtern | ✔ | ✔ | ✔ |
+| Personen/Stellen anlegen, ändern, verschieben (nur manueller Modus) | | ✔ | ✔ |
+| Abteilungen verwalten (nur manueller Modus) | | ✔ | ✔ |
+| Fotos bearbeiten (in beiden Modi) | | einstellbar | ✔ |
+| Öffentliche Links erstellen/widerrufen | | einstellbar | ✔ |
+| Nutzer einladen, Rollen vergeben | | | ✔ |
+| Datenquelle umschalten, SCIM-Schlüssel verwalten | | | ✔ |
+| Erscheinungsbild (Schriften, Farben, Logo) bearbeiten | | einstellbar | ✔ |
+| Übersetzungen bearbeiten | | einstellbar | ✔ |
+| Eigene Sprache wählen | ✔ | ✔ | ✔ |
+
+Technisch: Appwrite Teams (eine Einrichtung = ein Team) für die Mitgliedschaft; die Rechte je
+Rolle liegen in einer Tabelle und werden **bei jedem Aufruf** in den Rust-Functions geprüft.
+Direkte Schreibrechte auf die Tabellen haben Nutzer nicht – geschrieben wird nur über Functions.
+Rechte können optional auf einzelne Abteilungen beschränkt werden (z. B. Kitaleitung darf nur
+die Kita bearbeiten).
+
+## 8. Öffentliches Teilen
+
+- Berechtigte erstellen einen **Freigabe-Link** (`app.<domain>/teilen/<zufälliger Code>`).
+- Pro Link wird ausgewählt:
+  - **welche Abteilungen** sichtbar sind (alle oder Auswahl),
+  - **welche Felder**: Namen (voll / nur Vorname / ausblenden), Positionen/Rollen, Bilder,
+    Abteilungsnamen, unbesetzte Stellen,
+  - optional ein **Ablaufdatum**.
+- Links sind jederzeit **widerrufbar**; mehrere Links mit unterschiedlicher Auswahl sind möglich
+  (z. B. einer für die Website mit Abteilungen und Rollen, einer für Eltern mit Namen und Bildern).
+- **Datenschutz-Grundsatz**: Der Server (Function `teilen`) schickt **nur** die freigegebenen
+  Felder – ausgeblendete Daten verlassen den Server nie, auch nicht versteckt im Quelltext.
+- **Einwilligung pro Person**: Name und Bild einer Person erscheinen öffentlich nur, wenn bei ihr
+  „Öffentliche Anzeige erlaubt“ gesetzt ist (Standard: aus). Sonst erscheint die Karte nur mit
+  Position und Silhouette.
+- Optional: Einbetten auf der eigenen Website per `<iframe>`.
+
+## 8a. Erscheinungsbild (CI) pro Einrichtung
+
+Admins (bzw. Rollen mit dem Recht „Erscheinungsbild bearbeiten“) passen unter
+**Einstellungen → Erscheinungsbild** alles an die CI ihrer Organisation an, mit Live-Vorschau:
+
+| Einstellung | Beispiel |
+|---|---|
+| **Schrift für Überschriften** (Abteilungen, Wurzel, große Namen) | eigene Schrift der Organisation |
+| **Schrift für Namen und Texte** (Personenkarten, Positionen) | z. B. Roboto (Standard) |
+| **Farben**: Hauptfarbe, Akzentfarbe, Hintergrund, Text, Linien, Karten-Hintergrund | Hex-Werte oder Farbwähler |
+| **Abteilungsfarben** | je Abteilung eine Farbe für Rahmen und Überschrift |
+| **Logo** | erscheint in der Kopfzeile und in öffentlichen Ansichten |
+
+Umsetzung:
+- Schriften werden als Datei (**WOFF2**, alternativ TTF/OTF) hochgeladen und in **Appwrite
+  Storage** abgelegt – geladen vom eigenen Server, **nie von Google Fonts o. Ä.** (Datenschutz).
+  Mitgeliefert werden einige freie Schriften (z. B. Roboto, Source Sans 3, Merriweather), damit es
+  ohne Upload gleich funktioniert.
+- Hinweis beim Upload: Die Einrichtung muss die **Lizenz für die Webnutzung** der Schrift besitzen.
+- Technisch werden die Einstellungen als **CSS-Variablen** gesetzt (z. B. `--farbe-haupt`,
+  `--schrift-ueberschrift`) – schon beim Server-Rendering, damit nichts „aufblitzt“.
+- `kern` prüft den **Kontrast** zwischen Text- und Hintergrundfarbe (Barrierefreiheit, WCAG AA)
+  und warnt, wenn Texte schlecht lesbar wären.
+- Öffentliche Links verwenden dasselbe Erscheinungsbild – passend zur Website der Einrichtung.
+- Das Erscheinungsbild bleibt auch im synchronisierten Modus frei einstellbar und funktioniert
+  offline (Schriften werden vom Service Worker zwischengespeichert).
+
+## 8b. Mehrsprachigkeit
+
+Zwei Ebenen:
+
+1. **Oberfläche** (Knöpfe, Menüs, Hinweise): Übersetzungsdateien je Sprache
+   (`app/sprachen/de.json`, `en.json` …). Start mit **Deutsch und Englisch**; weitere Sprachen
+   kann jede Einrichtung durch eine neue Datei ergänzen (gut mit KI übersetzbar). Ohne
+   Zusatzbibliothek, in wenigen Zeilen selbst gebaut.
+2. **Inhalte** (Positionen wie „Schulleitung“, Abteilungsnamen, Beschriftung der Wurzel):
+   Jedes dieser Felder kann pro Sprache einen eigenen Text haben, z. B.
+   `{ "de": "Schulleitung", "en": "Head of School", "uk": "Директор школи" }`.
+
+Regeln:
+- Die Einrichtung legt fest, **welche Sprachen** aktiv sind und welche die **Standardsprache** ist.
+- Angezeigt wird die **Sprache des Nutzers** (in seinem Profil gespeichert, beim ersten Mal aus
+  dem Browser übernommen). Fehlt eine Übersetzung, erscheint die Standardsprache der Einrichtung.
+- Personennamen werden nie übersetzt.
+- Die Suche findet Begriffe in allen aktiven Sprachen.
+- Öffentliche Links zeigen die Sprache des Betrachters (Browser) mit Umschalter; die verfügbaren
+  Sprachen lassen sich pro Link einschränken.
+- Im synchronisierten Modus kommt der Text der Standardsprache aus der Schnittstelle;
+  **Übersetzungen dürfen zusätzlich in rooted gepflegt werden** (Recht „Übersetzungen bearbeiten“),
+  denn HR-Systeme liefern meist nur eine Sprache. *(Annahme – bitte bestätigen)*
+- Ein Übersichtsbildschirm „Fehlende Übersetzungen“ hilft beim Nachpflegen.
+
+## 9. Datenmodell (Appwrite TablesDB)
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `einrichtungen` | name, wurzel_bezeichnung (Standard „Jesus“), datenquelle (manuell/hr), hr_einstellungen (ohne Geheimnisse) |
-| `stellen` (Knoten im Baum) | einrichtung, titel (z. B. „Schulleitung“), **leitung_von_unten** (Verweis auf die darunterliegende Stelle bzw. Wurzel), bereich, standort, sortierung, quelle, externe_id |
-| `personen` | vorname, nachname, foto (Datei-ID), e-mail (optional), externe_id, aktiv |
-| `besetzungen` | stelle, person, anteil (optional), von/bis |
-| `bereiche` | name, farbe (für Filter und Darstellung) |
-| `aenderungen` | Protokoll aller übernommenen Änderungen (wer, wann, was) |
+| `einrichtungen` | name, datenquelle (manuell/synchronisiert), fotos_manuell_ueberschreibbar, sprachen, standardsprache, wurzel_beschriftung (je Sprache, Standard „Jesus“) |
+| `erscheinungsbild` | einrichtung, schrift_ueberschrift (Datei-ID), schrift_text (Datei-ID), farben (Haupt, Akzent, Hintergrund, Text, Linien, Karte), logo (Datei-ID) |
+| `abteilungen` | einrichtung, name (je Sprache), farbe, reihenfolge, externe_id |
+| `stellen` (Karten im Baum) | einrichtung, titel (je Sprache), **geleitet_von** (Stelle darunter oder Wurzel), abteilung, standort, sortierung, quelle, externe_id |
+| `personen` | vorname, nachname, foto (Datei-ID), foto_manuell, e-mail (optional), externe_id, aktiv, oeffentlich_erlaubt |
+| `besetzungen` | stelle, person, anteil (optional) |
+| `rollen` | einrichtung, name, rechte (Liste), abteilungen (optional) |
+| `freigaben` | einrichtung, code (nur als Hash gespeichert), abteilungen, felder, ablauf, widerrufen |
+| `aenderungen` | Protokoll aller übernommenen Änderungen (wer, wann, was, Quelle) |
 
-**Rechte** über Appwrite Teams (eine Einrichtung = ein Team):
+Die Wurzel „Jesus“ ist **kein** Datensatz, der gelöscht werden könnte, sondern fest im `kern`
+verankert. Mehrere Einrichtungen (z. B. Träger mit Schule und Kita an verschiedenen Orten) sind
+über Appwrite Teams möglich; der Normalfall ist **eine Einrichtung mit mehreren Abteilungen**.
 
-| Rolle | Darf |
-|---|---|
-| Admin | alles, inkl. Datenquelle umschalten, Nutzer einladen |
-| Bearbeitung | Stellen/Personen anlegen, ändern, verschieben (nur im manuellen Modus) |
-| Lesen | ansehen, suchen, filtern |
+Datenbank-Änderungen nur über **Migrationsskripte** (`appwrite/migrationen/`), zuerst im
+Test-Projekt geprüft.
 
-Datenbank-Änderungen nur über **Migrationsskripte** (`appwrite/migrationen/`), zuerst gegen das
-Test-Projekt ausgeführt.
-
-## 7. Projektaufbau (ein Repository)
+## 10. Projektaufbau (ein Repository)
 
 ```
-organigrammer/
+rooted/
 ├─ website/                 Astro: Vorstellung + Dokumentation
 ├─ app/                     Next.js: die eigentliche Anwendung
-├─ kern/                    Rust: Fachlogik (→ WebAssembly + Server)
+├─ kern/                    Rust: Fachlogik (→ WebAssembly + Functions)
 ├─ funktionen/
-│  ├─ sync/                 Rust-Appwrite-Funktion: Abgleich
-│  └─ hr-import/            Rust-Appwrite-Funktion: HR-Anbindung
+│  ├─ sync/                 Offline-Änderungen übernehmen
+│  ├─ scim/                 SCIM-2.0-Schnittstelle
+│  ├─ import/               CSV/JSON-Import
+│  └─ teilen/               öffentliche Ansicht (gefiltert)
 ├─ appwrite/                Appwrite-Konfiguration, Migrationen
+├─ beispiele/
+│  └─ umwandlung/           Beispielskript: Export → SCIM
 ├─ scripts/
-│  └─ testdaten_erzeugen    legt erfundene Testdaten im TEST-Projekt an
-├─ docs/                    entstehung.md, umsetzungsplan.md, vorlagen/ …
-├─ docker-compose.yml       Website + App (Appwrite läuft als eigener Stack)
-├─ .env.example             nur Platzhalter
-├─ README.md, CHANGELOG.md, LICENSE
+│  └─ testdaten_erzeugen    erfundene Testdaten im TEST-Projekt
+├─ docs/
+├─ .env.example, README.md, CHANGELOG.md, LICENSE
 ```
 
-## 8. Test- und Live-Daten
+(Der Repository-Name `organigrammer` kann bleiben oder später in `rooted` umbenannt werden.)
 
-- Zwei getrennte **Appwrite-Projekte**: `organigrammer-test` und `organigrammer-live`
-  (Live nur auf dem Server, Zugangsdaten nie im Repository).
-- Gesteuert ausschließlich über Umgebungsvariablen (`APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID`,
-  `UMGEBUNG`). **Ohne `UMGEBUNG=live` verweigert die App die Verbindung zu einem Projekt, dessen
-  ID nicht auf `-test` endet** → Standard ist immer Test.
-- `scripts/testdaten_erzeugen` legt eine erfundene Einrichtung an (z. B. „Evangelische
-  Musterschule Beispielstadt“, ca. 60 erfundene Personen, Platzhalter-Bilder, eine unbesetzte
-  Stelle, tiefe und flache Zweige).
-- Ein erfundener HR-Export (`scripts/testdaten/hr_beispiel.csv`) zum Testen des HR-Modus.
+## 11. Test- und Live-Daten, Datenschutz, Sicherheit
 
-## 9. Datenschutz und Sicherheit (Kurzfassung, Details in der README)
+**Test/Live**
+- Zwei getrennte **Appwrite-Projekte**: `rooted-test` und `rooted-live`. Live-Zugangsdaten
+  existieren nur auf dem Server.
+- Steuerung nur über Umgebungsvariablen. **Ohne `UMGEBUNG=live` verweigert die App jede
+  Projekt-ID, die nicht auf `-test` endet** → Standard ist immer Test.
+- `scripts/testdaten_erzeugen`: erfundene „Evangelische Musterschule Beispielstadt“ mit
+  Abteilungen Grundschule, Realschule, Kita, Verwaltung, ca. 60 erfundenen Personen,
+  Platzhalter-Bildern und unbesetzten Stellen; dazu ein erfundener SCIM-Datensatz und eine
+  erfundene CSV zum Testen des synchronisierten Modus.
 
-- **Selbst gehostet** auf einem Server der Einrichtung (bzw. Hoster in der EU) → keine Daten in
-  die USA. Alternative Appwrite Cloud (Region Frankfurt) nur nach Rückfrage und mit
-  Auftragsverarbeitungsvertrag.
-- **Keine externen Nachladungen**: Schriften (z. B. Roboto, Apache-2.0) und Symbole liegen im Projekt.
-- **Offline-Daten** liegen im Browser des Geräts → Hinweis: nur auf dienstlichen Geräten nutzen;
-  beim Abmelden werden lokale Daten gelöscht.
-- **Fotos** nur mit Einwilligung; ohne Foto erscheint die Silhouette.
-- Rechte werden **bei jedem Aufruf auf dem Server** geprüft (Appwrite-Rechte + Prüfung in `sync`).
-- Eingaben werden begrenzt (Längen, Bildgröße, Dateityp), Ausgaben maskiert (React tut das
-  standardmäßig; kein `dangerouslySetInnerHTML`).
+**Datenschutz**
+- Appwrite **selbst gehostet** (empfohlen) oder Appwrite Cloud mit Region **Frankfurt** und
+  Auftragsverarbeitungsvertrag – keine Daten in die USA. Wird in der README erklärt.
+- Keine externen Nachladungen: Schriften (z. B. Roboto, Apache-2.0) und Symbole liegen im Projekt.
+- Offline-Daten liegen im Browser → nur dienstliche Geräte; beim Abmelden werden lokale Daten
+  gelöscht.
+- Fotos nur mit Einwilligung; öffentliche Anzeige nur mit gesonderter Einwilligung (Abschnitt 8).
+
+**Sicherheit**
+- Rechte bei **jedem** Aufruf auf dem Server prüfen; Nutzer schreiben nie direkt in Tabellen.
+- SCIM-Schlüssel und Freigabe-Codes nur als Hash speichern, lange Zufallswerte.
+- Eingaben begrenzen (Längen, Bildgröße 5 MB, nur JPEG/PNG/WebP), Ausgaben maskieren (React
+  standardmäßig, kein `dangerouslySetInnerHTML`), Schutz gegen fremde Formulare (CSRF).
+- Begrenzung der Aufrufe (Rate-Limit) für SCIM und öffentliche Links.
 - Sicherheitsdurchgang (Agent *sicherheits-pruefer* bzw. Auftrag C) nach jeder Phase.
 
-## 10. Umsetzung in kleinen, ausprobierbaren Schritten
+## 12. Umsetzung in kleinen, ausprobierbaren Schritten
 
 | Phase | Ergebnis zum Ausprobieren |
 |---|---|
-| **0 Grundlagen** | Repository-Gerüst, README, CHANGELOG, `.env.example`, `.gitignore`, Technikentscheidung dokumentiert. *(teilweise erledigt)* |
-| **1 Kern** | Rust-Modul `kern` mit Baum-Regeln und Tests: „Kreis wird verhindert“, „Wurzel bleibt Jesus“. |
-| **2 Appwrite-Test-Projekt** | Appwrite lokal per Docker Compose, Tabellen per Migration, `testdaten_erzeugen` füllt erfundene Daten. |
-| **3 Anzeige** | Next.js zeigt den umgekehrten Baum mit Personenkarten (SSR), nur lesend. |
+| **0 Grundlagen** | Repository-Gerüst, Dokumentation, Technikentscheidung. *(erledigt)* |
+| **1 Kern** | Rust-Modul `kern` mit Tests: „Wurzel Jesus bleibt“, „Kreis wird verhindert“, „Rechte: Lesen darf nichts ändern“. |
+| **2 Appwrite-Test-Projekt** | Tabellen per Migration, `testdaten_erzeugen` füllt erfundene Daten. |
+| **3 Anzeige** | Next.js zeigt den umgekehrten Baum mit Abteilungsrahmen und Personenkarten (SSR), nur lesend. |
 | **4 Bearbeiten (online)** | Anlegen, Bearbeiten, Verschieben, Löschen; Rollen und Rechte. |
 | **5 Suche & Filter** | Sofortsuche und Filter über `kern.wasm`. |
-| **6 Offline** | Service Worker, IndexedDB, Ausgang, Funktion `sync`, Konfliktliste. Test: WLAN aus, bearbeiten, WLAN an. |
-| **7 HR-Modus** | Umschalter, Sperre, CSV-Adapter, danach Adapter für die gewünschte HR-Software. |
-| **8 Website** | Astro-Seite mit Vorstellung, Dokumentation (aus `docs/`), Anmelden-Knopf. |
-| **9 Betrieb** | Docker-Compose für den Server, Backup-Anleitung, Sicherheitsdurchgang, Veröffentlichung im Code-Pool. |
+| **6 Offline** | Service Worker, IndexedDB, Ausgang, Function `sync`. Test: WLAN aus, bearbeiten, WLAN an. |
+| **6a Erscheinungsbild** | Schriften und Farben hochladen/wählen, Live-Vorschau, Kontrastprüfung. |
+| **6b Mehrsprachigkeit** | Oberfläche Deutsch/Englisch, Inhalte je Sprache, Nutzersprache im Profil. |
+| **7 Öffentliches Teilen** | Freigabe-Links mit Feldauswahl, Function `teilen`. |
+| **8 Synchronisiert** | Umschalter, Server-Sperre, SCIM-Schnittstelle, CSV-Import, Beispiel-Umwandlungsskript. |
+| **9 Website** | Astro-Seite mit Vorstellung, Dokumentation (aus `docs/`), Anmelden-Knopf. |
+| **10 Betrieb** | Anleitung Appwrite-Einrichtung, Backup, Sicherheitsdurchgang, Veröffentlichung im Code-Pool. |
 
-Jede neue Bibliothek wird vorher mit Begründung vorgeschlagen und erst nach Zustimmung eingebaut.
-
-### 10.1 Voraussichtlich nötige Bibliotheken (zur Zustimmung, noch nicht eingebaut)
+### 12.1 Voraussichtlich nötige Bibliotheken (zur Zustimmung, noch nicht eingebaut)
 
 | Bibliothek | Wofür | Lizenz |
 |---|---|---|
@@ -275,24 +398,20 @@ Jede neue Bibliothek wird vorher mit Begründung vorgeschlagen und erst nach Zus
 | appwrite (Web-SDK), node-appwrite (Server-SDK für SSR) | Verbindung zu Appwrite | BSD-3-Clause |
 | serde, serde_json (Rust) | Daten lesen/schreiben | MIT/Apache-2.0 |
 | wasm-bindgen (Rust) | Rust im Browser | MIT/Apache-2.0 |
-| reqwest (Rust) | Abruf der HR-Schnittstelle | MIT/Apache-2.0 |
+| reqwest (Rust) | Fotos abrufen, Appwrite-API | MIT/Apache-2.0 |
 | csv (Rust) | CSV-Import | MIT/Unlicense |
+| sha2, rand (Rust) | Schlüssel/Codes erzeugen und hashen (Krypto nie selbst bauen) | MIT/Apache-2.0 |
 
-Bewusst **ohne** Zusatzbibliothek: IndexedDB-Zugriff, Service Worker, Baum-Layout und Suche
-(jeweils in wenigen, verständlichen Zeilen selbst geschrieben). Alle genannten Lizenzen sind mit
-der EUPL 1.2 vereinbar.
+Bewusst **ohne** Zusatzbibliothek: IndexedDB-Zugriff, Service Worker, Baum-Layout, Suche und
+SCIM-Verarbeitung (das Format ist einfaches JSON). Alle Lizenzen sind mit der EUPL 1.2 vereinbar.
+Jede Bibliothek wird vor dem Einbau einzeln vorgeschlagen.
 
-## 11. Offene Fragen (bitte beantworten)
+## 13. Verbleibende Fragen
 
-1. **Welche HR-Software?** Im Auftrag steht „wie z. B. …“ – der Name fehlt. (Personio, Lexware,
-   DATEV, Loga, eine Schulverwaltung wie ASV …?) Bietet sie eine API oder nur Exporte?
-2. **Hosting**: Appwrite selbst auf eigenem Server (empfohlen, Datenschutz) oder Appwrite Cloud
-   Frankfurt? Welcher Server steht zur Verfügung (RAM/CPU – Appwrite braucht ca. 4 GB RAM)?
-   Es gibt noch keinen `docs/steckbrief.md`.
-3. **Abweichung von CLAUDE.md** (Abschnitt 4.1) bewusst bestätigen?
-4. **Wurzel-Bezeichnung**: fest „Jesus“ oder pro Einrichtung anpassbar (z. B. „Jesus Christus“)?
-5. **Eine oder mehrere Einrichtungen pro Installation?** (z. B. Träger mit Schule + Kita)
-6. **Name**: „Wurzelwerk“ oder ein anderer Vorschlag?
-7. **Was bleibt im HR-Modus bearbeitbar?** Vorschlag: nur Fotos und Darstellung.
-8. **Wer meldet sich an?** Nur Mitarbeitende mit eigenem Konto, oder soll es auch eine
-   öffentliche, schreibgeschützte Ansicht geben (z. B. für die Website der Einrichtung)?
+1. **Appwrite selbst hosten oder Appwrite Cloud (Frankfurt)?** Beides funktioniert mit demselben
+   Code (nur andere Adresse in der `.env`). Empfehlung: selbst hosten.
+2. **Atlantis**: Welche Exportmöglichkeiten (Datei, Schnittstelle) habt ihr dort? Danach richtet
+   sich das Beispiel-Umwandlungsskript. Ein erfundener Beispiel-Export genügt (keine echten Daten!).
+3. **Übersetzungen im synchronisierten Modus** zusätzlich in rooted pflegbar (Abschnitt 8b)?
+4. **Startsprachen**: Deutsch und Englisch – weitere von Anfang an (z. B. Ukrainisch, Arabisch)?
+   Arabisch würde zusätzlich Schreibrichtung rechts-nach-links erfordern.

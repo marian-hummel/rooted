@@ -63,6 +63,33 @@ Behalte das bei jeder Änderung im Hinterkopf.
 - So wenig bewegliche Teile wie möglich: eine Anwendung, eine Datenbank,
   kein Build-Schritt für den Browser (etwa React mit npm), keine
   Zusatzdienste, solange es ohne geht.
+
+#### Projektspezifische Abweichung „rooted“ (vom Auftraggeber am 14.12.2026 freigegeben)
+Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
+- **Website:** Astro (statisch erzeugt) – Vorstellung, Dokumentation, Anmelden.
+- **App:** Next.js (App Router, SSR) mit React.
+- **Backend-as-a-Service:** Appwrite (Anmeldung, Teams/Rechte, Datenbank,
+  Dateispeicher, Realtime, Functions). Datenzugriff läuft über Appwrite,
+  nicht über eine eigene Datenbank.
+- **Eigene Backend-Logik:** ausschließlich Rust – als Appwrite-Functions und
+  als WebAssembly im Browser (gemeinsames Modul `kern`).
+- **Offline-first:** Bearbeiten ohne Internet, späterer Abgleich über eine
+  Appwrite-Function.
+- Build-Schritte (npm, cargo) sind dafür ausdrücklich erlaubt.
+
+Vorteile, die diese Abweichung rechtfertigen:
+- Anmeldung, Rollen, Dateispeicher, Live-Aktualisierung und zeitgesteuerte
+  Funktionen sind in Appwrite fertig und geprüft – weniger selbst gebauter,
+  sicherheitskritischer Code.
+- Offline-Arbeiten und SSR (schnelles Laden) sind mit Next.js + IndexedDB gut
+  umsetzbar, mit Flask ohne Browser-Build kaum.
+- Rust erlaubt dieselben Fachregeln im Browser und auf dem Server – App und
+  Server können sich nie widersprechen.
+- Appwrite ist quelloffen (BSD-3) und selbst hostbar: Daten bleiben bei der
+  Einrichtung.
+
+Weiterhin gilt: so wenig Zusatzbibliotheken wie möglich, nichts von fremden
+Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
   Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
   in der README.

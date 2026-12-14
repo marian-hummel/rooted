@@ -1,4 +1,4 @@
-# Entstehung
+# Entstehung von „rooted“
 
 Dieses Dokument hält Anforderungen, Prompts und Entscheidungen fest, damit andere Einrichtungen
 das Projekt mit KI nachbauen oder anpassen können. Lizenz: EUPL 1.2
@@ -21,23 +21,57 @@ das Projekt mit KI nachbauen oder anpassen können. Lizenz: EUPL 1.2
 Beigefügt: Gestaltungsvorlage für eine Personenkarte → `docs/vorlagen/personenkarte.png`
 (Platzhalter, keine echten Personendaten).
 
-## Ergebnis dieses Schritts
+## 14.12.2026 – Antworten des Auftraggebers auf die Rückfragen
 
-- Umsetzungsplan: `docs/umsetzungsplan.md`
-- Namensvorschlag: **Wurzelwerk** (Kol 2,7), Alternativen im Plan.
+1. HR-Anbindung: z. B. Atlantis (Softwarehaus Heiner), aber so offen, dass praktisch alles
+   angeschlossen werden kann – standardisiert, etwa über **SCIM**; andere Systeme werden vorher
+   in das passende Format gebracht.
+2. Betrieb auf **Appwrite**.
+3. Abweichung vom Technik-Standard der CLAUDE.md **ausdrücklich gewünscht**; CLAUDE.md darf
+   entsprechend geändert und begründet werden, auch die Nutzung von Appwrite als Backend.
+4. **Jesus als Wurzel ist immer da.**
+5. Es gibt **Abteilungen/Gruppen** (Realschule, Kita, Verwaltung …); schön darstellen, wer wem
+   zugehört und wer wen leitet.
+6. **Fotos** dürfen synchronisiert werden, zusätzliches Bearbeiten ist per Recht einstellbar.
+   **Standardrecht: nur lesen.**
+7. **Öffentlich teilen** mit Auswahl, was angezeigt wird (Abteilungen, Namen, Rollen, Bilder …).
+8. Name: **rooted**.
 
-## Entscheidungen (vorläufig – warten auf Bestätigung)
+Nachtrag desselben Tages:
 
-| Thema | Vorschlag | Begründung |
+> Man soll organisationsspezifisch festlegen können, welche Schriftart für die großen Namen
+> wie Abteilungen etc. und für die Namen benutzt wird, genauso die Farben, damit es ganz
+> einfach an die CI jeder Organisation angepasst werden kann. Außerdem soll man
+> Mehrsprachigkeit einstellen können, sodass Titel usw. in verschiedenen Sprachen verfügbar
+> sind, je nachdem, was der Nutzer als Standard hat.
+
+## Ergebnis
+
+- Umsetzungsplan: `docs/umsetzungsplan.md` (Version 2)
+- Technik-Abweichung mit Begründung in `CLAUDE.md` eingetragen.
+
+## Entscheidungen
+
+| Thema | Entscheidung | Begründung |
 |---|---|---|
-| Technik | Astro, Next.js, Appwrite (selbst gehostet), Rust | Ausdrücklicher Wunsch des Auftraggebers. **Weicht vom Standard in CLAUDE.md ab** (Flask/SQLite, kein Build-Schritt) – Bestätigung steht aus. |
-| Rust zweimal | Ein Modul `kern`, übersetzt als WebAssembly (Browser) und als Appwrite-Funktion | Gleiche Regeln offline und auf dem Server. |
-| Offline-Abgleich | Eigene Änderungs-Warteschlange + Rust-Funktion `sync`, Regel „spätere Änderung gewinnt“ pro Feld, Kreis-Schutz | Appwrite bietet keinen fertigen Offline-Abgleich fürs Web; eine eigene, einfache Lösung ist verständlicher als ein komplexes CRDT-Framework. |
-| Personen vs. Stellen | Getrennte Tabellen | Unbesetzte Stellen und Mehrfachaufgaben möglich. |
-| HR-Modus | Server-seitige Sperre über Appwrite-Rechte; Adapter-Prinzip, zuerst CSV | Sperre darf nicht nur in der Oberfläche liegen; CSV funktioniert mit fast jeder HR-Software. |
+| Name | **rooted** | Wunsch des Auftraggebers; Kol 2,7 „rooted and built up in him“. |
+| Technik | Astro, Next.js, Appwrite, Rust | Ausdrücklich freigegeben. Vorteile: Anmeldung, Rechte, Dateien, Realtime fertig in Appwrite; SSR + Offline mit Next.js; gleiche Regeln in Browser und Server durch Rust. |
+| Rust zweimal | Ein Modul `kern` → WebAssembly (Browser) + Appwrite-Functions | Offline und Server prüfen identisch. |
+| Offline-Abgleich | Eigene Änderungs-Warteschlange + Function `sync`, „spätere Änderung gewinnt“ pro Feld, Kreis-Schutz | Appwrite hat keinen fertigen Offline-Abgleich fürs Web; einfache eigene Lösung ist verständlicher als ein CRDT-Framework. |
+| HR-Anbindung | **SCIM 2.0** als Eingangsschnittstelle + CSV/JSON-Import + Beispiel-Umwandlungsskript | Offener Standard statt Einzelanbindungen; Anpassung an eine konkrete Software liegt außerhalb der App. |
+| Baumstruktur aus HR | SCIM-Feld `manager` → Leitung, `department`/Gruppen → Abteilung | Im SCIM-Standard (Enterprise-Erweiterung) bereits vorgesehen. |
+| Sperre im Sync-Modus | Server-seitig; Fotos, Darstellung und Übersetzungen bleiben per Recht bearbeitbar | Sperre darf nicht nur in der Oberfläche liegen. |
+| Rechte | Rollen mit einzelnen Rechten, neue Konten automatisch „Lesen“ | Wunsch des Auftraggebers; sicherer Standard. |
+| Öffentliches Teilen | Widerrufbare Links mit Feld- und Abteilungsauswahl; Server filtert; Einwilligung pro Person | Ausgeblendete Daten dürfen den Server nie verlassen (Datenschutz). |
+| Wurzel | Fest im `kern`, kein löschbarer Datensatz | „Jesus als Wurzel soll immer da sein.“ |
+| CI | Schriften als Upload in Appwrite Storage, Farben/Logo, CSS-Variablen, Kontrastprüfung | Keine externen Schriftdienste (Datenschutz); einfach ohne Programmierung anpassbar. |
+| Mehrsprachigkeit | Oberfläche über JSON-Dateien je Sprache; Inhalte als Text je Sprache; Nutzersprache im Profil mit Rückfall auf Standardsprache | Ohne Zusatzbibliothek, leicht um weitere Sprachen erweiterbar. |
 
-## Annahmen
+## Annahmen (bitte widersprechen, falls falsch)
 
-- Die Wurzel „Jesus“ ist ein fester, nicht löschbarer Knoten; ihre Beschriftung ist evtl. anpassbar (offene Frage).
-- Eine Installation dient zunächst einer Einrichtung; mehrere sind technisch über Appwrite-Teams vorbereitet.
-- Hosting in der EU bzw. auf eigenem Server.
+- Normalfall: **eine Einrichtung mit mehreren Abteilungen**; mehrere Einrichtungen sind über
+  Appwrite Teams möglich.
+- Appwrite wird bevorzugt **selbst gehostet**; Appwrite Cloud (Frankfurt) ist ohne Codeänderung möglich.
+- Öffentliche Anzeige von Name und Foto nur mit gesonderter Einwilligung der Person (Standard: aus).
+- Übersetzungen dürfen auch im synchronisierten Modus in rooted gepflegt werden.
+- Startsprachen der Oberfläche: Deutsch und Englisch.
