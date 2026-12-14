@@ -70,7 +70,7 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
    UMGEBUNG=test ROOTED_TEAM_ID=<team-kennung> node scripts/testdaten_hochladen.mjs
    ```
    Zum Schreiben zusätzlich `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` und
-   `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Recht `rows.write`) setzen und
+   `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Rechte `rows.read` und `rows.write`) setzen und
    `--wirklich --projekt=<ID des Testprojekts>` anhängen. Das Skript bricht ab, wenn `UMGEBUNG`
    nicht ausdrücklich `test` ist, die bestätigte Projekt-ID nicht passt, die Adresse nicht https
    verwendet, die Daten E-Mail-Adressen enthalten oder im Zielprojekt schon andere als die

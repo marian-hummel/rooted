@@ -9,7 +9,7 @@
 //   UMGEBUNG=test                     (Pflicht; bei allem anderen bricht das Skript ab)
 //   APPWRITE_ENDPOINT=https://…/v1    (https, nur bei localhost auch http)
 //   APPWRITE_PROJEKT_ID=…             (das Testprojekt)
-//   APPWRITE_API_SCHLUESSEL=…         (Schlüssel des Testprojekts mit rows.write)
+//   APPWRITE_API_SCHLUESSEL=…         (Schlüssel des Testprojekts mit rows.read und rows.write)
 //   ROOTED_DATENBANK_ID=rooted        (optional)
 //   ROOTED_TEAM_ID=…                  (Team der Einrichtung, für die Leserechte)
 //

@@ -246,3 +246,8 @@ Entscheidungen:
   Das Skript verlangt `UMGEBUNG=test` **ausdrücklich** (strenger als die App, die ohne Angabe
   „test“ annimmt), weil es schreibt. Den echten Lauf startet die Auftraggeberin mit dem Schlüssel
   des Testprojekts; ich habe nur den Probelauf ausgeführt.
+  Nach dem Code-Review ergänzt: Projekt-ID ausdrücklich bestätigen (`--projekt=<ID>`) und vor dem
+  Schreiben prüfen, dass im Zielprojekt nur erfundene Einrichtungen stehen (braucht `rows.read`).
+  Eine noch festere Bindung – die ID eines bestimmten Testprojekts fest im Code – wurde bewusst
+  **nicht** gebaut: Einrichtungsspezifische Kennungen dürfen nicht ins geteilte Projekt
+  (Teilbarkeit). Letzte Sicherung bleibt: Live-Schlüssel existieren nur auf dem Server.
