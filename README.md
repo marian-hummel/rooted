@@ -1,0 +1,118 @@
+# rooted – Organigramm für christliche Einrichtungen
+
+> **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte) ist fertig und getestet.
+> Oberfläche, Datenbank-Anbindung und Website folgen. Den Gesamtplan finden Sie in
+> [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md).
+
+## Was macht die Anwendung, für wen ist sie gedacht?
+Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
+Baum: Die Wurzel ist Jesus, Leitung steht *unter* den Mitarbeitenden (dienende Leitung).
+Mitarbeitende lassen sich einfach anlegen, suchen und filtern – auch ohne Internetverbindung.
+Abteilungen (z. B. Realschule, Kita, Verwaltung) werden als Gruppen dargestellt. Alternativ
+werden die Daten über die Standardschnittstelle SCIM aus einer HR-Software übernommen.
+Schriften, Farben und Logo lassen sich an die eigene CI anpassen, Inhalte mehrsprachig pflegen.
+Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt werden.
+
+## Was ist schon fertig?
+| Baustein | Stand |
+|---|---|
+| **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung | fertig, 57 automatische Tests |
+| **Datenbankschema** (`appwrite/migrationen/`) | entworfen und geprüft, noch nicht in Appwrite angelegt |
+| **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
+| Oberfläche (Next.js), Offline-Abgleich, öffentliche Links, Website (Astro) | geplant |
+
+## Voraussetzungen
+Zum Entwickeln und Testen:
+- **Rust** (aktuelle stabile Version, https://rustup.rs)
+- **Node.js** ab Version 20 (nur für Testdaten und Prüfskripte, keine weiteren Pakete nötig)
+
+Für den späteren Betrieb: ein Appwrite-Projekt (selbst gehostet oder Appwrite Cloud, Region
+Frankfurt). Details folgen mit der Installationsanleitung.
+
+## Installation
+Folgt, sobald die erste lauffähige Version existiert.
+
+## Entwickeln und Testen
+Alle Befehle im Projektordner ausführen:
+
+```bash
+cargo test
+```
+Führt die Rust-Tests aus: Baum-Regeln, Rechte, Sicherheitstests (siehe unten) und die Prüfung
+der Testdaten.
+
+```bash
+node scripts/testdaten_erzeugen.mjs
+```
+Erzeugt die erfundenen Testdaten neu (`scripts/testdaten/musterschule.json`).
+
+```bash
+node --test "scripts/tests/*.test.mjs"
+```
+Prüft das Datenbankschema, die Testdaten und das Projekt selbst (keine Zugangsdaten im
+Projekt, nichts von fremden Servern nachladen, Lizenzhinweis in jeder Quelldatei).
+
+```bash
+cargo clippy --all-targets -- -D warnings
+```
+Statische Prüfung des Rust-Codes auf typische Fehler.
+
+### Was die Sicherheitstests absichern
+- **Rechte:** Für *alle* 512 Rechte-Kombinationen × alle Aktionen × beide Datenquellen-Modi ×
+  Abteilungen wird geprüft: Wer nicht lesen darf, darf nichts ändern; im synchronisierten Modus
+  darf kein Nutzer (auch kein Admin) die Struktur von Hand ändern; Abteilungsgrenzen werden nie
+  umgangen; die Schnittstelle darf nur im synchronisierten Modus schreiben; zusätzliche Rechte
+  nehmen nie etwas weg; ein neues Konto hat wirklich nur Leserechte.
+- **Baum:** Die Wurzel „Jesus“ lässt sich nicht verändern oder nachahmen („Jesus“, „JESUS“ …);
+  feindliche Kennungen (Leerzeichen, Steuerzeichen, Anführungszeichen, unsichtbare und
+  umgekehrte Schreibrichtung-Zeichen, Pfade, Skripte) werden abgelehnt; Kreise sind unmöglich.
+- **Überlastung:** 50 000 Stellen als Kette oder als breiter Baum werden in Sekunden geprüft;
+  tief verschachteltes JSON führt zu einem Fehler statt zu einem Absturz.
+- **Zufallsprüfung:** Zehntausende zufällige (auch unsinnige) Änderungen können den Baum nie
+  ungültig machen; schlägt eine Änderung fehl, bleibt der Baum unverändert.
+- **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
+  von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
+
+Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
+(siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
+
+## Konfiguration
+Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
+Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
+
+## Bedienung
+Folgt.
+
+## Datenschutzhinweis
+Geplant: Alle Daten (Namen, Positionen, optional Fotos) liegen auf einem selbst betriebenen
+Appwrite-Server der Einrichtung. Für das Offline-Arbeiten werden sie zusätzlich im Browser des
+Geräts gespeichert. Es werden keine Daten an externe KI-Dienste oder Server in den USA
+übertragen. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
+die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählten Felder und
+Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
+vom eigenen Server geladen, nicht von externen Diensten.
+
+Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
+
+## Bekannte Grenzen
+- Noch keine lauffähige Anwendung; nur Kern, Schema und Testdaten.
+- Das Datenbankschema ist noch in keinem Appwrite-Projekt angelegt.
+
+## Verwendete Bibliotheken
+| Bibliothek | Version | Wofür | Lizenz |
+|---|---|---|---|
+| serde | 1.0.228 | Daten (JSON) lesen und schreiben | MIT oder Apache-2.0 |
+| serde_json | 1.0.154 | JSON | MIT oder Apache-2.0 |
+| (mittelbar) serde_core, serde_derive, itoa, memchr, zmij | siehe `Cargo.lock` | von serde_json benötigt | MIT / Apache-2.0 / Unlicense |
+
+Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
+14 Tage alt. Weitere (Next.js, Astro, Appwrite-SDK …) sind geplant, siehe Umsetzungsplan 12.1.
+
+## Pflegestatus
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026.
+
+## Lizenz
+EUPL 1.2, siehe [LICENSE](LICENSE).
+
+## Ansprechpartner
+Wird von der einreichenden Einrichtung ergänzt.
