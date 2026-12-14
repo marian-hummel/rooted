@@ -27,3 +27,24 @@ jobs:
           git diff --exit-code scripts/testdaten/
       - name: Schema, Testdaten und Projektregeln prüfen
         run: node --test "scripts/tests/*.test.mjs"
+      - name: FES-Beispieldaten sind aktuell
+        run: |
+          node scripts/testdaten_fes.mjs
+          git diff --exit-code scripts/testdaten/
+
+  anwendung:
+    # Die Next.js-App: genau die Pakete aus package-lock.json installieren, testen, bauen.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anwendung
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pakete exakt nach Lock-Datei installieren
+        run: npm ci --ignore-scripts
+      - name: App-Tests
+        run: npm test
+      - name: App bauen (wie Appwrite Sites)
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

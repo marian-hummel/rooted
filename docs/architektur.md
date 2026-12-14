@@ -132,6 +132,13 @@ mehrere Team-Rollen auf einmal setzen. `Rolle::team_rollen()` liefert die passen
   ist die **Team-ID**. Alle anderen Tabellen tragen `einrichtung_id` (Pflicht + Index).
 - Mehrsprachige Texte stehen als JSON-Text in Spalten mit der Endung `_i18n`
   (z. B. `{"de":"Lehrkraft","en":"Teacher"}`), Listen als Appwrite-Listenspalten (`array`).
+- **Ist-Stand (14.12.2026):** `appwrite.config.json` bildet die Tabellen des vorhandenen
+  Testprojekts „rooted“ **genau** ab (einschließlich der veralteten Tabelle `rollen`, JSON-Text
+  statt Listenspalten, `sprachen_json`, `symbole`, `markierungen`). So zerstört ein `push` nie
+  Daten, und die App auf `main` läuft weiter. Der Umbau auf das Zielbild (Rechte nur über Teams,
+  Zeilen-ID = Team-ID, Listenspalten) ist ein eigener Schritt mit Migrationsskript – siehe Roadmap.
+  `projectId` bleibt `rooted-test`: ein versehentlicher `push` trifft damit kein echtes Projekt;
+  wer ins Testprojekt überträgt, gibt dessen ID ausdrücklich an.
 - **Migrationen:** Das Schema ist *deklarativ* – eine Änderung ist eine Änderung dieser Datei
   (nachvollziehbar in Git) und wird zuerst ins Testprojekt übertragen. Müssen dabei vorhandene
   Daten umgebaut werden, kommt dafür ein nummeriertes Skript nach `appwrite/migrationen/`.

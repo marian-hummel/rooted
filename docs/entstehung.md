@@ -185,3 +185,20 @@ Fehlermeldung, weil gar kein Deployment entsteht.
 | Node.js | Bleibt als Alternative lauffähig | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
 | Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
 | Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |
+
+## 14.12.2026 – Zusammenführen, Feature-Issues, Umsetzung (Prompt, wörtlich)
+
+> merge alle pull requests in github, sodass es funktioniert. erstelle dann issues mit feature
+> request, die umgesetzt werden sollen und dann eine roadmap und führe dann eins nach dem
+> anderen aus.
+
+Entscheidungen:
+- Es gab keine offenen Pull Requests, aber drei nicht gemergte Entwicklungszweige. Diese wurden
+  in einen Zweig zusammengeführt und dann per Pull Request nach `main` gebracht.
+- **Schema = Wirklichkeit:** Bei Widersprüchen zwischen dem geplanten Zielschema und dem
+  vorhandenen Testprojekt gewinnt das Testprojekt, weil die App darauf läuft und ein `push` sonst
+  Daten löschen würde. Das Schema wurde dafür nur gelesen (Tabellenliste), keine Zeilen.
+- Das Appwrite-Projekt „rooted“ ist laut Auftraggeberin die **Testumgebung** (nur erfundene Daten).
+- Die Arbeit danach ist als GitHub-Issues (Feature-Requests) geplant; `docs/roadmap.md` verweist
+  auf sie in der Reihenfolge der Umsetzung.
+

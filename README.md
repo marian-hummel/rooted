@@ -176,7 +176,7 @@ Für die automatische Prüfung auf GitHub wird `actions/checkout` verwendet (MIT
 auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Redesign, Suche, Einstellungen, Entwurf-Bearbeiten).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (alle Entwicklungszweige zusammengeführt, App wird automatisch geprüft und gebaut).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

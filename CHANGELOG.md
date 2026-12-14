@@ -1,5 +1,20 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (7) – Alle Entwicklungszweige zusammengeführt
+- **Zusammengeführt:** Umbau auf Appwrite-Funktionen (Rust-Kern, `appwrite.config.json`,
+  automatische Prüfung), erste Anwendung mit Auto-Deploy, Redesign der Arbeitsfläche mit
+  FES-Beispieldaten und die Umstellung auf Bun. Warum: Vier parallele Stände sollen ein
+  gemeinsamer, lauffähiger Stand auf `main` werden.
+- **Angepasst:** `appwrite.config.json` beschreibt jetzt genau die Tabellen, die im Testprojekt
+  wirklich existieren und die die App liest (u. a. `sprachen_json`, `symbole`, `markierungen`,
+  `aufgaben_i18n`); die Tabelle `rollen` ist als veraltet markiert. Der Rust-Kern kennt dieselben
+  Tabellen (Test erzwingt das). Warum: Ein `push` des Schemas darf keine Daten löschen und die
+  laufende App nicht brechen. Der Umbau auf das Zielschema folgt als eigener Schritt.
+- **Entfernt:** `appwrite/migrationen/002_symbole_aufgaben.json` – Inhalt steckt jetzt in
+  `appwrite.config.json`.
+- **Neu:** Die automatische Prüfung (GitHub Actions) testet und baut auch die App (`anwendung/`)
+  und prüft, dass die FES-Beispieldaten reproduzierbar sind.
+
 ## 14.12.2026 (6) – Umstellung auf Bun
 - **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in
   Appwrite. Warum: Bun ist schneller; lokal und auf dem Server läuft dieselbe Laufzeit.
