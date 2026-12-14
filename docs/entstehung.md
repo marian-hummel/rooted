@@ -186,6 +186,17 @@ Fehlermeldung, weil gar kein Deployment entsteht.
 | Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
 | Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |
 
+## 14.12.2026 – Auto-Deploy repariert, Anwendung mit Bun (Prompt: „irgendwie werden die neuesten
+## versionen nicht mehr in appwrite automatisch deployed fixe das“ / „mache alles so, dass es mit bun geht“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ursache | Ordner `anwendung/` fehlte auf `main` | Site baut nur `main` live; ohne den Ordner entsteht kein Deployment (ohne Fehlermeldung). |
+| Root-Verzeichnis | Bleibt `anwendung` | Auf dem Repo-Stamm gibt es kein `package.json`; die Einstellung war richtig. |
+| Lock-Datei | `bun.lock` statt `package-lock.json`, per `bun install` übernommen | Gleiche Versionen und Prüfsummen (54 Pakete geprüft); genau eine Lock-Datei. |
+| Appwrite-Befehle | `bun install --frozen-lockfile`, `bun --bun run build` | `--frozen-lockfile` baut nur, was in der Lock-Datei steht; `--bun` lässt auch Next.js unter Bun laufen (lokal geprüft). |
+| Site-Statistik | Abgeschaltet | War entgegen der Doku eingeschaltet; Regel „keine Statistik-Dienste“. |
+
 ## 14.12.2026 – Zusammenführen, Feature-Issues, Umsetzung (Prompt, wörtlich)
 
 > merge alle pull requests in github, sodass es funktioniert. erstelle dann issues mit feature

@@ -27,7 +27,8 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft, noch nicht in einem Appwrite-Testprojekt angelegt |
 | **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
-| Functions, Oberfläche (Next.js), Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe Roadmap |
+| **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
+| Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
 ## Aufbau des Projekts
 ```
@@ -37,6 +38,7 @@ kern/                  Rust: alle Fachregeln (läuft später im Browser und in A
   src/aenderung.rs       der eine Weg zum Schreiben: Rechte + Regeln prüfen, dann ändern
   src/berechtigungen.rs  welche Appwrite-Berechtigungen jede Zeile/Datei bekommt
   tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
+anwendung/             Next.js-App (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
 scripts/               Testdaten erzeugen; Prüfungen für Schema und Projektregeln
 docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
@@ -45,8 +47,7 @@ docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlag
 ## Voraussetzungen
 Zum Entwickeln und Testen:
 - **Rust** (aktuelle stabile Version, https://rustup.rs)
-- **Bun** ab Version 1.2 (https://bun.sh) für Testdaten und Prüfskripte, keine weiteren Pakete
-  nötig. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
+- **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
   Alternativ funktionieren die Skripte unverändert mit **Node.js** ab Version 20
   (`node scripts/testdaten_erzeugen.mjs`, `node --test "scripts/tests/*.test.mjs"`).
 
@@ -79,6 +80,24 @@ bun test scripts/tests/
 ```
 Prüft das Datenbankschema (`appwrite.config.json`), die Testdaten und das Projekt selbst (keine Zugangsdaten im
 Projekt, nichts von fremden Servern nachladen, Lizenzhinweis in jeder Quelldatei).
+
+Die Anwendung (Ordner `anwendung/`) mit Bun:
+
+```bash
+cd anwendung && bun install --frozen-lockfile
+```
+Installiert genau die Versionen aus `anwendung/bun.lock` (nichts wird stillschweigend erneuert).
+
+```bash
+cd anwendung && bun test tests/
+```
+Führt die Tests der Anwendung aus.
+
+```bash
+cd anwendung && bun --bun run dev
+```
+Startet die Anwendung lokal unter http://localhost:3000 (Zugangsdaten nur über `.env`, siehe
+`.env.example`).
 
 ```bash
 cargo clippy --all-targets -- -D warnings
@@ -120,10 +139,16 @@ Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlich
 ## Veröffentlichung (Appwrite Sites, Auto-Deploy)
 Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
 Produktionszweig `main` automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
-Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Scopes `databases.read`,
+Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Laufzeit **Bun 1.4**,
+Installationsbefehl `bun install --frozen-lockfile`, Build-Befehl `bun --bun run build`, Scopes `databases.read`,
 `tables.read`, `rows.read`, Variablen `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`.
 Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
 (Hinweisband „Testumgebung“).
+
+**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Pushes auf andere Zweige erzeugen
+in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht enthalten,
+schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
+aktuellen Stand von `main` in den Zweig übernehmen.
 
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
@@ -172,11 +197,11 @@ Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt u
 14 Tage alt. Weitere (Appwrite-CLI, Appwrite-SDKs, Next.js, Astro …) sind geplant und warten auf
 Zustimmung, siehe Umsetzungsplan 12.1 und Roadmap.
 
-Für die automatische Prüfung auf GitHub wird `actions/checkout` verwendet (MIT); es läuft nur
-auf GitHub, nicht in der Anwendung.
+Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bun 1.4.4 aus dem
+offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (alle Entwicklungszweige zusammengeführt, App wird automatisch geprüft und gebaut).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (alle Entwicklungszweige zusammengeführt, Anwendung läuft mit Bun und wird automatisch geprüft und gebaut).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

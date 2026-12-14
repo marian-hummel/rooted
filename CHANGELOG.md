@@ -12,8 +12,23 @@
   laufende App nicht brechen. Der Umbau auf das Zielschema folgt als eigener Schritt.
 - **Entfernt:** `appwrite/migrationen/002_symbole_aufgaben.json` – Inhalt steckt jetzt in
   `appwrite.config.json`.
-- **Neu:** Die automatische Prüfung (GitHub Actions) testet und baut auch die App (`anwendung/`)
-  und prüft, dass die FES-Beispieldaten reproduzierbar sind.
+- **Neu:** Die automatische Prüfung (GitHub Actions) testet und baut auch die App (`anwendung/`,
+  mit Bun 1.4.4 und `bun install --frozen-lockfile` wie in Appwrite) und prüft, dass die FES-Beispieldaten reproduzierbar sind.
+
+## 14.12.2026 (6b) – Auto-Deploy repariert, Anwendung läuft mit Bun
+- **Behoben: Neue Versionen gingen nicht mehr automatisch live.** Ursache: Die Appwrite-Site
+  baut den Zweig `main` aus dem Ordner `anwendung/`. Dieser Ordner war aber nie nach `main`
+  zusammengeführt worden (nur auf Entwicklungszweigen). Auf `main` entstand deshalb gar kein
+  Deployment; Zweige ohne den Ordner schlugen mit „No files found … root directory“ fehl.
+  Lösung: Anwendung, Redesign und Bun-Umstellung in einem Stand zusammengeführt, der nach `main`
+  geht.
+- **Geändert: Anwendung nutzt Bun.** `anwendung/bun.lock` ersetzt `package-lock.json`
+  (von Bun übernommen, alle 54 Pakete mit identischen Versionen und Prüfsummen). Tests mit
+  `bun test`, Build mit `bun --bun run build`. Warum: dieselbe Laufzeit lokal und in Appwrite.
+- **Geändert in Appwrite (Site „rooted“):** Installationsbefehl `bun install --frozen-lockfile`,
+  Build-Befehl `bun --bun run build` (vorher `npm install` / `npm run build`, obwohl schon Bun
+  eingestellt war). Site-Statistik abgeschaltet – sie war entgegen der Doku eingeschaltet.
+- **Projektprüfung:** verlangt jetzt `bun.lock` und verbietet eine zusätzliche `package-lock.json`.
 
 ## 14.12.2026 (6) – Umstellung auf Bun
 - **Geändert:** JavaScript-Laufzeit ist jetzt **Bun** statt Node.js – passend zur Einstellung in

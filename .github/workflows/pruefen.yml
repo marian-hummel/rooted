@@ -33,18 +33,20 @@ jobs:
           git diff --exit-code scripts/testdaten/
 
   anwendung:
-    # Die Next.js-App: genau die Pakete aus package-lock.json installieren, testen, bauen.
+    # Die Next.js-App mit Bun – wie Appwrite Sites: genau die Pakete aus bun.lock, testen, bauen.
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: anwendung
     steps:
       - uses: actions/checkout@v4
+      - name: Bun installieren (offizielles npm-Paket, Version fest)
+        run: npm install --global bun@1.4.4
       - name: Pakete exakt nach Lock-Datei installieren
-        run: npm ci --ignore-scripts
+        run: bun install --frozen-lockfile
       - name: App-Tests
-        run: npm test
+        run: bun test tests/
       - name: App bauen (wie Appwrite Sites)
-        run: npm run build
+        run: bun --bun run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
