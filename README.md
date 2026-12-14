@@ -25,9 +25,9 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 |---|---|
 | **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 116 automatische Tests |
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
-| **Testdaten** (`scripts/testdaten_erzeugen.mjs`): erfundene Musterschule mit 45 Stellen | fertig |
+| **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
-| **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
+| **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig gebaut und getestet (8 Tests); im Testprojekt noch nicht eingerichtet, die App ruft sie erst mit der Anmeldung auf |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
 | Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
@@ -48,9 +48,10 @@ kern-wasm/             derselbe Kern als WebAssembly für den Browser (dünne H�
 funktionen/aenderungen/ Appwrite-Function (Rust): Strukturänderungen prüfen und speichern
   src/logik.rs           reine Logik ohne Netz (mit Tests)
   src/lib.rs             Anschluss an Appwrite (Mitgliedschaft, Zeilen, Transaktion)
-anwendung/             Next.js-App (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
+anwendung/             Next.js-App in TypeScript (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
+  src/lib/typen.ts       gemeinsame Datentypen (Tabellenzeilen, Baumknoten, Filter)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen; Prüfungen für Schema und Projektregeln
+scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen; Prüfungen für Schema und Projektregeln (alles TypeScript)
 docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
 ```
 
@@ -62,8 +63,9 @@ Zum Entwickeln und Testen:
   und das Werkzeug `wasm-bindgen-cli` in genau Version 0.2.130 (Befehle siehe unten). Das Ergebnis
   liegt fertig im Projekt; für die App allein ist das nicht nötig.
 - **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
-  Alternativ funktionieren die Skripte unverändert mit **Node.js** ab Version 20
-  (`node scripts/testdaten_erzeugen.mjs`, `node --test "scripts/tests/*.test.mjs"`).
+  Bun führt TypeScript-Dateien direkt aus, ein Übersetzungsschritt ist nicht nötig.
+  Alternativ laufen die Skripte mit **Node.js** ab Version 22.18, das TypeScript ebenfalls direkt
+  ausführt (`node scripts/testdaten_erzeugen.ts`, `node --test "scripts/tests/*.test.ts"`).
 
 Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
 Appwrite Cloud, Region Frankfurt). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
@@ -77,7 +79,7 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
    `appwrite push tables` und `appwrite push buckets`; die CLI wartet noch auf Zustimmung).
 3. Erfundene Beispieldaten hochladen – zuerst als Probelauf, der nur anzeigt, was geschrieben würde:
    ```bash
-   UMGEBUNG=test ROOTED_TEAM_ID=<team-kennung> node scripts/testdaten_hochladen.mjs
+   UMGEBUNG=test ROOTED_TEAM_ID=<team-kennung> bun scripts/testdaten_hochladen.ts
    ```
    Zum Schreiben zusätzlich `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` und
    `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Rechte `rows.read` und `rows.write`) setzen und
@@ -98,7 +100,7 @@ Führt die Rust-Tests aus: Baum-Regeln, Rechte, Sicherheitstests (siehe unten) u
 der Testdaten.
 
 ```bash
-bun scripts/testdaten_erzeugen.mjs
+bun scripts/testdaten_erzeugen.ts
 ```
 Erzeugt die erfundenen Testdaten neu (`scripts/testdaten/musterschule.json`).
 
@@ -121,23 +123,31 @@ cd anwendung && bun test tests/
 Führt die Tests der Anwendung aus.
 
 ```bash
+cd anwendung && bun run typen
+```
+Prüft mit TypeScript, ob die Datentypen in App, App-Tests und Hilfsskripten zusammenpassen
+(z. B. Tippfehler in Feldnamen, vergessene leere Werte). Diese Prüfung läuft nur beim
+Entwickeln; im Betrieb prüft TypeScript nichts. Daten von außen werden deshalb weiterhin im
+Code und im Rust-Kern geprüft.
+
+```bash
 cd anwendung && bun --bun run dev
 ```
 Startet die Anwendung lokal unter http://localhost:3000 (Zugangsdaten nur über `.env`, siehe
 `.env.example`).
 
 ```bash
-node scripts/function_packen.mjs aenderungen
+bun scripts/function_packen.ts aenderungen
 ```
 Packt die Function `aenderungen` mit einer Kopie des Kerns nach `dist/funktionen/aenderungen/`
 (Appwrite bekommt beim Bauen nur diesen einen Ordner). Probebau wie bei Appwrite:
 `cd dist/funktionen/aenderungen && cargo +1.83 build --locked`.
 
 ```bash
-node scripts/kern_wasm_bauen.mjs
+bun scripts/kern_wasm_bauen.ts
 ```
-Baut den Kern als WebAssembly neu (`anwendung/public/kern/kern_bg.wasm` und
-`anwendung/src/lib/kern-wasm/kern.js`). Nötig nach jeder Änderung am Kern; die automatische
+Baut den Kern als WebAssembly neu (`anwendung/public/kern/kern_bg.wasm`,
+`anwendung/src/lib/kern-wasm/kern.js` und die Typbeschreibung `kern.d.ts`). Nötig nach jeder Änderung am Kern; die automatische
 Prüfung meldet es sonst. Einmalig vorher:
 `rustup target add wasm32-unknown-unknown --toolchain 1.83` und
 `cargo install wasm-bindgen-cli --version =0.2.130 --locked`.
@@ -195,7 +205,7 @@ aktuellen Stand von `main` in den Zweig übernehmen.
 
 ### Function `aenderungen` einrichten (Testprojekt)
 Noch von Hand, bis die Appwrite-CLI freigegeben ist:
-1. `node scripts/function_packen.mjs aenderungen` ausführen.
+1. `bun scripts/function_packen.ts aenderungen` ausführen.
 2. In der Appwrite-Konsole eine Function `aenderungen` anlegen: Laufzeit **Rust 1.83**, Einstiegspunkt
    `src/lib.rs`, Ausführen erlaubt für **Users** (angemeldete Nutzer – wer Mitglied welcher
    Einrichtung ist, prüft die Function selbst), Scopes **`rows.read`, `rows.write`, `teams.read`**,
@@ -266,11 +276,26 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 | appwrite (offizielles Rust-SDK) | 0.20.0 | Zugriff der Function auf Tabellen, Teams und Transaktionen | BSD-3-Clause |
 | wasm-bindgen | 0.2.130 | Rust-Kern als WebAssembly mit JavaScript verbinden (nur `kern-wasm`) | MIT oder Apache-2.0 |
 | tokio | 1.53.3 | führt das SDK aus (bringt das SDK ohnehin mit) | MIT |
+
+App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
+
+| Bibliothek | Version | Wofür | Lizenz |
+|---|---|---|---|
+| next | 16.4.6 | Rahmen der App (Seiten auf dem Server erzeugen) | MIT |
+| react, react-dom | 19.2.9 | Oberfläche | MIT |
+| typescript | 6.0.3 | Typprüfung beim Entwickeln (nur Entwicklung, nicht im Betrieb) | Apache-2.0 |
+| @types/react, @types/react-dom | 19.2.18, 19.2.7 | Typbeschreibungen für React (nur Entwicklung) | MIT |
+| @types/node | 22.20.7 | Typbeschreibungen für Node.js/Bun (nur Entwicklung) | MIT |
+| (mittelbar) csstype, undici-types | 3.2.4, 6.21.0 | von den Typbeschreibungen benötigt (nur Entwicklung) | MIT |
+
+TypeScript 6.0.3 ist bewusst gewählt statt der neueren 7.x: Version 6 ist die letzte in
+JavaScript geschriebene Fassung, bringt keine weiteren Pakete mit und wird von Next.js direkt
+unterstützt. TypeScript 7 (neu in Go geschrieben) lädt je Betriebssystem ein eigenes Programmpaket.
 | (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
 Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
 14 Tage alt. Für die Function sind bewusst ältere Versionen gewählt, die noch mit Rust 1.83
-bauen (neuere appwrite- und tokio-Versionen verlangen Rust 1.85 bzw. 1.88). Weitere (Appwrite-CLI, Appwrite-SDKs, Next.js, Astro …) sind geplant und warten auf
+bauen (neuere appwrite- und tokio-Versionen verlangen Rust 1.85 bzw. 1.88). Weitere (Appwrite-CLI, Appwrite-SDKs, Astro …) sind geplant und warten auf
 Zustimmung, siehe Umsetzungsplan 12.1 und Roadmap.
 
 Zum Bauen des WebAssembly-Kerns dient das Werkzeug `wasm-bindgen-cli` 0.2.130 (MIT oder
@@ -280,7 +305,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Rust-Kern als WebAssembly im Browser, Kontrastwarnung).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (App und Hilfsskripte auf TypeScript umgestellt).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

@@ -102,7 +102,7 @@ Test- und Live-Daten).
 
 | Entscheidung | Wahl | Begründung |
 |---|---|---|
-| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. |
+| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. **Am 14.12.2026 durch TypeScript ersetzt** (siehe Abschnitt „Umstellung auf TypeScript“). |
 | Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
 | Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
 | Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig ist `main` (seit 14.12.2026). Andere Zweige erzeugen nur Vorschau-Deployments. |
@@ -309,3 +309,38 @@ Entscheidungen: Regenbogen-Verlauf und Drehanimation entfernt. Glasfläche aus `
 (`inset box-shadow`), weil ein Verlauf hinter durchscheinendem Glas die ganze Fläche einfärbt.
 Fokus: 4-px-Ring in der Akzentfarbe mit 12 % Deckkraft – passt sich jeder Einrichtungsfarbe an.
 Geprüft hell und dunkel mit einer lokalen Vorschau auf erfundenen FES-Daten.
+
+## 14.12.2026 – Umstellung auf TypeScript (Prompts, wörtlich)
+
+> warum wurde sich für javascript anstatt typescript entschieden bei nextjs?
+
+> typescript basiert auf python, richtig? ist das kritisch? ist es gut gewartet? was ist sicherer
+> javascript oder typescript?
+
+> Dann baue alles in typescript um, das will ich dann auch in astro nutzen. halte das fest
+
+Klargestellt vor der Entscheidung: TypeScript hat nichts mit Python zu tun. Es ist JavaScript mit
+Typangaben (Microsoft, Apache-2.0, gut gepflegt) und wird vor der Ausführung zu JavaScript. Im
+Betrieb ist es darum genauso sicher wie JavaScript. Es hilft beim Entwickeln, weil es
+Flüchtigkeitsfehler früh findet. Daten von außen prüft es im Betrieb **nicht**.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Sprache | **TypeScript** für App (`anwendung/`), App-Tests und Hilfsskripte (`scripts/`); verbindlich auch für die geplante **Website (Astro)** | Entscheidung der Auftraggeberin. Fehler an der Grenze App ↔ Rust-Kern (Feldnamen, Antwortformen) fallen schon beim Schreiben auf; eine Sprache für alle JavaScript-Teile. Astro unterstützt TypeScript von sich aus. |
+| Version | `typescript` **6.0.3** (nicht 7.x) | 6.0 ist die letzte in JavaScript geschriebene Fassung: keine weiteren Pakete, von Next.js direkt unterstützt, seit April 2026 erprobt. TypeScript 7 (in Go neu geschrieben) bringt je Betriebssystem ein eigenes Programmpaket mit; ob Next.js damit schon prüft, war offen. Umstieg später als eigener Schritt. |
+| Typbeschreibungen | `@types/react` 19.2.18, `@types/react-dom` 19.2.7 (passend zu React 19.2), `@types/node` 22.20.7 (passend zu Node 22) | Für React und Node nötig. Alle älter als 14 Tage. Nur Entwicklung, nicht im Betrieb. |
+| Strenge | App: `strict` + `noUncheckedIndexedAccess`; App-Tests und Skripte: `strict` ohne `noUncheckedIndexedAccess` | In der App soll jeder fehlende Wert bedacht werden. In Tests prüft `assert` ohnehin jeden Wert; dort würde die Regel nur Ausrufezeichen erzwingen. |
+| Gemeinsame Typen | `anwendung/src/lib/typen.ts` (Tabellenzeilen, Knoten, Filter); Antworten des Kerns in `lib/kern.ts` | Eine Stelle statt verstreuter Annahmen. Felder aus der Datenbank sind bewusst fast alle optional – die Anzeige muss mit unvollständigen Zeilen zurechtkommen. |
+| Kern-Typen | wasm-bindgen erzeugt `kern-wasm/kern.d.ts` (Schalter `--no-typescript` entfernt) | Typen kommen aus dem Rust-Code selbst und können nicht veralten; die automatische Prüfung vergleicht sie mit. Der Kern (`.wasm`) blieb byte-gleich. |
+| Skripte | `.ts`, laufen direkt mit Bun oder Node.js ≥ 22.18 (beide entfernen die Typangaben selbst); Regeln dafür: Importe mit `.ts`, `erasableSyntaxOnly`, `verbatimModuleSyntax` | Kein Übersetzungsschritt, keine zusätzliche Datei. Node 20 (bisher als Alternative genannt) ist seit April 2026 ohne Pflege. |
+| Typprüfung der Skripte | Mit dem TypeScript der App (`cd anwendung && bun run typen`), Typen für Node über `typeRoots` | Keine zweite `package.json`/Lock-Datei im Projektstamm. |
+| Automatische Prüfung | Neuer Schritt „Typen prüfen“; Skripte laufen dort mit Bun statt Node | Node auf den GitHub-Runnern ist nicht sicher ≥ 22.18; Bun ist die Projekt-Laufzeit. |
+| Prüfregel | Suche nach `eval`, `innerHTML` … in `repo_sicherheit.test.ts` erfasst `.ts`/`.tsx` | Sonst wäre die App nach dem Umbenennen ungeprüft geblieben (die Regel suchte nur `.js`/`.mjs`). |
+| Nicht geändert | Rust-Kern und Functions (bleiben Rust); erzeugte `kern-wasm/kern.js` (bleibt JavaScript, mit `kern.d.ts` daneben) | Projektregel: eigene Backend-Logik nur in Rust. |
+
+Erkenntnisse beim Umbau:
+- Next.js trägt beim ersten Bauen selbst Pfade in `tsconfig.json` ein und legt `next-env.d.ts` an;
+  diese Datei und `*.tsbuildinfo` stehen in `.gitignore`.
+- TypeScript prüft auch die Tests. Dabei fiel auf, dass Testdaten teils ohne `$id` gebaut waren –
+  ergänzt, damit sie der echten Tabellenform entsprechen.
+

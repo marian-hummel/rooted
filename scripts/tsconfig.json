@@ -1,0 +1,23 @@
+{
+  // Typprüfung der Hilfsskripte. Die Skripte laufen direkt mit Bun oder Node.js ab 22.18
+  // (beide verstehen TypeScript ohne Übersetzungsschritt). Darum gelten diese Regeln:
+  // Importe mit Endung „.ts“ und nur Typangaben, die sich einfach weglassen lassen.
+  // Geprüft wird mit dem TypeScript der App: cd anwendung && bun run typen
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["es2024"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // Die Typen für Node.js liegen bei der App (keine zweite Paketliste nötig).
+    "typeRoots": ["../anwendung/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["*.ts", "tests/*.ts"]
+}

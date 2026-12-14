@@ -1,5 +1,5 @@
 {
-  "hinweis": "Alle Daten sind frei erfunden. Erzeugt von scripts/testdaten_erzeugen.mjs – nicht von Hand ändern.",
+  "hinweis": "Alle Daten sind frei erfunden. Erzeugt von scripts/testdaten_erzeugen.ts – nicht von Hand ändern.",
   "einrichtung": {
     "name": "Evangelische Musterschule Beispielstadt",
     "datenquelle": "manuell",

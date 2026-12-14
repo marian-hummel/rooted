@@ -11,6 +11,9 @@ docs/steckbrief.md
 # Build-Ergebnisse und Abhängigkeiten
 node_modules/
 .next/
+# Von TypeScript und Next.js erzeugt (entsteht beim Prüfen bzw. Bauen neu)
+*.tsbuildinfo
+next-env.d.ts
 dist/
 target/
 pkg/

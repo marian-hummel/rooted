@@ -13,7 +13,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "bun test tests/"
+    "test": "bun test tests/",
+    "typen": "tsc --noEmit && tsc --noEmit -p tests && tsc --noEmit -p ../scripts"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -23,5 +24,11 @@
   "overrides": {
     "baseline-browser-mapping": "2.11.41",
     "caniuse-lite": "1.0.30001829"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "typescript": "6.0.3"
   }
 }

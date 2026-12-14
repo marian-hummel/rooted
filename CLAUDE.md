@@ -75,6 +75,9 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   als WebAssembly im Browser (gemeinsames Modul `kern`).
 - **Offline-first:** Bearbeiten ohne Internet, späterer Abgleich über eine
   Appwrite-Function.
+- **Sprache für App, Website und Hilfsskripte:** TypeScript (nicht JavaScript),
+  vom Auftraggeber am 14.12.2026 festgelegt – gilt auch für die Astro-Website.
+  Typprüfung: `cd anwendung && bun run typen`. Begründung in docs/entstehung.md.
 - Build-Schritte (npm, cargo) sind dafür ausdrücklich erlaubt.
 
 Vorteile, die diese Abweichung rechtfertigen:

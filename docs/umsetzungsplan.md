@@ -66,6 +66,7 @@ Nicht in Version 1: Druck/PDF-Export, Historie („Wie sah es vor einem Jahr aus
 | Eigene Logik | **Rust** (Appwrite-Functions + WebAssembly im Browser) | Regeln, Abgleich, SCIM, Freigaben |
 | Lokale Daten | **IndexedDB** im Browser | Offline-Arbeiten |
 | JavaScript-Laufzeit | **Bun** (lokal und in Appwrite) | Skripte, Tests, Bauen von App und Website (`bun install`, `bun.lock`) |
+| Sprache (außer Rust) | **TypeScript** (seit 14.12.2026) | App, Website (Astro), Tests und Hilfsskripte; Typprüfung beim Entwickeln |
 
 Der Auftraggeber hat diese Abweichung vom Standard der Projektregeln ausdrücklich freigegeben.
 Begründung und Vorteile stehen in `CLAUDE.md` (Abschnitt „Projektspezifische Abweichung“) und

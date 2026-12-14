@@ -4,7 +4,7 @@
    Alles liegt im Projekt: keine Schriften, Skripte oder Bilder von fremden Servern.
    Schriften sind Systemschriften (eigene Schriften pro Einrichtung folgen später aus dem
    eigenen Dateispeicher). Farben und Schriften kommen als CSS-Variablen von der Bühne
-   (.buehne, siehe lib/einstellungen.js: alsStil) und sind pro Einrichtung einstellbar. */
+   (.buehne, siehe lib/einstellungen.ts: alsStil) und sind pro Einrichtung einstellbar. */
 
 :root {
   --akzent: #4f46e5; --canvas-bg: #fafafa; --linie: #9ca3af; --text: #000000; --leise: #6b7280;
