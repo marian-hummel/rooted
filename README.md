@@ -343,11 +343,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-<<<<<<< HEAD
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Live-Prüfung nach jedem Update; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
-=======
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Anmeldung, Speichern der Struktur über die Function; Zielschema; alles in TypeScript, läuft nur mit Bun).
->>>>>>> origin/main
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Zwei Live-Adressen dev/main mit Live-Prüfung; Anmeldung, Speichern der Struktur über die Function; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
