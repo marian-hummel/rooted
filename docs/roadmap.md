@@ -1,9 +1,23 @@
 # Roadmap – wie es weitergeht
 
 > Stand: 14.12.2026 · Lizenz: EUPL 1.2
-> Jede Phase endet mit etwas, das man **ausprobieren** kann. Vor jeder Phase mit neuen
-> Bibliotheken: Vorschlag mit Begründung, Zustimmung abwarten (CLAUDE.md).
+> Jeder Schritt ist ein GitHub-Issue (Feature-Request) und endet mit etwas, das man
+> **ausprobieren** oder prüfen kann. Neue Bibliotheken nur nach Zustimmung (CLAUDE.md).
 > Nach jeder größeren Phase: Sicherheitsdurchgang (Agent *sicherheits-pruefer* bzw. Auftrag C).
+
+## Die Roadmap auf GitHub
+
+Maßgeblich ist GitHub: Jeder Schritt ist ein Issue, die Phasen sind
+[Meilensteine](https://github.com/marian-hummel/rooted/milestones). Diese Datei ist die
+Übersicht zum Nachlesen und wird im selben Schritt mitgepflegt.
+
+Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
+1. Im Repository den Reiter **Projects** öffnen → **New project** → Vorlage **Roadmap**.
+2. Name z. B. „rooted Roadmap“ → **Create project**.
+3. Unten auf **+ Add item** → `#` tippen → Repository `rooted` wählen → alle offenen Issues hinzufügen
+   (oder in den Projekt-Einstellungen unter **Workflows** „Auto-add to project“ für dieses
+   Repository einschalten, dann kommen neue Issues von selbst dazu).
+4. Ansicht **Board** wählen und nach **Milestone** gruppieren – so entsteht die Reihenfolge unten.
 
 ## Erledigt
 
@@ -11,114 +25,43 @@
 |---|---|
 | 0 Grundlagen | Plan, Technikentscheidung, Projektregeln |
 | 1 Kern | Baum, Rechte, Sicherheits- und Zufallstests |
-| 1a Umbau auf Appwrite | Rechte = Team-Rollen, ein Schreibweg (`aenderung`), Zeilenrechte aus dem Kern, Schema als `appwrite.config.json`, automatische Prüfung (GitHub Actions). Siehe [`architektur.md`](architektur.md). |
+| 1a Umbau auf Appwrite | Rechte = Team-Rollen, ein Schreibweg (`aenderung`), Zeilenrechte aus dem Kern, Schema als `appwrite.config.json`, automatische Prüfung. Siehe [`architektur.md`](architektur.md). |
+| 2 Erste Anwendung | Next.js-App (nur lesen) mit Suche, Einstellungen, Entwurf-Bearbeiten; Auto-Deploy aus `main` über Appwrite Sites; läuft mit Bun |
+| 2a Zusammenführung | Alle Entwicklungszweige auf `main`; Schema = Wirklichkeit des Testprojekts; App in der automatischen Prüfung |
 
-## Als Nächstes: Entscheidungen der Auftraggeberin
+## Reihenfolge der Umsetzung
 
-Diese Punkte blockieren Phase 2. Bitte beantworten:
+### A. Ohne neue Bibliothek – wird direkt umgesetzt
 
-1. **Testprojekt:** Im Appwrite-Konto gibt es ein Projekt „rooted“. Ist das das **Test**projekt?
-   Nach den Projektregeln muss die Projekt-ID auf `-test` enden. Vorschlag: neues Projekt mit
-   der ID `rooted-test` anlegen (in der Appwrite-Konsole beim Anlegen „Project ID“ selbst
-   setzen); „rooted“ bleibt dem späteren Live-Betrieb vorbehalten.
-2. **Werkzeug `appwrite-cli`** (npm, BSD-3-Clause, offizielles Werkzeug von Appwrite) zum
-   Übertragen von `appwrite.config.json`. Zustimmung?
-3. **Rust-Bibliotheken für die Functions**: `openruntimes` (wird von der Appwrite-Laufzeit
-   vorgegeben) und `appwrite` (offizielles Rust-SDK). Zustimmung?
-4. Offene Fragen aus dem Umsetzungsplan, Abschnitt 13 (Selbst hosten oder Cloud Frankfurt,
-   Atlantis-Export, Sprachen).
-5. **Wer darf eine Einrichtung anlegen?** In Appwrite kann jeder angemeldete Nutzer ein Team
-   erstellen. Vorschlag: Die Function `einrichtung-anlegen` legt Zeilen nur für Nutzer mit dem
-   Label `betreiber` an (Label setzt der Betreiber in der Konsole).
+| Nr. | Issue | Warum zuerst |
+|---|---|---|
+| 1 | [#4](https://github.com/marian-hummel/rooted/issues/4) Kontrastprüfung (WCAG AA) im Kern | Klein, reine Fachregel, Barrierefreiheit |
+| 2 | [#5](https://github.com/marian-hummel/rooted/issues/5) Filter für Freigabe-Links im Kern | Datenschutz-Kern des Teilens, unabhängig von Appwrite testbar |
+| 3 | [#6](https://github.com/marian-hummel/rooted/issues/6) Hybride logische Uhr und Konfliktregeln | Grundlage für Offline; schwierigste Logik zuerst gut testen |
+| 4 | [#7](https://github.com/marian-hummel/rooted/issues/7) Fehlercodes übersetzen (de/en) | Damit Ablehnungen verständlich sind, sobald gespeichert wird |
+| 5 | [#8](https://github.com/marian-hummel/rooted/issues/8) Testdaten ins Testprojekt hochladen | Testprojekt mit reproduzierbaren, erfundenen Daten |
 
-## Phase 2 – Testprojekt lebt (klein, ca. 1 Tag)
+### B. Wartet auf Zustimmung oder Entscheidung (Label „wartet auf Entscheidung“)
 
-- [ ] Testprojekt `rooted-test` anlegen (Auftraggeberin, Konsole).
-- [ ] `appwrite push tables buckets` → Tabellen und Buckets stehen.
-- [ ] Auth › Policies: Mitgliedschafts-Datenschutz an, Passwort-Mindestlänge, Sitzungsdauer.
-- [ ] Testdaten hochladen: `scripts/testdaten_erzeugen.mjs --hochladen` (mit `fetch`, ohne
-      Bibliothek). Weigert sich bei Projekt-IDs ohne `-test`. Setzt Zeilenrechte genau wie
-      `kern::berechtigungen` (dafür die Rechte-Liste als JSON aus dem Kern ausgeben, damit es
-      keine zweite Liste gibt).
-- **Ausprobieren:** In der Appwrite-Konsole die erfundene Musterschule sehen.
+| Nr. | Issue | Was fehlt |
+|---|---|---|
+| 6 | [#9](https://github.com/marian-hummel/rooted/issues/9) Function `aenderungen` (Rust) | Zustimmung: `openruntimes`, `appwrite` (Rust, BSD-3) |
+| 7 | [#10](https://github.com/marian-hummel/rooted/issues/10) Anmeldung in der App | Auth-Richtlinien im Testprojekt; Microsoft-Anmeldung ja/nein |
+| 8 | [#11](https://github.com/marian-hummel/rooted/issues/11) Testdatenbank auf Zielschema umbauen | Freigabe, Daten im Testprojekt umzubauen; `appwrite-cli` oder `fetch` |
+| 9 | [#12](https://github.com/marian-hummel/rooted/issues/12) Kern als WebAssembly | Zustimmung: `wasm-bindgen` oder Weg ohne Bibliothek |
+| 10 | [#15](https://github.com/marian-hummel/rooted/issues/15) Function `einrichtung-anlegen` | Wer darf Einrichtungen anlegen? |
+| 11 | [#13](https://github.com/marian-hummel/rooted/issues/13) Offline arbeiten | baut auf 3, 6, 9 auf |
+| 12 | [#14](https://github.com/marian-hummel/rooted/issues/14) Öffentliches Teilen | baut auf 2 und 6 auf; ggf. `sha2` |
+| 13 | [#16](https://github.com/marian-hummel/rooted/issues/16) SCIM und CSV-Import | Klärung Atlantis-Export |
+| 14 | [#18](https://github.com/marian-hummel/rooted/issues/18) Function `aufraeumen` | Löschfristen festlegen |
+| 15 | [#17](https://github.com/marian-hummel/rooted/issues/17) Website mit Astro | Zustimmung: `astro` |
 
-## Phase 3 – Erste Function `aenderungen` (Rust)
-
-- [ ] `funktionen/aenderungen/` als zweites Mitglied des Cargo-Arbeitsbereichs.
-- [ ] Ablauf: Aufrufer aus `x-appwrite-user-id` → Team-Mitgliedschaft lesen →
-      `Rolle::aus_team_rollen` → Datenquelle aus `einrichtungen` → Stellen laden →
-      `kern::aenderung::wende_alle_an` → geänderte Zeilen in **einer Transaktion** schreiben →
-      Eintrag in `aenderungen` (übernommen/abgelehnt mit Code).
-- [ ] Dünn halten: keine Fachregel in der Function, alles im Kern.
-- [ ] `appwrite.config.json` um den Eintrag `functions` ergänzen (Laufzeit Rust, `execute: users`,
-      kurzlebiger Schlüssel mit den nötigen Scopes).
-- [ ] Function `einrichtung-anlegen` (Ereignis `teams.*.create`): Zeilen `einrichtungen` und
-      `erscheinungsbild` mit Zeilen-ID = Team-ID.
-- **Ausprobieren:** Mit der Appwrite-Konsole eine Änderung als JSON schicken, Ergebnis ansehen.
-
-## Phase 4 – Anzeige (Next.js, nur lesen)
-
-- [ ] `app/` mit Next.js (App Router), `appwrite` (Web-SDK) und `node-appwrite` (SSR).
-      Bibliotheken vorher zur Zustimmung.
-- [ ] Anmeldung (E-Mail/Passwort; Microsoft-Anmeldung als Option), Sitzung per Cookie für SSR.
-- [ ] Umgekehrter Baum mit Abteilungsrahmen und Personenkarte nach Vorlage; Fotos über die
-      Storage-Vorschau (WebP, passende Größe).
-- [ ] Realtime-Abo auf die Tabellen der Einrichtung.
-- [ ] Veröffentlichung über **Appwrite Sites**.
-- **Ausprobieren:** Musterschule im Browser, Änderung in der Konsole erscheint sofort.
-
-## Phase 5 – Bearbeiten und Rechte in der Oberfläche
-
-- [ ] `kern` als WebAssembly (`wasm-bindgen`, zur Zustimmung): Knöpfe nur zeigen, wenn
-      `pruefe` erlaubt; Änderungen vorab prüfen.
-- [ ] Anlegen, Verschieben (Ziehen), Entfernen → `Aenderung` → Function `aenderungen`.
-- [ ] Weitere `Aenderung`-Arten: Person anlegen/ändern, Besetzung, Texte je Sprache,
-      Abteilungen. (Rezept: `architektur.md`, Abschnitt 8.)
-- [ ] Mitglieder einladen und Rollen-Vorlagen über **Appwrite Teams** (kein eigener Code).
-- [ ] Erscheinungsbild direkt in die Tabelle schreiben; Kontrastprüfung (WCAG AA) im Kern.
-
-## Phase 6 – Suche, Filter, Offline
-
-- [ ] Suche und Filter im Kern (über alle aktiven Sprachen), im Browser per WebAssembly.
-- [ ] Service Worker + IndexedDB: Daten und Ausgang lokal; Ausgang = Liste von `Aenderung`.
-- [ ] Hybride logische Uhr und Feld-Konfliktregeln (Umsetzungsplan 4.2) im Kern, mit
-      Zufallstests wie beim Baum.
-- [ ] Beim Abmelden lokale Daten löschen.
-- **Ausprobieren:** WLAN aus, bearbeiten, WLAN an – Änderungen kommen an, Abgelehntes erscheint
-  unter „Nicht übernommen“.
-
-## Phase 7 – Mehrsprachigkeit
-
-- [ ] Oberfläche: `app/sprachen/de.json`, `en.json`; Nutzersprache in den Account-Prefs.
-- [ ] Fehlercodes aus dem Kern übersetzen.
-- [ ] Übersicht „Fehlende Übersetzungen“.
-
-## Phase 8 – Öffentliches Teilen
-
-- [ ] Function `teilen` (`execute: any`): Code prüfen (Hash, `sha2` zur Zustimmung), nur
-      freigegebene Felder und nur Personen mit Einwilligung ausliefern. Filter im Kern, mit
-      Tests „ausgeblendete Daten verlassen nie den Server“.
-- [ ] Fotos über **Datei-Tokens** statt öffentlicher Buckets.
-- [ ] SSR-Seite `/teilen/<code>` und Einbettung per `<iframe>`.
-
-## Phase 9 – Synchronisierter Modus (SCIM, Import)
-
-- [ ] Function `scim` (`/Users`, `/Groups`), Schlüssel je Einrichtung nur als Hash.
-- [ ] CSV/JSON-Import mit derselben Logik; Massen-Upsert in Appwrite.
-- [ ] Beispiel-Umwandlungsskript (erfundener Export → SCIM).
-- [ ] Umschalten mit Vorschau „Was würde sich ändern?“.
-- [ ] Optional: E-Mail an Admins über **Appwrite Messaging**, wenn ein Abgleich scheitert.
-
-## Phase 10 – Website und Betrieb
-
-- [ ] Astro-Website (Vorstellung, Doku aus `docs/`, Anmelden-Knopf) über Appwrite Sites.
-- [ ] Function `aufraeumen` (Zeitplan, täglich): abgelaufene Links, Protokolleinträge nach
-      Löschfrist, verwaiste Uploads.
-- [ ] Betriebsanleitung: Appwrite selbst hosten oder Cloud Frankfurt, Backups, Domains.
-- [ ] Sicherheitsdurchgang, dann Veröffentlichung im VEBS-Code-Pool.
+Danach: Betriebsanleitung (selbst hosten oder Cloud Frankfurt, Backups, Domains),
+Sicherheitsdurchgang, Veröffentlichung im VEBS-Code-Pool.
 
 ## Dauerhaft
 
 - README, CHANGELOG, `entstehung.md` und diese Roadmap im selben Schritt wie den Code pflegen.
 - Bibliotheken nur nach Zustimmung, exakt festgelegt, mindestens 14 Tage alt.
 - Neue Fachregeln immer zuerst im Kern, mit Test – nie nur in der Oberfläche oder der Function.
+- Jede Änderung über einen Pull Request nach `main`; die automatische Prüfung muss grün sein.

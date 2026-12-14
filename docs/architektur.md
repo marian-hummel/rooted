@@ -102,6 +102,7 @@ Fachregeln. So lässt sich der Kern vollständig ohne Appwrite testen.
 | `rechte` | Wer darf was; Übersetzung der Appwrite-Team-Rollen | `pruefe`, `Rolle::aus_team_rollen`, `Recht::team_rolle` |
 | `aenderung` | **Der eine Schreibweg**: Rechte prüfen, dann Baum-Regeln, dann ändern | `Aenderung`, `wende_an`, `wende_alle_an` |
 | `berechtigungen` | Welche Appwrite-Berechtigungen jede neue Zeile/Datei bekommt | `zeilenrechte`, `dateirechte`, `Tabelle`, `Bucket` |
+| `erscheinungsbild` | Farben prüfen: Kontrast nach WCAG AA (Text 4,5 : 1, Akzent 3 : 1) | `pruefe_farben`, `kontrast`, `Farbe::aus_hex` |
 
 Fehler und Ablehnungen kommen als **Codes** zurück (`{"code":"kreis","wert":"gf"}`); die
 Oberfläche übersetzt sie in die Sprache des Nutzers. Deutsche Texte im Kern sind nur für
