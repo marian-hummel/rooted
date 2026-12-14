@@ -237,3 +237,7 @@ Entscheidungen:
   wird abgelehnt (Schutz vor manipulierten Zeitstempeln). Als „doppelt gesendet“ gilt nur ein
   Vorgang mit gleichem Zeitstempel, Inhalt **und** Kontext (Code-Review). Die App sollte trotzdem
   je Tab eine eigene Geräte-Kennung verwenden (Hinweis für #13).
+- **#7 Fehlercodes:** Die Codeliste wird **aus dem Kern erzeugt** (Beispielprogramm), nicht von
+  Hand gepflegt; die Übersetzungen liegen in der App (`lib/fehlertexte.js`), weil sie
+  Oberflächentexte sind. Die Schreibweise der Codes kommt direkt aus der JSON-Ausgabe der
+  Rust-Typen – es gibt keine zweite Liste, die abweichen könnte.

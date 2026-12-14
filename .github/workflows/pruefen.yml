@@ -25,6 +25,10 @@ jobs:
         run: |
           node scripts/testdaten_erzeugen.mjs
           git diff --exit-code scripts/testdaten/
+      - name: Fehlercodes für die App sind aktuell (aus dem Kern erzeugt)
+        run: |
+          cargo run -q --locked -p rooted-kern --example fehlercodes > anwendung/src/lib/fehlercodes.json
+          git diff --exit-code anwendung/src/lib/fehlercodes.json
       - name: Schema, Testdaten und Projektregeln prüfen
         run: node --test "scripts/tests/*.test.mjs"
       - name: FES-Beispieldaten sind aktuell

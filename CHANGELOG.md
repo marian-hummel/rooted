@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 14.12.2026 (12) – Fehlercodes des Kerns in der App übersetzt (Issue #7)
+- **Neu: `kern::codes`** und das Beispielprogramm `fehlercodes` geben alle Codes des Kerns (Baum, Rechte, Abgleich, Kontrast, Freigabe-Links), alle Rechte und Farbrollen als JSON aus → `anwendung/src/lib/fehlercodes.json`. Ein Compiler-Wächter erzwingt, dass neue Fehlerarten in die Liste kommen.
+- **Neu in der App: `lib/fehlertexte.js`** mit `fehlertext(meldung, sprache)` auf Deutsch und Englisch, Rückfall auf Deutsch, `abgelehnt` wird ausgepackt, Rechte und Farben werden verständlich benannt.
+- **Prüfung:** Ein App-Test verlangt für jeden Code in jeder Sprache einen Text; die automatische Prüfung erzeugt die Codeliste neu und schlägt an, wenn sie nicht zum Kern passt. Warum: Ablehnungen sollen in der Sprache der Nutzerin verständlich sein, und kein Code darf vergessen werden.
+
 ## 14.12.2026 (11) – Offline-Abgleich im Kern: hybride logische Uhr und Konfliktregeln (Issue #6)
 - **Neu: `kern::abgleich`** – jede Änderung im Ausgang eines Geräts bekommt einen Zeitstempel aus einer hybriden logischen Uhr (Zeit + Zähler + Gerät; steigt auch, wenn die Geräte-Uhr zurückgeht). `fuehre_zusammen` sortiert alle Änderungen und wendet sie über den einen Schreibweg an. Konfliktregeln aus dem Umsetzungsplan 4.2: verschiedene Felder → beide bleiben; dasselbe Feld → spätere gewinnt (`ueberholt`); Löschen gewinnt (`geloescht`); Kreis und synchronisierter Modus → `abgelehnt`. Doppelt gesendete Änderungen (gleicher Zeitstempel, Inhalt und Kontext) zählen einmal; verschiedene Änderungen mit gleichem Zeitstempel – etwa aus zwei Browser-Tabs mit derselben Geräte-Kennung – bleiben beide erhalten (Hinweis aus dem Code-Review). Warum: Grundlage für Offline-Arbeiten – alle Geräte kommen immer zum selben Ergebnis.
 - **Sicherheit:** Zeitstempel mehr als 5 Minuten vor der Server-Uhr werden abgelehnt (`zeit_in_der_zukunft`), sonst könnte ein Gerät mit falscher oder manipulierter Uhr jeden Konflikt gewinnen.
