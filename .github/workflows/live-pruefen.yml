@@ -31,7 +31,8 @@ jobs:
       - name: Warten, bis Appwrite diesen Stand veröffentlicht hat
         # Appwrite meldet jeden Bau als Check-Run der App „appwrite“ an den Commit.
         # Erst wenn alle fertig und erfolgreich sind, wird die Seite geprüft – sonst würde
-        # eventuell noch die alte Version getestet.
+        # eventuell noch die alte Version getestet. „neutral“/„skipped“ zählen nicht als Fehler:
+        # So meldet Appwrite Functions, die nur aus `main` bauen, bei Pushes auf `dev` (Issue #91).
         run: |
           for i in $(seq 1 60); do
             laufend=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
@@ -39,7 +40,7 @@ jobs:
             gefunden=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
               --jq '[.check_runs[] | select(.app.slug=="appwrite")] | length')
             fehler=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.app.slug=="appwrite" and .status=="completed" and .conclusion!="success")] | length')
+              --jq '[.check_runs[] | select(.app.slug=="appwrite" and .status=="completed" and (.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out"))] | length')
             echo "Versuch $i: Appwrite-Prüfungen gefunden=$gefunden laufend=$laufend fehlgeschlagen=$fehler"
             if [ "$fehler" != "0" ]; then echo "Appwrite-Bau fehlgeschlagen" >&2; exit 1; fi
             if [ "$gefunden" != "0" ] && [ "$laufend" = "0" ]; then exit 0; fi

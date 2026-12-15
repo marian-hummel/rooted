@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (30) – Live-Prüfung für `dev` repariert (#88, #91)
+- **Fehler 1:** Der Workflow „Live-Prüfung“ wertete den Appwrite-Check „neutral“ als Fehler. So meldet
+  Appwrite die Function `aenderungen`, die nur aus `main` baut, bei jedem Push auf `dev`. Jetzt zählen
+  nur „failure“, „cancelled“ und „timed_out“.
+- **Fehler 2:** `scripts/tests/live_pruefen.test.ts` nutzte `bun:test`; die Typprüfung der Anwendung
+  kennt diese Typen nicht (CI-Job „anwendung“ rot). Umgestellt auf `node:test` wie die übrigen
+  Skript-Tests.
+
 ## 15.12.2026 (29) – Aufräumen: 5 Deployments behalten, `main` und `dev` bleiben immer online
 - **Auftrag:** „Es soll immer die letzten 5 Deploys behalten … und trotzdem dev und main branch immer
   online stellen, damit sie getestet werden kann.“
