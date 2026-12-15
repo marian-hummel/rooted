@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (28) – Unbekannte Nutzerkennung ist kein Serverfehler
+- **Behoben:** Ruft jemand `/einrichtung-anlegen` mit einer Kennung auf, die es im Projekt nicht gibt
+  (z. B. aus der Konsole), antwortet die Function jetzt mit 403 `kein_betreiber` statt 500.
+  Gefunden beim Test im Testprojekt.
+- **Hinweis:** Ein kurzzeitiges 402 „Speicherlimit des Tarifs“ im Testprojekt war eine verzögerte
+  Zählung; alte, inaktive Deployments wurden vorsorglich gelöscht (Issue #86).
+
 ## 15.12.2026 (27) – Personen an Stellen speichern (#40, Teil 2)
 - **Neu:** „Speichern“ übernimmt auch Vor- und Nachname der Person einer Stelle. Neue Änderungsart
   `stelle_person` im Rust-Kern (Recht „Person ändern“, Längen- und Zeichenprüfung). Beide Namen leer

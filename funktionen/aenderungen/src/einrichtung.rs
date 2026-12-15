@@ -180,6 +180,10 @@ pub(crate) async fn bearbeite(context: &Context) -> Result<Value, Fehler> {
         .set_key(schluessel);
 
     let konto = Users::new(&client).get(nutzer).await.map_err(|e| {
+        // Unbekannte Kennung (z. B. Aufruf aus der Konsole): kein Betreiber, kein Serverfehler.
+        if e.status_code() == 404 {
+            return Fehler::KeinBetreiber;
+        }
         context.error(format!(
             "Nutzer lesen: {} ({})",
             e.get_message(),
