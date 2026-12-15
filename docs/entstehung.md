@@ -406,6 +406,44 @@ Erkenntnisse beim Umbau:
 
 | Thema | Entscheidung | Begründung |
 |---|---|---|
+| Datenbank-Engine | **PostgreSQL** als Engine unter Appwrite (`_APP_DB_ADAPTER=postgresql`); Zugriff weiter über TablesDB. Nicht die rohe „Managed PostgreSQL“. | Auftraggeber (14.12.2026, Prompt sinngemäß: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“). Die rohe Managed PostgreSQL hat laut Appwrite-Dokumentation keine Appwrite-Schicht (Zeilenrechte, Realtime, SDK) – das ist der dokumentierte Grund, dafür TablesDB auf PostgreSQL zu nutzen. Am Schema ändert sich nichts. Nachtrag 15.12.2026: Die rohe Managed PostgreSQL ist im Testprojekt (Gratis-Tarif) gesperrt und kostet ab 10 $/Monat; deshalb bleibt das Testprojekt auf TablesDB, der Betrieb läuft selbst gehostet auf PostgreSQL. Alles in `docs/datenbank-postgresql.md`. |
+| Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
+| Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
+| Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |
+
+## 14.12.2026 – Einrichtung anlegen und Erscheinungsbild (#15, #43)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| #15 Wer darf anlegen? | Nur Nutzer mit dem Label `betreiber` (Antwort der Auftraggeberin) | Der Betreiber setzt das Label in der Konsole; kein Selbstbedienungs-Anlegen |
+| #15 Eine oder zwei Functions? | Zweiter Weg (`/einrichtung-anlegen`) in der Function `aenderungen`, Logik in eigener Datei | Der Appwrite-Tarif erlaubt nur zwei Functions; getrennt werden kann später |
+| #43 Wo liegt das Aussehen? | `erscheinungsbild.farben_json` (Schriften, Farben, Sprachen); Logo bleibt lokal | Spaltengröße 2000 Zeichen; Logo gehört in den Dateispeicher (#42) |
+| #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
+| GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
+| #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+| #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
+| #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
+
+
+## 14.12.2026 – Baum-Stil (Prompt: „… das ganze Organigramm vom Stil her etwas einem Baum ähnlich, die Wurzel Jesus in einem schönen Schriftzug und die Bibelstelle darunter … einstellbar: wirklich wie ein Baum oder ganz normal“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Umschalter | Einstellung `baumstil` = `baum` (Standard) oder `schlicht`, auf dem Gerät gespeichert, streng geprüft | Wunsch: einstellbar; gleiche Mechanik wie Farben/Schriften |
+| Umsetzung | Nur CSS und ein kleines SVG (`Wurzelwerk` in `Baum.tsx`); Klasse `stil-baum` bzw. `stil-schlicht` am Baum | Kein Build-Zusatz, keine Bibliothek, nichts von fremden Servern |
+| Schriftzug | Systemschriften mit Schreibschrift-Reihenfolge (Segoe Script, Snell Roundhand, Brush Script, Chancery, `cursive`) | Keine Fremdschrift laden; eigene Schrift der Einrichtung kommt später aus dem eigenen Dateispeicher |
+| Bibelstelle | Offenbarung 22,16: „Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.“ (Luther 1912; englisch KJV) | Eindeutigste Stelle für „Jesus ist die Wurzel“; beide Übersetzungen sind gemeinfrei (die Lutherbibel 2017 ist es nicht) |
+| Blätter | Zwei CSS-Blätter je Verbindung (`.blatt`), in Gruppen von Mitarbeitenden weggelassen | Gruppen haben schon einen Rahmen; sonst wird es unruhig |
+| Annahme | Vers/Quelle stehen in `lib/texte.ts`, noch nicht pro Einrichtung einstellbar | Erst bei Bedarf in die Einrichtungs-Daten verlagern |
+
+| Wurzel-Emblem | Rundes Emblem (Kreuz, offenes Grab, Sonne) über dem Namen, in beiden Stilen | Früherer Wunsch („Wurzel-Emblem Jesus“) war nur auf einem Arbeitszweig und nie in `main`; mit dem Baum-Stil zusammengeführt |
+| Ein-/Ausklappen | Die angeklickte Karte bleibt im Bild an Ort und Stelle (Anker vor dem Neuzeichnen merken, danach Ansicht nachschieben) | Früherer Wunsch („User-Position beim Ein-/Ausfahren“), ebenfalls nie in `main` angekommen |
+## 14.12.2026 – Speichern, Git-Deployment, Arbeitsweise (Prompts, wörtlich)
+
+> ich will, dass du mich nie mehr fragst, wenn du etwas in appwrite machst, bis wir die ersten offiziellen releases haben [...] jetzt haben wir dummy daten usw. du darfst also einfach alles in appwrite machen. mache einfach und höre nicht auf. frage mich allgemein nichts mehr, sondern implementiere einfach ein feature nach dem anderen. wenn dir zwischendrin bugs, sicherheitslücken o.ä. auffallen erstelle sie als issues und setze auch sie um...
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
 | Datenbank-Engine | **PostgreSQL** als Engine unter Appwrite (`_APP_DB_ADAPTER=postgresql`); Zugriff weiter über TablesDB. Nicht die rohe „Managed PostgreSQL“. | Auftraggeber (14.12.2026, Prompt sinngemäß: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“). Die rohe Managed PostgreSQL hat laut Appwrite-Dokumentation keine Appwrite-Schicht (Zeilenrechte, Realtime, SDK) – das ist der dokumentierte Grund, dafür TablesDB auf PostgreSQL zu nutzen. Am Schema ändert sich nichts. |
 | Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
 | Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
@@ -422,6 +460,122 @@ Erkenntnisse beim Umbau:
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
 | #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
+
+## 14.12.2026 – Ideen zuerst als Issue (Prompt, wörtlich)
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als
+> sinnvolles Issue in Github angelegt wird. Dann soll immer geprüft werden welche Issues und
+> Feature Requests offen sind und sinnvollerweise in welcher Reihenfolge umgesetzt werden sollten.
+
+Entscheidungen:
+- Neuer Abschnitt „Ideen und Wünsche: erst Issue, dann bauen“ in `CLAUDE.md` mit fester
+  Issue-Gliederung, damit Issues auch für Nicht-Entwickler verständlich und prüfbar sind.
+- Reihenfolge-Maßstäbe: Sicherheit/Datenschutz/Fehler zuerst, dann Abhängigkeiten, dann
+  Nutzen im Verhältnis zum Aufwand, Bündeln, Passung zur Roadmap-Phase.
+- **Annahme:** Kleinigkeiten (Tippfehler, eine Zeile Doku) und ausdrücklich „sofort“
+  gewünschte Änderungen brauchen kein Issue, damit der Ablauf nicht unnötig schwer wird.
+- **Annahme:** Die vorgeschlagene Reihenfolge wird erst nach Zustimmung umgesetzt; Issues werden
+  nie eigenmächtig geschlossen. `docs/roadmap.md` bleibt die mitgepflegte Übersicht.
+
+## 14.12.2026 – KI-Review und Freigabeprüfung (Prompt: „ich will das appwrite review von claude machen lassen für jeden PR … mir ist es ganz egal wie du es machst, wegen mir kannst du auch in github selbst das machen … ich will einfach, dass prs automatisch geprüft werden direkt, auch wenn die credits bei appwrite aus sind … baue in github außerdem sonst noch wichtige tests die immer passen müssen, damit deployed werden kann“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ort des Reviews | GitHub Actions statt Appwrite | Unabhängig vom Appwrite-Guthaben; das Appwrite-Plugin für Claude Code ist ein Werkzeugkasten (SDK-Wissen, MCP, Deploy-Befehle), kein PR-Prüfer, und wirkt nur lokal |
+| Werkzeug | `anthropics/claude-code-action`, auf Commit von v1.0.97 festgelegt | Offizielle Aktion; feste Version nach der Bibliotheksregel (eine bewusst etwas ältere Version) |
+| Appwrite-Wissen | Als Prüfliste im Prompt (Rechte, Scopes, Test/Live, Migrationen) | Plugin-Einbindung in der Aktion ist nicht belegt; die Regeln stehen ohnehin in `CLAUDE.md` |
+| Rolle des Reviews | Nur Kommentare, **nicht** blockierend | KI-Urteile können irren und der Dienst kann ausfallen; blockieren sollen nur feste, wiederholbare Prüfungen |
+| Sperre vor dem Deploy | Sammelprüfung `freigabe` + Zweigschutz auf `main` | Appwrite deployt jeden Push auf `main` und wartet nicht auf GitHub; nur der Zweigschutz verhindert ungeprüften Code |
+| Neue Pflichtprüfung | `bun audit --audit-level=high` | Bekannte Lücken in App-Paketen sollen nie live gehen; Rust-/Format-/Typ-/Bau-Prüfungen gab es schon |
+| Fremde PRs | Review nur für PRs im eigenen Repository, nie `pull_request_target` | Fremder Code darf den API-Schlüssel nie sehen |
+| Annahme | Das Secret `ANTHROPIC_API_KEY` und der Zweigschutz werden von der Auftraggeberin in GitHub gesetzt | Zugangsdaten gehören nie ins Projekt; Einstellungen am Repository sind nicht Teil des Codes |
+## 14.12.2026 – Roadmap mit Best Practices, Desktop und Mobil (Prompt, wörtlich)
+
+> erstelle in github die rooted roadmap. Erstelel dazu noch weitere features und wichtige sachen,
+> damit best-practises umgesetzt werden.
+> * Tests * Clean Code * gute Dokumentation * Security by Design
+> * Local-First (offline usable) but with Appwrite as BaaS
+> * ich will doch gerne Desktop und Mobile support dazu haben damit das offline first richtig
+>   rauskommen kann. Dafür bitte Tauri implementieren bzw. nochmal abwägen, was am besten passt,
+>   aber es soll lightweight, sicher und schnell sein und unglaublich gut funktionen (kompatibel
+>   sein). Auch React Native oder so wäre denkbar, wenn das einfach so geht oder ionic oder was
+>   es da alles gibt...
+> * was du noch für wichtig hältst in diesem ganzen Kontext
+
+Entscheidungen:
+- **Roadmap = GitHub-Issues + Meilensteine**, wie bisher. Die Projekt-Tafel („Projects“) lässt
+  sich aus dieser Arbeitsumgebung nicht anlegen; die Anleitung dafür steht in `roadmap.md`.
+- **Desktop und Mobil – Empfehlung, noch nicht umgesetzt:** erst installierbare Web-App (PWA),
+  dann **Tauri 2**. Ausschlaggebend: Der Rust-Kern läuft dort nativ (gleiche Regeln wie auf dem
+  Server, ohne WebAssembly-Umweg), die React-Oberfläche bleibt, die Apps sind klein, das
+  Sicherheitsmodell verbietet standardmäßig alles. Abgewogen und verworfen: Capacitor/Ionic
+  (Desktop nur über Electron), React Native (Oberfläche neu schreiben, Kern nur über Brücke),
+  Electron (groß, mehr Fallstricke), nur PWA (Safari/iOS kann lokale Daten löschen). Weil
+  CLAUDE.md Technikwechsel und neue Bibliotheken nur mit Zustimmung erlaubt, ist das ein
+  Entscheidungs-Issue (#26), kein Umbau.
+- **Folge für die Architektur:** Next.js-SSR läuft nicht in einer Tauri-App. Deshalb zwei
+  vorbereitende Issues ohne Bibliothek: eine Speicher-Schnittstelle (#36, IndexedDB im Browser,
+  SQLite in den Apps) und ein statischer Export der Oberfläche (#28). Appwrite bleibt die
+  verbindliche Quelle; es bleibt beim einen Schreibweg über die Function `aenderungen`.
+- **Zusätzlich für wichtig gehalten:** Schutz lokaler Daten (Abmelden und Entzug der
+  Mitgliedschaft löschen, #38), Barrierefreiheit nach BITV (#51), Datenschutz-Paket für
+  Einrichtungen (#47), Backups mit Wiederherstellungstest (#66), Leistungsbudget für große
+  Träger (#69), vertraulicher Meldeweg für Sicherheitslücken (#59).
+- **Annahmen:** Unterstützte Systeme laut Vorschlag in #34 (u. a. Safari ab 17, WebKitGTK ab
+  2.44); Kosten für Signierzertifikate/Apple-Konto sind noch nicht geklärt (#35).
+
+
+## 14.12.2026 – Ideen zuerst als Issue (Prompt, wörtlich)
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als
+> sinnvolles Issue in Github angelegt wird. Dann soll immer geprüft werden welche Issues und
+> Feature Requests offen sind und sinnvollerweise in welcher Reihenfolge umgesetzt werden sollten.
+
+Entscheidungen:
+- Neuer Abschnitt „Ideen und Wünsche: erst Issue, dann bauen“ in `CLAUDE.md` mit fester
+  Issue-Gliederung, damit Issues auch für Nicht-Entwickler verständlich und prüfbar sind.
+- Reihenfolge-Maßstäbe: Sicherheit/Datenschutz/Fehler zuerst, dann Abhängigkeiten, dann
+  Nutzen im Verhältnis zum Aufwand, Bündeln, Passung zur Roadmap-Phase.
+- **Annahme:** Kleinigkeiten (Tippfehler, eine Zeile Doku) und ausdrücklich „sofort“
+  gewünschte Änderungen brauchen kein Issue, damit der Ablauf nicht unnötig schwer wird.
+- **Annahme:** Die vorgeschlagene Reihenfolge wird erst nach Zustimmung umgesetzt; Issues werden
+  nie eigenmächtig geschlossen. `docs/roadmap.md` bleibt die mitgepflegte Übersicht.
+
+## 14.12.2026 – README-Widgets (Prompt: „baue in das readme file coole interaktive widgets ein, wie z.B. den teststand oder die testabdeckung oder eine commit oder release heatmap. überlege, was du reinpasst...“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Was „interaktiv“ heißen kann | In einer GitHub-README läuft kein JavaScript. Möglich sind: CSS-Animationen und Tooltips in SVG-Bildern, Mermaid-Diagramme, einklappbare `<details>` | Ehrlich benennen, was geht; „klickbare“ Widgets gäbe es nur auf der geplanten Website |
+| Erzeugung | Eigenes Bun-Skript `scripts/readme_widgets.ts` schreibt SVGs nach `docs/widgets/`, kein Dienst wie shields.io | CLAUDE.md: nichts von fremden Servern nachladen; keine neue Bibliothek |
+| Inhalt | Teststand, Testanteil, Commit-Heatmap, Roadmap-Fortschritt mit Releases, Mermaid-Bausteinbild | Alles ist aus dem Projekt selbst ableitbar; passt für Einrichtungen, die rooted übernehmen |
+| Testabdeckung | Nicht als „Abdeckung“ bezeichnet, sondern als „Testanteil“ (Testcode zu übrigem Code) | Echte Abdeckung braucht `cargo-llvm-cov` o. ä. – neue Werkzeuge nur nach Zustimmung. **Offen:** Zustimmung erfragen |
+| Ergebnis „bestanden“ | Nicht gezeigt; nur gezählt | Ob Tests bestehen, weiß nur ein Testlauf; dafür gibt es die Actions-Anzeige |
+| Aktualisierung | Täglicher Workflow, Pull Request statt Schreiben auf `main` | Projektregel „jede Änderung über Pull Request“ |
+| Ausgabe deterministisch | „Heute“ = Datum des letzten Commits, keine Uhrzeit in den Dateien | Sonst gäbe es täglich sinnlose Änderungen |
+| Barrierefreiheit | Titel/Beschreibung je SVG, Alternativtexte, Kontrast ≥ WCAG AA, `prefers-reduced-motion` | Nutzer sind keine Entwickler; Grafiken dürfen niemanden ausschließen |
+| Annahme | Kartenfarbe fest dunkelgrün statt hell/dunkel-abhängig | SVG in `<img>` kennt das GitHub-Farbschema nicht; eine feste Karte ist in beiden lesbar |
+
+## 14.12.2026 – Live-Widgets (Prompt: „ich will die widgets als richtige widgets wie in anderen projekten wo man die star-history sieht … das sich automatisch aktualisiert und keine png files“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Fremddienste | shields.io und star-history.com vorbereitet, aber auskommentiert | Auftraggeberin wünscht solche Widgets (damit ist die Rückfrage nach CLAUDE.md beantwortet); sie können das **private** Repository nicht lesen |
+| Sofort aktiv | GitHub-eigene Workflow-Anzeigen (`…/badge.svg`) | Aktualisieren sich selbst, kein Drittanbieter, funktionieren im privaten Repo für Berechtigte |
+| Eigene SVG-Grafiken | Bleiben (sind SVG, keine PNG) | Zeigen Testzahlen und Testanteil, die kein Dienst kennt |
+| Offen | Einschalten bei Veröffentlichung im Code-Pool; Repository-Name dann ggf. ersetzen | Einrichtungsspezifischer Name darf nicht fest eingebaut bleiben |
+
+
+## 14.12.2026 – KI-Review und Freigabeprüfung (Prompt: „ich will das appwrite review von claude machen lassen für jeden PR … mir ist es ganz egal wie du es machst, wegen mir kannst du auch in github selbst das machen … ich will einfach, dass prs automatisch geprüft werden direkt, auch wenn die credits bei appwrite aus sind … baue in github außerdem sonst noch wichtige tests die immer passen müssen, damit deployed werden kann“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ort des Reviews | GitHub Actions statt Appwrite | Unabhängig vom Appwrite-Guthaben; das Appwrite-Plugin für Claude Code ist ein Werkzeugkasten (SDK-Wissen, MCP, Deploy-Befehle), kein PR-Prüfer, und wirkt nur lokal |
+| Werkzeug | `anthropics/claude-code-action`, auf Commit von v1.0.97 festgelegt | Offizielle Aktion; feste Version nach der Bibliotheksregel (eine bewusst etwas ältere Version) |
+| Appwrite-Wissen | Als Prüfliste im Prompt (Rechte, Scopes, Test/Live, Migrationen) | Plugin-Einbindung in der Aktion ist nicht belegt; die Regeln stehen ohnehin in `CLAUDE.md` |
+| Rolle des Reviews | Nur Kommentare, **nicht** blockierend | KI-Urteile können irren und der Dienst kann ausfallen; blockieren sollen nur feste, wiederholbare Prüfungen |
+| Sperre vor dem Deploy | Sammelprüfung `freigabe` + Zweigschutz auf `main` | Appwrite deployt jeden Push auf `main` und wartet nicht auf GitHub; nur der Zweigschutz verhindert ungeprüften Code |
+| Neue Pflichtprüfung | `bun audit --audit-level=high` | Bekannte Lücken in App-Paketen sollen nie live gehen; Rust-/Format-/Typ-/Bau-Prüfungen gab es schon |
+| Fremde PRs | Review nur für PRs im eigenen Repository, nie `pull_request_target` | Fremder Code darf den API-Schlüssel nie sehen |
+| Annahme | Das Secret `ANTHROPIC_API_KEY` und der Zweigschutz werden von der Auftraggeberin in GitHub gesetzt | Zugangsdaten gehören nie ins Projekt; Einstellungen am Repository sind nicht Teil des Codes |
+
 
 ## 14.12.2026 – Auto-Deploy und Live-Prüfung (Prompt, sinngemäß)
 
@@ -507,7 +661,21 @@ weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
 
 Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `main` und `dev` wird nie gelöscht.
 
+| #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
+| #46 Protokoll | Seite `/protokoll`, Leserecht der Tabelle auf Eigentümer + Nutzer-Verwalter verengt; Anzeige liest mit Nutzer-Sitzung | Datensparsam (nur Kennung) und doppelt abgesichert: Kern + Zeilenrechte |
+
 Lehre (15.12.2026): `next.config.ts` muss eigenständig sein. Appwrite Sites startet den Next.js-Server
 nur mit dem gebauten `.next`-Ordner und der Konfigurationsdatei; ein Import aus `src/` führte zum
 Absturz (502). Der Projektregel-Test verbietet das jetzt.
+
+## 15.12.2026 – Speicher voll durch Arbeitszweige (402)
+Wunsch der Auftraggeberin (wörtlich): „falls es weiterhin zu problemen kommt, soll es so umgesetzt werden
+bei den aufräumarbeiten, dass einfach immer die letzte Version von der Main branch und die letzte Version
+von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. darauf zugegriffen werden kann“
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Welche Zweige baut Appwrite? | Nur `main` und `dev` (`providerBranches`) | Arbeitszweige brauchen keine eigene Adresse: getestet wird über `dev`. Spart Speicher und Bauzeit. |
+| Warum nicht nur öfter aufräumen? | Bei vollem Speicher sperrt Appwrite auch die API der Function | Vorbeugen statt aufräumen; die Function bleibt als zweite Sicherung |
+| Fehlerhafte `main`-Version | Von Hand auf die letzte funktionierende zurückgestellt | Ein PR mit der Korrektur folgt; bis dahin bleibt die Hauptadresse lauffähig |
 

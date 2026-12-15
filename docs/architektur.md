@@ -55,7 +55,7 @@ Deshalb hier für **jede** Funktion die Entscheidung:
 | **TablesDB Relationships** | ❌ bewusst nicht | „Entfernen mit Nachrücken“ passt zu keiner Lösch-Regel; flache Zeilen sind für Offline einfacher |
 | **TablesDB Volltext-Index** | ❌ vorerst nicht | Suche läuft offline im Browser über den Kern; Daten einer Einrichtung passen in den Speicher |
 | **Datenbank-Engine unter Appwrite** | ✅ **PostgreSQL** (`_APP_DB_ADAPTER=postgresql`, bei selbst gehostetem Appwrite der Standard; MariaDB/MongoDB nicht verwenden) | Auftraggeber-Vorgabe: PostgreSQL wegen der breiten Kompatibilität. TablesDB läuft darauf unverändert, die App merkt keinen Unterschied. |
-| **Managed PostgreSQL (rohe Engine, ohne Appwrite-Schicht)** | ❌ bewusst nicht | Dort fehlen Zeilenrechte je Team, Appwrite-SDK, Realtime und die Anbindung an Auth, also genau das, wofür wir Appwrite nehmen. Würde eigenen, sicherheitskritischen Rechte-Code erfordern. Nur nötig, falls später z. B. SQL-Auswertungen gewünscht sind. |
+| **Managed PostgreSQL (rohe Engine, ohne Appwrite-Schicht)** | ❌ vorerst nicht (im Gratis-Tarif gesperrt; Umbau siehe `datenbank-postgresql.md`) | Dort fehlen Zeilenrechte je Team, Appwrite-SDK, Realtime und die Anbindung an Auth, also genau das, wofür wir Appwrite nehmen. Würde eigenen, sicherheitskritischen Rechte-Code erfordern. Nur nötig, falls später z. B. SQL-Auswertungen gewünscht sind. |
 | **DocumentsDB, VectorsDB, MySQL** | ❌ nicht nötig | Eine Datenbank reicht (CLAUDE.md: so wenig bewegliche Teile wie möglich) |
 | **Storage** Buckets mit Größe/Endungen/Virenscan/Verschlüsselung | ✅ nutzen | Fotos, Logo, Schriften |
 | **Storage** Vorschau/Umwandlung | ✅ nutzen | Fotos in passender Größe als WebP |

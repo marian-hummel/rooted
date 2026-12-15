@@ -1,11 +1,78 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
+- **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
+  Sitzungen hatten parallel viele Arbeitszweige gepusht; jede Site-Version belegt rund 160 MB, der
+  Gratis-Tarif hat 2 GB. Die Function `aufraeumen` konnte nicht mehr helfen: Bei vollem Speicher sperrt
+  Appwrite auch ihre API-Aufrufe.
+- **Außerdem:** `main` hatte die CSP-Änderung (32) ohne die Korrektur (34) übernommen und wäre beim Start
+  abgestürzt (502).
+- **Behoben (in Appwrite, Testprojekt):** `main` vorübergehend auf die letzte funktionierende Version
+  (`b76193d`) gestellt; 12 alte und fehlerhafte Site-Versionen von Hand gelöscht; die Site baut
+  automatisch nur noch die Zweige `main` und `dev` (Einstellung „Branches“).
+- **Behoben (im Code):** Dieser Zweig bringt die Korrektur (34) nach `main`.
+
 ## 15.12.2026 (34) – Korrektur: Dev-Adresse stürzte nach (32) ab
 - **Fehler:** `rooted-dev` antwortete mit 502 („runtime crashed“). `next.config.ts` importierte die
   Header aus `src/lib/sicherheit.ts`; Appwrite Sites startet den Server aber nur mit `.next` und
   `next.config.ts`, ohne `src/`. Lokal fiel das nicht auf.
 - **Behoben:** Die festen Header stehen wieder direkt in `next.config.ts` (`festeHeader`). Ein neuer
   Test verbietet lokale Importe in `next.config.ts`.
+
+## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
+- **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
+  Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
+  README-Grafiken, Wurzel-Emblem, Ein-/Ausklappen ohne Verrutschen).
+- **Nachgetragen (dieser Pull Request):** `intelligent-ramanujan-c3p6w7`, `focused-euler-u7mqdg`,
+  `zealous-hamilton-0v1hgt`, `zealous-mayer-uuyx0t`. Doppelte Nummern im CHANGELOG haben ein „a“ bekommen.
+- **Neu in der CLAUDE.md:** Eine Änderung ist erst fertig, wenn ein Pull Request nach `main` existiert; zu Beginn
+  einer Sitzung wird auf liegengebliebene Zweige geprüft.
+- **Bewusst nicht angefasst:** `serene-carson-vsstxy` (Live-Prüfung, Aufräum-Function, Sicherheits-Header; Sitzung läuft noch),
+  `funny-mccarthy-ojtxfc` und `quirky-heisenberg-bh9xjq` (ältere Fassungen der Aufräum-Function, von `serene-carson` ersetzt),
+  `eloquent-noether-ib0gl2` (Umbenennung des Projekts ins Englische – wartet auf Entscheidung).
+## 15.12.2026 (30) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
+- **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
+  geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk
+  und der Vers aus Offenbarung 22,16 (Luther 1912 bzw. KJV – beide gemeinfrei). Die Leitungen sind braune
+  Äste, an jeder Verbindung sitzen zwei kleine Blätter.
+- **Neu:** Einstellung „Aussehen des Organigramms“ (Einstellungen, oben rechts): *Wie ein Baum* (Standard)
+  oder *Schlicht* (wie bisher: Linien, Wurzel als dunkle Kapsel, kein Vers). Gespeichert wie die übrigen
+  Einstellungen auf dem Gerät; ungültige Werte fallen auf den Standard zurück.
+- **Warum:** Der Name „rooted“ soll sichtbar werden; der Baum-Stil ist reine Optik (CSS/SVG), ändert keine Daten
+  und keine Rechte.
+- Vers und Quellenangabe stehen in `lib/texte.ts` (`wurzelVers`, `wurzelStelle`) und lassen sich dort anpassen.
+- **Nachgetragen aus dem Branch `claude/amazing-cannon-nyzpei` (wurde nie in `main` übernommen), jetzt in TypeScript:**
+  - **Ein-/Ausklappen ohne Verrutschen:** Die angeklickte Karte (bei „alle ein/aus“ die Wurzel) bleibt an derselben
+    Stelle im Bild, statt zur Seite wegzurutschen, weil sich die Breite des zentrierten Baums ändert.
+  - **Wurzel-Emblem:** rundes Zeichen (Kreuz auf dem Hügel, offenes Grab, aufgehende Sonne) über dem Namen – als
+    reine Vektorgrafik, nichts wird nachgeladen. Im Stil „schlicht“ mit Serifen-Namen und goldener Linie, im
+    Stil „baum“ mit dem Schreibschrift-Namen.
+- Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
+## 15.12.2026 (30) – Änderungsprotokoll für Verwalter (#46)
+- **Neu:** Seite `/protokoll` zeigt die letzten 100 Änderungen (Zeit, Art, Objekt, Nutzer-Kennung, Quelle).
+  Der Link „Protokoll“ erscheint nur für Verwalter (Eigentümer oder Recht „Nutzer verwalten“).
+- **Sicherheit:** Das Leserecht der Tabelle `aenderungen` ist jetzt auf Eigentümer und Nutzer-Verwalter
+  beschränkt (vorher alle Mitglieder). Die Seite liest mit der Sitzung des Nutzers, nicht mit dem
+  Server-Schlüssel; zusätzlich prüft der Rust-Kern das Recht. Es wird nur eine Nutzer-Kennung gezeigt.
+- **Hinweis Testprojekt:** Schon vorhandene Protokollzeilen behalten ihre alten (weiteren) Leserechte;
+  neue Zeilen bekommen die engeren.
+- Tests: Kern (Leserecht), App (strenges Lesen, Sitzung statt Schlüssel).
+
+## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
+- **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
+  „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);
+  der Rust-Kern prüft das beim Speichern noch einmal.
+- **Warum:** Barrierefreie Alternative zum Ziehen (Tastatur, Screenreader, Touch). „Speichern“ sendet
+  `stelle_verschieben`, das es bereits gab.
+- **Noch nicht:** Verschieben durch Ziehen der Karte (bleibt in #41 offen).
+- Tests: Verschieben, Kreisschutz, Auswahlliste, Änderungsliste.
+
+## 15.12.2026 (28) – Unbekannte Nutzerkennung ist kein Serverfehler
+- **Behoben:** Ruft jemand `/einrichtung-anlegen` mit einer Kennung auf, die es im Projekt nicht gibt
+  (z. B. aus der Konsole), antwortet die Function jetzt mit 403 `kein_betreiber` statt 500.
+  Gefunden beim Test im Testprojekt.
+- **Hinweis:** Ein kurzzeitiges 402 „Speicherlimit des Tarifs“ im Testprojekt war eine verzögerte
+  Zählung; alte, inaktive Deployments wurden vorsorglich gelöscht (Issue #86).
 
 ## 15.12.2026 (33) – Ein Prüfbefehl für lokal und CI (#56)
 - **Neu:** `bun scripts/pruefen.ts` führt alle Prüfungen der CI aus (`--schnell`, `--teil=kern|anwendung`).
@@ -81,6 +148,23 @@
 - **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
 - Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
 
+## 15.12.2026 (2) – TablesDB des Testprojekts gelöscht und wiederhergestellt
+- **Auf Wunsch des Auftraggebers:** Schema gegen den Live-Stand geprüft (identisch mit
+  `appwrite.config.json`), die TablesDB `rooted` im Testprojekt gelöscht, um eine PostgreSQL
+  anzulegen. Das scheitert im Gratis-Tarif (Pro nötig).
+- **Wiederhergestellt:** Datenbank und alle 10 Tabellen nach `appwrite.config.json`; FES-Einrichtung,
+  Abteilungen, Symbole, Markierungen sind wieder da. Stellen, Personen, Besetzungen und die Einrichtung
+  `musterschule` müssen mit `scripts/testdaten_hochladen.ts` nachgeladen werden (Schlüssel nötig).
+- Einzelheiten und Stolperstein (eine Datenbank je Projekt): `docs/datenbank-postgresql.md`.
+
+## 15.12.2026 – PostgreSQL: Stand geprüft und richtiggestellt
+- **Geprüft:** Die rohe Managed PostgreSQL von Appwrite Cloud ist für das Testprojekt gesperrt
+  (Gratis-Tarif, alle 12 Varianten `enabled: false`, ab 10 $/Monat). Es wurde nichts gebucht.
+- **Neu:** `docs/datenbank-postgresql.md` – Unterschied TablesDB / Managed PostgreSQL, Einstellung
+  `_APP_DB_ADAPTER=postgresql` für den Betrieb, Aufwand eines späteren Umstiegs auf rohe PostgreSQL.
+- **Warum:** Die frühere Notiz klang, als liefe schon alles auf PostgreSQL. Das Testprojekt nutzt aber
+  noch TablesDB; das steht jetzt offen in README, CLAUDE.md, Architektur und Entstehung.
+
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
@@ -111,6 +195,39 @@
   Sitzung des Nutzers, nicht mit dem Server-Schlüssel. Gelesene Werte werden streng geprüft.
 - **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
 - Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
+
+## 14.12.2026 (25) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+
+## 14.12.2026 (25a) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+- **Neu:** Kopf der README mit den Statusanzeigen „Prüfen“ und „README-Grafiken“ (von GitHub selbst,
+  aktualisieren sich bei jedem Lauf von allein, kein Drittdienst).
+- **Vorbereitet, aber auskommentiert:** shields.io (letzter Commit, Commits/Monat, Release, Issues, Sterne)
+  und star-history.com (Sternverlauf). **Warum aus:** Das Repository ist privat; diese Dienste
+  können es nicht lesen und würden nur Fehlerbilder zeigen. Einschalten, sobald es öffentlich ist
+  (Hinweis im README-Kopf). Eintrag zu externen Diensten im Datenschutzhinweis ergänzt.
+
+## 14.12.2026 (24) – Interaktive Grafiken („Widgets“) in der README
+
+## 14.12.2026 (24a) – Interaktive Grafiken („Widgets“) in der README
+- **Neu:** Abschnitt „Auf einen Blick“ in der README mit vier Grafiken: **Teststand** (Tests je
+  Bereich), **Testanteil am Code**, **Commit-Heatmap** (53 Wochen, aus der Git-Geschichte) und
+  **Roadmap und Releases** (Fortschritt aus `docs/roadmap.md`, Versionen aus `docs/releases/`).
+  Dazu ein **Mermaid-Diagramm** der Bausteine (GitHub zeichnet es selbst) und **einklappbare**
+  Abschnitte für die Sicherheitstests und die Bibliothekslisten.
+- **Wie:** `scripts/readme_widgets.ts` erzeugt SVG-Dateien unter `docs/widgets/`. Die Bewegung
+  (wachsende Balken, einblendende Heatmap) ist CSS im SVG und lässt sich über die
+  Systemeinstellung „Bewegung reduzieren“ abschalten. Jede Grafik hat Titel und Beschreibung für
+  Screenreader; die Farben erreichen Kontrast nach WCAG AA.
+- **Warum selbst erzeugt:** GitHub führt in der README kein JavaScript aus, und fertige Dienste
+  (z. B. shields.io, Heatmap-Dienste) wären Nachladen von fremden Servern – das verbietet
+  CLAUDE.md. Außerdem sieht jede Einrichtung, die rooted übernimmt, ihre eigenen Zahlen.
+- **Bewusst nicht „Testabdeckung“:** Echte Zeilenabdeckung braucht ein zusätzliches Werkzeug
+  (`cargo-llvm-cov`) – das wartet auf Zustimmung. Das Widget heißt deshalb „Testanteil“ und sagt
+  das offen dazu.
+- **Aktuell halten:** `.github/workflows/widgets.yml` läuft täglich, schreibt aber nie auf `main`,
+  sondern legt den Zweig `automatik/widgets` und einen Pull Request an.
+- Fehlerbehebung nebenbei: In der Bibliotheksliste stand eine Tabellenzeile außerhalb der Tabelle.
+- Tests: `scripts/tests/readme_widgets.test.ts` (3 neue).
 
 ## 14.12.2026 (23) – Einrichtung anlegen (#15)
 - **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).
@@ -157,6 +274,35 @@
   eigenständige `Cargo.toml` zusammen; das Paket muss für die Rust-Laufzeit `handler` heißen.
 - **Noch nicht gespeichert:** Titel, Aufgaben, Symbole, Personen (die Function kennt nur Struktur).
 - Tests: `anwendung/tests/speichern.test.ts` (3 neue).
+
+## 14.12.2026 (22a) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
+- **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
+  geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk
+  und der Vers aus Offenbarung 22,16 (Luther 1912 bzw. KJV – beide gemeinfrei). Die Leitungen sind braune
+  Äste, an jeder Verbindung sitzen zwei kleine Blätter.
+- **Neu:** Einstellung „Aussehen des Organigramms“ (Einstellungen, oben rechts): *Wie ein Baum* (Standard)
+  oder *Schlicht* (wie bisher: Linien, Wurzel als dunkle Kapsel, kein Vers). Gespeichert wie die übrigen
+  Einstellungen auf dem Gerät; ungültige Werte fallen auf den Standard zurück.
+- **Warum:** Der Name „rooted“ soll sichtbar werden; der Baum-Stil ist reine Optik (CSS/SVG), ändert keine Daten
+  und keine Rechte.
+- Vers und Quellenangabe stehen in `lib/texte.ts` (`wurzelVers`, `wurzelStelle`) und lassen sich dort anpassen.
+- Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
+
+## 14.12.2026 (22) – KI-Review und Freigabeprüfung auf GitHub
+
+## 14.12.2026 (22a) – KI-Review und Freigabeprüfung auf GitHub
+- **Neu:** `.github/workflows/review.yml` – bei jedem Pull Request (nicht Entwurf, nicht Fork) kommentiert
+  Claude den PR gegen `CLAUDE.md` und Appwrite-Besonderheiten (Rechte, Scopes, Test/Live, Pflege). Es ändert
+  nichts am Code. Warum: Das Review soll auch laufen, wenn das Appwrite-Guthaben aufgebraucht ist.
+  Braucht das GitHub-Secret `ANTHROPIC_API_KEY`; ohne Secret wird es übersprungen.
+- **Neu:** Job `abhaengigkeiten` (`bun audit --audit-level=high`) und Sammelprüfung **`freigabe`** in
+  `pruefen.yml`. `freigabe` besteht nur, wenn alle Prüfungen bestehen; sie wird in GitHub als
+  erforderliche Prüfung für `main` eingetragen (Zweigschutz, von Hand, siehe README). Warum: Appwrite
+  veröffentlicht jeden Push auf `main`; die Sperre muss davor sitzen.
+- **Neu:** `scripts/tests/workflows.test.ts` (2 Tests): `freigabe` deckt jeden Prüf-Job ab; das Review hat
+  feste Version, kein Klartext-Schlüssel, nur eigene PRs.
+- **Datenschutz:** Der Code der PRs geht beim Review an die Anthropic-API (USA); in README vermerkt.
+- **Geändert:** Neuer Push bricht ältere Prüfläufe desselben Zweigs ab (`concurrency`).
 
 ## 14.12.2026 (21) – Anmeldung mit E-Mail und Passwort (#10, erster Teil)
 - **Neu:** Seite `/anmelden` und Knopf „Anmelden“/„Abmelden“ oben rechts. Die Anmeldung läuft über
@@ -282,6 +428,24 @@
   `teams.read`) und Ausführrecht für angemeldete Nutzer.
 - **Noch offen:** Einrichten im Testprojekt und Speichern aus der App (folgt mit #11 und #10).
 
+## 14.12.2026 (15) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
+
+## 14.12.2026 (15a) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
+- **Neu auf GitHub:** 46 Issues (#26–#71), Meilensteine „6 – Desktop und Mobil“, „7 – Betrieb und
+  Pflege“, „Q – Qualität und Sicherheit (laufend)“, „Später (nach Version 1)“ und die Labels
+  `qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb`.
+- **Inhalt:** Tests (Teststrategie, End-to-End inkl. Offline/Konflikt, Abdeckung, Barrierefreiheit,
+  Vertragstests Kern nativ/WASM/Function), Clean Code (Linting, Typprüfung, ein Prüfbefehl,
+  Dependabot mit 14 Tagen Wartezeit), Dokumentation (ADR, Handbuch, CONTRIBUTING/SECURITY),
+  Security by Design (Bedrohungsmodell, CSP, CodeQL, Zwei-Faktor, Schutz lokaler Daten, SBOM),
+  Local-First (Speicher-Schnittstelle, sichtbarer Abgleich, Fotos offline), fehlende Funktionen
+  für Version 1 und Betrieb (Anleitung, Backups, Releases, Leistung).
+- **Desktop und Mobil:** Empfehlung „erst installierbare Web-App, dann Tauri 2“ als
+  Entscheidungs-Issue #26 – **noch nicht freigegeben**, keine Bibliothek eingebaut.
+- `docs/roadmap.md` um die Abschnitte C–F, Q und „Später“ ergänzt; Bibliotheksliste im
+  Umsetzungsplan um die vorgeschlagenen Werkzeuge erweitert. Warum: Wunsch der Auftraggeberin
+  nach Best Practices und Desktop-/Mobil-Unterstützung für echtes Offline-Arbeiten.
+
 ## 14.12.2026 (14) – Ruhigere Suchleiste im Glas-Look
 - **Geändert:** Die Suchleiste hat keinen bunten, drehenden Regenbogenrand mehr. Stattdessen:
   milchig-transparentes Glas mit Unschärfe dahinter, feine helle Lichtkante, weicher Schatten.
@@ -315,6 +479,14 @@
   schlecht lesbar war.
 - **Geändert:** Farbvorlage „Abend“ in der App: Akzent `#7b55ec` statt `#a78bfa` (weiße
   Knopfschrift vorher nur 2,7 : 1, jetzt 4,8 : 1; zum dunklen Hintergrund weiter über 3 : 1).
+
+## 14.12.2026 (9) – Arbeitsweise: Ideen zuerst als GitHub-Issue
+- **Neu in `CLAUDE.md`:** Jeder Feature-Wunsch, jede Idee und jeder Fehler wird zuerst als
+  GitHub-Issue mit fester Gliederung (Warum, Was genau, Fertig wenn, Hängt ab von, Hinweise)
+  angelegt. Vor jedem Arbeitsschritt werden alle offenen Issues geprüft und eine Reihenfolge mit
+  Begründung vorgeschlagen (Sicherheit/Fehler → Abhängigkeiten → Nutzen/Aufwand → Bündeln →
+  Roadmap-Phase); umgesetzt wird erst nach Zustimmung. Warum: Ideen gehen nicht verloren, die
+  Reihenfolge ist nachvollziehbar, und andere Einrichtungen sehen, was geplant ist.
 
 ## 14.12.2026 (8) – Kontrastprüfung im Kern (Issue #4)
 - **Neu: `kern::erscheinungsbild`** prüft die Farben eines Erscheinungsbilds nach WCAG AA: Text auf Hintergrund mindestens 4,5 : 1, Akzent auf Hintergrund mindestens 3 : 1. Ungültige Farbangaben werden gemeldet statt still ersetzt. Ergebnisse als Codes (`kontrast_zu_gering`, `ungueltige_farbe`) für die Übersetzung. Warum: Barrierefreiheit – Einrichtungen sollen keine unlesbaren Farben einstellen können.
