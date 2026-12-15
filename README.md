@@ -1,5 +1,28 @@
 # rooted – Organigramm für christliche Einrichtungen
 
+[![Prüfen](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml)
+[![README-Grafiken](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
+
+<!--
+  LIVE-WIDGETS VON DRITTANBIETERN – erst einschalten, wenn das Repository ÖFFENTLICH ist.
+  shields.io und star-history.com können private Repositories nicht lesen (zeigen dann Fehler).
+  Zum Einschalten die Kommentarzeichen entfernen. Bei Übernahme durch eine andere Einrichtung
+  „marian-hummel/rooted“ durch das eigene Repository ersetzen. Eintrag in „Datenschutzhinweis“ beachten.
+
+[![Letzter Commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
+[![Commits pro Monat](https://img.shields.io/github/commit-activity/m/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/graphs/commit-activity)
+[![Release](https://img.shields.io/github/v/release/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/releases)
+[![Offene Issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
+[![Sterne](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+
+<a href="https://star-history.com/#marian-hummel/rooted&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date&theme=dark">
+    <img alt="Verlauf der GitHub-Sterne" src="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date" width="600">
+  </picture>
+</a>
+-->
+
 > **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte, Änderungen) ist fertig und getestet,
 > das Datenbankschema liegt im Format der Appwrite-CLI bereit. Oberfläche, Functions und Website
 > folgen.
@@ -10,6 +33,61 @@
 > | [`docs/architektur.md`](docs/architektur.md) | Wie es gebaut ist; welche Appwrite-Funktionen genutzt werden und warum; Rezepte zum Erweitern |
 > | [`docs/roadmap.md`](docs/roadmap.md) | Wie es weitergeht, offene Entscheidungen |
 > | [`docs/entstehung.md`](docs/entstehung.md) | Aufträge (Prompts) und Entscheidungen – zum Nachbauen mit KI |
+
+## Auf einen Blick
+Diese Grafiken werden aus dem Projekt selbst erzeugt (`bun scripts/readme_widgets.ts`, Näheres im
+Abschnitt „Entwickeln und Testen“) – nichts wird von fremden Diensten geladen. Die Balken
+wachsen und die Heatmap blendet ein, sobald die Seite geladen ist.
+
+<table>
+  <tr>
+    <td><img src="docs/widgets/teststand.svg" alt="Teststand: Zahl der Tests je Bereich" width="100%"></td>
+    <td><img src="docs/widgets/testanteil.svg" alt="Anteil Testcode am Code je Bereich" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/widgets/commits.svg" alt="Commit-Heatmap der letzten 53 Wochen" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/widgets/fortschritt.svg" alt="Fortschritt der Roadmap und Versionen" width="100%"></td>
+  </tr>
+</table>
+
+> **Zum Lesen der Zahlen:** „Teststand“ zählt die Testfunktionen im Quelltext; ob sie *bestehen*,
+> zeigt die automatische Prüfung unter dem Reiter „Actions“ auf GitHub. Der „Testanteil“ ist
+> **keine Testabdeckung**: Er sagt nur, wie viel Testcode neben dem übrigen Code steht, nicht
+> welche Codezeilen ein Test wirklich durchläuft. Eine echte Zeilenabdeckung bräuchte ein
+> zusätzliches Werkzeug (z. B. `cargo-llvm-cov`) und wartet auf Zustimmung. Die Heatmap ist
+> noch fast leer, weil die Git-Geschichte des Projekts erst an einem Tag beginnt.
+
+### So hängen die Teile zusammen
+Das Diagramm zeichnet GitHub selbst (Mermaid) – Knoten lassen sich dort anklicken und zoomen.
+Gestrichelt ist, was noch geplant ist.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (Next.js-App)"]
+    UI["Organigramm, Suche,<br/>Einstellungen"]
+    WASM["Rust-Kern als<br/>WebAssembly"]
+    IDB[("Offline-Speicher<br/>IndexedDB")]
+  end
+  subgraph Appwrite["Appwrite (Testprojekt, Frankfurt)"]
+    AUTH["Anmeldung und<br/>Teams = Rechte"]
+    DB[("Datenbank<br/>Tabellen")]
+    FILES[("Dateispeicher")]
+    FN["Function aenderungen<br/>(Rust + Kern)"]
+  end
+  UI --> WASM
+  UI -- "lesen" --> DB
+  UI -- "anmelden" --> AUTH
+  UI -- "Speichern" --> FN
+  FN -- "Rechte prüfen,<br/>eine Transaktion" --> DB
+  FN -. "Mitgliedschaft" .-> AUTH
+  UI -.-> IDB
+  IDB -. "Abgleich (geplant)" .-> FN
+  UI -.-> FILES
+  WEB["Website (Astro)<br/>geplant"]:::geplant
+  classDef geplant stroke-dasharray: 5 5;
+```
 
 ## Was macht die Anwendung, für wen ist sie gedacht?
 Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
@@ -54,8 +132,8 @@ funktionen/aenderungen/ Appwrite-Function (Rust): Strukturänderungen prüfen un
 anwendung/             Next.js-App in TypeScript (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
   src/lib/typen.ts       gemeinsame Datentypen (Tabellenzeilen, Baumknoten, Filter)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen; Prüfungen für Schema und Projektregeln (alles TypeScript)
-docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
+scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen, README-Grafiken erzeugen; Prüfungen für Schema und Projektregeln (alles TypeScript)
+docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage; widgets/ = Grafiken der README (erzeugt)
 ```
 
 ## Voraussetzungen
@@ -178,9 +256,20 @@ cargo fmt
 ```
 Bringt den Rust-Code in die einheitliche Form.
 
+```bash
+bun scripts/readme_widgets.ts
+```
+Erzeugt die Grafiken oben in der README neu (`docs/widgets/*.svg`): zählt Tests und Codezeilen,
+liest die Git-Geschichte und die Roadmap. Mit `--pruefen` wird nichts geschrieben, es wird nur
+gemeldet, ob etwas veraltet ist. Die Datei `.github/workflows/widgets.yml` macht das täglich
+und legt bei Änderungen einen Zweig `automatik/widgets` an (dann per Pull Request übernehmen).
+
 Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter „Actions“).
 
 ### Was die Sicherheitstests absichern
+<details>
+<summary>Liste aufklappen (Rechte, Baum, Überlastung, Zufallsprüfung …)</summary>
+
 - **Rechte:** Für *alle* 512 Rechte-Kombinationen × alle Aktionen × beide Datenquellen-Modi ×
   Abteilungen wird geprüft: Wer nicht lesen darf, darf nichts ändern; im synchronisierten Modus
   darf kein Nutzer (auch kein Admin) die Struktur von Hand ändern; Abteilungsgrenzen werden nie
@@ -201,6 +290,8 @@ Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter 
   Virenscan und Verschlüsselung an; Projekt-ID endet immer auf `-test`.
 - **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
   von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
+
+</details>
 
 Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
 (siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
@@ -299,6 +390,13 @@ Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort 
 gespeichert. Die Function `aenderungen` läuft auf demselben Appwrite-Server und schickt keine Daten
 an Dritte.
 
+**Externe Dienste in der README (nur Anzeige, keine Daten der Anwendung):** Die Statusanzeige
+„Prüfen“ kommt von GitHub selbst. Die auskommentierten Live-Anzeigen (shields.io, star-history.com)
+sind aus, solange das Repository privat ist; werden sie eingeschaltet, ruft GitHub die Bilder von
+diesen Diensten ab und übermittelt dabei nur den öffentlichen Repository-Namen, keine Nutzerdaten
+(GitHub leitet die Bilder über einen eigenen Proxy, die IP-Adresse der Leserinnen und Leser geht
+nicht an die Dienste). Die Anwendung selbst lädt nichts von fremden Servern.
+
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
@@ -325,6 +423,9 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
 
 ## Verwendete Bibliotheken
+<details>
+<summary>Tabellen aufklappen (Rust-Kern und Function, App)</summary>
+
 | Bibliothek | Version | Wofür | Lizenz |
 |---|---|---|---|
 | serde | 1.0.228 | Daten (JSON) lesen und schreiben | MIT oder Apache-2.0 |
@@ -334,6 +435,7 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 | appwrite (offizielles Rust-SDK) | 0.20.0 | Zugriff der Function auf Tabellen, Teams und Transaktionen | BSD-3-Clause |
 | wasm-bindgen | 0.2.130 | Rust-Kern als WebAssembly mit JavaScript verbinden (nur `kern-wasm`) | MIT oder Apache-2.0 |
 | tokio | 1.53.3 | führt das SDK aus (bringt das SDK ohnehin mit) | MIT |
+| (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
 App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
 
@@ -349,7 +451,8 @@ App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
 TypeScript 6.0.3 ist bewusst gewählt statt der neueren 7.x: Version 6 ist die letzte in
 JavaScript geschriebene Fassung, bringt keine weiteren Pakete mit und wird von Next.js direkt
 unterstützt. TypeScript 7 (neu in Go geschrieben) lädt je Betriebssystem ein eigenes Programmpaket.
-| (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
+
+</details>
 
 Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
 14 Tage alt. Für die Function sind bewusst ältere Versionen gewählt, die noch mit Rust 1.83
@@ -369,6 +472,7 @@ Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Personen und Inhalte von
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Arbeitsweise: Ideen zuerst als GitHub-Issue).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (automatisches KI-Review und Freigabeprüfung auf GitHub; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (README-Grafiken; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

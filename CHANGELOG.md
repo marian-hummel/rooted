@@ -48,6 +48,34 @@
   Sitzung des Nutzers, nicht mit dem Server-Schlüssel. Gelesene Werte werden streng geprüft.
 - **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
 - Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
+## 14.12.2026 (25) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+- **Neu:** Kopf der README mit den Statusanzeigen „Prüfen“ und „README-Grafiken“ (von GitHub selbst,
+  aktualisieren sich bei jedem Lauf von allein, kein Drittdienst).
+- **Vorbereitet, aber auskommentiert:** shields.io (letzter Commit, Commits/Monat, Release, Issues, Sterne)
+  und star-history.com (Sternverlauf). **Warum aus:** Das Repository ist privat; diese Dienste
+  können es nicht lesen und würden nur Fehlerbilder zeigen. Einschalten, sobald es öffentlich ist
+  (Hinweis im README-Kopf). Eintrag zu externen Diensten im Datenschutzhinweis ergänzt.
+
+## 14.12.2026 (24) – Interaktive Grafiken („Widgets“) in der README
+- **Neu:** Abschnitt „Auf einen Blick“ in der README mit vier Grafiken: **Teststand** (Tests je
+  Bereich), **Testanteil am Code**, **Commit-Heatmap** (53 Wochen, aus der Git-Geschichte) und
+  **Roadmap und Releases** (Fortschritt aus `docs/roadmap.md`, Versionen aus `docs/releases/`).
+  Dazu ein **Mermaid-Diagramm** der Bausteine (GitHub zeichnet es selbst) und **einklappbare**
+  Abschnitte für die Sicherheitstests und die Bibliothekslisten.
+- **Wie:** `scripts/readme_widgets.ts` erzeugt SVG-Dateien unter `docs/widgets/`. Die Bewegung
+  (wachsende Balken, einblendende Heatmap) ist CSS im SVG und lässt sich über die
+  Systemeinstellung „Bewegung reduzieren“ abschalten. Jede Grafik hat Titel und Beschreibung für
+  Screenreader; die Farben erreichen Kontrast nach WCAG AA.
+- **Warum selbst erzeugt:** GitHub führt in der README kein JavaScript aus, und fertige Dienste
+  (z. B. shields.io, Heatmap-Dienste) wären Nachladen von fremden Servern – das verbietet
+  CLAUDE.md. Außerdem sieht jede Einrichtung, die rooted übernimmt, ihre eigenen Zahlen.
+- **Bewusst nicht „Testabdeckung“:** Echte Zeilenabdeckung braucht ein zusätzliches Werkzeug
+  (`cargo-llvm-cov`) – das wartet auf Zustimmung. Das Widget heißt deshalb „Testanteil“ und sagt
+  das offen dazu.
+- **Aktuell halten:** `.github/workflows/widgets.yml` läuft täglich, schreibt aber nie auf `main`,
+  sondern legt den Zweig `automatik/widgets` und einen Pull Request an.
+- Fehlerbehebung nebenbei: In der Bibliotheksliste stand eine Tabellenzeile außerhalb der Tabelle.
+- Tests: `scripts/tests/readme_widgets.test.ts` (3 neue).
 
 ## 14.12.2026 (23) – Einrichtung anlegen (#15)
 - **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).

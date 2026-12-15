@@ -484,4 +484,26 @@ Entscheidungen:
   Träger (#69), vertraulicher Meldeweg für Sicherheitslücken (#59).
 - **Annahmen:** Unterstützte Systeme laut Vorschlag in #34 (u. a. Safari ab 17, WebKitGTK ab
   2.44); Kosten für Signierzertifikate/Apple-Konto sind noch nicht geklärt (#35).
+## 14.12.2026 – README-Widgets (Prompt: „baue in das readme file coole interaktive widgets ein, wie z.B. den teststand oder die testabdeckung oder eine commit oder release heatmap. überlege, was du reinpasst...“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Was „interaktiv“ heißen kann | In einer GitHub-README läuft kein JavaScript. Möglich sind: CSS-Animationen und Tooltips in SVG-Bildern, Mermaid-Diagramme, einklappbare `<details>` | Ehrlich benennen, was geht; „klickbare“ Widgets gäbe es nur auf der geplanten Website |
+| Erzeugung | Eigenes Bun-Skript `scripts/readme_widgets.ts` schreibt SVGs nach `docs/widgets/`, kein Dienst wie shields.io | CLAUDE.md: nichts von fremden Servern nachladen; keine neue Bibliothek |
+| Inhalt | Teststand, Testanteil, Commit-Heatmap, Roadmap-Fortschritt mit Releases, Mermaid-Bausteinbild | Alles ist aus dem Projekt selbst ableitbar; passt für Einrichtungen, die rooted übernehmen |
+| Testabdeckung | Nicht als „Abdeckung“ bezeichnet, sondern als „Testanteil“ (Testcode zu übrigem Code) | Echte Abdeckung braucht `cargo-llvm-cov` o. ä. – neue Werkzeuge nur nach Zustimmung. **Offen:** Zustimmung erfragen |
+| Ergebnis „bestanden“ | Nicht gezeigt; nur gezählt | Ob Tests bestehen, weiß nur ein Testlauf; dafür gibt es die Actions-Anzeige |
+| Aktualisierung | Täglicher Workflow, Pull Request statt Schreiben auf `main` | Projektregel „jede Änderung über Pull Request“ |
+| Ausgabe deterministisch | „Heute“ = Datum des letzten Commits, keine Uhrzeit in den Dateien | Sonst gäbe es täglich sinnlose Änderungen |
+| Barrierefreiheit | Titel/Beschreibung je SVG, Alternativtexte, Kontrast ≥ WCAG AA, `prefers-reduced-motion` | Nutzer sind keine Entwickler; Grafiken dürfen niemanden ausschließen |
+| Annahme | Kartenfarbe fest dunkelgrün statt hell/dunkel-abhängig | SVG in `<img>` kennt das GitHub-Farbschema nicht; eine feste Karte ist in beiden lesbar |
+
+## 14.12.2026 – Live-Widgets (Prompt: „ich will die widgets als richtige widgets wie in anderen projekten wo man die star-history sieht … das sich automatisch aktualisiert und keine png files“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Fremddienste | shields.io und star-history.com vorbereitet, aber auskommentiert | Auftraggeberin wünscht solche Widgets (damit ist die Rückfrage nach CLAUDE.md beantwortet); sie können das **private** Repository nicht lesen |
+| Sofort aktiv | GitHub-eigene Workflow-Anzeigen (`…/badge.svg`) | Aktualisieren sich selbst, kein Drittanbieter, funktionieren im privaten Repo für Berechtigte |
+| Eigene SVG-Grafiken | Bleiben (sind SVG, keine PNG) | Zeigen Testzahlen und Testanteil, die kein Dienst kennt |
+| Offen | Einschalten bei Veröffentlichung im Code-Pool; Repository-Name dann ggf. ersetzen | Einrichtungsspezifischer Name darf nicht fest eingebaut bleiben |
 
