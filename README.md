@@ -543,7 +543,11 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Mitmach-Dateien, Entscheidungsnotizen; Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+
+## Mitmachen
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md) (Fehler melden, Änderungen vorschlagen), [SECURITY.md](SECURITY.md)
+(Sicherheitslücken vertraulich melden) und die Entscheidungsnotizen in [docs/entscheidungen/](docs/entscheidungen/).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

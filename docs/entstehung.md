@@ -681,3 +681,4 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Warum nicht nur öfter aufräumen? | Bei vollem Speicher sperrt Appwrite auch die API der Function | Vorbeugen statt aufräumen; die Function bleibt als zweite Sicherung |
 | Fehlerhafte `main`-Version | Von Hand auf die letzte funktionierende zurückgestellt | Ein PR mit der Korrektur folgt; bis dahin bleibt die Hauptadresse lauffähig |
 
+> Entscheidungen im Einzelnen: siehe `docs/entscheidungen/` (Vorlage und Übersicht dort).
