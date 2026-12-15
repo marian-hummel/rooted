@@ -254,9 +254,27 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand); border-left: var(--dicke, 2px) solid var(--linie);
 }
 
-.wurzel-karte {
-  position: relative; padding: .6rem 2rem; border-radius: 999px; background: #3b2a1a; color: #fff; font-family: var(--schrift-titel);
-  font-weight: 700; font-size: 1.1rem; letter-spacing: .02em;
+/* Die Wurzel: rundes Emblem (Kreuz und offenes Grab) mit Schriftzug darunter.
+   Im Stil „schlicht“ klassische Serifenschrift mit goldener Linie, im Stil „baum“
+   Schreibschrift (siehe unten). Alles aus Systemschriften, nichts wird nachgeladen. */
+.wurzel-karte { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.wurzel-zeichen {
+  display: block; width: 96px; height: 96px; border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--canvas-bg), 0 6px 22px rgba(59, 42, 26, .35);
+}
+.wurzel-name {
+  position: relative; padding: 0 .9rem .55rem;
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Times New Roman", serif;
+  font-size: 1.75rem; font-weight: 600; letter-spacing: .14em; line-height: 1.1; color: var(--text);
+}
+/* feine goldene Linie mit Raute unter dem Schriftzug */
+.wurzel-name::after {
+  content: ""; position: absolute; left: 15%; right: 15%; bottom: 2px; height: 1.5px;
+  background: linear-gradient(90deg, transparent, #c9a227 25%, #c9a227 75%, transparent);
+}
+.wurzel-name::before {
+  content: ""; position: absolute; left: 50%; bottom: -1px; width: 7px; height: 7px;
+  background: #c9a227; transform: translateX(-50%) rotate(45deg);
 }
 
 /* ---------- Baum-Stil: Äste, Blätter, Wurzelwerk und Bibelvers ----------
@@ -281,11 +299,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .stil-baum ul.blattgruppe { border-style: solid; border-color: color-mix(in srgb, var(--ring, #6b7280) 55%, var(--ast)); }
 
 /* Die Wurzel: Schriftzug, darunter das Wurzelwerk, darunter der Bibelvers */
-.stil-baum li.wurzel > .wurzel-karte {
-  background: none; color: var(--ast); padding: 0 1rem; border-radius: 0; text-align: center;
+.stil-baum li.wurzel > .wurzel-karte { padding: 0 1rem; gap: .1rem; }
+.stil-baum .wurzel-zeichen { width: 80px; height: 80px; }
+.stil-baum .wurzel-name {
+  padding: 0 .5rem; color: var(--ast); letter-spacing: 0;
   font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", "Apple Chancery", "URW Chancery L", "Z003", cursive;
-  font-style: italic; font-weight: 600; font-size: 5rem; line-height: 1.1; letter-spacing: 0;
+  font-style: italic; font-weight: 600; font-size: 5rem; line-height: 1.1;
 }
+.stil-baum .wurzel-name::before, .stil-baum .wurzel-name::after { display: none; }
 .stil-baum li.wurzel > .wurzelwerk { order: 3; display: block; width: 30rem; height: auto; color: var(--ast); margin-top: -.2rem;
   -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
 .stil-baum li.wurzel > .wurzel-vers { order: 4; margin: .3rem 0 0; max-width: 24rem; text-align: center; }

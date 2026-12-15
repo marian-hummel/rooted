@@ -410,6 +410,12 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 
 - **Einstellungen (oben rechts):** Aussehen des Organigramms (*Wie ein Baum* mit Ästen, Blättern, Wurzelwerk und
   Bibelvers Offenbarung 22,16 – oder *Schlicht*), Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
+
+- **Einstellungen (oben rechts):** Aussehen des Organigramms (*Wie ein Baum* mit Ästen, Blättern, Wurzelwerk und
+  Bibelvers Offenbarung 22,16 – oder *Schlicht*), Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
+- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Mit dem Recht
+  „Erscheinungsbild bearbeiten“ speichert „Für alle speichern“ Schriften, Farben und Sprachen für die
+  ganze Einrichtung (das Logo bleibt auf dem Gerät). Sind Farben schlecht
   lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
   automatisch dem Browser. Ohne eigenes Gerät-Setup gilt das Aussehen der Einrichtung.
 - **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
