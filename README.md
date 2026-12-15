@@ -31,6 +31,9 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
 | Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
+| Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| Desktop- und Mobil-Apps (Vorschlag: installierbare Web-App, dann Tauri 2) | zur Entscheidung, siehe [Roadmap](docs/roadmap.md) Abschnitt E |
 
 ## Aufbau des Projekts
 ```
@@ -365,6 +368,7 @@ die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub
 Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Arbeitsweise: Ideen zuerst als GitHub-Issue).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (automatisches KI-Review und Freigabeprüfung auf GitHub; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
