@@ -856,6 +856,27 @@
       "entrypoint": "src/lib.rs",
       "commands": "",
       "path": "dist/funktionen/aenderungen"
+    },
+    {
+      "$id": "aufraeumen",
+      "name": "aufraeumen",
+      "runtime": "rust-1.83",
+      "execute": [],
+      "events": [],
+      "scopes": [
+        "sites.read",
+        "sites.write",
+        "functions.read",
+        "functions.write"
+      ],
+      "schedule": "",
+      "interval": 60,
+      "timeout": 60,
+      "enabled": true,
+      "logging": true,
+      "entrypoint": "src/lib.rs",
+      "commands": "",
+      "path": "dist/funktionen/aufraeumen"
     }
   ]
 }

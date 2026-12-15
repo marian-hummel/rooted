@@ -113,6 +113,7 @@ Planned steps (will be completed with the next steps of the roadmap):
 
 ## Development and testing
 Run all commands in the project folder:
+<!-- DEV-MERGE README.md #1 -->
 
 ```bash
 cargo test
@@ -206,6 +207,7 @@ All these checks also run automatically on every push to GitHub (tab "Actions").
   encryption are on; the project ID always ends with `-test`.
 - **Project:** No `.env` or key files, no secrets in the source code, nothing loaded from other
   servers, `.env.example` only with placeholders and the test environment as the default.
+<!-- DEV-MERGE README.md #2 -->
 
 These tests do **not** replace the security review before a release (see CLAUDE.md). They only
 make sure the basic rules keep holding.
@@ -232,6 +234,7 @@ With the Git connection (Appwrite builds on every push to `main`):
    to the repository (branch `main`, leave the root folder empty).
 2. Enter this as the **build command** (it builds a standalone package from the repo: the core is
    in the repo root, and the runtime expects the package `handler`):
+<!-- DEV-MERGE README.md #3 -->
    `sed -e 's#\.\./\.\./kern#kern#' -e 's#^name = "rooted-aenderungen"#name = "handler"#' funktionen/aenderungen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aenderungen/src src && rm -rf anwendung kern-wasm docs scripts dist target appwrite funktionen kern/tests Cargo.lock`
 3. Or by hand: `bun scripts/function_packen.ts aenderungen` and upload the folder
    `dist/funktionen/aenderungen/`.
@@ -243,6 +246,7 @@ Runs in the same Function `aenderungen` (Appwrite plans limit the number of Func
 scopes: `users.read`, `teams.write`. Who may create organizations is decided by the label
 `betreiber` (operator) on the user account (console → Auth → Users → Labels). There is no user
 interface for this yet.
+<!-- DEV-MERGE README.md #4 -->
 
 ## Configuration
 Only through environment variables, see `.env.example`. Without an explicit live setting, the test
@@ -312,6 +316,7 @@ At the moment (development stage) only **made-up test data** is used.
   position.
 - Signed-in users could upload files to the storage buckets, even without linking them to a
   person. Cleaning up such files will come with the Function `aufraeumen`.
+<!-- DEV-MERGE README.md #5 -->
 
 ## Libraries used
 | Library | Version | Used for | License |
@@ -356,6 +361,7 @@ package `bun` (MIT); both only run on GitHub, not in the app.
 Actively developed. Last updated: 15 Dec 2026 (saving people and position content; plan for renaming into English; project language
 switched to English; README translated; license section with disclaimer and invitation to
 contribute).
+<!-- DEV-MERGE README.md #6 -->
 
 ## License
 rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).

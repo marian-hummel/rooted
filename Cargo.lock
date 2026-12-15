@@ -756,6 +756,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rooted-cleanup"
+version = "0.1.0"
+dependencies = [
+ "appwrite",
+ "openruntimes-types-for-rust",
+ "tokio",
+]
+
+[[package]]
 name = "rooted-core"
 version = "0.1.0"
 dependencies = [

@@ -588,3 +588,4 @@ Result: `docs/renaming-plan.md`. Key decisions in the plan:
 - A fixed glossary German → English, so the same word is always translated the same way.
 - Recommendation to rename Appwrite names now, while there is only test data.
 - Open decisions are listed at the end of the plan and wait for the client.
+<!-- DEV-MERGE docs/entstehung.md #1 -->

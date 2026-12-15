@@ -8,6 +8,7 @@
 - **Why:** Some names are shared between app, Function and database; renaming them carelessly
   would break the app. Doing it now is cheapest, because only made-up test data exists.
 - No code changed yet. README links the plan.
+<!-- DEV-MERGE CHANGELOG.md #1 -->
 
 ## 15 Dec 2026 (27) – Project language: English; license explained
 - **Decision (client):** From now on, everything in rooted is written in English – code, comments,
@@ -67,6 +68,7 @@
 - **Not yet:** the logo stays on the device (it does not fit into the column; file storage follows,
   #42).
 - Tests: round trip of the saved text, permission question in the core.
+<!-- DEV-MERGE CHANGELOG.md #2 -->
 
 ## 14 Dec 2026 (23) – Create an organization (#15)
 - **New:** `POST /create-organization` in the Function `changes`
