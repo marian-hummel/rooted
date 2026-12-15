@@ -200,12 +200,15 @@ test("Anwendung: Sicherheitskopfzeilen und keine Technik-Verrat sind eingestellt
   // Die festen Header stehen in src/lib/sicherheit.ts (dort auch mit eigenem Test), die CSP mit
   // Nonce setzt src/proxy.ts (Issue #61). next.config.ts muss beides einbinden.
   const cfg = lies("anwendung/next.config.ts");
-  for (const k of ["festeHeader(", "poweredByHeader: false"]) {
+  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security",
+    "festeHeader(", "poweredByHeader: false"]) {
     assert.ok(cfg.includes(k), `next.config.ts: ${k} fehlt`);
   }
+  // Appwrite Sites startet den Server ohne `src/`: Ein lokaler Import in next.config.ts lässt ihn
+  // abstürzen (502, 15.12.2026). Nur Pakete importieren.
+  assert.ok(!/from\s+["']\.{1,2}\//.test(cfg), "next.config.ts darf keine lokalen Dateien importieren");
   const sich = lies("anwendung/src/lib/sicherheit.ts");
-  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security",
-    "frame-ancestors 'none'", "object-src 'none'", "connect-src 'self'"]) {
+  for (const k of ["frame-ancestors 'none'", "object-src 'none'", "connect-src 'self'"]) {
     assert.ok(sich.includes(k), `src/lib/sicherheit.ts: ${k} fehlt`);
   }
   assert.ok(!/script-src[^"`]*'unsafe-inline'/.test(sich), "CSP: Skripte dürfen nicht inline erlaubt sein");

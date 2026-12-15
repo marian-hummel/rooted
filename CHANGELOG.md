@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (34) – Korrektur: Dev-Adresse stürzte nach (32) ab
+- **Fehler:** `rooted-dev` antwortete mit 502 („runtime crashed“). `next.config.ts` importierte die
+  Header aus `src/lib/sicherheit.ts`; Appwrite Sites startet den Server aber nur mit `.next` und
+  `next.config.ts`, ohne `src/`. Lokal fiel das nicht auf.
+- **Behoben:** Die festen Header stehen wieder direkt in `next.config.ts` (`festeHeader`). Ein neuer
+  Test verbietet lokale Importe in `next.config.ts`.
+
 ## 15.12.2026 (33) – Ein Prüfbefehl für lokal und CI (#56)
 - **Neu:** `bun scripts/pruefen.ts` führt alle Prüfungen der CI aus (`--schnell`, `--teil=kern|anwendung`).
   Die CI (`.github/workflows/pruefen.yml`) ruft dasselbe Skript auf; ein Test stellt das sicher.

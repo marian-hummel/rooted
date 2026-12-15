@@ -507,3 +507,7 @@ weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
 
 Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `main` und `dev` wird nie gelöscht.
 
+Lehre (15.12.2026): `next.config.ts` muss eigenständig sein. Appwrite Sites startet den Next.js-Server
+nur mit dem gebauten `.next`-Ordner und der Konfigurationsdatei; ein Import aus `src/` führte zum
+Absturz (502). Der Projektregel-Test verbietet das jetzt.
+
