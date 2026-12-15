@@ -1,68 +1,68 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { berechneAenderungen } from "../src/lib/speichern";
-import { fuegeStelleEin, loescheStelle, aendereStelle, setzePerson } from "../src/lib/bearbeiten";
-import type { Organigrammdaten } from "../src/lib/typen";
+import { computeChanges } from "../src/lib/save";
+import { insertPosition, deletePosition, editPosition, setPerson } from "../src/lib/edit";
+import type { OrgChartData } from "../src/lib/types";
 
-const st = (id: string, geleitet_von: string | null, abteilung_id: string | null = null) =>
-  ({ $id: id, einrichtung_id: "e", titel_i18n: null, geleitet_von, abteilung_id, sortierung: 0, quelle: "manuell", aufgaben_i18n: null, symbole: [], markierung_id: null }) as any;
-const start = { einrichtung: { $id: "e" }, stellen: [st("a", null), st("b", "a"), st("c", "b")], personen: [], besetzungen: [], abteilungen: [], symbole: [], markierungen: [] } as unknown as Organigrammdaten;
+const pos = (id: string, led_by: string | null, department_id: string | null = null) =>
+  ({ $id: id, organization_id: "e", title_i18n: null, led_by, department_id, sort_order: 0, source: "manual", tasks_i18n: null, symbols: [], marker_id: null }) as any;
+const start = { organization: { $id: "e" }, positions: [pos("a", null), pos("b", "a"), pos("c", "b")], people: [], assignments: [], departments: [], symbols: [], markers: [] } as unknown as OrgChartData;
 
-test("keine Änderung, keine Liste", () => {
-  assert.deepEqual(berechneAenderungen(start, start).aenderungen, []);
+test("no change, no list", () => {
+  assert.deepEqual(computeChanges(start, start).changes, []);
 });
 
-test("neue Stelle mit Titel, Eltern vor Kindern", () => {
-  const { daten: d1, id } = fuegeStelleEin(start, { elternId: "c", sprache: "de", titel: "Neu" });
-  const { daten: d2 } = fuegeStelleEin(d1, { elternId: id, sprache: "de", titel: "Unter" });
-  const r = berechneAenderungen(start, d2);
-  assert.deepEqual(r.aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_anlegen"]);
-  assert.equal((r.aenderungen[0] as any).stelle.id, id);
-  assert.equal(r.titel[id!]?.de, "Neu");
-  assert.equal(r.einrichtung_id, "e");
+test("new position with title, parents before children", () => {
+  const { data: d1, id } = insertPosition(start, { parentId: "c", language: "de", title: "Neu" });
+  const { data: d2 } = insertPosition(d1, { parentId: id, language: "de", title: "Unter" });
+  const r = computeChanges(start, d2);
+  assert.deepEqual(r.changes.map((x) => x.type), ["create_position", "create_position"]);
+  assert.equal((r.changes[0] as any).position.id, id);
+  assert.equal(r.titles[id!]?.de, "Neu");
+  assert.equal(r.organization_id, "e");
 });
 
-test("Löschen, Abteilung und Verschieben", () => {
-  const d = aendereStelle(loescheStelle(start, "b"), "c", { abteilungId: "x" }, "de");
-  const r = berechneAenderungen(start, d);
-  assert.deepEqual(r.aenderungen.map((x) => x.art), ["stelle_verschieben", "stelle_zuordnen", "stelle_entfernen"]);
+test("remove, department and move", () => {
+  const d = editPosition(deletePosition(start, "b"), "c", { departmentId: "x" }, "de");
+  const r = computeChanges(start, d);
+  assert.deepEqual(r.changes.map((x) => x.type), ["move_position", "assign_department", "remove_position"]);
 });
 
-test("Inhalte: nur geänderte Felder, Titel ganz je Sprache", () => {
-  const d = aendereStelle(start, "b", { titel: "Neuer Titel", aufgaben: "eins\nzwei", symbole: ["s1"], markierungId: "m1" }, "de");
-  const r = berechneAenderungen(start, d);
-  assert.equal(r.aenderungen.length, 1);
-  const x = r.aenderungen[0] as any;
-  assert.equal(x.art, "stelle_inhalt");
-  assert.deepEqual(x.titel, { de: "Neuer Titel" });
-  assert.deepEqual(x.aufgaben, { de: "eins\nzwei" });
-  assert.deepEqual(x.symbole, ["s1"]);
-  assert.equal(x.markierung, "m1");
-  // Markierung entfernen = leerer Text
-  const ohne = berechneAenderungen(d, aendereStelle(d, "b", { markierungId: "" }, "de"));
-  assert.equal((ohne.aenderungen[0] as any).markierung, "");
-  assert.equal((ohne.aenderungen[0] as any).titel, undefined);
+test("content: only changed fields, title complete per language", () => {
+  const d = editPosition(start, "b", { title: "Neuer Titel", tasks: "eins\nzwei", symbols: ["s1"], markerId: "m1" }, "de");
+  const r = computeChanges(start, d);
+  assert.equal(r.changes.length, 1);
+  const x = r.changes[0] as any;
+  assert.equal(x.type, "position_content");
+  assert.deepEqual(x.title, { de: "Neuer Titel" });
+  assert.deepEqual(x.tasks, { de: "eins\nzwei" });
+  assert.deepEqual(x.symbols, ["s1"]);
+  assert.equal(x.marker, "m1");
+  // Removing the marker = empty text
+  const without = computeChanges(d, editPosition(d, "b", { markerId: "" }, "de"));
+  assert.equal((without.changes[0] as any).marker, "");
+  assert.equal((without.changes[0] as any).title, undefined);
 });
 
-test("Neue Stelle mit Aufgaben bekommt eine Inhaltsänderung", () => {
-  const { daten: d1, id } = fuegeStelleEin(start, { elternId: "a", sprache: "de", titel: "Neu" });
-  const d2 = aendereStelle(d1, id!, { aufgaben: "x", symbole: ["s"] }, "de");
-  const r = berechneAenderungen(start, d2);
-  assert.deepEqual(r.aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_inhalt"]);
+test("a new position with tasks gets a content change", () => {
+  const { data: d1, id } = insertPosition(start, { parentId: "a", language: "de", title: "Neu" });
+  const d2 = editPosition(d1, id!, { tasks: "x", symbols: ["s"] }, "de");
+  const r = computeChanges(start, d2);
+  assert.deepEqual(r.changes.map((x) => x.type), ["create_position", "position_content"]);
 });
 
-test("Person: setzen, ändern, leeren; neue Stelle mit Person", () => {
-  const mit = setzePerson(start, "b", "Mia", "Muster");
-  assert.deepEqual(berechneAenderungen(start, mit).aenderungen, [{ art: "stelle_person", id: "b", vorname: "Mia", nachname: "Muster" }]);
-  // Gleicher Stand → nichts zu speichern.
-  assert.deepEqual(berechneAenderungen(mit, mit).aenderungen, []);
-  const anders = setzePerson(mit, "b", "Mia", "Beispiel");
-  assert.equal((berechneAenderungen(mit, anders).aenderungen[0] as any).nachname, "Beispiel");
-  const leer = setzePerson(mit, "b", "", "");
-  assert.deepEqual(berechneAenderungen(mit, leer).aenderungen, [{ art: "stelle_person", id: "b", vorname: "", nachname: "" }]);
-  const { daten, id } = fuegeStelleEin(start, { elternId: "c", sprache: "de", titel: "Neu" });
-  const neu = setzePerson(daten, id!, "Ali", "Test");
-  assert.deepEqual(berechneAenderungen(start, neu).aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_person"]);
+test("person: set, change, clear; new position with person", () => {
+  const withPerson = setPerson(start, "b", "Mia", "Muster");
+  assert.deepEqual(computeChanges(start, withPerson).changes, [{ type: "position_person", id: "b", first_name: "Mia", last_name: "Muster" }]);
+  // Same state → nothing to save.
+  assert.deepEqual(computeChanges(withPerson, withPerson).changes, []);
+  const other = setPerson(withPerson, "b", "Mia", "Beispiel");
+  assert.equal((computeChanges(withPerson, other).changes[0] as any).last_name, "Beispiel");
+  const empty = setPerson(withPerson, "b", "", "");
+  assert.deepEqual(computeChanges(withPerson, empty).changes, [{ type: "position_person", id: "b", first_name: "", last_name: "" }]);
+  const { data, id } = insertPosition(start, { parentId: "c", language: "de", title: "Neu" });
+  const added = setPerson(data, id!, "Ali", "Test");
+  assert.deepEqual(computeChanges(start, added).changes.map((x) => x.type), ["create_position", "position_person"]);
 });
