@@ -507,3 +507,15 @@ weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
 
 Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `main` und `dev` wird nie gelöscht.
 
+## 15.12.2026 – Aufräumen rechtzeitig (Ereignis statt nur Intervall)
+- **Prompt (wörtlich):** „irgendwie haben wir ein problem, weil jede änderung in appwrite direkt ein neues
+  deploy erzeugt, das ist an sich nicht schlecht, aber erzeugt immer dasselbe ding: der storage läuft voll
+  und das aufäumen kann es nicht rechtzeitig beseitigen oder?“
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wann aufräumen? | Bei jedem neuen Site-Deployment (Ereignis) plus alle 60 Minuten | 12 Site-Deployments in 15 Minuten (rund 2 GB) – stündlich ist zu spät, und ein gesperrtes Projekt kann sich nicht selbst retten |
+| Auch Function-Ereignisse? | Nein | Appwrite lehnt Function-Ereignisse als Auslöser einer Function ab; Function-Bauten sind klein (rund 6 MB) |
+| Weniger Bauten? | Pfadfilter je Site/Function | Doku-Änderungen brauchen kein neues Deployment; Vorschauen je Zweig bleiben erhalten (vom Auftraggeber gewünscht) |
+| Gleichzeitige Aufrufe | Löschfehler nur protokollieren, weitermachen | Zwei Ereignisse kurz hintereinander können dasselbe Deployment löschen wollen |
+

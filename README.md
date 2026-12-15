@@ -264,16 +264,24 @@ Ist der Speicher des Tarifs voll, sperrt Appwrite den API-Zugang des ganzen Proj
 `aufraeumen` bei **jeder Site und jeder Function** des Projekts nur die **5 neuesten
 Deployments** und löscht ältere automatisch. Immer erhalten bleiben: das **aktive** Deployment,
 **laufende Bauten** und je Zweig **`main` und `dev` der neueste fertige Stand** – so zeigen
-`rooted.appwrite.network` und `rooted-dev.appwrite.network` immer eine Version zum Testen. Sie läuft alle 60 Minuten (der kostenlose Tarif erlaubt nur Intervalle,
-keine Cron-Ausdrücke), braucht nur die Rechte `sites.read`, `sites.write`, `functions.read`,
+`rooted.appwrite.network` und `rooted-dev.appwrite.network` immer eine Version zum Testen.
+Sie startet **sofort bei jedem neuen Site-Deployment** (Ereignis `sites.*.deployments.*.create`) und
+zusätzlich alle 60 Minuten als Rückfallebene für Function-Deployments (Function-Ereignisse als Auslöser
+erlaubt Appwrite nicht; der kostenlose Tarif erlaubt nur Intervalle, keine Cron-Ausdrücke). Sie braucht nur die Rechte `sites.read`, `sites.write`, `functions.read`,
 `functions.write` und sendet keine Daten an fremde Dienste. Die Zahl 5 steht als `BEHALTEN`, die geschützten Zweige als
 `GESCHUETZTE_ZWEIGE` in `funktionen/aufraeumen/src/logik.rs`.
 
 Einrichtung per Git-Anbindung (wie `aenderungen`): Laufzeit **Rust 1.83**, Einstiegspunkt
 `src/lib.rs`, Ausführen: niemand, Zeitplan „Intervall 60 Minuten“, Branch `main`, nur aus `main`
-bauen, Root-Ordner leer, Scopes wie oben. **Build-Befehl:**
+bauen, Root-Ordner leer, Scopes wie oben, Ereignis `sites.*.deployments.*.create`, Pfadfilter `funktionen/aufraeumen/**`. **Build-Befehl:**
 `sed -e 's#^name = "rooted-aufraeumen"#name = "handler"#' funktionen/aufraeumen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aufraeumen/src src && rm -rf anwendung kern-wasm kern docs scripts dist target appwrite funktionen Cargo.lock`
 Alternativ von Hand: `bun scripts/function_packen.ts aufraeumen` und `dist/funktionen/aufraeumen/` hochladen.
+
+**Weniger Deployments durch Pfadfilter** (Appwrite → Einstellungen → Git → Build triggers): Gebaut wird
+nur, wenn sich der passende Teil ändert – Site `anwendung/**`, Function `aenderungen`
+`funktionen/aenderungen/**` und `kern/**`, Function `aufraeumen` `funktionen/aufraeumen/**`. Reine
+Doku-Änderungen erzeugen so kein Deployment. Einzelne Pushes lassen sich mit `[skip appwrite]` in der
+Commit-Nachricht ganz überspringen.
 
 ### Einrichtung anlegen (`/einrichtung-anlegen`)
 Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
@@ -387,7 +395,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (ein Prüfbefehl für lokal und CI; Sicherheits-Header und CSP mit Nonce; Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (aufraeumen startet bei jedem neuen Site-Deployment, Pfadfilter gegen unnötige Bauten; ein Prüfbefehl für lokal und CI; Sicherheits-Header und CSP mit Nonce; Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

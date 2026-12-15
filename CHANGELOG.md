@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (34) – Speicher: Aufräumen sofort statt stündlich, weniger Bauten
+- **Problem:** Jede Änderung erzeugt ein Deployment (Site rund 160 MB). Am 15.12. entstanden 12
+  Site-Deployments in etwa 15 Minuten, also rund 2 GB. Das stündliche Aufräumen kam zu spät; ist das
+  Projekt erst gesperrt, kann auch die Function die API nicht mehr aufrufen.
+- **Neu:** `aufraeumen` startet zusätzlich bei jedem neuen Site-Deployment (Ereignis
+  `sites.*.deployments.*.create`). Das Intervall (60 Minuten) bleibt für Function-Deployments, weil
+  Appwrite Function-Ereignisse als Auslöser nicht erlaubt.
+- **Neu (in Appwrite eingestellt):** Pfadfilter – die Site baut nur bei Änderungen unter `anwendung/`,
+  `aenderungen` nur bei `funktionen/aenderungen/` oder `kern/`, `aufraeumen` nur bei `funktionen/aufraeumen/`.
+  Damit enden auch die fehlschlagenden `aufraeumen`-Bauten aus `main`, solange die Function dort fehlt.
+- **Geändert:** Scheitert das Löschen eines Deployments (z. B. weil ein paralleler Aufruf es schon
+  gelöscht hat), macht die Function mit den übrigen weiter.
+
 ## 15.12.2026 (33) – Ein Prüfbefehl für lokal und CI (#56)
 - **Neu:** `bun scripts/pruefen.ts` führt alle Prüfungen der CI aus (`--schnell`, `--teil=kern|anwendung`).
   Die CI (`.github/workflows/pruefen.yml`) ruft dasselbe Skript auf; ein Test stellt das sicher.
