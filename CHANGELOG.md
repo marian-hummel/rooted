@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 15.12.2026 – PostgreSQL: Stand geprüft und richtiggestellt
+- **Geprüft:** Die rohe Managed PostgreSQL von Appwrite Cloud ist für das Testprojekt gesperrt
+  (Gratis-Tarif, alle 12 Varianten `enabled: false`, ab 10 $/Monat). Es wurde nichts gebucht.
+- **Neu:** `docs/datenbank-postgresql.md` – Unterschied TablesDB / Managed PostgreSQL, Einstellung
+  `_APP_DB_ADAPTER=postgresql` für den Betrieb, Aufwand eines späteren Umstiegs auf rohe PostgreSQL.
+- **Warum:** Die frühere Notiz klang, als liefe schon alles auf PostgreSQL. Das Testprojekt nutzt aber
+  noch TablesDB; das steht jetzt offen in README, CLAUDE.md, Architektur und Entstehung.
+
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
