@@ -479,3 +479,16 @@ Erkenntnisse beim Umbau:
 | Warum nicht über die Domainregeln? | Zweigname statt Regel-Abfrage | Bräuchte den zusätzlichen Scope `rules.read`; der Zweigname reicht und ist leicht testbar. |
 | Feste Zweignamen im Code? | Ja, `main` und `dev` | Teil des dokumentierten Ablaufs (CLAUDE.md), nicht einrichtungsspezifisch. |
 
+## 15.12.2026 – Sicherheits-Header und CSP (#61)
+Auftrag (sinngemäß): „Arbeite Vollgas in Richtung Fertigstellung, alle Issues abarbeiten.“ #61 zuerst,
+weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wo setzen? | CSP mit Nonce in `src/proxy.ts` (Next.js 16), feste Header in `next.config.ts` | Die Nonce muss je Anfrage neu sein; feste Header gelten auch für statische Dateien |
+| Statische Seiten? | Alle dynamisch (`force-dynamic`) | Vorgefertigte Seiten hätten keine Nonce; die Seiten sind klein, SSR ist ohnehin Standard |
+| Inline-Stile | Erlaubt (`style-src 'unsafe-inline'`) | Abteilungs- und Markierungsfarben kommen als `style`-Attribut. Stile führen keinen Code aus; ein Umbau auf Klassen hätte jede Farbe als CSS-Regel erzeugen müssen |
+| WebAssembly | `'wasm-unsafe-eval'` | Nur Übersetzen von Wasm (Rust-Kern), kein `eval()` für JavaScript |
+| connect-src | Nur `'self'` | Alle Appwrite-Aufrufe laufen serverseitig; der Browser braucht keine fremde Adresse |
+| Entwicklung | `'unsafe-eval'` und kein HSTS/https-Zwang nur bei `next dev` | React-Entwicklungsmodus braucht `eval`; localhost hat kein https |
+

@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (32) – Sicherheits-Header und Content-Security-Policy (#61)
+- **Neu:** `anwendung/src/proxy.ts` gibt jeder Seite eine eigene CSP mit Einmal-Nummer (Nonce):
+  Skripte nur vom eigenen Server und mit Nonce (`strict-dynamic`), WebAssembly erlaubt, kein `eval`,
+  `connect-src 'self'`, `frame-ancestors 'none'`, `object-src`/`base-uri 'none'`, https-Zwang.
+- **Geändert:** Feste Header aus `src/lib/sicherheit.ts`: `Referrer-Policy: no-referrer` (vorher
+  `same-origin`), HSTS (ein Jahr), `Cross-Origin-Opener-Policy`, erweiterte `Permissions-Policy`.
+- **Geändert:** Alle Seiten werden pro Anfrage erzeugt (`dynamic = "force-dynamic"` im Layout), damit
+  sie die Nonce tragen. `/anmelden` war vorher statisch.
+- **Warum:** Schutz gegen eingeschleuste Skripte, Klick-Täuschung und Datenabfluss (Sicherheitsempfehlung).
+- Tests: 6 neue (Richtlinie, Nonce, Header). Geprüft in Chromium: keine CSP-Fehler in der Konsole.
+- **Bibliotheken:** keine neuen.
+
 ## 15.12.2026 (31) – Live-Prüfung für `dev` repariert (#88, #91)
 - **Fehler 1:** Der Workflow „Live-Prüfung“ wertete den Appwrite-Check „neutral“ als Fehler. So meldet
   Appwrite die Function `aenderungen`, die nur aus `main` baut, bei jedem Push auf `dev`. Jetzt zählen

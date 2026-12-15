@@ -196,6 +196,11 @@ Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter 
 - **Appwrite-Konfiguration:** Kern und `appwrite.config.json` kennen dieselben Tabellen und
   Buckets; alle Tabellen nutzen nur Zeilenrechte; keine gefährlichen Dateitypen (SVG, HTML);
   Virenscan und Verschlüsselung an; Projekt-ID endet immer auf `-test`.
+- **Sicherheits-Header (#61):** Jede Seite bekommt eine Content-Security-Policy mit Einmal-Nummer
+  (`anwendung/src/proxy.ts`): Skripte nur vom eigenen Server mit dieser Nummer, kein `eval`,
+  keine Einbettung in fremde Seiten, der Browser spricht nur mit dem eigenen Server. Dazu
+  `nosniff`, `Referrer-Policy: no-referrer`, HSTS und eine strenge `Permissions-Policy`
+  (`anwendung/src/lib/sicherheit.ts`, Test `anwendung/tests/sicherheit.test.ts`).
 - **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
   von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
 
@@ -330,6 +335,8 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
   deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
+- Farben der Einrichtung werden als `style`-Attribut gesetzt; die Content-Security-Policy erlaubt
+  deshalb Inline-Stile (`style-src 'unsafe-inline'`). Skripte bleiben streng gesperrt.
 
 ## Verwendete Bibliotheken
 | Bibliothek | Version | Wofür | Lizenz |
@@ -370,7 +377,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Sicherheits-Header und CSP mit Nonce; Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

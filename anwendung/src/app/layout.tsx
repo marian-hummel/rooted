@@ -5,6 +5,10 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+// Jede Seite wird pro Anfrage erzeugt, damit sie die Nonce der Content-Security-Policy trägt
+// (src/proxy.ts). Statisch vorgefertigte Seiten hätten keine und würden blockiert.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "rooted – Organigramm",
   description: "Organigramm für christliche Einrichtungen: verwurzelt in Jesus, Leitung dient.",
