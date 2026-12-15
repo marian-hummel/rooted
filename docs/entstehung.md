@@ -692,3 +692,11 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Fehlerhafte `main`-Version | Von Hand auf die letzte funktionierende zurückgestellt | Ein PR mit der Korrektur folgt; bis dahin bleibt die Hauptadresse lauffähig |
 
 > Entscheidungen im Einzelnen: siehe `docs/entscheidungen/` (Vorlage und Übersicht dort).
+
+## 15.12.2026 – Installierbare Web-App (#27, Stufe 1)
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Service Worker in welcher Sprache? | TypeScript, mit `bun build` zu `public/sw.js` (nicht eingecheckt) | Projektregel „nur TypeScript“; kein neues Paket nötig |
+| Was wird zwischengespeichert? | Nur `/_next/static`, `/kern/`, Offline-Seite | HTML enthält Daten der Einrichtung; Datenschutz vor Komfort |
+| Entscheidungslogik | Reine Funktion `waehleStrategie` (testbar) | Der Worker selbst lässt sich ohne Browser nicht prüfen |
+| Abmelden | Zwischenspeicher wird mit den lokalen Daten gelöscht | Gemeinsam genutzte Geräte |
