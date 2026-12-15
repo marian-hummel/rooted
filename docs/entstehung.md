@@ -422,3 +422,18 @@ Erkenntnisse beim Umbau:
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
 | #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
+
+## 14.12.2026 – Ideen zuerst als Issue (Prompt, wörtlich)
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als
+> sinnvolles Issue in Github angelegt wird. Dann soll immer geprüft werden welche Issues und
+> Feature Requests offen sind und sinnvollerweise in welcher Reihenfolge umgesetzt werden sollten.
+
+Entscheidungen:
+- Neuer Abschnitt „Ideen und Wünsche: erst Issue, dann bauen“ in `CLAUDE.md` mit fester
+  Issue-Gliederung, damit Issues auch für Nicht-Entwickler verständlich und prüfbar sind.
+- Reihenfolge-Maßstäbe: Sicherheit/Datenschutz/Fehler zuerst, dann Abhängigkeiten, dann
+  Nutzen im Verhältnis zum Aufwand, Bündeln, Passung zur Roadmap-Phase.
+- **Annahme:** Kleinigkeiten (Tippfehler, eine Zeile Doku) und ausdrücklich „sofort“
+  gewünschte Änderungen brauchen kein Issue, damit der Ablauf nicht unnötig schwer wird.
+- **Annahme:** Die vorgeschlagene Reihenfolge wird erst nach Zustimmung umgesetzt; Issues werden
+  nie eigenmächtig geschlossen. `docs/roadmap.md` bleibt die mitgepflegte Übersicht.

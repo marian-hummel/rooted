@@ -233,6 +233,13 @@
   schlecht lesbar war.
 - **Geändert:** Farbvorlage „Abend“ in der App: Akzent `#7b55ec` statt `#a78bfa` (weiße
   Knopfschrift vorher nur 2,7 : 1, jetzt 4,8 : 1; zum dunklen Hintergrund weiter über 3 : 1).
+## 14.12.2026 (9) – Arbeitsweise: Ideen zuerst als GitHub-Issue
+- **Neu in `CLAUDE.md`:** Jeder Feature-Wunsch, jede Idee und jeder Fehler wird zuerst als
+  GitHub-Issue mit fester Gliederung (Warum, Was genau, Fertig wenn, Hängt ab von, Hinweise)
+  angelegt. Vor jedem Arbeitsschritt werden alle offenen Issues geprüft und eine Reihenfolge mit
+  Begründung vorgeschlagen (Sicherheit/Fehler → Abhängigkeiten → Nutzen/Aufwand → Bündeln →
+  Roadmap-Phase); umgesetzt wird erst nach Zustimmung. Warum: Ideen gehen nicht verloren, die
+  Reihenfolge ist nachvollziehbar, und andere Einrichtungen sehen, was geplant ist.
 
 ## 14.12.2026 (8) – Kontrastprüfung im Kern (Issue #4)
 - **Neu: `kern::erscheinungsbild`** prüft die Farben eines Erscheinungsbilds nach WCAG AA: Text auf Hintergrund mindestens 4,5 : 1, Akzent auf Hintergrund mindestens 3 : 1. Ungültige Farbangaben werden gemeldet statt still ersetzt. Ergebnisse als Codes (`kontrast_zu_gering`, `ungueltige_farbe`) für die Übersetzung. Warum: Barrierefreiheit – Einrichtungen sollen keine unlesbaren Farben einstellen können.
