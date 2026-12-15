@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## 15.12.2026 (29) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
+## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
 - **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
   Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
   README-Grafiken, Wurzel-Emblem, Ein-/Ausklappen ohne Verrutschen).
@@ -11,6 +11,14 @@
 - **Bewusst nicht angefasst:** `serene-carson-vsstxy` (Live-Prüfung, Aufräum-Function, Sicherheits-Header; Sitzung läuft noch),
   `funny-mccarthy-ojtxfc` und `quirky-heisenberg-bh9xjq` (ältere Fassungen der Aufräum-Function, von `serene-carson` ersetzt),
   `eloquent-noether-ib0gl2` (Umbenennung des Projekts ins Englische – wartet auf Entscheidung).
+## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
+- **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
+  „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);
+  der Rust-Kern prüft das beim Speichern noch einmal.
+- **Warum:** Barrierefreie Alternative zum Ziehen (Tastatur, Screenreader, Touch). „Speichern“ sendet
+  `stelle_verschieben`, das es bereits gab.
+- **Noch nicht:** Verschieben durch Ziehen der Karte (bleibt in #41 offen).
+- Tests: Verschieben, Kreisschutz, Auswahlliste, Änderungsliste.
 
 ## 15.12.2026 (28) – Unbekannte Nutzerkennung ist kein Serverfehler
 - **Behoben:** Ruft jemand `/einrichtung-anlegen` mit einer Kennung auf, die es im Projekt nicht gibt

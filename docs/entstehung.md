@@ -507,3 +507,4 @@ Entscheidungen:
 | Eigene SVG-Grafiken | Bleiben (sind SVG, keine PNG) | Zeigen Testzahlen und Testanteil, die kein Dienst kennt |
 | Offen | Einschalten bei Veröffentlichung im Code-Pool; Repository-Name dann ggf. ersetzen | Einrichtungsspezifischer Name darf nicht fest eingebaut bleiben |
 
+| #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
