@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (32) – Appwrite-Aktionen im Testprojekt ohne Rückfrage
+- **Was:** `.claude/settings.json` erlaubt alle Appwrite-MCP-Werkzeuge (`mcp__Appwrite_MCP__*`) dauerhaft; Hinweis in der CLAUDE.md.
+- **Warum:** Auftraggeber-Entscheidung – es ist eine Testumgebung, Rückfragen bremsen nur. Die Live-Datenbank bleibt tabu.
+
 ## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
 - **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
   Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
