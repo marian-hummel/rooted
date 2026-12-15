@@ -24,22 +24,26 @@ das konkret heißt, was heute geht und was nicht.
   databases require a Pro plan or higher“. Es liegt am **Tarif**, nicht an der Zahl der Datenbanken
   je Projekt: Die vorhandene TablesDB zu löschen hilft nicht und wird nicht empfohlen.
 
-## TablesDB des Testprojekts gelöscht (15.12.2026, Auftrag des Auftraggebers)
+## TablesDB des Testprojekts: gelöscht und wiederhergestellt (15.12.2026)
 
-Zum Ausprobieren einer PostgreSQL-Datenbank wurde die TablesDB `rooted` im **Testprojekt** gelöscht
-(nur erfundene Daten). Das Projekt hat danach keine Datenbank; die App und die Function `aenderungen`
-liefern bis zur Wiederherstellung Fehler (die Website selbst lädt weiter).
+Zum Ausprobieren einer PostgreSQL wurde die TablesDB `rooted` im **Testprojekt** gelöscht (nur
+erfundene Daten). Anlegen einer PostgreSQL scheiterte am Tarif (siehe oben). Danach wurde die TablesDB
+wiederhergestellt:
 
-**Gesichert:** Das Schema steht vollständig in `appwrite.config.json` – am 15.12.2026 vor dem Löschen
-Spalte für Spalte und Index für Index mit dem Live-Stand verglichen (10 Tabellen, keine Abweichung).
-Die Testdaten erzeugen `scripts/testdaten_erzeugen.ts` und `scripts/testdaten_hochladen.ts` neu.
-Nutzer und Teams (`musterschule`, `fes`) liegen nicht in der Datenbank und blieben erhalten.
+- Datenbank `rooted` (Typ TablesDB) mit allen 10 Tabellen, Spalten und Indizes nach
+  `appwrite.config.json` – am Ergebnis sind die Größenangaben (`bytesUsed`) wie vorher.
+- Hinweis: Der Gratis-Tarif erlaubt nur **eine** Datenbank je Projekt. Eine zusätzlich in der Konsole
+  angelegte (leere) Datenbank blockiert die Neuanlage mit der Kennung `rooted`.
+- Daten: Von den erfundenen FES-Testdaten sind Einrichtung, Abteilungen, Symbole und Markierungen
+  wieder drin. **Stellen, Personen und Besetzungen fehlen noch**, ebenso die Einrichtung
+  `musterschule`. Nachladen (Schlüssel des Testprojekts nötig, Rechte `rows.read`, `rows.write`):
+  `UMGEBUNG=test bun scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>` (Upsert, schon
+  vorhandene Zeilen werden ersetzt).
+- Nutzer und Teams (`musterschule`, `fes`) lagen nie in der Datenbank und blieben erhalten.
 
-**Wiederherstellen der TablesDB** (falls PostgreSQL doch nicht weiterverfolgt wird):
-1. Datenbank mit der Kennung `rooted` vom Typ TablesDB anlegen.
-2. Tabellen nach `appwrite.config.json` anlegen (`appwrite push tables`, oder über den Appwrite-MCP).
-3. Zeilenrechte und Testdaten: `UMGEBUNG=test bun scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>`
-   (Ablauf wie in der README, Abschnitt „Installation“).
+**Wiederherstellen von Grund auf** (falls nötig): Datenbank mit Kennung `rooted` vom Typ TablesDB
+anlegen, Tabellen nach `appwrite.config.json` anlegen (`appwrite push tables` oder Appwrite-MCP), dann
+die Testdaten wie oben hochladen.
 
 ## Empfohlener Betrieb mit PostgreSQL (kostenlos, selbst gehostet)
 

@@ -1,10 +1,13 @@
 # Änderungsprotokoll
 
-## 15.12.2026 (2) – TablesDB des Testprojekts gelöscht
+## 15.12.2026 (2) – TablesDB des Testprojekts gelöscht und wiederhergestellt
 - **Auf Wunsch des Auftraggebers:** Schema gegen den Live-Stand geprüft (identisch mit
-  `appwrite.config.json`), dann die TablesDB `rooted` im Testprojekt gelöscht, damit dort eine
-  PostgreSQL angelegt werden kann. Nur erfundene Testdaten betroffen; Wiederherstellung steht in
-  `docs/datenbank-postgresql.md`.
+  `appwrite.config.json`), die TablesDB `rooted` im Testprojekt gelöscht, um eine PostgreSQL
+  anzulegen. Das scheitert im Gratis-Tarif (Pro nötig).
+- **Wiederhergestellt:** Datenbank und alle 10 Tabellen nach `appwrite.config.json`; FES-Einrichtung,
+  Abteilungen, Symbole, Markierungen sind wieder da. Stellen, Personen, Besetzungen und die Einrichtung
+  `musterschule` müssen mit `scripts/testdaten_hochladen.ts` nachgeladen werden (Schlüssel nötig).
+- Einzelheiten und Stolperstein (eine Datenbank je Projekt): `docs/datenbank-postgresql.md`.
 
 ## 15.12.2026 – PostgreSQL: Stand geprüft und richtiggestellt
 - **Geprüft:** Die rohe Managed PostgreSQL von Appwrite Cloud ist für das Testprojekt gesperrt
