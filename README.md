@@ -1,5 +1,28 @@
 # rooted – Organigramm für christliche Einrichtungen
 
+[![Prüfen](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml)
+[![README-Grafiken](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
+
+<!--
+  LIVE-WIDGETS VON DRITTANBIETERN – erst einschalten, wenn das Repository ÖFFENTLICH ist.
+  shields.io und star-history.com können private Repositories nicht lesen (zeigen dann Fehler).
+  Zum Einschalten die Kommentarzeichen entfernen. Bei Übernahme durch eine andere Einrichtung
+  „marian-hummel/rooted“ durch das eigene Repository ersetzen. Eintrag in „Datenschutzhinweis“ beachten.
+
+[![Letzter Commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
+[![Commits pro Monat](https://img.shields.io/github/commit-activity/m/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/graphs/commit-activity)
+[![Release](https://img.shields.io/github/v/release/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/releases)
+[![Offene Issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
+[![Sterne](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+
+<a href="https://star-history.com/#marian-hummel/rooted&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date&theme=dark">
+    <img alt="Verlauf der GitHub-Sterne" src="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date" width="600">
+  </picture>
+</a>
+-->
+
 > **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte, Änderungen) ist fertig und getestet,
 > das Datenbankschema liegt im Format der Appwrite-CLI bereit. Oberfläche, Functions und Website
 > folgen.
@@ -10,6 +33,61 @@
 > | [`docs/architektur.md`](docs/architektur.md) | Wie es gebaut ist; welche Appwrite-Funktionen genutzt werden und warum; Rezepte zum Erweitern |
 > | [`docs/roadmap.md`](docs/roadmap.md) | Wie es weitergeht, offene Entscheidungen |
 > | [`docs/entstehung.md`](docs/entstehung.md) | Aufträge (Prompts) und Entscheidungen – zum Nachbauen mit KI |
+
+## Auf einen Blick
+Diese Grafiken werden aus dem Projekt selbst erzeugt (`bun scripts/readme_widgets.ts`, Näheres im
+Abschnitt „Entwickeln und Testen“) – nichts wird von fremden Diensten geladen. Die Balken
+wachsen und die Heatmap blendet ein, sobald die Seite geladen ist.
+
+<table>
+  <tr>
+    <td><img src="docs/widgets/teststand.svg" alt="Teststand: Zahl der Tests je Bereich" width="100%"></td>
+    <td><img src="docs/widgets/testanteil.svg" alt="Anteil Testcode am Code je Bereich" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/widgets/commits.svg" alt="Commit-Heatmap der letzten 53 Wochen" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/widgets/fortschritt.svg" alt="Fortschritt der Roadmap und Versionen" width="100%"></td>
+  </tr>
+</table>
+
+> **Zum Lesen der Zahlen:** „Teststand“ zählt die Testfunktionen im Quelltext; ob sie *bestehen*,
+> zeigt die automatische Prüfung unter dem Reiter „Actions“ auf GitHub. Der „Testanteil“ ist
+> **keine Testabdeckung**: Er sagt nur, wie viel Testcode neben dem übrigen Code steht, nicht
+> welche Codezeilen ein Test wirklich durchläuft. Eine echte Zeilenabdeckung bräuchte ein
+> zusätzliches Werkzeug (z. B. `cargo-llvm-cov`) und wartet auf Zustimmung. Die Heatmap ist
+> noch fast leer, weil die Git-Geschichte des Projekts erst an einem Tag beginnt.
+
+### So hängen die Teile zusammen
+Das Diagramm zeichnet GitHub selbst (Mermaid) – Knoten lassen sich dort anklicken und zoomen.
+Gestrichelt ist, was noch geplant ist.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (Next.js-App)"]
+    UI["Organigramm, Suche,<br/>Einstellungen"]
+    WASM["Rust-Kern als<br/>WebAssembly"]
+    IDB[("Offline-Speicher<br/>IndexedDB")]
+  end
+  subgraph Appwrite["Appwrite (Testprojekt, Frankfurt)"]
+    AUTH["Anmeldung und<br/>Teams = Rechte"]
+    DB[("Datenbank<br/>Tabellen")]
+    FILES[("Dateispeicher")]
+    FN["Function aenderungen<br/>(Rust + Kern)"]
+  end
+  UI --> WASM
+  UI -- "lesen" --> DB
+  UI -- "anmelden" --> AUTH
+  UI -- "Speichern" --> FN
+  FN -- "Rechte prüfen,<br/>eine Transaktion" --> DB
+  FN -. "Mitgliedschaft" .-> AUTH
+  UI -.-> IDB
+  IDB -. "Abgleich (geplant)" .-> FN
+  UI -.-> FILES
+  WEB["Website (Astro)<br/>geplant"]:::geplant
+  classDef geplant stroke-dasharray: 5 5;
+```
 
 ## Was macht die Anwendung, für wen ist sie gedacht?
 Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
@@ -32,6 +110,10 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
 | Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
+| **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
+| Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| Desktop- und Mobil-Apps (Vorschlag: installierbare Web-App, dann Tauri 2) | zur Entscheidung, siehe [Roadmap](docs/roadmap.md) Abschnitt E |
+
 ## Aufbau des Projekts
 ```
 kern/                  Rust: alle Fachregeln (läuft später im Browser und in Appwrite-Functions)
@@ -51,8 +133,8 @@ funktionen/aenderungen/ Appwrite-Function (Rust): Strukturänderungen prüfen un
 anwendung/             Next.js-App in TypeScript (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
   src/lib/typen.ts       gemeinsame Datentypen (Tabellenzeilen, Baumknoten, Filter)
 appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen; Prüfungen für Schema und Projektregeln (alles TypeScript)
-docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
+scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen, README-Grafiken erzeugen; Prüfungen für Schema und Projektregeln (alles TypeScript)
+docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage; widgets/ = Grafiken der README (erzeugt)
 ```
 
 ## Voraussetzungen
@@ -69,7 +151,9 @@ Zum Entwickeln und Testen:
 
 Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
 Appwrite Cloud, Region Frankfurt). Als Datenbank-Engine unter Appwrite ist **PostgreSQL** vorgesehen
-(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
+(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB).
+Das Testprojekt in Appwrite Cloud nutzt noch TablesDB, weil die rohe Managed PostgreSQL dort einen
+Bezahltarif braucht. Einzelheiten: [`docs/datenbank-postgresql.md`](docs/datenbank-postgresql.md). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
 (wartet noch auf Zustimmung, siehe Roadmap).
 
 ## Installation
@@ -104,7 +188,17 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
 4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
 
 ## Entwickeln und Testen
-Alle Befehle im Projektordner ausführen:
+Alle Befehle im Projektordner ausführen.
+
+**Ein Befehl für alles (#56):** Dieselben Prüfungen wie die CI auf GitHub. Ist er grün, wird es
+die CI auch.
+
+```bash
+bun scripts/pruefen.ts
+```
+Mit `--schnell` ohne die langsamen Bauten mit Rust 1.83 und WebAssembly; mit `--teil=kern` oder
+`--teil=anwendung` nur ein Teil. Für den vollen Lauf braucht es Rust 1.83 mit dem Ziel
+`wasm32-unknown-unknown` und `wasm-bindgen-cli` 0.2.130. Die einzelnen Schritte:
 
 ```bash
 cargo test
@@ -175,9 +269,20 @@ cargo fmt
 ```
 Bringt den Rust-Code in die einheitliche Form.
 
+```bash
+bun scripts/readme_widgets.ts
+```
+Erzeugt die Grafiken oben in der README neu (`docs/widgets/*.svg`): zählt Tests und Codezeilen,
+liest die Git-Geschichte und die Roadmap. Mit `--pruefen` wird nichts geschrieben, es wird nur
+gemeldet, ob etwas veraltet ist. Die Datei `.github/workflows/widgets.yml` macht das täglich
+und legt bei Änderungen einen Zweig `automatik/widgets` an (dann per Pull Request übernehmen).
+
 Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter „Actions“).
 
 ### Was die Sicherheitstests absichern
+<details>
+<summary>Liste aufklappen (Rechte, Baum, Überlastung, Zufallsprüfung …)</summary>
+
 - **Rechte:** Für *alle* 512 Rechte-Kombinationen × alle Aktionen × beide Datenquellen-Modi ×
   Abteilungen wird geprüft: Wer nicht lesen darf, darf nichts ändern; im synchronisierten Modus
   darf kein Nutzer (auch kein Admin) die Struktur von Hand ändern; Abteilungsgrenzen werden nie
@@ -196,11 +301,37 @@ Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter 
 - **Appwrite-Konfiguration:** Kern und `appwrite.config.json` kennen dieselben Tabellen und
   Buckets; alle Tabellen nutzen nur Zeilenrechte; keine gefährlichen Dateitypen (SVG, HTML);
   Virenscan und Verschlüsselung an; Projekt-ID endet immer auf `-test`.
+- **Sicherheits-Header (#61):** Jede Seite bekommt eine Content-Security-Policy mit Einmal-Nummer
+  (`anwendung/src/proxy.ts`): Skripte nur vom eigenen Server mit dieser Nummer, kein `eval`,
+  keine Einbettung in fremde Seiten, der Browser spricht nur mit dem eigenen Server. Dazu
+  `nosniff`, `Referrer-Policy: no-referrer`, HSTS und eine strenge `Permissions-Policy`
+  (`anwendung/src/lib/sicherheit.ts`, Test `anwendung/tests/sicherheit.test.ts`).
 - **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
   von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
 
+</details>
+
 Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
 (siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
+
+### Automatische Prüfung auf GitHub (Freigabe und KI-Review)
+Bei jedem Push und Pull Request läuft `.github/workflows/pruefen.yml`: Rust-Tests, `clippy`,
+Formatierung, aktuelle Testdaten/Fehlercodes/WebAssembly, Schema- und Projektregeln, Typprüfung,
+App-Tests, Bauen der App und eine Suche nach bekannten Sicherheitslücken in den App-Paketen
+(`bun audit`). Der letzte Job **„Freigabe“** besteht nur, wenn alle anderen bestanden haben.
+
+Zusätzlich kommentiert `.github/workflows/review.yml` jeden Pull Request mit einem **KI-Review**
+(Claude). Es prüft gegen die Regeln aus `CLAUDE.md` und gegen Appwrite-Besonderheiten (Rechte,
+Scopes, Test/Live-Trennung) und ändert nichts am Code. Es läuft auf GitHub und braucht kein
+Appwrite-Guthaben. Einmalige Einrichtung: in GitHub unter *Settings → Secrets and variables →
+Actions* das Secret `ANTHROPIC_API_KEY` anlegen; ohne Secret wird das Review übersprungen. Es gilt
+nicht für Entwürfe und nicht für Pull Requests aus Forks.
+
+**Einmalig in GitHub einstellen (Zweigschutz):** *Settings → Branches → Branch protection rule* für
+`main`: „Require a pull request before merging“ und „Require status checks to pass before merging“,
+dort die Prüfung **Freigabe** auswählen. Erst damit gilt: Nur geprüfter Code erreicht `main` – und
+nur `main` wird von Appwrite live geschaltet. (Appwrite wartet von sich aus nicht auf GitHub-Prüfungen;
+der Zweigschutz ist deshalb die Sperre.)
 
 ## Veröffentlichung (Appwrite Sites, Auto-Deploy)
 Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
@@ -216,6 +347,19 @@ in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht 
 schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
 aktuellen Stand von `main` in den Zweig übernehmen.
 
+### Prüfung nach jedem Update (Live-Check)
+Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse geprüft (Start, Anmeldung,
+`/status`, Umgebung „test“):
+```bash
+ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/live_pruefen.ts   # Dev-Stand
+ROOTED_SITE_URL=https://rooted.appwrite.network bun scripts/live_pruefen.ts       # nur main
+```
+Das Skript wartet bis zu 4 Minuten auf das Deployment. **Automatisch:** Der GitHub-Workflow „Live-Prüfung“ (`.github/workflows/live-pruefen.yml`) macht das bei jedem Push auf `dev` (Dev-Adresse) und `main` (Hauptadresse) selbst: Er wartet, bis Appwrite den Stand gebaut hat, prüft die Site und legt bei einem Fehler ein Issue an. Die Adressen lassen sich mit den Repository-Variablen `ROOTED_SITE_URL` (main) und `ROOTED_DEV_URL` (dev) ändern; sonst gelten die Standardadressen im Workflow. In Appwrite hängt `rooted-dev.appwrite.network` am Zweig `dev`, `rooted.appwrite.network` am Zweig `main`. Es ruft nur öffentliche Seiten ab.
+Zeigt die Dev-Adresse „This page is empty, activate a deployment“, gibt es für `dev` kein fertiges
+Deployment mehr (z. B. gelöscht). Abhilfe: aktuellen Stand erneut auf `dev` schieben
+(`git push origin HEAD:dev`) und den Bau in Appwrite abwarten.
+Beim Betrieb der KI-Hilfe muss der Host der Site im Netzwerk der Umgebung freigegeben sein.
+
 ### Function `aenderungen` einrichten (Testprojekt)
 Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
@@ -228,6 +372,24 @@ Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 3. Alternativ von Hand: `bun scripts/function_packen.ts aenderungen` und den Ordner
    `dist/funktionen/aenderungen/` hochladen.
 Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
+
+### Function `aufraeumen` (Speicher frei halten)
+Jeder Push erzeugt in Appwrite ein neues Deployment (eine Version der Site belegt rund 160 MB).
+Ist der Speicher des Tarifs voll, sperrt Appwrite den API-Zugang des ganzen Projekts
+(„plan limit for Storage … API access to this project is suspended“). Darum hält die Function
+`aufraeumen` bei **jeder Site und jeder Function** des Projekts nur die **5 neuesten
+Deployments** und löscht ältere automatisch. Immer erhalten bleiben: das **aktive** Deployment,
+**laufende Bauten** und je Zweig **`main` und `dev` der neueste fertige Stand** – so zeigen
+`rooted.appwrite.network` und `rooted-dev.appwrite.network` immer eine Version zum Testen. Sie läuft alle 60 Minuten (der kostenlose Tarif erlaubt nur Intervalle,
+keine Cron-Ausdrücke), braucht nur die Rechte `sites.read`, `sites.write`, `functions.read`,
+`functions.write` und sendet keine Daten an fremde Dienste. Die Zahl 5 steht als `BEHALTEN`, die geschützten Zweige als
+`GESCHUETZTE_ZWEIGE` in `funktionen/aufraeumen/src/logik.rs`.
+
+Einrichtung per Git-Anbindung (wie `aenderungen`): Laufzeit **Rust 1.83**, Einstiegspunkt
+`src/lib.rs`, Ausführen: niemand, Zeitplan „Intervall 60 Minuten“, Branch `main`, nur aus `main`
+bauen, Root-Ordner leer, Scopes wie oben. **Build-Befehl:**
+`sed -e 's#^name = "rooted-aufraeumen"#name = "handler"#' funktionen/aufraeumen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aufraeumen/src src && rm -rf anwendung kern-wasm kern docs scripts dist target appwrite funktionen Cargo.lock`
+Alternativ von Hand: `bun scripts/function_packen.ts aufraeumen` und `dist/funktionen/aufraeumen/` hochladen.
 
 ### Einrichtung anlegen (`/einrichtung-anlegen`)
 Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
@@ -245,6 +407,9 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Mit dem Recht
   „Erscheinungsbild bearbeiten“ speichert „Für alle speichern“ Schriften, Farben und Sprachen für die
   ganze Einrichtung (das Logo bleibt auf dem Gerät). Sind Farben schlecht
+
+- **Einstellungen (oben rechts):** Aussehen des Organigramms (*Wie ein Baum* mit Ästen, Blättern, Wurzelwerk und
+  Bibelvers Offenbarung 22,16 – oder *Schlicht*), Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
   lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
   automatisch dem Browser. Ohne eigenes Gerät-Setup gilt das Aussehen der Einrichtung.
 - **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
@@ -263,8 +428,10 @@ Appwrite-Server der Einrichtung (oder Appwrite Cloud in Frankfurt mit
 Auftragsverarbeitungsvertrag). Fotos und Dateien werden dort verschlüsselt gespeichert und auf
 Viren geprüft. Mitglieder einer Einrichtung sehen die E-Mail-Adressen anderer Mitglieder nicht
 (Appwrite-Einstellung „Mitgliedschafts-Datenschutz“). Für das Offline-Arbeiten werden sie zusätzlich im Browser des
-Geräts gespeichert. Es werden keine Daten an externe KI-Dienste oder Server in den USA
-übertragen. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
+Geräts gespeichert. Die **Anwendung** überträgt keine Daten an externe KI-Dienste oder Server in den USA.
+Nur das **KI-Review auf GitHub** (siehe „Entwickeln und Testen“) schickt bei jedem Pull Request den
+Code des PRs an die Anthropic-API (USA); im Projekt liegen dafür ausschließlich erfundene Testdaten.
+Wer das nicht möchte, löscht `.github/workflows/review.yml` – die Freigabeprüfung läuft ohne KI. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
 die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählten Felder und
 Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
 vom eigenen Server geladen, nicht von externen Diensten. Der Rust-Kern läuft im Browser als
@@ -274,6 +441,13 @@ Jede gespeicherte Strukturänderung wird in der Tabelle `aenderungen` protokolli
 Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort **nicht**
 gespeichert. Die Function `aenderungen` läuft auf demselben Appwrite-Server und schickt keine Daten
 an Dritte.
+
+**Externe Dienste in der README (nur Anzeige, keine Daten der Anwendung):** Die Statusanzeige
+„Prüfen“ kommt von GitHub selbst. Die auskommentierten Live-Anzeigen (shields.io, star-history.com)
+sind aus, solange das Repository privat ist; werden sie eingeschaltet, ruft GitHub die Bilder von
+diesen Diensten ab und übermittelt dabei nur den öffentlichen Repository-Namen, keine Nutzerdaten
+(GitHub leitet die Bilder über einen eigenen Proxy, die IP-Adresse der Leserinnen und Leser geht
+nicht an die Dienste). Die Anwendung selbst lädt nichts von fremden Servern.
 
 Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
 
@@ -299,8 +473,13 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
   deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
+- Farben der Einrichtung werden als `style`-Attribut gesetzt; die Content-Security-Policy erlaubt
+  deshalb Inline-Stile (`style-src 'unsafe-inline'`). Skripte bleiben streng gesperrt.
 
 ## Verwendete Bibliotheken
+<details>
+<summary>Tabellen aufklappen (Rust-Kern und Function, App)</summary>
+
 | Bibliothek | Version | Wofür | Lizenz |
 |---|---|---|---|
 | serde | 1.0.228 | Daten (JSON) lesen und schreiben | MIT oder Apache-2.0 |
@@ -310,6 +489,7 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 | appwrite (offizielles Rust-SDK) | 0.20.0 | Zugriff der Function auf Tabellen, Teams und Transaktionen | BSD-3-Clause |
 | wasm-bindgen | 0.2.130 | Rust-Kern als WebAssembly mit JavaScript verbinden (nur `kern-wasm`) | MIT oder Apache-2.0 |
 | tokio | 1.53.3 | führt das SDK aus (bringt das SDK ohnehin mit) | MIT |
+| (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
 App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
 
@@ -325,7 +505,8 @@ App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
 TypeScript 6.0.3 ist bewusst gewählt statt der neueren 7.x: Version 6 ist die letzte in
 JavaScript geschriebene Fassung, bringt keine weiteren Pakete mit und wird von Next.js direkt
 unterstützt. TypeScript 7 (neu in Go geschrieben) lädt je Betriebssystem ein eigenes Programmpaket.
-| (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
+
+</details>
 
 Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
 14 Tage alt. Für die Function sind bewusst ältere Versionen gewählt, die noch mit Rust 1.83
@@ -337,6 +518,8 @@ Apache-2.0, dasselbe Projekt wie `wasm-bindgen`); es läuft nur beim Bauen, nich
 
 Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bun 1.4.4 aus dem
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
+Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Commit von v1.0.97) und
+die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
 Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).

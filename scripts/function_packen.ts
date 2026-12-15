@@ -34,7 +34,6 @@ export function pruefeName(name: unknown): string {
  */
 export function eigenstaendigeCargoToml(text: string): string {
   const ersetzt = text.replace(/path\s*=\s*"\.\.\/\.\.\/kern"/g, 'path = "kern"');
-  if (ersetzt === text) throw new Error('Cargo.toml verweist nicht auf "../../kern".');
   return /^\[workspace\]/m.test(ersetzt) ? ersetzt : `${ersetzt.trimEnd()}\n\n[workspace]\n`;
 }
 
@@ -51,10 +50,13 @@ export function packe(name: string, ziel: string = join(stamm, "dist", "funktion
   writeFileSync(join(ausgabe, "Cargo.toml"), eigenstaendigeCargoToml(toml));
   // Lock-Datei des Arbeitsbereichs: dieselben, auf Rust 1.83 abgestimmten Versionen.
   cpSync(join(stamm, "Cargo.lock"), join(ausgabe, "Cargo.lock"));
-  // Vom Kern nur, was zum Bauen nötig ist (keine Tests und Beispiele).
-  mkdirSync(join(ausgabe, "kern"));
-  cpSync(join(stamm, "kern", "Cargo.toml"), join(ausgabe, "kern", "Cargo.toml"));
-  cpSync(join(stamm, "kern", "src"), join(ausgabe, "kern", "src"), { recursive: true });
+  // Vom Kern nur, was zum Bauen nötig ist (keine Tests und Beispiele) – und nur, wenn die
+  // Function ihn überhaupt nutzt (`aufraeumen` braucht ihn nicht).
+  if (/path\s*=\s*"kern"/.test(eigenstaendigeCargoToml(toml))) {
+    mkdirSync(join(ausgabe, "kern"));
+    cpSync(join(stamm, "kern", "Cargo.toml"), join(ausgabe, "kern", "Cargo.toml"));
+    cpSync(join(stamm, "kern", "src"), join(ausgabe, "kern", "src"), { recursive: true });
+  }
   cpSync(join(stamm, "LICENSE"), join(ausgabe, "LICENSE"));
   return ausgabe;
 }

@@ -16,6 +16,69 @@
 - **Hinweis:** Ein kurzzeitiges 402 „Speicherlimit des Tarifs“ im Testprojekt war eine verzögerte
   Zählung; alte, inaktive Deployments wurden vorsorglich gelöscht (Issue #86).
 
+## 15.12.2026 (33) – Ein Prüfbefehl für lokal und CI (#56)
+- **Neu:** `bun scripts/pruefen.ts` führt alle Prüfungen der CI aus (`--schnell`, `--teil=kern|anwendung`).
+  Die CI (`.github/workflows/pruefen.yml`) ruft dasselbe Skript auf; ein Test stellt das sicher.
+- **Warum:** Lokal und CI können nicht mehr auseinanderlaufen. Der erste Lauf fand gleich einen Fehler
+  aus (32): Der Projektregel-Test suchte die Header noch in `next.config.ts` und fand „eval(“ in einem
+  Kommentar. Test angepasst (prüft jetzt `sicherheit.ts` und `proxy.ts`, strenger als vorher), Kommentar umformuliert.
+
+## 15.12.2026 (32) – Sicherheits-Header und Content-Security-Policy (#61)
+- **Neu:** `anwendung/src/proxy.ts` gibt jeder Seite eine eigene CSP mit Einmal-Nummer (Nonce):
+  Skripte nur vom eigenen Server und mit Nonce (`strict-dynamic`), WebAssembly erlaubt, kein `eval`,
+  `connect-src 'self'`, `frame-ancestors 'none'`, `object-src`/`base-uri 'none'`, https-Zwang.
+- **Geändert:** Feste Header aus `src/lib/sicherheit.ts`: `Referrer-Policy: no-referrer` (vorher
+  `same-origin`), HSTS (ein Jahr), `Cross-Origin-Opener-Policy`, erweiterte `Permissions-Policy`.
+- **Geändert:** Alle Seiten werden pro Anfrage erzeugt (`dynamic = "force-dynamic"` im Layout), damit
+  sie die Nonce tragen. `/anmelden` war vorher statisch.
+- **Warum:** Schutz gegen eingeschleuste Skripte, Klick-Täuschung und Datenabfluss (Sicherheitsempfehlung).
+- Tests: 6 neue (Richtlinie, Nonce, Header). Geprüft in Chromium: keine CSP-Fehler in der Konsole.
+- **Bibliotheken:** keine neuen.
+
+## 15.12.2026 (31) – Live-Prüfung für `dev` repariert (#88, #91)
+- **Fehler 1:** Der Workflow „Live-Prüfung“ wertete den Appwrite-Check „neutral“ als Fehler. So meldet
+  Appwrite die Function `aenderungen`, die nur aus `main` baut, bei jedem Push auf `dev`. Jetzt zählen
+  nur „failure“, „cancelled“ und „timed_out“.
+- **Fehler 2:** `scripts/tests/live_pruefen.test.ts` nutzte `bun:test`; die Typprüfung der Anwendung
+  kennt diese Typen nicht (CI-Job „anwendung“ rot). Umgestellt auf `node:test` wie die übrigen
+  Skript-Tests.
+
+## 15.12.2026 (30) – Aufräumen: 5 Deployments behalten, `main` und `dev` bleiben immer online
+- **Auftrag:** „Es soll immer die letzten 5 Deploys behalten … und trotzdem dev und main branch immer
+  online stellen, damit sie getestet werden kann.“
+- **Geändert:** `BEHALTEN` = 5 (statt 3). Neu geschützt: je Zweig `main` und `dev` das neueste
+  *fertige* Deployment (`GESCHUETZTE_ZWEIGE`), auch wenn es älter ist als die 5 neuesten. Ältere
+  Stände dieser Zweige werden normal gelöscht. Vier neue Tests (u. a. der Fall vom 15.12.2026).
+- **Warum:** Nur `main` wird in Appwrite aktiviert; der Dev-Stand ist nie „aktiv“ und wäre nach fünf
+  Pushes auf Arbeitszweige gelöscht worden – die Dev-Adresse wäre wieder leer.
+
+## 15.12.2026 (29) – Speicher frei halten: Deployments je Site und Function begrenzen (zuerst 3)
+- **Anlass:** Appwrite meldete „plan limit for Storage … API access to this project is suspended“.
+  Jeder Push erzeugt ein Deployment (Site rund 160 MB); die Speicher-Anzeige stand zeitweise bei 2,8 GB.
+- **Neu:** Appwrite-Function `aufraeumen` (Rust, `funktionen/aufraeumen`), alle 60 Minuten: löscht bei
+  jeder Site **und jeder Function** alle Deployments außer den 3 neuesten. Aktives Deployment und
+  laufende Bauten bleiben immer. Übernommen aus einem nie gemergten Zweig (dort 5, nur Sites).
+- **Warum bisher nichts aufgeräumt wurde:** Die Function war in Appwrite angelegt, ihr Code aber nicht
+  auf `main` und ohne Build-Befehl – alle 16 Bauten schlugen fehl. Build-Befehl, Scopes
+  (`functions.read`/`functions.write` neu) und „nur aus `main` bauen“ sind in Appwrite jetzt gesetzt.
+- **Einmalig bereinigt:** 6 fehlgeschlagene Deployments der Function `aufraeumen` gelöscht.
+- **Geändert:** `scripts/function_packen.ts` packt auch Functions ohne Kern; CI baut die neue Function mit.
+- **Bibliotheken:** keine neuen (dieselben wie `aenderungen`).
+
+## 15.12.2026 (28) – Dev-Adresse repariert: `dev` auf Stand von `main`
+- **Fehler:** `https://rooted-dev.appwrite.network` zeigte nur „This page is empty, activate a deployment“.
+  Die Domainregel in Appwrite verweist auf ein Deployment des Zweigs `dev`, das gelöscht wurde
+  (Speicher des Tarifs war voll, Deployments wurden entfernt). Seit 14.12. abends wurde `dev` nicht
+  mehr gepusht, also entstand kein neues Deployment, dem die Regel hätte folgen können.
+- **Außerdem:** `dev` hing 3 Merges hinter `main` und enthielt einen nicht aufgelösten Merge-Konflikt
+  im README. Die Live-Prüfung (Workflow, Skript, Test) lag nur auf `dev`, nicht auf `main`.
+- **Behoben:** `main` und `dev` zusammengeführt (Konflikte in README, CHANGELOG, `docs/entstehung.md`
+  aufgelöst, beide Seiten behalten) und auf `dev` geschoben → Appwrite baut neu, die Domain folgt.
+- **Hinweis:** Die geplante Function `aufraeumen` (Zweig `claude/quirky-heisenberg-bh9xjq`, noch nicht
+  auf `main`) behält nur das aktive und die 3 neuesten Deployments. Das Dev-Deployment ist nie
+  „aktiv“ und würde nach drei Pushes auf andere Zweige wieder gelöscht. Vor dem Merge muss sie
+  Deployments verschonen, auf die eine Domainregel zeigt.
+
 ## 15.12.2026 (27) – Personen an Stellen speichern (#40, Teil 2)
 - **Neu:** „Speichern“ übernimmt auch Vor- und Nachname der Person einer Stelle. Neue Änderungsart
   `stelle_person` im Rust-Kern (Recht „Person ändern“, Längen- und Zeichenprüfung). Beide Namen leer
@@ -26,6 +89,23 @@
   und Personen, die sonst nirgends eingesetzt sind (vorher blieben Waisen-Zeilen zurück).
 - **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
 - Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
+
+## 15.12.2026 (2) – TablesDB des Testprojekts gelöscht und wiederhergestellt
+- **Auf Wunsch des Auftraggebers:** Schema gegen den Live-Stand geprüft (identisch mit
+  `appwrite.config.json`), die TablesDB `rooted` im Testprojekt gelöscht, um eine PostgreSQL
+  anzulegen. Das scheitert im Gratis-Tarif (Pro nötig).
+- **Wiederhergestellt:** Datenbank und alle 10 Tabellen nach `appwrite.config.json`; FES-Einrichtung,
+  Abteilungen, Symbole, Markierungen sind wieder da. Stellen, Personen, Besetzungen und die Einrichtung
+  `musterschule` müssen mit `scripts/testdaten_hochladen.ts` nachgeladen werden (Schlüssel nötig).
+- Einzelheiten und Stolperstein (eine Datenbank je Projekt): `docs/datenbank-postgresql.md`.
+
+## 15.12.2026 – PostgreSQL: Stand geprüft und richtiggestellt
+- **Geprüft:** Die rohe Managed PostgreSQL von Appwrite Cloud ist für das Testprojekt gesperrt
+  (Gratis-Tarif, alle 12 Varianten `enabled: false`, ab 10 $/Monat). Es wurde nichts gebucht.
+- **Neu:** `docs/datenbank-postgresql.md` – Unterschied TablesDB / Managed PostgreSQL, Einstellung
+  `_APP_DB_ADAPTER=postgresql` für den Betrieb, Aufwand eines späteren Umstiegs auf rohe PostgreSQL.
+- **Warum:** Die frühere Notiz klang, als liefe schon alles auf PostgreSQL. Das Testprojekt nutzt aber
+  noch TablesDB; das steht jetzt offen in README, CLAUDE.md, Architektur und Entstehung.
 
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
@@ -58,6 +138,35 @@
 - **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
 - Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
 
+## 14.12.2026 (25) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+- **Neu:** Kopf der README mit den Statusanzeigen „Prüfen“ und „README-Grafiken“ (von GitHub selbst,
+  aktualisieren sich bei jedem Lauf von allein, kein Drittdienst).
+- **Vorbereitet, aber auskommentiert:** shields.io (letzter Commit, Commits/Monat, Release, Issues, Sterne)
+  und star-history.com (Sternverlauf). **Warum aus:** Das Repository ist privat; diese Dienste
+  können es nicht lesen und würden nur Fehlerbilder zeigen. Einschalten, sobald es öffentlich ist
+  (Hinweis im README-Kopf). Eintrag zu externen Diensten im Datenschutzhinweis ergänzt.
+
+## 14.12.2026 (24) – Interaktive Grafiken („Widgets“) in der README
+- **Neu:** Abschnitt „Auf einen Blick“ in der README mit vier Grafiken: **Teststand** (Tests je
+  Bereich), **Testanteil am Code**, **Commit-Heatmap** (53 Wochen, aus der Git-Geschichte) und
+  **Roadmap und Releases** (Fortschritt aus `docs/roadmap.md`, Versionen aus `docs/releases/`).
+  Dazu ein **Mermaid-Diagramm** der Bausteine (GitHub zeichnet es selbst) und **einklappbare**
+  Abschnitte für die Sicherheitstests und die Bibliothekslisten.
+- **Wie:** `scripts/readme_widgets.ts` erzeugt SVG-Dateien unter `docs/widgets/`. Die Bewegung
+  (wachsende Balken, einblendende Heatmap) ist CSS im SVG und lässt sich über die
+  Systemeinstellung „Bewegung reduzieren“ abschalten. Jede Grafik hat Titel und Beschreibung für
+  Screenreader; die Farben erreichen Kontrast nach WCAG AA.
+- **Warum selbst erzeugt:** GitHub führt in der README kein JavaScript aus, und fertige Dienste
+  (z. B. shields.io, Heatmap-Dienste) wären Nachladen von fremden Servern – das verbietet
+  CLAUDE.md. Außerdem sieht jede Einrichtung, die rooted übernimmt, ihre eigenen Zahlen.
+- **Bewusst nicht „Testabdeckung“:** Echte Zeilenabdeckung braucht ein zusätzliches Werkzeug
+  (`cargo-llvm-cov`) – das wartet auf Zustimmung. Das Widget heißt deshalb „Testanteil“ und sagt
+  das offen dazu.
+- **Aktuell halten:** `.github/workflows/widgets.yml` läuft täglich, schreibt aber nie auf `main`,
+  sondern legt den Zweig `automatik/widgets` und einen Pull Request an.
+- Fehlerbehebung nebenbei: In der Bibliotheksliste stand eine Tabellenzeile außerhalb der Tabelle.
+- Tests: `scripts/tests/readme_widgets.test.ts` (3 neue).
+
 ## 14.12.2026 (23) – Einrichtung anlegen (#15)
 - **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).
   Nur Nutzer mit dem Appwrite-Label `betreiber` (setzt der Betreiber in der Konsole) können damit
@@ -70,6 +179,25 @@
   sich später abspalten. Preis: Die Function `aenderungen` braucht dafür die zusätzlichen Scopes
   `users.read` und `teams.write`; geprüft wird im Code (Label bzw. Teamrolle).
 - **Release-Texte** liegen unter `docs/releases/` (GitHub-Releases kann diese Sitzung nicht anlegen).
+
+## 14.12.2026 (Zweig dev, 2) – Zwei Live-Adressen: dev und main
+- **Neu:** `rooted-dev.appwrite.network` zeigt den letzten Stand des Zweigs `dev`,
+  `rooted.appwrite.network` nur `main` (Appwrite-Domainregeln je an einen Zweig gebunden – eine Domain
+  kann nur einen Zweig verfolgen, deshalb der feste Zweig `dev`). Die Live-Prüfung läuft für beide
+  (Workflow bei Push auf `dev` und `main`; Skript mit Adresse). Warum: Änderungen erst auf dem
+  Dev-Stand praktisch testen, bevor sie nach `main` kommen.
+
+## 14.12.2026 (Zweig dev, 1) – Auto-Deploy geprüft, Live-Prüfung nach jedem Update
+- **Geprüft:** Das neueste Deployment von `main` ist in Appwrite aktiv, die Domain der Site folgt ihm.
+  Deployments von Entwicklungszweigen bleiben Vorschau (`activate: false`) – das ist Appwrites
+  Verhalten und gewollt: Live ist, was nach Prüfung auf `main` landet. Auftraggeberin hat am
+  14.12.2026 bestätigt, dass es dabei bleibt (Issue #78).
+- **Neu:** `scripts/live_pruefen.ts` ruft nach einem Update Start, Anmeldung und `/status` der Site
+  ab und prüft, dass die Umgebung „test“ ist. Mit kleinem Test (`scripts/tests/live_pruefen.test.ts`).
+  Warum: Nach jedem Update soll praktisch bestätigt sein, dass die Seite wirklich funktioniert.
+- **Neu:** Workflow „Live-Prüfung“ prüft bei jedem Push auf `main` automatisch praktisch über die URL (nach Tests und Sicherheitsprüfungen, die schon vorher laufen); bei Fehler entsteht ein Issue.
+- **Regel:** In `CLAUDE.md` steht, dass nach jedem Update die Live-Prüfung läuft und bei Abweichung
+  ein Issue angelegt wird.
 
 ## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
 - **Neu:** Angemeldete Nutzer mit Recht sehen im Bearbeiten-Modus den Knopf „Speichern“. Die App
@@ -84,6 +212,33 @@
   eigenständige `Cargo.toml` zusammen; das Paket muss für die Rust-Laufzeit `handler` heißen.
 - **Noch nicht gespeichert:** Titel, Aufgaben, Symbole, Personen (die Function kennt nur Struktur).
 - Tests: `anwendung/tests/speichern.test.ts` (3 neue).
+
+## 14.12.2026 (22a) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
+- **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
+  geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk
+  und der Vers aus Offenbarung 22,16 (Luther 1912 bzw. KJV – beide gemeinfrei). Die Leitungen sind braune
+  Äste, an jeder Verbindung sitzen zwei kleine Blätter.
+- **Neu:** Einstellung „Aussehen des Organigramms“ (Einstellungen, oben rechts): *Wie ein Baum* (Standard)
+  oder *Schlicht* (wie bisher: Linien, Wurzel als dunkle Kapsel, kein Vers). Gespeichert wie die übrigen
+  Einstellungen auf dem Gerät; ungültige Werte fallen auf den Standard zurück.
+- **Warum:** Der Name „rooted“ soll sichtbar werden; der Baum-Stil ist reine Optik (CSS/SVG), ändert keine Daten
+  und keine Rechte.
+- Vers und Quellenangabe stehen in `lib/texte.ts` (`wurzelVers`, `wurzelStelle`) und lassen sich dort anpassen.
+- Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
+
+## 14.12.2026 (22) – KI-Review und Freigabeprüfung auf GitHub
+- **Neu:** `.github/workflows/review.yml` – bei jedem Pull Request (nicht Entwurf, nicht Fork) kommentiert
+  Claude den PR gegen `CLAUDE.md` und Appwrite-Besonderheiten (Rechte, Scopes, Test/Live, Pflege). Es ändert
+  nichts am Code. Warum: Das Review soll auch laufen, wenn das Appwrite-Guthaben aufgebraucht ist.
+  Braucht das GitHub-Secret `ANTHROPIC_API_KEY`; ohne Secret wird es übersprungen.
+- **Neu:** Job `abhaengigkeiten` (`bun audit --audit-level=high`) und Sammelprüfung **`freigabe`** in
+  `pruefen.yml`. `freigabe` besteht nur, wenn alle Prüfungen bestehen; sie wird in GitHub als
+  erforderliche Prüfung für `main` eingetragen (Zweigschutz, von Hand, siehe README). Warum: Appwrite
+  veröffentlicht jeden Push auf `main`; die Sperre muss davor sitzen.
+- **Neu:** `scripts/tests/workflows.test.ts` (2 Tests): `freigabe` deckt jeden Prüf-Job ab; das Review hat
+  feste Version, kein Klartext-Schlüssel, nur eigene PRs.
+- **Datenschutz:** Der Code der PRs geht beim Review an die Anthropic-API (USA); in README vermerkt.
+- **Geändert:** Neuer Push bricht ältere Prüfläufe desselben Zweigs ab (`concurrency`).
 
 ## 14.12.2026 (21) – Anmeldung mit E-Mail und Passwort (#10, erster Teil)
 - **Neu:** Seite `/anmelden` und Knopf „Anmelden“/„Abmelden“ oben rechts. Die Anmeldung läuft über
@@ -209,6 +364,22 @@
   `teams.read`) und Ausführrecht für angemeldete Nutzer.
 - **Noch offen:** Einrichten im Testprojekt und Speichern aus der App (folgt mit #11 und #10).
 
+## 14.12.2026 (15) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
+- **Neu auf GitHub:** 46 Issues (#26–#71), Meilensteine „6 – Desktop und Mobil“, „7 – Betrieb und
+  Pflege“, „Q – Qualität und Sicherheit (laufend)“, „Später (nach Version 1)“ und die Labels
+  `qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb`.
+- **Inhalt:** Tests (Teststrategie, End-to-End inkl. Offline/Konflikt, Abdeckung, Barrierefreiheit,
+  Vertragstests Kern nativ/WASM/Function), Clean Code (Linting, Typprüfung, ein Prüfbefehl,
+  Dependabot mit 14 Tagen Wartezeit), Dokumentation (ADR, Handbuch, CONTRIBUTING/SECURITY),
+  Security by Design (Bedrohungsmodell, CSP, CodeQL, Zwei-Faktor, Schutz lokaler Daten, SBOM),
+  Local-First (Speicher-Schnittstelle, sichtbarer Abgleich, Fotos offline), fehlende Funktionen
+  für Version 1 und Betrieb (Anleitung, Backups, Releases, Leistung).
+- **Desktop und Mobil:** Empfehlung „erst installierbare Web-App, dann Tauri 2“ als
+  Entscheidungs-Issue #26 – **noch nicht freigegeben**, keine Bibliothek eingebaut.
+- `docs/roadmap.md` um die Abschnitte C–F, Q und „Später“ ergänzt; Bibliotheksliste im
+  Umsetzungsplan um die vorgeschlagenen Werkzeuge erweitert. Warum: Wunsch der Auftraggeberin
+  nach Best Practices und Desktop-/Mobil-Unterstützung für echtes Offline-Arbeiten.
+
 ## 14.12.2026 (14) – Ruhigere Suchleiste im Glas-Look
 - **Geändert:** Die Suchleiste hat keinen bunten, drehenden Regenbogenrand mehr. Stattdessen:
   milchig-transparentes Glas mit Unschärfe dahinter, feine helle Lichtkante, weicher Schatten.
@@ -242,6 +413,14 @@
   schlecht lesbar war.
 - **Geändert:** Farbvorlage „Abend“ in der App: Akzent `#7b55ec` statt `#a78bfa` (weiße
   Knopfschrift vorher nur 2,7 : 1, jetzt 4,8 : 1; zum dunklen Hintergrund weiter über 3 : 1).
+
+## 14.12.2026 (9) – Arbeitsweise: Ideen zuerst als GitHub-Issue
+- **Neu in `CLAUDE.md`:** Jeder Feature-Wunsch, jede Idee und jeder Fehler wird zuerst als
+  GitHub-Issue mit fester Gliederung (Warum, Was genau, Fertig wenn, Hängt ab von, Hinweise)
+  angelegt. Vor jedem Arbeitsschritt werden alle offenen Issues geprüft und eine Reihenfolge mit
+  Begründung vorgeschlagen (Sicherheit/Fehler → Abhängigkeiten → Nutzen/Aufwand → Bündeln →
+  Roadmap-Phase); umgesetzt wird erst nach Zustimmung. Warum: Ideen gehen nicht verloren, die
+  Reihenfolge ist nachvollziehbar, und andere Einrichtungen sehen, was geplant ist.
 
 ## 14.12.2026 (8) – Kontrastprüfung im Kern (Issue #4)
 - **Neu: `kern::erscheinungsbild`** prüft die Farben eines Erscheinungsbilds nach WCAG AA: Text auf Hintergrund mindestens 4,5 : 1, Akzent auf Hintergrund mindestens 3 : 1. Ungültige Farbangaben werden gemeldet statt still ersetzt. Ergebnisse als Codes (`kontrast_zu_gering`, `ungueltige_farbe`) für die Übersetzung. Warum: Barrierefreiheit – Einrichtungen sollen keine unlesbaren Farben einstellen können.

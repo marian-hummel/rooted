@@ -84,7 +84,9 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entstehung.md). Ohne Rückfrage umsetzen.
+  ein Grund dokumentiert ist (siehe docs/entstehung.md und docs/datenbank-postgresql.md). Ohne
+  Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
+  rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
 Vorteile, die diese Abweichung rechtfertigen:
 - Anmeldung, Rollen, Dateispeicher, Live-Aktualisierung und zeitgesteuerte
@@ -138,6 +140,14 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
 
 ### Arbeitsweise
+- **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
+  letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
+  Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
+  (`git push origin HEAD:dev`) → warten, bis das Deployment fertig ist → mit
+  `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/live_pruefen.ts` live testen.
+  Nach dem Merge auf `main` ebenso mit `https://rooted.appwrite.network`. Der GitHub-Workflow
+  „Live-Prüfung“ macht dasselbe bei jedem Push auf `dev` und `main` und legt bei Fehlern ein Issue an.
+  Klappt etwas nicht wie erwartet, ein Issue anlegen.
 - Gibt es docs/steckbrief.md (Startgespräch), halte dich an den dort
   vereinbarten Umfang. Geht ein Wunsch darüber hinaus, sag es mir, bevor du
   baust, und frag den Agenten lotse, falls vorhanden.
@@ -147,3 +157,51 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Wenn du Annahmen triffst, dokumentiere sie ausdrücklich.
 - Weise mich aktiv hin, wenn etwas der Teilbarkeit oder dem Datenschutz
   entgegensteht.
+
+### Ideen und Wünsche: erst Issue, dann bauen (verpflichtend)
+Jeder neue Feature-Wunsch, jede Idee und jeder gefundene Fehler wird **zuerst als
+GitHub-Issue** im Repository angelegt – nicht sofort umgesetzt. Ausnahme: reine
+Kleinigkeiten (Tippfehler, eine Zeile Doku) und Änderungen, die ich ausdrücklich
+„sofort“ haben will; auch die bekommen ihren Eintrag im CHANGELOG.
+
+**1. Issue anlegen** (über `gh api`, auf Deutsch, verständlich für Nicht-Entwickler):
+- Titel: kurz, was am Ende anders ist (z. B. „Kontrastprüfung für eigene Farben“).
+- Inhalt mit diesen Abschnitten:
+  - **Worum geht es / Warum:** Nutzen für Einrichtung, Lehrkräfte oder Eltern.
+  - **Was genau:** Umfang in Stichpunkten; was ausdrücklich *nicht* dazugehört.
+  - **Fertig, wenn:** prüfbare Kriterien, die man ausprobieren kann.
+  - **Hängt ab von:** andere Issues (`#Nummer`), sonst „nichts“.
+  - **Hinweise:** betroffene Teile (`kern`, App, Website, Appwrite-Function, Schema),
+    Datenschutz, neue Bibliotheken (brauchen meine Zustimmung), Annahmen.
+- Labels passend setzen (z. B. `feature`, `fehler`, `idee`, `doku`, `sicherheit`)
+  und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
+- Vorher nach doppelten Issues suchen; gibt es schon eins, dort ergänzen statt neu anlegen.
+- Große Wünsche in mehrere kleine Issues teilen, die jeweils einzeln ausprobierbar sind.
+- Geht ein Wunsch über den Umfang in docs/steckbrief.md hinaus, im Issue vermerken
+  und mich darauf hinweisen.
+- Keine echten personenbezogenen Daten, Zugangsdaten oder internen Adressen in Issues –
+  Issues werden mit dem Projekt öffentlich.
+- Danach mit Link zum Issue Bescheid geben.
+
+**2. Vor jeder Umsetzung: offene Issues prüfen und Reihenfolge vorschlagen.**
+Bevor du mit einem neuen Arbeitsschritt beginnst, lies alle offenen Issues und
+Feature-Requests (`gh api "repos/{owner}/{repo}/issues?state=open&per_page=100"`;
+Einträge mit `pull_request` sind Pull Requests, keine Issues) und schlage eine
+sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
+1. Sicherheit, Datenschutz und Fehler, die Nutzer behindern.
+2. Abhängigkeiten: Grundlagen (z. B. `kern`, Schema) vor dem, was darauf aufbaut.
+3. Großer Nutzen bei kleinem Aufwand zuerst.
+4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
+5. Passend zur Phase in docs/roadmap.md und zum Umfang im Steckbrief.
+
+Zeige mir die Reihenfolge kurz mit Begründung je Issue und warte auf meine
+Zustimmung, bevor du anfängst. Halte sie in docs/roadmap.md fest (im selben Schritt).
+Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
+eigenmächtig.
+
+**3. Umsetzen und abschließen.**
+- Immer genau ein Issue nach dem anderen; Commits und Pull Request nennen das Issue
+  (`Issue #Nummer`, im Pull Request `Closes #Nummer`).
+- CHANGELOG-Eintrag mit Issue-Nummer, docs/roadmap.md und Pflegestatus im README
+  im selben Schritt aktualisieren.
+- Entsteht beim Umsetzen eine neue Idee, wird sie wieder erst ein Issue (Schritt 1).
