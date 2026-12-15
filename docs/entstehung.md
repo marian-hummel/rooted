@@ -510,3 +510,17 @@ Entscheidungen:
 | Eigene SVG-Grafiken | Bleiben (sind SVG, keine PNG) | Zeigen Testzahlen und Testanteil, die kein Dienst kennt |
 | Offen | Einschalten bei Veröffentlichung im Code-Pool; Repository-Name dann ggf. ersetzen | Einrichtungsspezifischer Name darf nicht fest eingebaut bleiben |
 
+
+## 14.12.2026 – KI-Review und Freigabeprüfung (Prompt: „ich will das appwrite review von claude machen lassen für jeden PR … mir ist es ganz egal wie du es machst, wegen mir kannst du auch in github selbst das machen … ich will einfach, dass prs automatisch geprüft werden direkt, auch wenn die credits bei appwrite aus sind … baue in github außerdem sonst noch wichtige tests die immer passen müssen, damit deployed werden kann“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ort des Reviews | GitHub Actions statt Appwrite | Unabhängig vom Appwrite-Guthaben; das Appwrite-Plugin für Claude Code ist ein Werkzeugkasten (SDK-Wissen, MCP, Deploy-Befehle), kein PR-Prüfer, und wirkt nur lokal |
+| Werkzeug | `anthropics/claude-code-action`, auf Commit von v1.0.97 festgelegt | Offizielle Aktion; feste Version nach der Bibliotheksregel (eine bewusst etwas ältere Version) |
+| Appwrite-Wissen | Als Prüfliste im Prompt (Rechte, Scopes, Test/Live, Migrationen) | Plugin-Einbindung in der Aktion ist nicht belegt; die Regeln stehen ohnehin in `CLAUDE.md` |
+| Rolle des Reviews | Nur Kommentare, **nicht** blockierend | KI-Urteile können irren und der Dienst kann ausfallen; blockieren sollen nur feste, wiederholbare Prüfungen |
+| Sperre vor dem Deploy | Sammelprüfung `freigabe` + Zweigschutz auf `main` | Appwrite deployt jeden Push auf `main` und wartet nicht auf GitHub; nur der Zweigschutz verhindert ungeprüften Code |
+| Neue Pflichtprüfung | `bun audit --audit-level=high` | Bekannte Lücken in App-Paketen sollen nie live gehen; Rust-/Format-/Typ-/Bau-Prüfungen gab es schon |
+| Fremde PRs | Review nur für PRs im eigenen Repository, nie `pull_request_target` | Fremder Code darf den API-Schlüssel nie sehen |
+| Annahme | Das Secret `ANTHROPIC_API_KEY` und der Zweigschutz werden von der Auftraggeberin in GitHub gesetzt | Zugangsdaten gehören nie ins Projekt; Einstellungen am Repository sind nicht Teil des Codes |
+

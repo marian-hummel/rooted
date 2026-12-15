@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Neuer Push auf demselben Zweig bricht die ältere, überholte Prüfung ab (spart Laufzeit).
+concurrency:
+  group: pruefen-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pruefen:
     runs-on: ubuntu-latest
@@ -76,3 +81,38 @@ jobs:
         run: bun --bun run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+  abhaengigkeiten:
+    # Bekannte Sicherheitslücken (Schweregrad „hoch“ und „kritisch“) in den App-Paketen.
+    # Nutzt die Datenbank von npm über das offizielle Verzeichnis (registry.npmjs.org), die Pakete
+    # selbst kommen exakt aus bun.lock. Schlägt es an, lieber Paket prüfen/aktualisieren als umgehen.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anwendung
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bun installieren (offizielles npm-Paket, Version fest)
+        run: npm install --global bun@1.4.4
+      - name: Bekannte Sicherheitslücken in App-Paketen suchen
+        run: bun audit --audit-level=high
+
+  freigabe:
+    # Sammelprüfung für den Zweigschutz: besteht nur, wenn ALLE Jobs oben bestanden haben.
+    # Bei neuen Prüf-Jobs hier unter „needs“ eintragen (ein Test in scripts/tests/ erinnert daran).
+    if: always()
+    needs: [pruefen, anwendung, abhaengigkeiten]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Alle Prüfungen müssen bestanden sein
+        env:
+          ERGEBNISSE: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Ergebnisse: $ERGEBNISSE"
+          for e in $ERGEBNISSE; do
+            if [ "$e" != "success" ]; then
+              echo "::error::Mindestens eine Prüfung ist nicht bestanden – keine Freigabe."
+              exit 1
+            fi
+          done
+          echo "Alle Prüfungen bestanden – Freigabe erteilt."
