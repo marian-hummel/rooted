@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (26) – Personen an Stellen speichern (#40, Teil 2)
+- **Neu:** „Speichern“ übernimmt auch Vor- und Nachname der Person einer Stelle. Neue Änderungsart
+  `stelle_person` im Rust-Kern (Recht „Person ändern“, Längen- und Zeichenprüfung). Beide Namen leer
+  macht die Stelle unbesetzt.
+- Die Function legt Person und Besetzung an, ändert den Namen oder löscht beides – in derselben
+  Transaktion wie Struktur, Inhalte und Protokoll.
+- **Behoben (Fund beim Planen):** Wird eine Stelle entfernt, verschwinden jetzt auch ihre Besetzungen
+  und Personen, die sonst nirgends eingesetzt sind (vorher blieben Waisen-Zeilen zurück).
+- **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
+- Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
+
 ## 14.12.2026 (25) – Inhalte von Stellen speichern (#40, Teil 1)
 - **Neu:** „Speichern“ übernimmt jetzt auch Titel (je Sprache), Aufgaben, Symbole und Markierung einer
   Stelle auf dem Server. Neue Änderungsart `stelle_inhalt` im Rust-Kern, geprüft mit Recht, Sprachcode,

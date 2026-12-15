@@ -6,7 +6,7 @@
 // Rechte und Baum-Regeln). Reine Funktionen, ohne Netz – gut testbar.
 //
 // Was die Function kann: Stellen anlegen, verschieben, einer Abteilung zuordnen, entfernen und
-// ihre Inhalte (Titel, Aufgaben, Symbole, Markierung) ändern. Personen folgen (siehe README, Grenzen).
+// ihre Inhalte (Titel, Aufgaben, Symbole, Markierung) und die Person (Vor-/Nachname) ändern.
 
 import { leseI18n } from "./baumdaten";
 import type { Organigrammdaten } from "./typen";
@@ -16,7 +16,8 @@ export type ServerAenderung =
   | { art: "stelle_verschieben"; id: string; neue_leitung: string | null }
   | { art: "stelle_zuordnen"; id: string; abteilung: string | null }
   | { art: "stelle_entfernen"; id: string }
-  | { art: "stelle_inhalt"; id: string; titel?: I18n; aufgaben?: I18n; symbole?: string[]; markierung?: string };
+  | { art: "stelle_inhalt"; id: string; titel?: I18n; aufgaben?: I18n; symbole?: string[]; markierung?: string }
+  | { art: "stelle_person"; id: string; vorname: string; nachname: string };
 
 type I18n = Record<string, string>;
 
@@ -37,7 +38,14 @@ function tiefe(id: string, eltern: Map<string, string | null>): number {
   return n;
 }
 
-/** Vergleicht Entwurf und Ausgangsstand. Reihenfolge: anlegen, verschieben, zuordnen, Inhalte, entfernen. */
+/** Name der Person einer Stelle (die erste Besetzung); leer, wenn unbesetzt. */
+function personDerStelle(d: Organigrammdaten, stelleId: string): { vorname: string; nachname: string } {
+  const b = d.besetzungen.find((x) => x.stelle_id === stelleId);
+  const p = b ? d.personen.find((x) => x.$id === b.person_id) : undefined;
+  return { vorname: (p?.vorname ?? "").trim(), nachname: (p?.nachname ?? "").trim() };
+}
+
+/** Vergleicht Entwurf und Ausgangsstand. Reihenfolge: anlegen, verschieben, zuordnen, Inhalte, Personen, entfernen. */
 export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigrammdaten): Speicheranfrage {
   const alt = new Map(start.stellen.map((s) => [s.$id, s]));
   const neu = new Map(entwurf.stellen.map((s) => [s.$id, s]));
@@ -47,6 +55,7 @@ export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigram
   const zuordnen: ServerAenderung[] = [];
   const entfernen: ServerAenderung[] = [];
   const inhalte: ServerAenderung[] = [];
+  const personen: ServerAenderung[] = [];
   const titel: Speicheranfrage["titel"] = {};
 
   const angelegt = [...neu.values()].filter((s) => !alt.has(s.$id)).sort((a, b) => tiefe(a.$id, elternNeu) - tiefe(b.$id, elternNeu));
@@ -64,6 +73,8 @@ export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigram
     if (s.symbole?.length) rest.symbole = s.symbole;
     if (s.markierung_id) rest.markierung = s.markierung_id;
     if (Object.keys(rest).length > 2) inhalte.push(rest);
+    const p = personDerStelle(entwurf, s.$id);
+    if (p.vorname || p.nachname) personen.push({ art: "stelle_person", id: s.$id, ...p });
   }
   for (const [id, a] of alt) {
     const n = neu.get(id);
@@ -81,6 +92,8 @@ export function berechneAenderungen(start: Organigrammdaten, entwurf: Organigram
     if (!gleich(a.symbole ?? [], n.symbole ?? [])) inhalt.symbole = n.symbole ?? [];
     if ((a.markierung_id ?? null) !== (n.markierung_id ?? null)) inhalt.markierung = n.markierung_id ?? "";
     if (Object.keys(inhalt).length > 2) inhalte.push(inhalt);
+    const [pa, pn] = [personDerStelle(start, id), personDerStelle(entwurf, id)];
+    if (!gleich(pa, pn)) personen.push({ art: "stelle_person", id, ...pn });
   }
-  return { einrichtung_id: start.einrichtung?.$id ?? "", aenderungen: [...anlegen, ...verschieben, ...zuordnen, ...inhalte, ...entfernen], titel };
+  return { einrichtung_id: start.einrichtung?.$id ?? "", aenderungen: [...anlegen, ...verschieben, ...zuordnen, ...inhalte, ...personen, ...entfernen], titel };
 }
