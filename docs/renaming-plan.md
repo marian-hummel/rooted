@@ -213,8 +213,12 @@ What changes:
   values in `quelle`, `art`, `ergebnis`, and the keys inside `farben_json`.
 - **Storage buckets:** `fotos` → `photos`, `erscheinungsbild` → `appearance`.
   (Files cannot be renamed between buckets; they are copied. Right now there are no real files.)
-- **Function ID:** `aenderungen` → `changes` (new Function in the console, then delete the old
-  one).
+- **Function ID:** `aenderungen` → `changes`, `aufraeumen` → `cleanup` (new Function in the
+  console, then delete the old one). **Note:** the free Appwrite Cloud plan allows only two
+  Functions. There is no room for the new ones next to the old ones, so in the test project the
+  old Functions are deleted and the new ones created in the `contract` step, right after the
+  merge into `main`. This is safe today because the app does not call the Function yet; the old
+  Functions keep their last working build until then.
 - **Team roles = permissions** (`struktur_bearbeiten` → `edit_structure`, `lesen` → `read`,
   `abteilungen_verwalten` → `manage_departments`, …) – these are stored on every team membership
   in Appwrite. `owner` stays.
