@@ -140,6 +140,8 @@ enum Feld {
     Abteilung,
     /// Titel, Aufgaben, Symbole und Markierung zusammen (die spätere Bearbeitung gewinnt).
     Inhalt,
+    /// Die Person einer Stelle (die spätere Bearbeitung gewinnt).
+    Person,
 }
 
 fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
@@ -149,6 +151,7 @@ fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
         Aenderung::StelleZuordnen { id, .. } => (id, Some(Feld::Abteilung)),
         Aenderung::StelleEntfernen { id } => (id, None),
         Aenderung::StelleInhalt { id, .. } => (id, Some(Feld::Inhalt)),
+        Aenderung::StellePerson { id, .. } => (id, Some(Feld::Person)),
     }
 }
 
