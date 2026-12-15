@@ -244,3 +244,28 @@ migration 002. A school that copied rooted earlier can use the same script.
    `fes` ("FES Beispielstadt") keep or rename?
 4. **LICENSE:** keep German, switch to English, or both?
 5. **`CLAUDE.md`** stays German (your working agreement) – confirmed?
+
+## Final mapping (decided 15 Dec 2026)
+The client said "do everything" ("setze alles um"). The recommendations above were taken:
+all five phases now, folders `app/`, `core/`, `core-wasm/`, `functions/changes/`; data IDs of
+the made-up organizations (`musterschule`, `fes`) stay; `LICENSE` stays German (official, legally
+equal version) for now; `CLAUDE.md` stays German. Word list: [conventions.md](conventions.md#7-glossary-domain-words).
+
+### Appwrite data model
+| Old table | New table | Columns (old → new) |
+|---|---|---|
+| `einrichtungen` | `organizations` | `name`; `datenquelle` → `data_source`; `fotos_manuell_ueberschreibbar` → `photos_manual_override`; `sprachen` → `languages`; `standardsprache` → `default_language`; `wurzel_beschriftung_i18n` → `root_label_i18n` |
+| `erscheinungsbild` | `appearance` | `einrichtung_id` → `organization_id`; `schrift_ueberschrift_datei` → `heading_font_file`; `schrift_text_datei` → `body_font_file`; `farben_json` → `theme_json`; `logo_datei` → `logo_file` |
+| `abteilungen` | `departments` | `einrichtung_id` → `organization_id`; `name_i18n`; `farbe` → `color`; `reihenfolge` → `sort_order`; `externe_id` → `external_id` |
+| `stellen` | `positions` | `einrichtung_id` → `organization_id`; `titel_i18n` → `title_i18n`; `geleitet_von` → `led_by`; `abteilung_id` → `department_id`; `standort` → `location`; `sortierung` → `sort_order`; `quelle` → `source`; `externe_id` → `external_id`; `aufgaben_i18n` → `tasks_i18n`; `symbole` → `symbols`; `markierung_id` → `marker_id` |
+| `personen` | `people` | `einrichtung_id` → `organization_id`; `vorname` → `first_name`; `nachname` → `last_name`; `foto_datei` → `photo_file`; `foto_manuell` → `photo_manual`; `email`; `externe_id` → `external_id`; `aktiv` → `active`; `oeffentlich_erlaubt` → `public_allowed` |
+| `besetzungen` | `assignments` | `einrichtung_id` → `organization_id`; `stelle_id` → `position_id`; `person_id`; `anteil_prozent` → `percentage` |
+| `freigaben` | `shares` | `einrichtung_id` → `organization_id`; `bezeichnung` → `label`; `code_hash`; `abteilungen` → `departments`; `felder_json` → `fields_json`; `sprachen` → `languages`; `ablauf` → `expires_at`; `widerrufen` → `revoked` |
+| `aenderungen` | `change_log` | `einrichtung_id` → `organization_id`; `art` → `type`; `objekt_id` → `object_id`; `akteur` → `actor`; `quelle` → `source`; `einzelheiten` → `details`; `geraet` → `device`; `ergebnis` → `result` |
+| `symbole` | `symbols` | `einrichtung_id` → `organization_id`; `bezeichnung_i18n` → `label_i18n`; `form` → `shape`; `pfad` → `path`; `farbe` → `color`; `reihenfolge` → `sort_order` |
+| `markierungen` | `markers` | `einrichtung_id` → `organization_id`; `bezeichnung_i18n` → `label_i18n`; `farbe` → `color`; `reihenfolge` → `sort_order` |
+
+Buckets: `fotos` → `photos`, `erscheinungsbild` → `appearance`. Function: `aenderungen` → `changes`.
+Stored values: `data_source` `manuell`/`synchronisiert` → `manual`/`synced`; change types, error
+codes, permissions and color roles as listed in [conventions.md](conventions.md#fixed-names-that-cross-borders-contracts).
+Keys inside `theme_json` follow the color roles (`text`, `background`, `accent`, `button_text`).

@@ -186,9 +186,13 @@ These strings are shared by core, Function, app and database. Change them only t
 
 **Function:** ID `changes`, extra path `/create-organization`.
 
-**Environment variables:** `ROOTED_ENVIRONMENT` (`test` or `live`), `APPWRITE_ENDPOINT`,
-`APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`, `ROOTED_ORGANIZATION_ID`, `ROOTED_DATABASE_ID`.
-Without `ROOTED_ENVIRONMENT=live`, everything uses the test database.
+**Environment variables:** `ROOTED_ENVIRONMENT` (`test` or `live`), `ROOTED_LIVE_CONFIRMED`
+(`yes`), `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`,
+`ROOTED_ORGANIZATION_ID`, `ROOTED_DATABASE_ID`, `ROOTED_CACHE_SECONDS`, `ROOTED_EDIT_PREVIEW`
+(`yes`). Yes/no values are written `yes`/`no`. Without `ROOTED_ENVIRONMENT=live`, everything uses
+the test database. (`APPWRITE_SITE_*` and `APPWRITE_FUNCTION_*` are set by Appwrite itself.)
+
+**Cookies and browser storage:** cookie `rooted_session`, local storage key `rooted:settings`.
 
 **Appwrite tables and buckets:** see `appwrite.config.json` (all names follow the glossary:
 `organizations`, `appearance`, `departments`, `positions`, `people`, `assignments`, `shares`,

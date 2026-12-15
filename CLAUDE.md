@@ -17,15 +17,35 @@ deutschen Sprachraums das Projekt verstehen und mitarbeiten können.
   Fachbegriffe beim ersten Auftreten kurz erklären. Ziel: Auch jemand ohne
   Entwicklerwissen und mit Schulenglisch versteht es.
 - **Ausnahme Oberfläche:** Texte, die Nutzer in der App sehen, sind kein Code.
-  Sie liegen zentral (z. B. `anwendung/src/lib/texte.ts`) und werden in mehreren
+  Sie liegen zentral (`app/src/lib/texts.ts`) und werden in mehreren
   Sprachen angeboten; Deutsch bleibt als Sprache der App erhalten.
-- **Bestehender deutscher Bestand:** Jede Datei, die angefasst wird, wird dabei
-  ins Englische übertragen (Texte und Kommentare). Umbenennungen, die über eine
-  Datei hinausgehen (Ordner wie `anwendung/`, `kern/`, `funktionen/`, Bezeichner
-  in vielen Dateien), und alles, was Appwrite betrifft (Tabellen-, Spalten-,
-  Bucket- und Function-Kennungen), nur als eigener, geplanter Schritt – bei
-  Appwrite-Namen über ein Migrationsskript, das zuerst an der Testdatenbank
-  geprüft wird.
+- **Anerkannte Konventionen:** Benennung, Aufbau und Stil nach
+  `docs/conventions.md` (Rust: `snake_case`/`UpperCamelCase`, TypeScript:
+  `camelCase`/`PascalCase`, Dateien `kebab-case`, JSON und Datenbank `snake_case`).
+  Fachbegriffe nur nach dem Glossar dort – dasselbe Ding heißt überall gleich.
+- Die Umbenennung des Bestands ist am 15.12.2026 abgeschlossen worden
+  (docs/renaming-plan.md). Neue deutsche Bezeichner sind ein Fehler.
+- **Namen in Appwrite** (Tabellen, Spalten, Buckets, Functions, Team-Rollen)
+  ändern sich nur über ein Migrationsskript, das zuerst an der Testdatenbank
+  geprüft wird, und nur zusammen mit Kern, Function und App
+  (Liste der gemeinsamen Namen: docs/contract-mapping.md).
+
+### Clean Code (vom Auftraggeber am 15.12.2026 festgelegt)
+Ziel: rooted soll sich leicht erweitern und skalieren lassen und dabei sicher
+bleiben. Regeln im Einzelnen: `docs/conventions.md`.
+- **Fachregeln nur im Rust-Kern (`core/`)**, rein und ohne Netz, Datenbank oder
+  Uhr. Function, App und Skripte sind dünne Ränder: Eingaben prüfen, Kern
+  aufrufen, Ergebnis schreiben.
+- **Daten von außen an der Grenze prüfen**, danach Typen vertrauen. Fehler als
+  Werte mit festem Code, nie rohe technische Meldungen an Nutzer.
+- **Sprechende Namen, eine Aufgabe je Funktion, keine magischen Zahlen**,
+  falsche Zustände durch Typen unmöglich machen.
+- **Jede Regel hat einen Test**, jeder behobene Fehler bekommt einen Test.
+  `cargo fmt`, `cargo clippy -D warnings`, alle Tests und die Typprüfung
+  müssen grün sein, bevor etwas nach `main` geht.
+- **Nicht übertreiben:** keine Abstraktion auf Vorrat (erst beim dritten Mal),
+  keine Schicht, kein Interface und keine Bibliothek ohne konkreten Nutzen.
+  Kleine Wiederholung ist billiger als die falsche Abstraktion.
 - Mit mir (dem Auftraggeber) wird weiterhin auf Deutsch gesprochen.
 
 ### Dokumentation (verpflichtend, laufend pflegen)
@@ -49,7 +69,8 @@ deutschen Sprachraums das Projekt verstehen und mitarbeiten können.
 
 ### Trennung von Test- und Live-Daten (verpflichtend)
 - Jedes Projekt hat eine Testdatenbank mit ausschließlich erfundenen Daten.
-  Lege dafür ein Skript an: scripts/testdaten_erzeugen.
+  Lege dafür ein Skript an: scripts/testdaten_erzeugen (in rooted:
+  `scripts/create-test-data.ts`).
 - Du arbeitest ausschließlich mit der Testdatenbank. Greife niemals auf eine
   Live-Datenbank zu, auch nicht lesend, und frage nicht nach ihren Zugangsdaten.
 - Die Verbindung wird nur über Umgebungsvariablen gesteuert. Die
@@ -102,12 +123,12 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   Dateispeicher, Realtime, Functions). Datenzugriff läuft über Appwrite,
   nicht über eine eigene Datenbank.
 - **Eigene Backend-Logik:** ausschließlich Rust – als Appwrite-Functions und
-  als WebAssembly im Browser (gemeinsames Modul `kern`).
+  als WebAssembly im Browser (gemeinsames Modul `core`).
 - **Offline-first:** Bearbeiten ohne Internet, späterer Abgleich über eine
   Appwrite-Function.
 - **Sprache für App, Website und Hilfsskripte:** TypeScript (nicht JavaScript),
   vom Auftraggeber am 14.12.2026 festgelegt – gilt auch für die Astro-Website.
-  Typprüfung: `cd anwendung && bun run typen`. Begründung in docs/entstehung.md.
+  Typprüfung: `cd app && bun run typecheck`. Begründung in docs/entstehung.md.
 - Build-Schritte (npm, cargo) sind dafür ausdrücklich erlaubt.
 - **Datenbank-Engine: PostgreSQL (vom Auftraggeber am 14.12.2026 festgelegt).** Grundsatz: In
   Appwrite wird, wenn kein anderer Grund aus Leistung, Sicherheit o. Ä. dagegen spricht, nur
