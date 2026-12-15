@@ -1,348 +1,392 @@
-# rooted – Organigramm für christliche Einrichtungen
+# rooted – an org chart for Christian organizations
 
-> **Status: im Aufbau.** Der fachliche Kern (Baum, Rechte, Änderungen) ist fertig und getestet,
-> das Datenbankschema liegt im Format der Appwrite-CLI bereit. Oberfläche, Functions und Website
-> folgen.
+> **Status: in development.** The core rules (tree, permissions, changes) are finished and tested.
+> The database layout is ready in the format of the Appwrite command line tool. The user interface,
+> server functions and website are still being built.
 >
-> | Dokument | Inhalt |
+> | Document | What it covers |
 > |---|---|
-> | [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md) | Was rooted können soll (Fachkonzept) |
-> | [`docs/architektur.md`](docs/architektur.md) | Wie es gebaut ist; welche Appwrite-Funktionen genutzt werden und warum; Rezepte zum Erweitern |
-> | [`docs/roadmap.md`](docs/roadmap.md) | Wie es weitergeht, offene Entscheidungen |
-> | [`docs/entstehung.md`](docs/entstehung.md) | Aufträge (Prompts) und Entscheidungen – zum Nachbauen mit KI |
+> | [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md) | What rooted should be able to do (concept) |
+> | [`docs/architektur.md`](docs/architektur.md) | How it is built; which Appwrite features are used and why; recipes for extending it |
+> | [`docs/roadmap.md`](docs/roadmap.md) | What comes next, open decisions |
+> | [`docs/entstehung.md`](docs/entstehung.md) | Instructions (prompts) and decisions – so you can rebuild or adapt it with AI |
+>
+> Note: The project is moving from German to English. Some documents, code names and comments are
+> still in German and are translated step by step (see [CLAUDE.md](CLAUDE.md), "Sprache").
 
-## Was macht die Anwendung, für wen ist sie gedacht?
-Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
-Baum: Die Wurzel ist Jesus, Leitung steht *unter* den Mitarbeitenden (dienende Leitung).
-Mitarbeitende lassen sich einfach anlegen, suchen und filtern – auch ohne Internetverbindung.
-Abteilungen (z. B. Realschule, Kita, Verwaltung) werden als Gruppen dargestellt. Alternativ
-werden die Daten über die Standardschnittstelle SCIM aus einer HR-Software übernommen.
-Schriften, Farben und Logo lassen sich an die eigene CI anpassen, Inhalte mehrsprachig pflegen.
-Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt werden.
+## What does the app do, and who is it for?
+An org chart for Christian schools, kindergartens and organizations, built as an upside-down tree:
+the root is Jesus, and leaders sit *below* the people they serve (servant leadership).
+You can add, search and filter staff easily – even without an internet connection.
+Departments (for example secondary school, kindergarten, administration) are shown as groups.
+As an alternative, the data can come from HR software through the standard interface SCIM.
+Fonts, colors and logo can be matched to your own design, and content can be kept in several
+languages. The org chart can be shared publicly, and you choose what is shown.
 
-## Was ist schon fertig?
-| Baustein | Stand |
+## What is already finished?
+| Part | State |
 |---|---|
-| **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 116 automatische Tests |
-| **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
-| **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
-| **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
-| **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
-| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
-| **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
-| Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| **Rust core** (`kern/`): upside-down tree with the fixed root "Jesus", protection against loops, permission checks, permissions from Appwrite team roles, one shared path for all changes, row permissions for Appwrite | finished, 116 automatic tests |
+| **Database and storage** (`appwrite.config.json`, Appwrite CLI format) | finished and checked; matches the tables in the Appwrite test project "rooted" exactly |
+| **Test data** (`scripts/testdaten_erzeugen.ts`): a made-up sample school with 45 positions | finished |
+| **Automatic checks** (`.github/workflows/pruefen.yml`) on every push | finished |
+| **App** (`anwendung/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure | online (test data) |
+| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/einrichtung-anlegen`, only for the label `betreiber`) | finished, 8 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
+| **Core in the browser** (`kern-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings | finished (5 Rust and 6 app tests); so far used for the contrast warning |
+| Offline sync, public links, website (Astro) | planned, see [roadmap](docs/roadmap.md) |
 
-## Aufbau des Projekts
+## How the project is organized
 ```
-kern/                  Rust: alle Fachregeln (läuft später im Browser und in Appwrite-Functions)
-  src/baum.rs            umgekehrter Baum, Wurzel „Jesus“, Kreisschutz
-  src/rechte.rs          wer darf was; Übersetzung der Appwrite-Team-Rollen
-  src/aenderung.rs       der eine Weg zum Schreiben: Rechte + Regeln prüfen, dann ändern
-  src/berechtigungen.rs  welche Appwrite-Berechtigungen jede Zeile/Datei bekommt
-  src/erscheinungsbild.rs Farben prüfen (Kontrast nach WCAG AA)
-  src/freigabe.rs        was ein öffentlicher Link zeigen darf (Datenschutz)
-  src/abgleich.rs        Offline-Abgleich: hybride logische Uhr und Konfliktregeln
-  src/codes.rs           Liste aller Codes, die die App übersetzen muss
-  tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
-kern-wasm/             derselbe Kern als WebAssembly für den Browser (dünne Hülle)
-funktionen/aenderungen/ Appwrite-Function (Rust): Strukturänderungen prüfen und speichern
-  src/logik.rs           reine Logik ohne Netz (mit Tests)
-  src/lib.rs             Anschluss an Appwrite (Mitgliedschaft, Zeilen, Transaktion)
-anwendung/             Next.js-App in TypeScript (läuft mit Bun; wird von Appwrite Sites aus `main` gebaut)
-  src/lib/typen.ts       gemeinsame Datentypen (Tabellenzeilen, Baumknoten, Filter)
-appwrite.config.json   Tabellen und Speicher-Buckets für Appwrite
-scripts/               Testdaten erzeugen und hochladen, Functions packen, Kern als WebAssembly bauen; Prüfungen für Schema und Projektregeln (alles TypeScript)
-docs/                  Plan, Architektur, Roadmap, Entstehung, Gestaltungsvorlage
+kern/                  Rust: all business rules (runs in the browser and in Appwrite Functions)
+  src/baum.rs            upside-down tree, root "Jesus", loop protection
+  src/rechte.rs          who may do what; translation of Appwrite team roles
+  src/aenderung.rs       the one way to write: check permissions and rules, then change
+  src/berechtigungen.rs  which Appwrite permissions each row and file gets
+  src/erscheinungsbild.rs check colors (contrast according to WCAG AA)
+  src/freigabe.rs        what a public link may show (privacy)
+  src/abgleich.rs        offline sync: hybrid logical clock and conflict rules
+  src/codes.rs           list of all codes the app has to translate
+  tests/                 security, random, test data and configuration tests
+kern-wasm/             the same core as WebAssembly for the browser (thin wrapper)
+funktionen/aenderungen/ Appwrite Function (Rust): check and save structure changes
+  src/logik.rs           pure logic without network access (with tests)
+  src/lib.rs             connection to Appwrite (membership, rows, transaction)
+anwendung/             Next.js app in TypeScript (runs with Bun; built by Appwrite Sites from `main`)
+  src/lib/typen.ts       shared data types (table rows, tree nodes, filters)
+appwrite.config.json   tables and storage buckets for Appwrite
+scripts/               create and upload test data, package Functions, build the core as WebAssembly; checks for schema and project rules (all TypeScript)
+docs/                  plan, architecture, roadmap, history, design template
 ```
 
-## Voraussetzungen
-Zum Entwickeln und Testen:
-- **Rust** (aktuelle stabile Version, https://rustup.rs). Die Functions müssen zusätzlich mit
-  **Rust 1.83** bauen, denn nur diese Version bietet Appwrite an (`rustup toolchain install 1.83`).
-- Nur wer den Kern für den Browser neu bauen will: das Ziel `wasm32-unknown-unknown` für Rust 1.83
-  und das Werkzeug `wasm-bindgen-cli` in genau Version 0.2.130 (Befehle siehe unten). Das Ergebnis
-  liegt fertig im Projekt; für die App allein ist das nicht nötig.
-- **Bun** ab Version 1.4 (https://bun.sh) für Testdaten, Prüfskripte und die Anwendung. Bun ist dieselbe JavaScript-Laufzeit, die auch in Appwrite eingestellt ist.
-  Bun führt TypeScript-Dateien direkt aus, ein Übersetzungsschritt ist nicht nötig.
-  **Node.js wird nicht gebraucht** – alles läuft mit Bun (auch Next.js und die Typprüfung, jeweils
-  mit `bun --bun`).
+## Requirements
+For development and testing:
+- **Rust** (current stable version, https://rustup.rs). The Functions must also build with
+  **Rust 1.83**, because that is the only version Appwrite offers (`rustup toolchain install 1.83`).
+- Only if you want to rebuild the core for the browser: the target `wasm32-unknown-unknown` for
+  Rust 1.83 and the tool `wasm-bindgen-cli` in exactly version 0.2.130 (commands below). The result
+  is already in the project; you do not need this just to run the app.
+- **Bun** version 1.4 or newer (https://bun.sh) for test data, check scripts and the app. Bun is a
+  JavaScript runtime – the same one that is set in Appwrite. Bun runs TypeScript files directly,
+  so there is no separate compile step.
+  **Node.js is not needed** – everything runs with Bun (including Next.js and the type check, each
+  with `bun --bun`).
 
-Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
-Appwrite Cloud, Region Frankfurt). Als Datenbank-Engine unter Appwrite ist **PostgreSQL** vorgesehen
-(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
-(wartet noch auf Zustimmung, siehe Roadmap).
+For running it later: an Appwrite project in a current version (self-hosted, or Appwrite Cloud in
+the Frankfurt region). The database engine under Appwrite is **PostgreSQL** (for self-hosted
+Appwrite: `_APP_DB_ADAPTER=postgresql`, the default; not MariaDB or MongoDB). The tables are meant
+to be created with the Appwrite CLI (still waiting for approval, see roadmap).
 
 ## Installation
-Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständigt):
-1. Ein Appwrite-Projekt als **Testprojekt** anlegen (Region Frankfurt) – das Live-Projekt
-   gibt es nur auf dem Server.
-2. Tabellen und Speicher nach `appwrite.config.json` anlegen (Appwrite-CLI:
-   `appwrite push tables` und `appwrite push buckets`; die CLI wartet noch auf Zustimmung).
-3. Erfundene Beispieldaten hochladen – zuerst als Probelauf, der nur anzeigt, was geschrieben würde:
+Planned steps (will be completed with the next steps of the roadmap):
+1. Create an Appwrite project as a **test project** (Frankfurt region). The live project exists
+   only on the server.
+2. Create tables and storage as described in `appwrite.config.json` (Appwrite CLI:
+   `appwrite push tables` and `appwrite push buckets`; the CLI is still waiting for approval).
+3. Upload made-up sample data – first as a dry run that only shows what would be written:
    ```bash
    UMGEBUNG=test bun scripts/testdaten_hochladen.ts
    ```
-   Zum Schreiben zusätzlich `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` und
-   `APPWRITE_API_SCHLUESSEL` (Schlüssel **des Testprojekts**, Rechte `rows.read` und `rows.write`) setzen und
-   `--wirklich --projekt=<ID des Testprojekts>` anhängen. Das Skript bricht ab, wenn `UMGEBUNG`
-   nicht ausdrücklich `test` ist, die bestätigte Projekt-ID nicht passt, die Adresse nicht https
-   verwendet, die Daten E-Mail-Adressen enthalten oder im Zielprojekt schon andere als die
-   erfundenen Einrichtungen stehen (dann ist es vermutlich kein Testprojekt). Die Zeilenrechte
-   kommen aus dem Rust-Kern (`scripts/zeilenrechte.json`); das Team einer Einrichtung hat dieselbe
-   Kennung wie die Einrichtung.
-   Ein Testprojekt aus der Zeit vor dem 14.12.2026 bringt man mit der Migration 002 auf den neuen
-   Stand (gleiche Sicherungen, ohne `--wirklich` nur Probelauf; der Schlüssel braucht zusätzlich
-   `tables.*`, `columns.*` und `teams.*`):
+   To really write, also set `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` and
+   `APPWRITE_API_SCHLUESSEL` (the key **of the test project**, with the permissions `rows.read` and
+   `rows.write`) and add `--wirklich --projekt=<ID of the test project>`. The script stops if
+   `UMGEBUNG` is not explicitly `test`, if the confirmed project ID does not match, if the address
+   does not use https, if the data contains email addresses, or if the target project already
+   contains organizations other than the made-up ones (then it is probably not a test project).
+   The row permissions come from the Rust core (`scripts/zeilenrechte.json`); the team of an
+   organization has the same ID as the organization.
+   A test project from before 14 Dec 2026 is brought up to date with migration 002 (same
+   safeguards; without `--wirklich` it is only a dry run; the key also needs `tables.*`,
+   `columns.*` and `teams.*`):
    ```bash
    UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=erweitern
+   ```
+   ```bash
    UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=aufraeumen
    ```
-   „erweitern“ legt neue Listenspalten und je Einrichtung ein Team an, kopiert die Daten und setzt
-   die Zeilenrechte – gelöscht wird dabei nichts. „aufraeumen“ entfernt danach die alten
-   JSON-Spalten und die leere Tabelle `rollen`, aber nur, wenn alle Daten schon übertragen sind.
-   Beide Schritte lassen sich gefahrlos wiederholen.
-4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
+   "erweitern" (extend) adds new list columns and one team per organization, copies the data and
+   sets the row permissions – nothing is deleted. "aufraeumen" (clean up) then removes the old JSON
+   columns and the empty table `rollen`, but only when all data has been moved. Both steps can be
+   repeated safely.
+4. Deploy the app with Appwrite Sites from the branch `main` (folder `anwendung`).
 
-## Entwickeln und Testen
-Alle Befehle im Projektordner ausführen:
+## Development and testing
+Run all commands in the project folder:
 
 ```bash
 cargo test
 ```
-Führt die Rust-Tests aus: Baum-Regeln, Rechte, Sicherheitstests (siehe unten) und die Prüfung
-der Testdaten.
+Runs the Rust tests: tree rules, permissions, security tests (see below) and the check of the
+test data.
 
 ```bash
 bun scripts/testdaten_erzeugen.ts
 ```
-Erzeugt die erfundenen Testdaten neu (`scripts/testdaten/musterschule.json`).
+Creates the made-up test data again (`scripts/testdaten/musterschule.json`).
 
 ```bash
 bun test scripts/tests/
 ```
-Prüft das Datenbankschema (`appwrite.config.json`), die Testdaten und das Projekt selbst (keine Zugangsdaten im
-Projekt, nichts von fremden Servern nachladen, Lizenzhinweis in jeder Quelldatei).
+Checks the database layout (`appwrite.config.json`), the test data and the project itself (no
+secrets in the project, nothing loaded from other servers, license notice in every source file).
 
-Die Anwendung (Ordner `anwendung/`) mit Bun:
+The app (folder `anwendung/`) with Bun:
 
 ```bash
 cd anwendung && bun install --frozen-lockfile
 ```
-Installiert genau die Versionen aus `anwendung/bun.lock` (nichts wird stillschweigend erneuert).
+Installs exactly the versions from `anwendung/bun.lock` (nothing is updated silently).
 
 ```bash
 cd anwendung && bun test tests/
 ```
-Führt die Tests der Anwendung aus.
+Runs the app tests.
 
 ```bash
 cd anwendung && bun run typen
 ```
-Prüft mit TypeScript, ob die Datentypen in App, App-Tests und Hilfsskripten zusammenpassen
-(z. B. Tippfehler in Feldnamen, vergessene leere Werte). Diese Prüfung läuft nur beim
-Entwickeln; im Betrieb prüft TypeScript nichts. Daten von außen werden deshalb weiterhin im
-Code und im Rust-Kern geprüft.
+Uses TypeScript to check that the data types in the app, the app tests and the helper scripts fit
+together (for example typos in field names or forgotten empty values). This check only runs during
+development; TypeScript checks nothing while the app is running. That is why data from outside is
+still checked in the code and in the Rust core.
 
 ```bash
 cd anwendung && bun --bun run dev
 ```
-Startet die Anwendung lokal unter http://localhost:3000 (Zugangsdaten nur über `.env`, siehe
+Starts the app locally at http://localhost:3000 (credentials only through `.env`, see
 `.env.example`).
 
 ```bash
 bun scripts/function_packen.ts aenderungen
 ```
-Packt die Function `aenderungen` mit einer Kopie des Kerns nach `dist/funktionen/aenderungen/`
-(Appwrite bekommt beim Bauen nur diesen einen Ordner). Probebau wie bei Appwrite:
-`cd dist/funktionen/aenderungen && cargo +1.83 build --locked`.
+Packages the Function `aenderungen` together with a copy of the core into
+`dist/funktionen/aenderungen/` (Appwrite only gets this one folder when building). Test build like
+Appwrite does it: `cd dist/funktionen/aenderungen && cargo +1.83 build --locked`.
 
 ```bash
 bun scripts/kern_wasm_bauen.ts
 ```
-Baut den Kern als WebAssembly neu (`anwendung/public/kern/kern_bg.wasm`,
-`anwendung/src/lib/kern-wasm/kern.js` und die Typbeschreibung `kern.d.ts`). Nötig nach jeder Änderung am Kern; die automatische
-Prüfung meldet es sonst. Einmalig vorher:
-`rustup target add wasm32-unknown-unknown --toolchain 1.83` und
+Rebuilds the core as WebAssembly (`anwendung/public/kern/kern_bg.wasm`,
+`anwendung/src/lib/kern-wasm/kern.js` and the type description `kern.d.ts`). Needed after every
+change to the core; otherwise the automatic check reports it. Once beforehand:
+`rustup target add wasm32-unknown-unknown --toolchain 1.83` and
 `cargo install wasm-bindgen-cli --version =0.2.130 --locked`.
 
 ```bash
 cargo clippy --all-targets -- -D warnings
 ```
-Statische Prüfung des Rust-Codes auf typische Fehler.
+Checks the Rust code for typical mistakes.
 
 ```bash
 cargo fmt
 ```
-Bringt den Rust-Code in die einheitliche Form.
+Formats the Rust code in one consistent style.
 
-Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter „Actions“).
+All these checks also run automatically on every push to GitHub (tab "Actions").
 
-### Was die Sicherheitstests absichern
-- **Rechte:** Für *alle* 512 Rechte-Kombinationen × alle Aktionen × beide Datenquellen-Modi ×
-  Abteilungen wird geprüft: Wer nicht lesen darf, darf nichts ändern; im synchronisierten Modus
-  darf kein Nutzer (auch kein Admin) die Struktur von Hand ändern; Abteilungsgrenzen werden nie
-  umgangen; die Schnittstelle darf nur im synchronisierten Modus schreiben; zusätzliche Rechte
-  nehmen nie etwas weg; ein neues Konto hat wirklich nur Leserechte.
-- **Baum:** Die Wurzel „Jesus“ lässt sich nicht verändern oder nachahmen („Jesus“, „JESUS“ …);
-  feindliche Kennungen (Leerzeichen, Steuerzeichen, Anführungszeichen, unsichtbare und
-  umgekehrte Schreibrichtung-Zeichen, Pfade, Skripte) werden abgelehnt; Kreise sind unmöglich.
-- **Überlastung:** 50 000 Stellen als Kette oder als breiter Baum werden in Sekunden geprüft;
-  tief verschachteltes JSON führt zu einem Fehler statt zu einem Absturz.
-- **Zufallsprüfung:** Zehntausende zufällige (auch unsinnige) Änderungen können den Baum nie
-  ungültig machen; schlägt eine Änderung fehl, bleibt der Baum unverändert.
-- **Änderungen:** Zufällige Änderungen von zufälligen Rollen in beiden Modi werden nur übernommen,
-  wenn die Rechteprüfung sie erlaubt; danach ist der Baum immer gültig. Falsch geschriebene
-  Team-Rollen („Owner“, „admin“, „*“) geben keine Rechte.
-- **Appwrite-Konfiguration:** Kern und `appwrite.config.json` kennen dieselben Tabellen und
-  Buckets; alle Tabellen nutzen nur Zeilenrechte; keine gefährlichen Dateitypen (SVG, HTML);
-  Virenscan und Verschlüsselung an; Projekt-ID endet immer auf `-test`.
-- **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
-  von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
+### What the security tests protect
+- **Permissions:** For *all* 512 permission combinations × all actions × both data source modes ×
+  departments, the tests check: whoever may not read may not change anything; in synced mode no
+  user (not even an admin) may change the structure by hand; department borders are never
+  bypassed; the interface may only write in synced mode; extra permissions never take anything
+  away; a new account really only has read permission.
+- **Tree:** The root "Jesus" cannot be changed or imitated ("Jesus", "JESUS" …); hostile IDs
+  (spaces, control characters, quotes, invisible and right-to-left characters, paths, scripts)
+  are rejected; loops are impossible.
+- **Overload:** 50,000 positions as a chain or as a wide tree are checked within seconds; deeply
+  nested JSON causes an error instead of a crash.
+- **Random testing:** Tens of thousands of random (also nonsensical) changes can never make the
+  tree invalid; if a change fails, the tree stays unchanged.
+- **Changes:** Random changes by random roles in both modes are only applied if the permission
+  check allows them; afterwards the tree is always valid. Misspelled team roles ("Owner",
+  "admin", "*") give no permissions.
+- **Appwrite configuration:** The core and `appwrite.config.json` know the same tables and buckets;
+  all tables only use row permissions; no dangerous file types (SVG, HTML); virus scan and
+  encryption are on; the project ID always ends with `-test`.
+- **Project:** No `.env` or key files, no secrets in the source code, nothing loaded from other
+  servers, `.env.example` only with placeholders and the test environment as the default.
 
-Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
-(siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
+These tests do **not** replace the security review before a release (see CLAUDE.md). They only
+make sure the basic rules keep holding.
 
-## Veröffentlichung (Appwrite Sites, Auto-Deploy)
-Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
-Produktionszweig `main` automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
-Framework Next.js, Adapter SSR, Root-Verzeichnis `anwendung`, Laufzeit **Bun 1.4**,
-Installationsbefehl `bun install --frozen-lockfile`, Build-Befehl `bun --bun run build`, Scopes `databases.read`,
-`tables.read`, `rows.read`, Variablen `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`.
-Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
-(Hinweisband „Testumgebung“).
+## Publishing (Appwrite Sites, auto deploy)
+The app runs as an Appwrite Site (Next.js, server-side rendering) and is built from GitHub and
+published automatically on every push to the production branch `main`. Site settings: framework
+Next.js, adapter SSR, root directory `anwendung`, runtime **Bun 1.4**, install command
+`bun install --frozen-lockfile`, build command `bun --bun run build`, scopes `databases.read`,
+`tables.read`, `rows.read`, variables `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`,
+`ROOTED_DATENBANK_ID`. Appwrite's site statistics are turned off. Right now the page only shows
+made-up test data (banner "Testumgebung" = test environment).
 
-**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Pushes auf andere Zweige erzeugen
-in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht enthalten,
-schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
-aktuellen Stand von `main` in den Zweig übernehmen.
+**Important:** Only what lands on `main` goes live. Pushes to other branches only create preview
+deployments in Appwrite. Branches that do not contain the folder `anwendung/` fail there with
+"No files found … at the configured root directory" – in that case, first merge the current state
+of `main` into the branch.
 
-### Function `aenderungen` einrichten (Testprojekt)
-Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
-1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
-   `src/lib.rs`, Ausführen für **Users**, Scopes **`rows.read`, `rows.write`, `teams.read`, `teams.write`, `users.read`**,
-   Variable `ROOTED_DATENBANK_ID`, Standard `rooted`) und mit dem Repository verbinden
-   (Branch `main`, Root-Ordner leer lassen).
-2. Als **Build-Befehl** eintragen (setzt aus dem Repo ein eigenständiges Paket zusammen: der Kern liegt
-   im Repo-Stamm, die Laufzeit erwartet das Paket `handler`):
+### Setting up the Function `aenderungen` (test project)
+With the Git connection (Appwrite builds on every push to `main`):
+1. In the Appwrite console, create the Function `aenderungen` (runtime **Rust 1.83**, entry point
+   `src/lib.rs`, execute access for **Users**, scopes **`rows.read`, `rows.write`, `teams.read`,
+   `teams.write`, `users.read`**, variable `ROOTED_DATENBANK_ID`, default `rooted`) and connect it
+   to the repository (branch `main`, leave the root folder empty).
+2. Enter this as the **build command** (it builds a standalone package from the repo: the core is
+   in the repo root, and the runtime expects the package `handler`):
    `sed -e 's#\.\./\.\./kern#kern#' -e 's#^name = "rooted-aenderungen"#name = "handler"#' funktionen/aenderungen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aenderungen/src src && rm -rf anwendung kern-wasm docs scripts dist target appwrite funktionen kern/tests Cargo.lock`
-3. Alternativ von Hand: `bun scripts/function_packen.ts aenderungen` und den Ordner
-   `dist/funktionen/aenderungen/` hochladen.
-Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
+3. Or by hand: `bun scripts/function_packen.ts aenderungen` and upload the folder
+   `dist/funktionen/aenderungen/`.
+Note: Without `Cargo.lock`, the build picks fresh versions of the indirect dependencies (the direct
+ones are pinned exactly).
 
-### Einrichtung anlegen (`/einrichtung-anlegen`)
-Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
-Scopes: `users.read`, `teams.write`. Wer anlegen darf, bestimmt das Label `betreiber` am Nutzerkonto
-(Konsole → Auth → Nutzer → Labels). Eine Oberfläche dafür gibt es noch nicht.
+### Creating an organization (`/einrichtung-anlegen`)
+Runs in the same Function `aenderungen` (Appwrite plans limit the number of Functions). Extra
+scopes: `users.read`, `teams.write`. Who may create organizations is decided by the label
+`betreiber` (operator) on the user account (console → Auth → Users → Labels). There is no user
+interface for this yet.
 
-## Konfiguration
-Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
-Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
+## Configuration
+Only through environment variables, see `.env.example`. Without an explicit live setting, the test
+database is always used. Credentials never belong in the project.
 
-## Bedienung
-- **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
-- **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
-- **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
-- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Mit dem Recht
-  „Erscheinungsbild bearbeiten“ speichert „Für alle speichern“ Schriften, Farben und Sprachen für die
-  ganze Einrichtung (das Logo bleibt auf dem Gerät). Sind Farben schlecht
-  lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
-  automatisch dem Browser. Ohne eigenes Gerät-Setup gilt das Aussehen der Einrichtung.
-- **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
-- **Anmelden / Abmelden (oben rechts):** E-Mail und Passwort. Konten legt die Einrichtung in Appwrite
-  an und macht sie zu Mitgliedern des Teams der Einrichtung. Beim Abmelden löscht die App die lokalen
-  Daten dieses Geräts.
-- **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). „Speichern“
-  übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) sowie Titel, Aufgaben,
-  Symbole und Markierungen auf dem Server. Personen bleiben vorerst Entwurf im Browser.
-- **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
-  eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
+## How to use it
+- **Move/zoom:** drag, mouse wheel/trackpad, Ctrl + mouse wheel, two-finger pinch, buttons at the
+  bottom center.
+- **Tap a leader:** folds all people below them in or out; the "i" opens tasks and symbols.
+- **Search (top center):** type, or press `/` or Ctrl+K; filters through the icon on the right;
+  Enter jumps to the result.
+- **Settings (top right):** fonts, colors, logo, offered languages. With the permission
+  "edit appearance", "Save for everyone" stores fonts, colors and languages for the whole
+  organization (the logo stays on the device). If colors are hard to read (too little contrast
+  according to WCAG AA), a note appears below the colors. The display language follows the
+  browser automatically. Without settings of its own, a device uses the organization's look.
+- **Legend (bottom right):** department colors, markers, symbols; can be shown or hidden.
+- **Sign in / sign out (top right):** email and password. The organization creates accounts in
+  Appwrite and adds them to its team. When you sign out, the app deletes the local data on this
+  device.
+- **Edit (bottom left):** only visible with permission (signed in, with a fitting role). "Save"
+  stores structure changes (add, move, department, remove) as well as titles, tasks, symbols and
+  markers on the server. People stay a draft in the browser for now.
+- **Permissions:** are given through Appwrite teams – one organization is one team, each
+  permission is a team role (see `docs/architektur.md`, section 6).
 
-## Datenschutzhinweis
-Geplant: Alle Daten (Namen, Positionen, optional Fotos) liegen auf einem selbst betriebenen
-Appwrite-Server der Einrichtung (oder Appwrite Cloud in Frankfurt mit
-Auftragsverarbeitungsvertrag). Fotos und Dateien werden dort verschlüsselt gespeichert und auf
-Viren geprüft. Mitglieder einer Einrichtung sehen die E-Mail-Adressen anderer Mitglieder nicht
-(Appwrite-Einstellung „Mitgliedschafts-Datenschutz“). Für das Offline-Arbeiten werden sie zusätzlich im Browser des
-Geräts gespeichert. Es werden keine Daten an externe KI-Dienste oder Server in den USA
-übertragen. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
-die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählten Felder und
-Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
-vom eigenen Server geladen, nicht von externen Diensten. Der Rust-Kern läuft im Browser als
-WebAssembly; die Datei kommt ebenfalls vom eigenen Server und rechnet nur auf dem Gerät.
+## Privacy
+Planned: All data (names, positions, optional photos) is stored on an Appwrite server run by the
+organization itself (or Appwrite Cloud in Frankfurt with a data processing agreement). Photos and
+files are stored encrypted there and checked for viruses. Members of an organization do not see
+the email addresses of other members (Appwrite setting "membership privacy"). For offline work,
+the data is also stored in the browser of the device. **No data is sent to external AI services or
+to servers in the USA.** In synced mode, the organization's HR software sends the data to rooted
+through the SCIM interface. Public links only show the chosen fields, and names/photos only of
+people who agreed to be shown publicly. Fonts are loaded from your own server, not from external
+services. The Rust core runs in the browser as WebAssembly; that file also comes from your own
+server and only calculates on the device.
 
-Jede gespeicherte Strukturänderung wird in der Tabelle `aenderungen` protokolliert (was, welche
-Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort **nicht**
-gespeichert. Die Function `aenderungen` läuft auf demselben Appwrite-Server und schickt keine Daten
-an Dritte.
+Every saved structure change is logged in the table `aenderungen` (what, which position, when, by
+which user ID). Name and email address are **not** stored there. The Function `aenderungen` runs on
+the same Appwrite server and sends no data to third parties.
 
-Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwendet.
+At the moment (development stage) only **made-up test data** is used.
 
-## Bekannte Grenzen
-- Die Anmeldung ist nur Voraussetzung für Rechte-Knöpfe: Das Organigramm selbst ist weiterhin ohne
-  Anmeldung lesbar. Die Auth-Richtlinien (Passwortlänge, Sitzungsdauer) stellt man in der
-  Appwrite-Konsole ein. Das Cookie zählt als technisch notwendig (keine Einwilligung nötig).
-- Gespeichert werden bisher die **Struktur** (anlegen, verschieben, Abteilung, entfernen) und die
-  **Inhalte** der Stellen (Titel, Aufgaben, Symbole, Markierung). Personen bleiben Entwurf (#40, Teil 2).
-- Die Function `aenderungen` läuft im Appwrite-Testprojekt (Git-Anbindung an `main`). Geprüft ist:
-  Sie startet und weist Nicht-Mitglieder ab. Ein erfolgreicher Schreibvorgang mit echter
-  Nutzersitzung ist noch nicht ausprobiert (die Entwicklungsumgebung erreicht Appwrite nicht direkt).
-- Gleichzeitige Änderungen: Die Function verlässt sich darauf, dass Appwrite beim Abschluss einer
-  Transaktion einen Konflikt meldet, wenn dieselbe Zeile (die Einrichtungszeile) inzwischen
-  geändert wurde. Das ist noch nicht nachgeprüft.
-- `.claude/settings.json` erlaubt Claude Code alle Aufrufe des Appwrite-MCP ohne Rückfrage
-  (Wunsch des Auftraggebers; es gibt nur ein Testprojekt). **Wer rooted übernimmt und eine
-  Live-Datenbank anbindet, sollte diese Freigabe entfernen.**
-- Eine Anfrage darf höchstens 40 Änderungen enthalten (Grenze von Appwrite: 100 Vorgänge je
-  Transaktion im kleinsten Tarif).
-- Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
-- Das Organigramm ist ohne Anmeldung lesbar (öffentlich). Außerhalb der Testumgebung erscheinen Namen
-  deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
-- Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
-  zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
+## Known limits
+- Signing in is only needed for the permission buttons: the org chart itself can still be read
+  without signing in. The auth rules (password length, session length) are set in the Appwrite
+  console. The cookie counts as technically necessary (no consent needed).
+- So far, the **structure** (add, move, department, remove) and the **content** of positions
+  (title, tasks, symbols, marker) are saved. People stay a draft (issue #40, part 2).
+- The Function `aenderungen` runs in the Appwrite test project (Git connection to `main`). What has
+  been checked: it starts and turns away non-members. A successful write with a real user session
+  has not been tried yet (the development environment cannot reach Appwrite directly).
+- Changes at the same time: the Function relies on Appwrite reporting a conflict when a
+  transaction is completed and the same row (the organization row) has been changed in the
+  meantime. This has not been checked yet.
+- `.claude/settings.json` allows Claude Code to use all Appwrite MCP calls without asking
+  (requested by the client; there is only a test project). **If you take over rooted and connect a
+  live database, remove this permission.**
+- One request may contain at most 40 changes (Appwrite limit: 100 operations per transaction in
+  the smallest plan).
+- Profile pictures are generated placeholders; real photos will come later through Appwrite
+  storage.
+- The org chart can be read without signing in (public). Outside the test environment, names are
+  therefore only shown for people with "public display allowed"; all other cards only show the
+  position.
+- Signed-in users could upload files to the storage buckets, even without linking them to a
+  person. Cleaning up such files will come with the Function `aufraeumen`.
 
-## Verwendete Bibliotheken
-| Bibliothek | Version | Wofür | Lizenz |
+## Libraries used
+| Library | Version | Used for | License |
 |---|---|---|---|
-| serde | 1.0.228 | Daten (JSON) lesen und schreiben | MIT oder Apache-2.0 |
-| serde_json | 1.0.154 | JSON | MIT oder Apache-2.0 |
-| (mittelbar) serde_core, serde_derive, itoa, memchr, zmij | siehe `Cargo.lock` | von serde_json benötigt | MIT / Apache-2.0 / Unlicense |
-| openruntimes-types-for-rust (im Code `openruntimes`) | 1.0.3 | Anschluss der Function an die Appwrite-Laufzeit (nur Function) | MIT |
-| appwrite (offizielles Rust-SDK) | 0.20.0 | Zugriff der Function auf Tabellen, Teams und Transaktionen | BSD-3-Clause |
-| wasm-bindgen | 0.2.130 | Rust-Kern als WebAssembly mit JavaScript verbinden (nur `kern-wasm`) | MIT oder Apache-2.0 |
-| tokio | 1.53.3 | führt das SDK aus (bringt das SDK ohnehin mit) | MIT |
+| serde | 1.0.228 | reading and writing data (JSON) | MIT or Apache-2.0 |
+| serde_json | 1.0.154 | JSON | MIT or Apache-2.0 |
+| (indirect) serde_core, serde_derive, itoa, memchr, zmij | see `Cargo.lock` | needed by serde_json | MIT / Apache-2.0 / Unlicense |
+| openruntimes-types-for-rust (in code: `openruntimes`) | 1.0.3 | connects the Function to the Appwrite runtime (Function only) | MIT |
+| appwrite (official Rust SDK) | 0.20.0 | lets the Function access tables, teams and transactions | BSD-3-Clause |
+| wasm-bindgen | 0.2.130 | connects the Rust core as WebAssembly with JavaScript (only `kern-wasm`) | MIT or Apache-2.0 |
+| tokio | 1.53.3 | runs the SDK (the SDK brings it anyway) | MIT |
+| (indirect, Function only) about 150 packages, e.g. reqwest, hyper, rustls | see `Cargo.lock` | HTTP and TLS for the SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
-App (`anwendung/`, npm-Pakete, festgelegt in `anwendung/bun.lock`):
+App (`anwendung/`, npm packages, pinned in `anwendung/bun.lock`):
 
-| Bibliothek | Version | Wofür | Lizenz |
+| Library | Version | Used for | License |
 |---|---|---|---|
-| next | 16.4.6 | Rahmen der App (Seiten auf dem Server erzeugen) | MIT |
-| react, react-dom | 19.2.9 | Oberfläche | MIT |
-| typescript | 6.0.3 | Typprüfung beim Entwickeln (nur Entwicklung, nicht im Betrieb) | Apache-2.0 |
-| @types/react, @types/react-dom | 19.2.18, 19.2.7 | Typbeschreibungen für React (nur Entwicklung) | MIT |
-| @types/node | 22.20.7 | Typbeschreibung der Standardmodule (`node:fs` …), die Bun mitbringt (nur Entwicklung; kein Node.js) | MIT |
-| (mittelbar) csstype, undici-types | 3.2.4, 6.21.0 | von den Typbeschreibungen benötigt (nur Entwicklung) | MIT |
+| next | 16.4.6 | app framework (creates pages on the server) | MIT |
+| react, react-dom | 19.2.9 | user interface | MIT |
+| typescript | 6.0.3 | type check during development (development only, not while running) | Apache-2.0 |
+| @types/react, @types/react-dom | 19.2.18, 19.2.7 | type descriptions for React (development only) | MIT |
+| @types/node | 22.20.7 | type description of the standard modules (`node:fs` …) that Bun provides (development only; no Node.js) | MIT |
+| (indirect) csstype, undici-types | 3.2.4, 6.21.0 | needed by the type descriptions (development only) | MIT |
 
-TypeScript 6.0.3 ist bewusst gewählt statt der neueren 7.x: Version 6 ist die letzte in
-JavaScript geschriebene Fassung, bringt keine weiteren Pakete mit und wird von Next.js direkt
-unterstützt. TypeScript 7 (neu in Go geschrieben) lädt je Betriebssystem ein eigenes Programmpaket.
-| (mittelbar, nur Function) rund 150 Pakete, u. a. reqwest, hyper, rustls | siehe `Cargo.lock` | HTTP und TLS für das SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
+TypeScript 6.0.3 was chosen on purpose instead of the newer 7.x: version 6 is the last version
+written in JavaScript, brings no further packages and is supported by Next.js directly.
+TypeScript 7 (rewritten in Go) downloads a separate program package for each operating system.
 
-Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt und mindestens
-14 Tage alt. Für die Function sind bewusst ältere Versionen gewählt, die noch mit Rust 1.83
-bauen (neuere appwrite- und tokio-Versionen verlangen Rust 1.85 bzw. 1.88). Weitere (Appwrite-CLI, Appwrite-SDKs, Astro …) sind geplant und warten auf
-Zustimmung, siehe Umsetzungsplan 12.1 und Roadmap.
+All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
+old. For the Function, older versions were chosen on purpose that still build with Rust 1.83
+(newer appwrite and tokio versions need Rust 1.85 or 1.88). More libraries (Appwrite CLI, Appwrite
+SDKs, Astro …) are planned and waiting for approval, see the implementation plan, section 12.1, and
+the roadmap.
 
-Zum Bauen des WebAssembly-Kerns dient das Werkzeug `wasm-bindgen-cli` 0.2.130 (MIT oder
-Apache-2.0, dasselbe Projekt wie `wasm-bindgen`); es läuft nur beim Bauen, nicht in der App.
+The WebAssembly core is built with the tool `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0, the same
+project as `wasm-bindgen`); it only runs while building, not in the app.
 
-Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bun 1.4.4 aus dem
-offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
+The automatic checks on GitHub use `actions/checkout` (MIT) and Bun 1.4.4 from the official npm
+package `bun` (MIT); both only run on GitHub, not in the app.
 
-## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (PostgreSQL als Datenbank-Engine festgelegt; Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+## Maintenance status
+Actively developed. Last updated: 15 Dec 2026 (project language switched to English; README
+translated; license section with disclaimer and invitation to contribute).
 
-## Lizenz
-EUPL 1.2, siehe [LICENSE](LICENSE).
+## License
+rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).
 
-## Ansprechpartner
-Wird von der einreichenden Einrichtung ergänzt.
+### No warranty, no liability – on purpose
+The EUPL says that rooted is provided **"as is"**, without any warranty (Article 7), and that the
+developers are **not liable** for damage caused by using it (Article 8). The only exceptions are
+the ones the law does not allow to exclude: damage caused on purpose (wilful misconduct) and
+damage caused directly to people. This is a deliberate choice, not small print:
+
+- **We cannot afford full security testing.** Professional security audits and penetration tests
+  cost far more than a small project like this can pay for – and far more than it would earn if
+  we sold it. Instead of selling software with a promise we cannot keep, we give it away openly.
+- **We love open source.** The developer of rooted loves open source and wants to give something
+  back to the community. Schools, kindergartens and organizations
+  should be able to use it, learn from it and change it – for free.
+
+**What this means for you:** You use rooted at your own risk. Before you store real personal data,
+check it yourself (or have it checked), especially security and data protection. The test data in
+this project is made up.
+
+### Please help make rooted better
+Because no company stands behind rooted, it grows up through the people who use it. You and your
+organization are warmly invited to:
+
+- **contribute code** – fixes, improvements, translations (pull requests are welcome);
+- **run tests and security checks** – and tell us what you found (please report security problems
+  privately first, not in a public issue);
+- **confirm that it works** – "we use version X with Y people, and it runs stably" helps others
+  decide;
+- **report problems and ideas** as issues;
+- **share your setup** – documentation, experience reports, adaptations for your organization.
+
+Every contribution, big or small, helps make rooted more mature and more trustworthy for everyone.
+By contributing, you agree that your contribution is published under the EUPL 1.2 as well.
+
+## Contact
+To be added by the organization that submits the project.

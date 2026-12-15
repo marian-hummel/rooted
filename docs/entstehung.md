@@ -421,3 +421,38 @@ Erkenntnisse beim Umbau:
 | #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+
+## 15 Dec 2026 – Project language English, license and liability (prompt, verbatim)
+> „setze ab jetzt in rooted alles so um, dass es auf englisch ist, also dass es so gecoded wird,
+> wie man es erwartet. Readme, Kommentare usw. sollen alles auf englisch sein, aber so einfach,
+> dass es jeder versteht. Ändere das im CLAUDE.md
+>
+> Außerdem soll im Readme erklärt werden, dass mit der Lizenz absichtlich die Haftung für die
+> Entwickler entfällt. Es soll deswegen öffentlich kostenlos zugänglich sein, weil eigene
+> Sicherheitstests nicht in dem Rahmen durchgeführt werden können, dass es sich zahlen würde und
+> weil ich open source liebe und gerne an die community weitergeben will. Die Nutzer und
+> Organisationen sollen sich frei fühlen zu comitten, Tests durchzuführen und die Stabilität des
+> Systems zu bestätigen oder sonst für die Allgemeinheit dazu beizutragen, dass es reifer wird."
+
+English translation: "From now on, do everything in rooted in English, coded the way people
+expect. README, comments etc. should all be in English, but so simple that everyone understands.
+Change this in CLAUDE.md. Also, the README should explain that the license deliberately removes the
+developers' liability. It is free and public because security testing on a scale that would pay off
+is not possible, and because I love open source and want to give back to the community. Users and
+organizations should feel free to commit, run tests, confirm the stability of the system, or
+otherwise help it mature for everyone."
+
+Decisions and assumptions:
+- `CLAUDE.md` gets a new section "Sprache" (language). `CLAUDE.md` itself stays in German for now,
+  because it is the client's working agreement (based on the VEBS template).
+- **Assumption:** Texts that users see in the app are not code. They stay multilingual; German
+  stays available as an app language.
+- **Assumption:** The switch happens step by step. Each touched file is translated; renaming folders
+  (`anwendung/`, `kern/` …), identifiers across many files and Appwrite names (tables, columns,
+  buckets, Functions) are separate, planned steps, because Appwrite names need a migration that is
+  first tested on the test database.
+- The license section describes EUPL Articles 7 and 8 correctly: liability is excluded except for
+  wilful misconduct and damage caused directly to people, which the EUPL itself keeps.
+- New entries in this file are written in English; the client's prompts are quoted in the original
+  and translated.
+

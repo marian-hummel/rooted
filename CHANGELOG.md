@@ -1,4 +1,19 @@
-# Änderungsprotokoll
+# Änderungsprotokoll (Changelog)
+
+## 15 Dec 2026 (27) – Project language: English; license explained
+- **Decision (client):** From now on, everything in rooted is written in English – code, comments,
+  README, changelog, docs, commit messages – in plain English that everyone can understand.
+  **Why:** This is what people expect from software, and it lets schools and developers outside
+  German-speaking countries understand and contribute. The rule is in `CLAUDE.md` ("Sprache").
+  Texts shown in the app stay multilingual (German stays available). Existing German files are
+  translated step by step whenever they are touched; renaming folders, identifiers and Appwrite
+  names happens in separate, planned steps (Appwrite names only with a migration script).
+- **README** translated into English.
+- **New README section "License":** explains that the EUPL 1.2 deliberately excludes warranty and
+  liability of the developers (Articles 7 and 8), why rooted is free and public (full security
+  testing is not affordable; love of open source and giving back), and invites users and
+  organizations to contribute code, tests, security checks and stability reports.
+- From this entry on, the changelog is written in English.
 
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),

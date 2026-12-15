@@ -6,15 +6,40 @@ und Kitas sollen es verstehen, übernehmen und mit KI für sich anpassen können
 Die Nutzer haben etwas Vorwissen, sind aber meist keine Entwickler.
 Behalte das bei jeder Änderung im Hinterkopf.
 
+### Sprache: Englisch (vom Auftraggeber am 15.12.2026 festgelegt, gilt für „rooted“)
+Ab jetzt wird in rooted alles auf **Englisch** geschrieben, so wie man es bei
+Software erwartet – damit Schulen, Kitas und Entwickler auch außerhalb des
+deutschen Sprachraums das Projekt verstehen und mitarbeiten können.
+- **Englisch:** Code (Namen von Variablen, Funktionen, Typen, Dateien, Ordnern),
+  Code-Kommentare, README.md, CHANGELOG.md, alles unter docs/, Commit-Nachrichten,
+  Testnamen, Fehlermeldungen in Logs, Hilfsskripte.
+- **Einfaches Englisch (Plain English):** kurze Sätze, gebräuchliche Wörter,
+  Fachbegriffe beim ersten Auftreten kurz erklären. Ziel: Auch jemand ohne
+  Entwicklerwissen und mit Schulenglisch versteht es.
+- **Ausnahme Oberfläche:** Texte, die Nutzer in der App sehen, sind kein Code.
+  Sie liegen zentral (z. B. `anwendung/src/lib/texte.ts`) und werden in mehreren
+  Sprachen angeboten; Deutsch bleibt als Sprache der App erhalten.
+- **Bestehender deutscher Bestand:** Jede Datei, die angefasst wird, wird dabei
+  ins Englische übertragen (Texte und Kommentare). Umbenennungen, die über eine
+  Datei hinausgehen (Ordner wie `anwendung/`, `kern/`, `funktionen/`, Bezeichner
+  in vielen Dateien), und alles, was Appwrite betrifft (Tabellen-, Spalten-,
+  Bucket- und Function-Kennungen), nur als eigener, geplanter Schritt – bei
+  Appwrite-Namen über ein Migrationsskript, das zuerst an der Testdatenbank
+  geprüft wird.
+- Mit mir (dem Auftraggeber) wird weiterhin auf Deutsch gesprochen.
+
 ### Dokumentation (verpflichtend, laufend pflegen)
-- README.md auf Deutsch, verständlich für Nicht-Entwickler, mit diesen Abschnitten:
-  Was macht die Anwendung, für wen ist sie gedacht; Voraussetzungen; Installation
-  Schritt für Schritt; Konfiguration; Bedienung; Datenschutzhinweis (welche Daten
-  werden wo verarbeitet); bekannte Grenzen; Pflegestatus; Lizenz; Ansprechpartner.
-- CHANGELOG.md: Jede Änderung mit Datum, was und warum.
+- README.md auf Englisch (einfaches Englisch, siehe oben), verständlich für
+  Nicht-Entwickler, mit diesen Abschnitten: What the app does and who it is for;
+  Requirements; Installation step by step; Configuration; How to use it;
+  Privacy (which data is processed where); Known limits; Maintenance status;
+  License (inkl. Haftungsausschluss und Einladung zum Mitmachen); Contact.
+- CHANGELOG.md: Jede Änderung mit Datum, was und warum (auf Englisch).
 - docs/entstehung.md: Halte die wesentlichen Anforderungen, Prompts und
-  Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können.
-- Kommentiere den Code auf Deutsch dort, wo die Absicht nicht offensichtlich ist.
+  Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können
+  (neue Einträge auf Englisch; Prompts des Auftraggebers wörtlich im Original
+  und mit englischer Übersetzung).
+- Kommentiere den Code auf Englisch dort, wo die Absicht nicht offensichtlich ist.
 - Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
 
 ### Externe KI-Dienste
@@ -44,7 +69,12 @@ Behalte das bei jeder Änderung im Hinterkopf.
 - Keine einrichtungsspezifischen Namen, Adressen oder Pfade fest einbauen.
 - Testdaten nur erfunden.
 - Lege eine LICENSE-Datei mit der EUPL 1.2 an und füge in jede Quelldatei
-  einen kurzen Lizenzhinweis ein.
+  einen kurzen Lizenzhinweis ein (auf Englisch, z. B.
+  `SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)`).
+- Die README erklärt, dass die Lizenz die Haftung der Entwickler bewusst
+  ausschließt (EUPL Art. 7 und 8), warum rooted deshalb kostenlos und öffentlich
+  ist, und lädt Nutzer und Einrichtungen ein, beizutragen (Code, Tests,
+  Sicherheitsprüfungen, Erfahrungsberichte). Diesen Abschnitt nicht entfernen.
 - Nutze nur Bibliotheken, deren Lizenz mit der EUPL vereinbar ist.
   Liste sie in der README auf.
 - Projekte laufen nicht unter Name oder Logo des VEBS, sondern unter dem
@@ -132,7 +162,7 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
   vorhanden) nie abschwächen oder umgehen. Meldet das Prüfskript etwas,
   halte an und erkläre mir in einfachen Worten, was es gefunden hat.
 
-### Pflegestatus
+### Pflegestatus (README: „Maintenance status“)
 - Trage in der README ein, ob das Projekt aktiv betreut wird und wann
   es zuletzt aktualisiert wurde.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
