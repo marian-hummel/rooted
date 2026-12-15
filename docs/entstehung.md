@@ -423,3 +423,15 @@ Erkenntnisse beim Umbau:
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
 | #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
 | #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
+
+
+## 14.12.2026 – Baum-Stil (Prompt: „… das ganze Organigramm vom Stil her etwas einem Baum ähnlich, die Wurzel Jesus in einem schönen Schriftzug und die Bibelstelle darunter … einstellbar: wirklich wie ein Baum oder ganz normal“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Umschalter | Einstellung `baumstil` = `baum` (Standard) oder `schlicht`, auf dem Gerät gespeichert, streng geprüft | Wunsch: einstellbar; gleiche Mechanik wie Farben/Schriften |
+| Umsetzung | Nur CSS und ein kleines SVG (`Wurzelwerk` in `Baum.tsx`); Klasse `stil-baum` bzw. `stil-schlicht` am Baum | Kein Build-Zusatz, keine Bibliothek, nichts von fremden Servern |
+| Schriftzug | Systemschriften mit Schreibschrift-Reihenfolge (Segoe Script, Snell Roundhand, Brush Script, Chancery, `cursive`) | Keine Fremdschrift laden; eigene Schrift der Einrichtung kommt später aus dem eigenen Dateispeicher |
+| Bibelstelle | Offenbarung 22,16: „Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.“ (Luther 1912; englisch KJV) | Eindeutigste Stelle für „Jesus ist die Wurzel“; beide Übersetzungen sind gemeinfrei (die Lutherbibel 2017 ist es nicht) |
+| Blätter | Zwei CSS-Blätter je Verbindung (`.blatt`), in Gruppen von Mitarbeitenden weggelassen | Gruppen haben schon einen Rahmen; sonst wird es unruhig |
+| Annahme | Vers/Quelle stehen in `lib/texte.ts`, noch nicht pro Einrichtung einstellbar | Erst bei Bedarf in die Einrichtungs-Daten verlagern |

@@ -32,6 +32,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Baumstil } from "../lib/einstellungen";
 import type { Texte } from "../lib/texte";
 import type { Knoten, Steuerung } from "../lib/typen";
 import Baum from "./Baum";
@@ -66,6 +67,7 @@ const ziel = (e: Event | { target: EventTarget | null }, auswahl: string) =>
 interface Eigenschaften {
   wurzeln: Knoten[];
   wurzelText: string;
+  stil: Baumstil;
   texte: Texte;
   treffer: Set<string> | null;
   /** Leitungen, die wegen einer Suche aufgeklappt sein müssen. */
@@ -78,7 +80,7 @@ interface Eigenschaften {
   steuerung: Ref<Steuerung>;
 }
 
-export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufklappen, bearbeiten, gewaehlt, onKarte, onDetails, onPlus, steuerung }: Eigenschaften) {
+export default function Organigramm({ wurzeln, wurzelText, stil, texte, treffer, aufklappen, bearbeiten, gewaehlt, onKarte, onDetails, onPlus, steuerung }: Eigenschaften) {
   const rahmen = useRef<HTMLDivElement>(null); // der sichtbare Ausschnitt
   const flaeche = useRef<HTMLDivElement>(null); // die verschobene und skalierte Fläche
   const anzeige = useRef<HTMLButtonElement>(null); // Prozentanzeige
@@ -370,6 +372,7 @@ export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufkl
           <Baum
             wurzeln={wurzeln}
             wurzelText={wurzelText}
+            stil={stil}
             zu={zu}
             treffer={treffer}
             gewaehlt={gewaehlt}
