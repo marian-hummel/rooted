@@ -415,6 +415,9 @@ Diese Einstellungen gelten im Testprojekt und werden für jede Einrichtung empfo
 - Noch offen (Issue #64): Zwei-Faktor-Anmeldung für Verwalter in der App.
 
 ## Bedienung
+**Als App installieren:** Im Browser (Chrome, Edge, Safari) „Zur Startseite hinzufügen“ bzw. „App installieren“
+wählen. Auf dem iPhone: Teilen-Symbol → „Zum Home-Bildschirm“. Ohne Internet startet die App bisher nur bis zu
+einer Hinweisseite; Daten der Einrichtung werden aus Datenschutzgründen nicht zwischengespeichert.
 - **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
 - **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
 - **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
@@ -543,7 +546,7 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Mitmach-Dateien, Entscheidungsnotizen; Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Installierbare Web-App; Mitmach-Dateien, Entscheidungsnotizen; Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Mitmachen
 Siehe [CONTRIBUTING.md](CONTRIBUTING.md) (Fehler melden, Änderungen vorschlagen), [SECURITY.md](SECURITY.md)
