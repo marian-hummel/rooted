@@ -120,3 +120,44 @@ export function loescheStelle(daten: Organigrammdaten, id: string): Organigrammd
     besetzungen: daten.besetzungen.filter((b) => b.stelle_id !== id),
   };
 }
+
+/** Alle Stellen unterhalb von `id` (ohne sie selbst). Schutz gegen Zyklen in kaputten Daten. */
+function nachfahren(daten: Organigrammdaten, id: string): Set<string> {
+  const weg = new Set<string>();
+  const offen = [id];
+  while (offen.length) {
+    const k = offen.pop() as string;
+    for (const s of daten.stellen) {
+      if (s.geleitet_von === k && !weg.has(s.$id) && s.$id !== id) {
+        weg.add(s.$id);
+        offen.push(s.$id);
+      }
+    }
+  }
+  return weg;
+}
+
+/** Stellen, unter die `id` gehängt werden darf (nicht sie selbst, nicht ihre Unterstellten). */
+export function moeglicheLeitungen(daten: Organigrammdaten, id: string, sprache: string, ohneTitel: string): { id: string; name: string }[] {
+  const gesperrt = nachfahren(daten, id);
+  gesperrt.add(id);
+  return daten.stellen
+    .filter((s) => !gesperrt.has(s.$id))
+    .map((s) => {
+      const t = leseI18n(s.titel_i18n);
+      return { id: s.$id, name: (t[sprache] ?? t.de ?? Object.values(t)[0] ?? ohneTitel).slice(0, 120) };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Hängt eine Stelle unter eine andere Leitung (null = direkt unter Jesus). Zyklen werden verweigert. */
+export function verschiebeStelle(daten: Organigrammdaten, id: string, neueLeitung: string | null): Organigrammdaten {
+  const stelle = daten.stellen.find((s) => s.$id === id);
+  if (!stelle || (stelle.geleitet_von ?? null) === neueLeitung) return daten;
+  if (neueLeitung !== null) {
+    if (neueLeitung === id || nachfahren(daten, id).has(neueLeitung) || !daten.stellen.some((s) => s.$id === neueLeitung)) return daten;
+  }
+  const geschwister = daten.stellen.filter((s) => (s.geleitet_von ?? null) === neueLeitung && s.$id !== id);
+  const sortierung = geschwister.reduce((m, s) => Math.max(m, typeof s.sortierung === "number" ? s.sortierung : 0), -1) + 1;
+  return { ...daten, stellen: daten.stellen.map((s) => (s.$id === id ? { ...s, geleitet_von: neueLeitung, sortierung } : s)) };
+}

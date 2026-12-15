@@ -66,3 +66,17 @@ test("Person: setzen, ändern, leeren; neue Stelle mit Person", () => {
   const neu = setzePerson(daten, id!, "Ali", "Test");
   assert.deepEqual(berechneAenderungen(start, neu).aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_person"]);
 });
+
+test("Verschieben: neue Leitung, Zyklus wird verweigert", async () => {
+  const { verschiebeStelle, moeglicheLeitungen } = await import("../src/lib/bearbeiten");
+  const d = verschiebeStelle(start, "c", "a");
+  assert.equal(d.stellen.find((s) => s.$id === "c")!.geleitet_von, "a");
+  assert.deepEqual(berechneAenderungen(start, d).aenderungen, [{ art: "stelle_verschieben", id: "c", neue_leitung: "a" }]);
+  // a unter c (c ist Unterstellte von a) → verweigert, Daten unverändert
+  assert.equal(verschiebeStelle(start, "a", "c"), start);
+  assert.equal(verschiebeStelle(start, "b", "b"), start);
+  // Auswahl: nicht sie selbst, nicht ihre Unterstellten
+  assert.deepEqual(moeglicheLeitungen(start, "b", "de", "-").map((x) => x.id), ["a"]);
+  // direkt unter Jesus
+  assert.equal(verschiebeStelle(start, "c", null).stellen.find((s) => s.$id === "c")!.geleitet_von, null);
+});
