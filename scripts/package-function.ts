@@ -1,70 +1,70 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Packt eine Rust-Function zu einem eigenständigen Ordner, den Appwrite bauen kann.
+// Packages a Rust Function into a self-contained folder that Appwrite can build.
 //
-// Warum? Appwrite kopiert beim Bauen nur den Ordner der Function. Die Function
-// `aenderungen` braucht aber den gemeinsamen Kern (`kern/`) daneben. Dieses Skript legt
-// deshalb eine Kopie des Kerns IN den Function-Ordner und passt den Pfad an – ohne
-// Zusatzbibliothek, nur mit Bun.
+// Why? When Appwrite builds a Function, it copies only the Function's own folder. But the
+// Function `changes` needs the shared core (`core/`) next to it. So this script puts a copy of
+// the core INTO the Function folder and fixes the path – without an extra library, only with Bun.
 //
-// Aufruf (im Projektstamm):
-//   bun scripts/function_packen.ts aenderungen
-// Ergebnis: dist/funktionen/aenderungen/ (steht in .gitignore). Diesen Ordner nennt
-// appwrite.config.json als `path`; die Appwrite-CLI lädt ihn mit `appwrite push functions`.
+// Run it (in the project root):
+//   bun scripts/package-function.ts changes
+//   bun scripts/package-function.ts cleanup
+// Result: dist/functions/<name>/ (listed in .gitignore). appwrite.config.json names this folder
+// as `path`; the Appwrite CLI uploads it with `appwrite push functions`.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const stamm = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Nur einfache Namen wie „aenderungen“ – kein Pfad, kein „..“. */
-export function pruefeName(name: unknown): string {
+/** Only simple names like "changes" – no path, no "..". */
+export function checkName(name: unknown): string {
   if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,40}$/.test(name)) {
-    throw new Error(`Ungültiger Function-Name: ${JSON.stringify(name)}`);
+    throw new Error(`Invalid Function name: ${JSON.stringify(name)}`);
   }
   return name;
 }
 
 /**
- * Schreibt die Cargo.toml der Function für den eigenständigen Ordner um:
- * `path = "../../kern"` → `path = "kern"`, und ein leerer `[workspace]`-Abschnitt,
- * damit Cargo nicht nach einem übergeordneten Arbeitsbereich sucht.
+ * Rewrites the Function's Cargo.toml for the self-contained folder:
+ * `path = "../../core"` → `path = "core"`, plus an empty `[workspace]` section,
+ * so that Cargo does not look for a workspace in a parent folder.
  */
-export function eigenstaendigeCargoToml(text: string): string {
-  const ersetzt = text.replace(/path\s*=\s*"\.\.\/\.\.\/kern"/g, 'path = "kern"');
-  return /^\[workspace\]/m.test(ersetzt) ? ersetzt : `${ersetzt.trimEnd()}\n\n[workspace]\n`;
+export function standaloneCargoToml(text: string): string {
+  const replaced = text.replace(/path\s*=\s*"\.\.\/\.\.\/core"/g, 'path = "core"');
+  return /^\[workspace\]/m.test(replaced) ? replaced : `${replaced.trimEnd()}\n\n[workspace]\n`;
 }
 
-export function packe(name: string, ziel: string = join(stamm, "dist", "funktionen")): string {
-  pruefeName(name);
-  const quelle = join(stamm, "funktionen", name);
-  if (!existsSync(join(quelle, "Cargo.toml"))) throw new Error(`Function ${name} gibt es nicht.`);
-  const ausgabe = join(ziel, name);
-  rmSync(ausgabe, { recursive: true, force: true });
-  mkdirSync(ausgabe, { recursive: true });
+export function packageFunction(name: string, target: string = join(root, "dist", "functions")): string {
+  checkName(name);
+  const source = join(root, "functions", name);
+  if (!existsSync(join(source, "Cargo.toml"))) throw new Error(`There is no Function ${name}.`);
+  const output = join(target, name);
+  rmSync(output, { recursive: true, force: true });
+  mkdirSync(output, { recursive: true });
 
-  cpSync(join(quelle, "src"), join(ausgabe, "src"), { recursive: true });
-  const toml = readFileSync(join(quelle, "Cargo.toml"), "utf8");
-  writeFileSync(join(ausgabe, "Cargo.toml"), eigenstaendigeCargoToml(toml));
-  // Lock-Datei des Arbeitsbereichs: dieselben, auf Rust 1.83 abgestimmten Versionen.
-  cpSync(join(stamm, "Cargo.lock"), join(ausgabe, "Cargo.lock"));
-  // Vom Kern nur, was zum Bauen nötig ist (keine Tests und Beispiele) – und nur, wenn die
-  // Function ihn überhaupt nutzt (`aufraeumen` braucht ihn nicht).
-  if (/path\s*=\s*"kern"/.test(eigenstaendigeCargoToml(toml))) {
-    mkdirSync(join(ausgabe, "kern"));
-    cpSync(join(stamm, "kern", "Cargo.toml"), join(ausgabe, "kern", "Cargo.toml"));
-    cpSync(join(stamm, "kern", "src"), join(ausgabe, "kern", "src"), { recursive: true });
+  cpSync(join(source, "src"), join(output, "src"), { recursive: true });
+  const toml = readFileSync(join(source, "Cargo.toml"), "utf8");
+  writeFileSync(join(output, "Cargo.toml"), standaloneCargoToml(toml));
+  // Lock file of the workspace: the same versions, chosen to work with Rust 1.83.
+  cpSync(join(root, "Cargo.lock"), join(output, "Cargo.lock"));
+  // From the core, only what is needed to build (no tests and examples) – and only if the
+  // Function uses it at all (`cleanup` does not need it).
+  if (/path\s*=\s*"core"/.test(standaloneCargoToml(toml))) {
+    mkdirSync(join(output, "core"));
+    cpSync(join(root, "core", "Cargo.toml"), join(output, "core", "Cargo.toml"));
+    cpSync(join(root, "core", "src"), join(output, "core", "src"), { recursive: true });
   }
-  cpSync(join(stamm, "LICENSE"), join(ausgabe, "LICENSE"));
-  return ausgabe;
+  cpSync(join(root, "LICENSE"), join(output, "LICENSE"));
+  return output;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const ausgabe = packe(process.argv[2] ?? "aenderungen");
-    console.log(`Gepackt: ${ausgabe}`);
+    const output = packageFunction(process.argv[2] ?? "changes");
+    console.log(`Packaged: ${output}`);
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

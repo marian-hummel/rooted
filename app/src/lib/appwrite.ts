@@ -1,116 +1,116 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Schlanker Zugriff auf die Appwrite-Datenbank über die REST-Schnittstelle.
-// Bewusst ohne Zusatzbibliothek (nur `fetch`), damit der Code überschaubar bleibt.
-// Alle Abfragen sind auf EINE Einrichtung beschränkt (Mandantentrennung).
+// Lean access to the Appwrite database through its REST interface.
+// On purpose without an extra library (only `fetch`), so that the code stays easy to follow.
+// Every query is limited to ONE organization (tenant separation).
 
-const SEITENGROESSE = 100; // Appwrite liefert höchstens 100 Zeilen je Abruf
-const MAX_SEITEN = 50; // Obergrenze: 5000 Zeilen je Tabelle (Schutz vor Überlastung)
+import type { Config } from "./config";
+import type { OrganizationRow, RawData, Tables } from "./types";
 
-import type { Konfig } from "./konfig";
-import type { EinrichtungZeile, Rohdaten, Tabellen } from "./typen";
+const PAGE_SIZE = 100; // Appwrite returns at most 100 rows per request
+const MAX_PAGES = 50; // upper limit: 5000 rows per table (protects against overload)
 
-const kodiere = encodeURIComponent;
+const encode = encodeURIComponent;
 
-/** Wie `fetch`; in Tests wird eine Attrappe übergeben. */
-export type Abrufen = (url: string | URL, init?: RequestInit) => Promise<Response>;
+/** Like `fetch`; tests pass a fake. */
+export type Fetcher = (url: string | URL, init?: RequestInit) => Promise<Response>;
 
-/** Die Teile der Konfiguration, die für den Abruf nötig sind. */
-export type AbrufKonfig = Pick<Konfig, "endpoint" | "projekt" | "schluessel" | "datenbank"> &
-  Partial<Pick<Konfig, "einrichtungId" | "cacheSekunden">>;
+/** The parts of the configuration that are needed for loading. */
+export type FetchConfig = Pick<Config, "endpoint" | "project" | "apiKey" | "database"> &
+  Partial<Pick<Config, "organizationId" | "cacheSeconds">>;
 
-/** Holt ALLE Zeilen einer Tabelle für eine Einrichtung (seitenweise). */
-export async function holeZeilen<T extends { $id: string } = { $id: string }>(
-  konf: AbrufKonfig,
-  tabelle: string,
-  einrichtungId: string,
-  abrufen: Abrufen = fetch,
+/** Fetches ALL rows of a table for one organization (page by page). */
+export async function fetchRows<T extends { $id: string } = { $id: string }>(
+  config: FetchConfig,
+  table: string,
+  organizationId: string,
+  fetcher: Fetcher = fetch,
 ): Promise<T[]> {
-  const zeilen: T[] = [];
-  let letzte: string | null = null;
+  const rows: T[] = [];
+  let lastId: string | null = null;
 
-  for (let seite = 0; seite < MAX_SEITEN; seite++) {
-    const abfragen: { method: string; attribute?: string; values: unknown[] }[] = [
-      { method: "equal", attribute: "einrichtung_id", values: [einrichtungId] },
-      { method: "limit", values: [SEITENGROESSE] },
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const queries: { method: string; attribute?: string; values: unknown[] }[] = [
+      { method: "equal", attribute: "organization_id", values: [organizationId] },
+      { method: "limit", values: [PAGE_SIZE] },
     ];
-    if (letzte) abfragen.push({ method: "cursorAfter", values: [letzte] });
+    if (lastId) queries.push({ method: "cursorAfter", values: [lastId] });
 
     const url = new URL(
-      `${konf.endpoint}/tablesdb/${kodiere(konf.datenbank)}/tables/${kodiere(tabelle)}/rows`,
+      `${config.endpoint}/tablesdb/${encode(config.database)}/tables/${encode(table)}/rows`,
     );
-    for (const a of abfragen) url.searchParams.append("queries[]", JSON.stringify(a));
+    for (const q of queries) url.searchParams.append("queries[]", JSON.stringify(q));
 
-    const antwort = await abrufen(url, {
+    const response = await fetcher(url, {
       headers: {
-        "X-Appwrite-Project": konf.projekt,
-        "X-Appwrite-Key": konf.schluessel,
+        "X-Appwrite-Project": config.project,
+        "X-Appwrite-Key": config.apiKey,
         Accept: "application/json",
       },
       cache: "no-store",
     });
-    if (!antwort.ok) {
-      // Keine Einzelheiten nach außen: Schlüssel/Adressen gehören nicht in Fehlermeldungen.
-      throw new Error(`Appwrite-Abruf der Tabelle „${tabelle}“ fehlgeschlagen (HTTP ${antwort.status}).`);
+    if (!response.ok) {
+      // No details to the outside: keys and addresses do not belong in error messages.
+      throw new Error(`Appwrite request for table “${table}” failed (HTTP ${response.status}).`);
     }
-    const daten = (await antwort.json()) as { rows?: unknown };
-    const neue: T[] = Array.isArray(daten.rows) ? daten.rows : [];
-    zeilen.push(...neue);
-    const letzteZeile = neue[neue.length - 1];
-    if (neue.length < SEITENGROESSE || !letzteZeile) break;
-    letzte = letzteZeile.$id;
+    const data = (await response.json()) as { rows?: unknown };
+    const newRows: T[] = Array.isArray(data.rows) ? data.rows : [];
+    rows.push(...newRows);
+    const lastRow = newRows[newRows.length - 1];
+    if (newRows.length < PAGE_SIZE || !lastRow) break;
+    lastId = lastRow.$id;
   }
-  return zeilen;
+  return rows;
 }
 
-// Zwischenspeicher im Arbeitsspeicher des Servers: gleiche Anfragen innerhalb weniger
-// Sekunden brauchen keine neuen Datenbankabrufe. Der Schlüssel enthält nie das Geheimnis.
-const zwischenspeicher = new Map<string, { bis: number; daten: Rohdaten }>();
-const MAX_EINTRAEGE = 20;
+// Cache in the server's memory: the same request within a few seconds needs no new
+// database requests. The cache key never contains the secret.
+const cache = new Map<string, { until: number; data: RawData }>();
+const MAX_CACHE_ENTRIES = 20;
 
-/** Lädt alles, was für die Baumansicht nötig ist, parallel (mit kurzem Zwischenspeicher). */
-export async function ladeOrganigramm(konf: AbrufKonfig, abrufen: Abrufen = fetch, jetzt: () => number = Date.now): Promise<Rohdaten> {
-  const sekunden = konf.cacheSekunden ?? 0;
-  if (sekunden <= 0) return ladeOrganigrammFrisch(konf, abrufen);
-  const schluessel = `${konf.endpoint}|${konf.projekt}|${konf.datenbank}|${konf.einrichtungId}`;
-  const treffer = zwischenspeicher.get(schluessel);
-  if (treffer && treffer.bis > jetzt()) return treffer.daten;
-  const daten = await ladeOrganigrammFrisch(konf, abrufen);
-  const aeltester = zwischenspeicher.keys().next().value;
-  if (zwischenspeicher.size >= MAX_EINTRAEGE && aeltester !== undefined) zwischenspeicher.delete(aeltester);
-  zwischenspeicher.set(schluessel, { bis: jetzt() + sekunden * 1000, daten });
-  return daten;
+/** Loads everything the tree view needs, in parallel (with a short cache). */
+export async function loadOrgChart(config: FetchConfig, fetcher: Fetcher = fetch, now: () => number = Date.now): Promise<RawData> {
+  const seconds = config.cacheSeconds ?? 0;
+  if (seconds <= 0) return loadOrgChartFresh(config, fetcher);
+  const key = `${config.endpoint}|${config.project}|${config.database}|${config.organizationId}`;
+  const hit = cache.get(key);
+  if (hit && hit.until > now()) return hit.data;
+  const data = await loadOrgChartFresh(config, fetcher);
+  const oldest = cache.keys().next().value;
+  if (cache.size >= MAX_CACHE_ENTRIES && oldest !== undefined) cache.delete(oldest);
+  cache.set(key, { until: now() + seconds * 1000, data });
+  return data;
 }
 
-async function ladeOrganigrammFrisch(konf: AbrufKonfig, abrufen: Abrufen): Promise<Rohdaten> {
-  const id = konf.einrichtungId ?? "";
-  const [einrichtung, abteilungen, stellen, personen, besetzungen, symbole, markierungen] = await Promise.all([
-    holeEinrichtung(konf, id, abrufen),
-    holeZeilen<Tabellen["abteilungen"][number]>(konf, "abteilungen", id, abrufen),
-    holeZeilen<Tabellen["stellen"][number]>(konf, "stellen", id, abrufen),
-    holeZeilen<Tabellen["personen"][number]>(konf, "personen", id, abrufen),
-    holeZeilen<Tabellen["besetzungen"][number]>(konf, "besetzungen", id, abrufen),
-    holeZeilen<Tabellen["symbole"][number]>(konf, "symbole", id, abrufen),
-    holeZeilen<Tabellen["markierungen"][number]>(konf, "markierungen", id, abrufen),
+async function loadOrgChartFresh(config: FetchConfig, fetcher: Fetcher): Promise<RawData> {
+  const id = config.organizationId ?? "";
+  const [organization, departments, positions, people, assignments, symbols, markers] = await Promise.all([
+    fetchOrganization(config, id, fetcher),
+    fetchRows<Tables["departments"][number]>(config, "departments", id, fetcher),
+    fetchRows<Tables["positions"][number]>(config, "positions", id, fetcher),
+    fetchRows<Tables["people"][number]>(config, "people", id, fetcher),
+    fetchRows<Tables["assignments"][number]>(config, "assignments", id, fetcher),
+    fetchRows<Tables["symbols"][number]>(config, "symbols", id, fetcher),
+    fetchRows<Tables["markers"][number]>(config, "markers", id, fetcher),
   ]);
-  return { einrichtung, abteilungen, stellen, personen, besetzungen, symbole, markierungen };
+  return { organization, departments, positions, people, assignments, symbols, markers };
 }
 
-async function holeEinrichtung(konf: AbrufKonfig, id: string, abrufen: Abrufen): Promise<EinrichtungZeile | null> {
-  const url = `${konf.endpoint}/tablesdb/${kodiere(konf.datenbank)}/tables/einrichtungen/rows/${kodiere(id)}`;
-  const antwort = await abrufen(url, {
-    headers: { "X-Appwrite-Project": konf.projekt, "X-Appwrite-Key": konf.schluessel, Accept: "application/json" },
+async function fetchOrganization(config: FetchConfig, id: string, fetcher: Fetcher): Promise<OrganizationRow | null> {
+  const url = `${config.endpoint}/tablesdb/${encode(config.database)}/tables/organizations/rows/${encode(id)}`;
+  const response = await fetcher(url, {
+    headers: { "X-Appwrite-Project": config.project, "X-Appwrite-Key": config.apiKey, Accept: "application/json" },
     cache: "no-store",
   });
-  if (antwort.status === 404) return null;
-  if (!antwort.ok) throw new Error(`Appwrite-Abruf der Einrichtung fehlgeschlagen (HTTP ${antwort.status}).`);
-  return (await antwort.json()) as EinrichtungZeile;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Appwrite request for the organization failed (HTTP ${response.status}).`);
+  return (await response.json()) as OrganizationRow;
 }
 
-/** Das gespeicherte Erscheinungsbild der Einrichtung (eine Zeile) oder null. */
-export async function ladeErscheinungsbild(konf: AbrufKonfig, abrufen: Abrufen = fetch): Promise<{ id: string; farben_json: string | null } | null> {
-  const zeilen = await holeZeilen<{ $id: string; farben_json?: string | null }>(konf, "erscheinungsbild", konf.einrichtungId ?? "", abrufen);
-  const z = zeilen[0];
-  return z ? { id: z.$id, farben_json: typeof z.farben_json === "string" ? z.farben_json : null } : null;
+/** The stored appearance of the organization (one row) or null. */
+export async function loadAppearance(config: FetchConfig, fetcher: Fetcher = fetch): Promise<{ id: string; theme_json: string | null } | null> {
+  const rows = await fetchRows<{ $id: string; theme_json?: string | null }>(config, "appearance", config.organizationId ?? "", fetcher);
+  const row = rows[0];
+  return row ? { id: row.$id, theme_json: typeof row.theme_json === "string" ? row.theme_json : null } : null;
 }

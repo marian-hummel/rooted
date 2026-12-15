@@ -1,23 +1,23 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Appwrite-Function `aufraeumen` – hält bei **jeder Site und jeder Function** des Projekts nur
-//! die neuesten [`logik::BEHALTEN`] Deployments und löscht ältere (Zeitplan: alle 60 Minuten,
-//! siehe `appwrite.config.json`).
+//! Appwrite Function `cleanup` – keeps only the newest [`logic::KEEP`] deployments of **every
+//! site and every Function** in the project and deletes older ones (schedule: every 60 minutes,
+//! see `appwrite.config.json`).
 //!
-//! Warum? Jeder Push erzeugt ein Deployment (eine Next.js-Site belegt rund 160 MB). Ohne
-//! Aufräumen ist der Speicher des Appwrite-Tarifs schnell voll, und Appwrite sperrt dann den
-//! API-Zugang des ganzen Projekts. Appwrite selbst kann nur nach Alter in Tagen aufräumen
-//! (`deploymentRetention`), nicht nach Anzahl.
+//! Why? Every push creates a deployment (a Next.js site takes about 160 MB). Without cleanup,
+//! the storage of the Appwrite plan fills up quickly, and Appwrite then blocks API access for the
+//! whole project. Appwrite itself can only clean up by age in days (`deploymentRetention`), not
+//! by count.
 //!
-//! Sicherheit: Das aktive Deployment, laufende Bauten und je Zweig `main` und `dev` der neueste
-//! fertige Stand bleiben immer erhalten (siehe [`logik::zu_loeschen`]). So zeigen die beiden
-//! Test-Adressen immer etwas. Die Function braucht nur die Rechte `sites.read`,
-//! `sites.write`, `functions.read` und `functions.write`; Endpunkt, Projekt und Schlüssel setzt
-//! Appwrite pro Aufruf selbst (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`,
-//! Kopfzeile `x-appwrite-key`). Es sind keine eigenen Zugangsdaten nötig.
+//! Safety: the active deployment, running builds and, for the branches `main` and `dev`, the
+//! newest ready deployment always stay (see [`logic::to_delete`]). So the two test addresses
+//! always show something. The Function only needs the scopes `sites.read`, `sites.write`,
+//! `functions.read` and `functions.write`; Appwrite sets endpoint, project and key on every call
+//! (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`, header `x-appwrite-key`).
+//! No credentials of our own are needed.
 
-pub mod logik;
+pub mod logic;
 
 use appwrite::enums::DeploymentStatus;
 use appwrite::models::Deployment;
@@ -25,163 +25,162 @@ use appwrite::query::Query;
 use appwrite::services::functions::Functions;
 use appwrite::services::sites::Sites;
 use appwrite::Client;
-use logik::{zu_loeschen, Eintrag, BEHALTEN};
+use logic::{to_delete, Entry, KEEP};
 use openruntimes::{Context, Response};
 
-/// Seitengröße beim Laden (Appwrite-Höchstwert je Abfrage).
-const SEITE: u32 = 100;
-/// Sicherung gegen Endlosschleifen: höchstens so viele Seiten je Site bzw. Function.
-const MAX_SEITEN: u32 = 50;
+/// Page size when loading (Appwrite's maximum per query).
+const PAGE_SIZE: u32 = 100;
+/// Guard against endless loops: at most this many pages per site or Function.
+const MAX_PAGES: u32 = 50;
 
-/// Einstieg, den die Appwrite-Laufzeit für Rust aufruft.
+/// Entry point that the Appwrite runtime for Rust calls.
 pub fn main(context: Context) -> Response {
-    let laufzeit = match tokio::runtime::Builder::new_current_thread()
+    let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     {
-        Ok(l) => l,
+        Ok(r) => r,
         Err(e) => {
-            context.error(format!("Laufzeit nicht gestartet: {e}"));
-            return context.res.text("Fehler", Some(500), None);
+            context.error(format!("Could not start runtime: {e}"));
+            return context.res.text("Error", Some(500), None);
         }
     };
-    match laufzeit.block_on(raeume_auf(&context)) {
-        Ok(anzahl) => {
-            context.log(format!("Fertig: {anzahl} alte Deployments gelöscht."));
-            context.res.text(format!("{anzahl} gelöscht"), None, None)
+    match runtime.block_on(clean_up(&context)) {
+        Ok(count) => {
+            context.log(format!("Done: deleted {count} old deployments."));
+            context.res.text(format!("{count} deleted"), None, None)
         }
         Err(text) => {
             context.error(text);
-            context.res.text("Fehler", Some(500), None)
+            context.res.text("Error", Some(500), None)
         }
     }
 }
 
-/// Wem die Deployments gehören: einer Site oder einer Function.
-enum Besitzer<'a> {
+/// Who owns the deployments: a site or a Function.
+enum Owner<'a> {
     Site(&'a Sites),
     Function(&'a Functions),
 }
 
-impl Besitzer<'_> {
-    fn art(&self) -> &'static str {
+impl Owner<'_> {
+    fn kind(&self) -> &'static str {
         match self {
-            Besitzer::Site(_) => "Site",
-            Besitzer::Function(_) => "Function",
+            Owner::Site(_) => "Site",
+            Owner::Function(_) => "Function",
         }
     }
 
-    async fn seite(&self, id: &str, nummer: u32) -> Result<Vec<Deployment>, String> {
-        let abfrage = Some(vec![
+    async fn page(&self, id: &str, number: u32) -> Result<Vec<Deployment>, String> {
+        let queries = Some(vec![
             Query::order_desc("$createdAt").to_string(),
-            Query::limit(SEITE).to_string(),
-            Query::offset(nummer * SEITE).to_string(),
+            Query::limit(PAGE_SIZE).to_string(),
+            Query::offset(number * PAGE_SIZE).to_string(),
         ]);
-        let liste = match self {
-            Besitzer::Site(s) => s.list_deployments(id, abfrage, None, Some(false)).await,
-            Besitzer::Function(f) => f.list_deployments(id, abfrage, None, Some(false)).await,
+        let list = match self {
+            Owner::Site(s) => s.list_deployments(id, queries, None, Some(false)).await,
+            Owner::Function(f) => f.list_deployments(id, queries, None, Some(false)).await,
         };
-        liste
-            .map(|l| l.deployments)
-            .map_err(|e| format!("Deployments nicht lesbar: {e}"))
+        list.map(|l| l.deployments)
+            .map_err(|e| format!("Could not read deployments: {e}"))
     }
 
-    async fn loesche(&self, id: &str, deployment: &str) -> Result<(), String> {
-        let ergebnis = match self {
-            Besitzer::Site(s) => s.delete_deployment(id, deployment).await,
-            Besitzer::Function(f) => f.delete_deployment(id, deployment).await,
+    async fn delete(&self, id: &str, deployment: &str) -> Result<(), String> {
+        let result = match self {
+            Owner::Site(s) => s.delete_deployment(id, deployment).await,
+            Owner::Function(f) => f.delete_deployment(id, deployment).await,
         };
-        ergebnis.map_err(|e| format!("Löschen von {deployment} fehlgeschlagen: {e}"))
+        result.map_err(|e| format!("Could not delete {deployment}: {e}"))
     }
 }
 
-async fn raeume_auf(context: &Context) -> Result<usize, String> {
-    let schluessel = context
+async fn clean_up(context: &Context) -> Result<usize, String> {
+    let key = context
         .req
         .headers
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case("x-appwrite-key"))
         .map(|(_, v)| v.clone())
         .filter(|v| !v.is_empty())
-        .ok_or("Kein Function-Schlüssel (x-appwrite-key) – Scopes prüfen.")?;
-    let umgebung = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
-    let (Some(endpunkt), Some(projekt)) = (
-        umgebung("APPWRITE_FUNCTION_API_ENDPOINT"),
-        umgebung("APPWRITE_FUNCTION_PROJECT_ID"),
+        .ok_or("No Function key (x-appwrite-key) – check the scopes.")?;
+    let env = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
+    let (Some(endpoint), Some(project)) = (
+        env("APPWRITE_FUNCTION_API_ENDPOINT"),
+        env("APPWRITE_FUNCTION_PROJECT_ID"),
     ) else {
-        return Err("Appwrite-Umgebungsvariablen fehlen.".into());
+        return Err("Appwrite environment variables are missing.".into());
     };
     let client = Client::new()
-        .set_endpoint(endpunkt)
-        .set_project(projekt)
-        .set_key(schluessel);
+        .set_endpoint(endpoint)
+        .set_project(project)
+        .set_key(key);
     let sites = Sites::new(&client);
     let functions = Functions::new(&client);
-    let alle = Some(vec![Query::limit(SEITE).to_string()]);
+    let all = Some(vec![Query::limit(PAGE_SIZE).to_string()]);
 
-    // (Besitzer, ID, aktives Deployment) für alle Sites und Functions sammeln.
-    let mut ziele = Vec::new();
-    match sites.list(alle.clone(), None, Some(false)).await {
-        Ok(l) => ziele.extend(
+    // Collect (owner, ID, active deployment) for all sites and Functions.
+    let mut targets = Vec::new();
+    match sites.list(all.clone(), None, Some(false)).await {
+        Ok(l) => targets.extend(
             l.sites
                 .into_iter()
-                .map(|s| (Besitzer::Site(&sites), s.id, s.deployment_id)),
+                .map(|s| (Owner::Site(&sites), s.id, s.deployment_id)),
         ),
-        Err(e) => context.error(format!("Sites nicht lesbar: {e}")),
+        Err(e) => context.error(format!("Could not read sites: {e}")),
     }
-    match functions.list(alle, None, Some(false)).await {
-        Ok(l) => ziele.extend(
+    match functions.list(all, None, Some(false)).await {
+        Ok(l) => targets.extend(
             l.functions
                 .into_iter()
-                .map(|f| (Besitzer::Function(&functions), f.id, f.deployment_id)),
+                .map(|f| (Owner::Function(&functions), f.id, f.deployment_id)),
         ),
-        Err(e) => context.error(format!("Functions nicht lesbar: {e}")),
+        Err(e) => context.error(format!("Could not read Functions: {e}")),
     }
-    if ziele.is_empty() {
-        return Err("Weder Sites noch Functions lesbar – Scopes prüfen.".into());
+    if targets.is_empty() {
+        return Err("Could read neither sites nor Functions – check the scopes.".into());
     }
 
-    let mut geloescht = 0;
-    for (besitzer, id, aktiv) in &ziele {
-        // Fehler bei einem Eintrag sollen die anderen nicht aufhalten.
-        match raeume_einen_auf(context, besitzer, id, aktiv).await {
-            Ok(n) => geloescht += n,
-            Err(e) => context.error(format!("{} {id}: {e}", besitzer.art())),
+    let mut deleted = 0;
+    for (owner, id, active) in &targets {
+        // An error with one target must not stop the others.
+        match clean_up_one(context, owner, id, active).await {
+            Ok(n) => deleted += n,
+            Err(e) => context.error(format!("{} {id}: {e}", owner.kind())),
         }
     }
-    Ok(geloescht)
+    Ok(deleted)
 }
 
-async fn raeume_einen_auf(
+async fn clean_up_one(
     context: &Context,
-    besitzer: &Besitzer<'_>,
+    owner: &Owner<'_>,
     id: &str,
-    aktiv: &str,
+    active: &str,
 ) -> Result<usize, String> {
-    let mut eintraege = Vec::new();
-    for nummer in 0..MAX_SEITEN {
-        let deployments = besitzer.seite(id, nummer).await?;
-        let anzahl = deployments.len();
-        eintraege.extend(deployments.into_iter().map(|d| Eintrag {
+    let mut entries = Vec::new();
+    for number in 0..MAX_PAGES {
+        let deployments = owner.page(id, number).await?;
+        let count = deployments.len();
+        entries.extend(deployments.into_iter().map(|d| Entry {
             id: d.id,
-            erstellt: d.created_at,
-            abgeschlossen: matches!(
+            created: d.created_at,
+            finished: matches!(
                 d.status,
                 DeploymentStatus::Ready | DeploymentStatus::Failed | DeploymentStatus::Canceled
             ),
-            bereit: matches!(d.status, DeploymentStatus::Ready),
-            zweig: d.provider_branch,
+            ready: matches!(d.status, DeploymentStatus::Ready),
+            branch: d.provider_branch,
         }));
-        if anzahl < SEITE as usize {
+        if count < PAGE_SIZE as usize {
             break;
         }
     }
     let mut n = 0;
-    for deployment in zu_loeschen(&eintraege, aktiv, BEHALTEN) {
-        besitzer.loesche(id, &deployment).await?;
+    for deployment in to_delete(&entries, active, KEEP) {
+        owner.delete(id, &deployment).await?;
         context.log(format!(
-            "{} {id}: Deployment {deployment} gelöscht.",
-            besitzer.art()
+            "{} {id}: deleted deployment {deployment}.",
+            owner.kind()
         ));
         n += 1;
     }

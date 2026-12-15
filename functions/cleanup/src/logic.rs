@@ -1,60 +1,60 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Reine Auswahlregel ohne Netzwerk (deshalb gut testbar): Welche Deployments werden gelöscht?
+//! Pure selection rule without network (so it is easy to test): which deployments are deleted?
 
-/// Wie viele Deployments je Site bzw. Function übrig bleiben (Vorgabe des Auftraggebers am
-/// 15.12.2026: „immer die letzten 5 deploys behalten, damit der Storage nicht voll läuft“).
-pub const BEHALTEN: usize = 5;
+/// How many deployments stay for each site or Function (the client's rule from
+/// 15 Dec 2026: "always keep the last 5 deploys, so that the storage does not fill up").
+pub const KEEP: usize = 5;
 
-/// Zweige, deren neuester fertiger Stand immer erhalten bleibt, auch wenn er älter ist als die
-/// [`BEHALTEN`] neuesten. An ihnen hängen die Test-Adressen (`rooted.appwrite.network` → `main`,
-/// `rooted-dev.appwrite.network` → `dev`). Würde dieser Stand gelöscht, zeigte die Adresse nur
-/// „This page is empty, activate a deployment“ (so geschehen am 15.12.2026).
-pub const GESCHUETZTE_ZWEIGE: [&str; 2] = ["main", "dev"];
+/// Branches whose newest finished deployment always stays, even if it is older than the
+/// [`KEEP`] newest. The test addresses depend on them (`rooted.appwrite.network` → `main`,
+/// `rooted-dev.appwrite.network` → `dev`). If that deployment were deleted, the address would
+/// only show "This page is empty, activate a deployment" (this happened on 15 Dec 2026).
+pub const PROTECTED_BRANCHES: [&str; 2] = ["main", "dev"];
 
-/// Ein Deployment, soweit die Regel es braucht.
+/// A deployment, as far as the rule needs it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Eintrag {
+pub struct Entry {
     pub id: String,
-    /// Erstellzeit als Text im Format von Appwrite (ISO 8601, UTC) – sortierbar als Text.
-    pub erstellt: String,
-    /// `true` bei „ready“, „failed“ oder „canceled“; `false`, solange noch gebaut wird.
-    pub abgeschlossen: bool,
-    /// `true` nur bei „ready“ (fertig gebaut und auslieferbar).
-    pub bereit: bool,
-    /// Git-Zweig, aus dem gebaut wurde; leer bei Hand-Uploads.
-    pub zweig: String,
+    /// Creation time as text in Appwrite's format (ISO 8601, UTC) – can be sorted as text.
+    pub created: String,
+    /// `true` for "ready", "failed" or "canceled"; `false` while it is still building.
+    pub finished: bool,
+    /// `true` only for "ready" (built and can be served).
+    pub ready: bool,
+    /// Git branch it was built from; empty for manual uploads.
+    pub branch: String,
 }
 
-/// Liefert die IDs, die gelöscht werden dürfen.
+/// Returns the IDs that may be deleted.
 ///
-/// - Die `behalten` neuesten Deployments bleiben (nach Erstellzeit).
-/// - Das **aktive** Deployment (`aktiv`) wird nie gelöscht, auch wenn es älter ist – sonst
-///   wäre die Website weg.
-/// - Je geschütztem Zweig ([`GESCHUETZTE_ZWEIGE`]) bleibt das **neueste fertige** Deployment,
-///   damit die an den Zweig gebundene Adresse immer etwas zeigt.
-/// - Deployments, die noch gebaut werden, werden nie gelöscht.
-pub fn zu_loeschen(eintraege: &[Eintrag], aktiv: &str, behalten: usize) -> Vec<String> {
-    let mut sortiert: Vec<&Eintrag> = eintraege.iter().collect();
-    // Neueste zuerst; bei gleicher Zeit entscheidet die ID, damit das Ergebnis immer gleich ist.
-    sortiert.sort_by(|a, b| b.erstellt.cmp(&a.erstellt).then_with(|| b.id.cmp(&a.id)));
+/// - The `keep` newest deployments stay (by creation time).
+/// - The **active** deployment (`active`) is never deleted, even if it is older – otherwise
+///   the website would be gone.
+/// - For each protected branch ([`PROTECTED_BRANCHES`]) the **newest ready** deployment stays,
+///   so that the address bound to the branch always shows something.
+/// - Deployments that are still building are never deleted.
+pub fn to_delete(entries: &[Entry], active: &str, keep: usize) -> Vec<String> {
+    let mut sorted: Vec<&Entry> = entries.iter().collect();
+    // Newest first; for the same time the ID decides, so the result is always the same.
+    sorted.sort_by(|a, b| b.created.cmp(&a.created).then_with(|| b.id.cmp(&a.id)));
 
-    // Je geschütztem Zweig das neueste fertige Deployment merken (Liste ist schon neueste zuerst).
-    let geschuetzt: Vec<&str> = GESCHUETZTE_ZWEIGE
+    // For each protected branch, remember the newest ready deployment (list is newest first).
+    let protected: Vec<&str> = PROTECTED_BRANCHES
         .iter()
-        .filter_map(|zweig| {
-            sortiert
+        .filter_map(|branch| {
+            sorted
                 .iter()
-                .find(|e| e.bereit && e.zweig == *zweig)
+                .find(|e| e.ready && e.branch == *branch)
                 .map(|e| e.id.as_str())
         })
         .collect();
 
-    sortiert
+    sorted
         .iter()
-        .skip(behalten)
-        .filter(|e| e.abgeschlossen && e.id != aktiv && !geschuetzt.contains(&e.id.as_str()))
+        .skip(keep)
+        .filter(|e| e.finished && e.id != active && !protected.contains(&e.id.as_str()))
         .map(|e| e.id.clone())
         .collect()
 }
@@ -63,84 +63,84 @@ pub fn zu_loeschen(eintraege: &[Eintrag], aktiv: &str, behalten: usize) -> Vec<S
 mod tests {
     use super::*;
 
-    /// Fertiges Deployment aus einem Arbeitszweig.
-    fn e(id: &str, zeit: u32, fertig: bool) -> Eintrag {
-        Eintrag {
+    /// Ready deployment from a work branch.
+    fn e(id: &str, minute: u32, done: bool) -> Entry {
+        Entry {
             id: id.into(),
-            erstellt: format!("2026-12-14T10:{zeit:02}:00.000+00:00"),
-            abgeschlossen: fertig,
-            bereit: fertig,
-            zweig: "claude/arbeit".into(),
+            created: format!("2026-12-14T10:{minute:02}:00.000+00:00"),
+            finished: done,
+            ready: done,
+            branch: "claude/work".into(),
         }
     }
 
-    fn reihe(n: u32) -> Vec<Eintrag> {
+    fn series(n: u32) -> Vec<Entry> {
         (0..n).map(|i| e(&format!("d{i}"), i, true)).collect()
     }
 
     #[test]
-    fn bis_fuenf_wird_nichts_geloescht() {
-        assert!(zu_loeschen(&reihe(5), "d4", BEHALTEN).is_empty());
+    fn nothing_is_deleted_up_to_five() {
+        assert!(to_delete(&series(5), "d4", KEEP).is_empty());
     }
 
     #[test]
-    fn aelteste_werden_geloescht() {
-        // d0 ist der Älteste, d6 der Neueste → d0 und d1 fliegen raus.
-        assert_eq!(zu_loeschen(&reihe(7), "d6", BEHALTEN), vec!["d1", "d0"]);
+    fn oldest_are_deleted() {
+        // d0 is the oldest, d6 the newest → d0 and d1 are removed.
+        assert_eq!(to_delete(&series(7), "d6", KEEP), vec!["d1", "d0"]);
     }
 
     #[test]
-    fn aktives_deployment_bleibt_auch_wenn_alt() {
-        assert_eq!(zu_loeschen(&reihe(7), "d0", BEHALTEN), vec!["d1"]);
+    fn active_deployment_stays_even_if_old() {
+        assert_eq!(to_delete(&series(7), "d0", KEEP), vec!["d1"]);
     }
 
     #[test]
-    fn laufender_bau_wird_nicht_geloescht() {
-        let mut l = reihe(7);
-        l[0].abgeschlossen = false;
-        l[0].bereit = false;
-        assert_eq!(zu_loeschen(&l, "d6", BEHALTEN), vec!["d1"]);
+    fn running_build_is_not_deleted() {
+        let mut l = series(7);
+        l[0].finished = false;
+        l[0].ready = false;
+        assert_eq!(to_delete(&l, "d6", KEEP), vec!["d1"]);
     }
 
     #[test]
-    fn reihenfolge_der_eingabe_ist_egal() {
-        let mut l = reihe(7);
+    fn input_order_does_not_matter() {
+        let mut l = series(7);
         l.reverse();
-        assert_eq!(zu_loeschen(&l, "d6", BEHALTEN), vec!["d1", "d0"]);
+        assert_eq!(to_delete(&l, "d6", KEEP), vec!["d1", "d0"]);
     }
 
     #[test]
-    fn neuester_dev_stand_bleibt_auch_wenn_alt() {
-        // Der Fehler vom 15.12.2026: dev ist nie „aktiv“ und wurde von neueren Arbeitszweigen
-        // verdrängt. Ältere dev-Stände dürfen weg, der neueste nicht.
-        let mut l = reihe(9);
-        l[0].zweig = "dev".into();
-        l[1].zweig = "dev".into();
-        assert_eq!(zu_loeschen(&l, "d8", BEHALTEN), vec!["d3", "d2", "d0"]);
+    fn newest_dev_deployment_stays_even_if_old() {
+        // The bug from 15 Dec 2026: dev is never "active" and was pushed out by newer work
+        // branches. Older dev deployments may go, the newest may not.
+        let mut l = series(9);
+        l[0].branch = "dev".into();
+        l[1].branch = "dev".into();
+        assert_eq!(to_delete(&l, "d8", KEEP), vec!["d3", "d2", "d0"]);
     }
 
     #[test]
-    fn neuester_main_stand_bleibt_auch_wenn_nicht_aktiv() {
-        let mut l = reihe(8);
-        l[0].zweig = "main".into();
-        assert_eq!(zu_loeschen(&l, "d7", BEHALTEN), vec!["d2", "d1"]);
+    fn newest_main_deployment_stays_even_if_not_active() {
+        let mut l = series(8);
+        l[0].branch = "main".into();
+        assert_eq!(to_delete(&l, "d7", KEEP), vec!["d2", "d1"]);
     }
 
     #[test]
-    fn fehlgeschlagener_dev_bau_schuetzt_nicht() {
-        // Der neueste dev-Bau ist fehlgeschlagen → die Adresse zeigt weiter den letzten fertigen.
-        let mut l = reihe(8);
-        l[0].zweig = "dev".into();
-        l[1].zweig = "dev".into();
-        l[1].bereit = false; // fehlgeschlagen, aber abgeschlossen
-        assert_eq!(zu_loeschen(&l, "d7", BEHALTEN), vec!["d2", "d1"]);
+    fn failed_dev_build_does_not_protect() {
+        // The newest dev build failed → the address keeps showing the last ready one.
+        let mut l = series(8);
+        l[0].branch = "dev".into();
+        l[1].branch = "dev".into();
+        l[1].ready = false; // failed, but finished
+        assert_eq!(to_delete(&l, "d7", KEEP), vec!["d2", "d1"]);
     }
 
     #[test]
-    fn aehnliche_zweignamen_sind_nicht_geschuetzt() {
-        let mut l = reihe(7);
-        l[0].zweig = "develop".into();
-        l[1].zweig = "main-alt".into();
-        assert_eq!(zu_loeschen(&l, "d6", BEHALTEN), vec!["d1", "d0"]);
+    fn similar_branch_names_are_not_protected() {
+        let mut l = series(7);
+        l[0].branch = "develop".into();
+        l[1].branch = "main-old".into();
+        assert_eq!(to_delete(&l, "d6", KEEP), vec!["d1", "d0"]);
     }
 }

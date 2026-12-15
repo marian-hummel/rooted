@@ -1,199 +1,194 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Reine Logik der Function `aenderungen` – ohne Netz und ohne Datenbank, darum
-//! vollständig mit Unit-Tests prüfbar. `lib.rs` holt die Daten aus Appwrite, ruft
-//! diese Funktionen auf und schreibt das Ergebnis zurück.
+//! Pure logic of the Function `changes` – no network and no database, so it can be fully
+//! tested with unit tests. `lib.rs` gets the data from Appwrite, calls these functions and
+//! writes the result back.
 //!
-//! Ablauf einer Anfrage:
-//! 1. [`lies_anfrage`] – Größe, Form und Kennungen prüfen,
-//! 2. Zeilen aus Appwrite → [`stelle_aus_zeile`] → `kern::aenderung::wende_alle_an`,
-//! 3. [`plane`] – welche Zeilen müssen angelegt, geändert, gelöscht werden?
-//! 4. [`protokoll`] – je übernommener Änderung eine Zeile für die Tabelle `aenderungen`,
-//! 5. [`antwort`] – Ergebnis je Änderung in derselben Reihenfolge wie die Anfrage.
+//! Steps of a request:
+//! 1. [`read_request`] – check size, shape and IDs,
+//! 2. rows from Appwrite → [`position_from_row`] → `rooted_core::change::apply_all`,
+//! 3. [`plan_positions`] – which rows must be created, updated, deleted?
+//! 4. [`log_row`] – one row in the table `change_log` per applied change,
+//! 5. [`response`] – the result of each change, in the same order as the request.
 
-use rooted_core::aenderung::{Ablehnung, Aenderung, Anfragefehler};
-use rooted_core::baum::{ist_gueltige_id, Stelle};
-use rooted_core::rechte::Datenquelle;
+use rooted_core::change::{Change, Rejection, RequestError};
+use rooted_core::permissions::DataSource;
+use rooted_core::tree::{is_valid_id, Position};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Größte erlaubte Anfrage in Bytes (Schutz vor übergroßen Eingaben).
-pub const MAX_ANFRAGE_BYTES: usize = 256 * 1024;
-/// Höchstens so viele Änderungen pro Anfrage. Grund: Appwrite erlaubt im
-/// kleinsten Tarif 100 Vorgänge je Transaktion; jede Änderung braucht bis zu
-/// zwei (Zeile + Protokoll), ein Platz bleibt für die Einrichtungszeile.
-pub const MAX_AENDERUNGEN: usize = 40;
-/// Mehr Stellen lädt die Function nicht (Schutz vor Überlast).
-pub const MAX_STELLEN: usize = 5000;
-/// Spaltengrößen aus `appwrite.config.json`.
-const MAX_TITEL_BYTES: usize = 2000;
-const MAX_EINZELHEITEN_BYTES: usize = 4000;
+/// Largest allowed request in bytes (protection against oversized input).
+pub const MAX_REQUEST_BYTES: usize = 256 * 1024;
+/// At most this many changes per request. Reason: in the smallest plan, Appwrite allows
+/// 100 operations per transaction; each change needs up to two (row + log), and one place
+/// is kept for the organization row.
+pub const MAX_CHANGES: usize = 40;
+/// The Function does not load more positions than this (protection against overload).
+pub const MAX_POSITIONS: usize = 5000;
+/// Column sizes from `appwrite.config.json`.
+const MAX_TITLE_BYTES: usize = 2000;
+const MAX_DETAILS_BYTES: usize = 4000;
+/// Longest allowed `actor` value in `change_log`.
+const MAX_ACTOR_CHARS: usize = 128;
+/// Generated IDs for people and assignments are cut to this length before a number may be added.
+const MAX_ID_STEM_CHARS: usize = 30;
 
-/// Die Anfrage der App. Unbekannte Felder werden abgelehnt.
+/// The request from the app. Unknown fields are rejected.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Anfrage {
-    /// Kennung der Einrichtung = Kennung ihres Appwrite-Teams.
-    pub einrichtung_id: String,
-    pub aenderungen: Vec<Aenderung>,
-    /// Bezeichnungen neuer Stellen je Sprache, z. B. `{"neu1":{"de":"Hausmeister"}}`.
-    /// Nur für Stellen, die in dieser Anfrage angelegt werden.
+pub struct Request {
+    /// ID of the organization = ID of its Appwrite team.
+    pub organization_id: String,
+    pub changes: Vec<Change>,
+    /// Titles of new positions per language, for example `{"new1":{"de":"Hausmeister"}}`.
+    /// Only for positions that are created in this request.
     #[serde(default)]
-    pub titel: BTreeMap<String, BTreeMap<String, String>>,
+    pub titles: BTreeMap<String, BTreeMap<String, String>>,
 }
 
-/// Sprachkürzel wie `de`, `en`, `pt-br`.
-fn ist_sprachkuerzel(s: &str) -> bool {
+/// Language codes such as `de`, `en`, `pt-br`.
+fn is_language_code(s: &str) -> bool {
     (2..=10).contains(&s.len())
         && s.chars().all(|c| c.is_ascii_lowercase() || c == '-')
         && !s.starts_with('-')
 }
 
-/// Liest und prüft den Text der Anfrage.
-pub fn lies_anfrage(text: &str) -> Result<Anfrage, Anfragefehler> {
-    if text.len() > MAX_ANFRAGE_BYTES {
-        return Err(Anfragefehler::AnfrageZuGross);
+/// Reads and checks the text of the request.
+pub fn read_request(text: &str) -> Result<Request, RequestError> {
+    if text.len() > MAX_REQUEST_BYTES {
+        return Err(RequestError::RequestTooLarge);
     }
-    let anfrage: Anfrage =
-        serde_json::from_str(text).map_err(|_| Anfragefehler::AnfrageUngueltig)?;
-    if !ist_gueltige_id(&anfrage.einrichtung_id) {
-        return Err(Anfragefehler::AnfrageUngueltig);
+    let request: Request =
+        serde_json::from_str(text).map_err(|_| RequestError::InvalidRequest)?;
+    if !is_valid_id(&request.organization_id) {
+        return Err(RequestError::InvalidRequest);
     }
-    if anfrage.aenderungen.len() > MAX_AENDERUNGEN {
-        return Err(Anfragefehler::AnfrageZuGross);
+    if request.changes.len() > MAX_CHANGES {
+        return Err(RequestError::RequestTooLarge);
     }
-    for (id, sprachen) in &anfrage.titel {
-        let json_laenge = serde_json::to_string(sprachen).map_or(usize::MAX, |s| s.len());
-        if !ist_gueltige_id(id)
-            || sprachen.keys().any(|k| !ist_sprachkuerzel(k))
-            || json_laenge > MAX_TITEL_BYTES
+    for (id, languages) in &request.titles {
+        let json_length = serde_json::to_string(languages).map_or(usize::MAX, |s| s.len());
+        if !is_valid_id(id)
+            || languages.keys().any(|k| !is_language_code(k))
+            || json_length > MAX_TITLE_BYTES
         {
-            return Err(Anfragefehler::AnfrageUngueltig);
+            return Err(RequestError::InvalidRequest);
         }
     }
-    Ok(anfrage)
+    Ok(request)
 }
 
-/// Text einer Spalte; leer oder fehlend = `None`.
-fn text(daten: &HashMap<String, Value>, spalte: &str) -> Option<String> {
-    daten
-        .get(spalte)
+/// Text of a column; empty or missing = `None`.
+fn text(data: &HashMap<String, Value>, column: &str) -> Option<String> {
+    data.get(column)
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .map(str::to_string)
 }
 
-/// Eine Zeile der Tabelle `stellen` als Stelle des Kerns.
-pub fn stelle_aus_zeile(id: &str, daten: &HashMap<String, Value>) -> Stelle {
-    let sortierung = daten
-        .get("sortierung")
+/// A row of the table `positions` as a position of the core.
+pub fn position_from_row(id: &str, data: &HashMap<String, Value>) -> Position {
+    let sort_order = data
+        .get("sort_order")
         .and_then(Value::as_i64)
         .unwrap_or(0)
         .clamp(i32::MIN as i64, i32::MAX as i64) as i32;
-    Stelle {
+    Position {
         id: id.to_string(),
-        geleitet_von: text(daten, "geleitet_von"),
-        abteilung: text(daten, "abteilung_id"),
-        sortierung,
+        led_by: text(data, "led_by"),
+        department: text(data, "department_id"),
+        sort_order,
     }
 }
 
-/// Modus der Einrichtung aus ihrer Zeile. Unbekannte Werte gelten als
-/// „synchronisiert“ – das ist der strengere Modus (sicherer Standard).
-pub fn datenquelle(daten: &HashMap<String, Value>) -> Datenquelle {
-    match daten.get("datenquelle").and_then(Value::as_str) {
-        None | Some("manuell") => Datenquelle::Manuell,
-        Some(_) => Datenquelle::Synchronisiert,
+/// Mode of the organization from its row. Unknown values count as "synced" – that is the
+/// stricter mode (safe default).
+pub fn data_source(data: &HashMap<String, Value>) -> DataSource {
+    match data.get("data_source").and_then(Value::as_str) {
+        None | Some("manual") => DataSource::Manual,
+        Some(_) => DataSource::Synced,
     }
 }
 
-/// Was in die Tabelle `stellen` geschrieben werden muss.
+/// What must be written to the table `positions`.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Schreiben {
-    /// Neue Zeile mit vollständigen Daten.
-    Anlegen {
-        id: String,
-        daten: Value,
-    },
-    /// Nur die geänderten Spalten.
-    Aendern {
-        id: String,
-        daten: Value,
-    },
-    Loeschen {
-        id: String,
-    },
+pub enum PositionWrite {
+    /// New row with complete data.
+    Create { id: String, data: Value },
+    /// Only the changed columns.
+    Update { id: String, data: Value },
+    Delete { id: String },
 }
 
-/// Vergleicht die Stellen vor und nach den Änderungen und plant die Schreibvorgänge:
-/// zuerst Löschen, dann Anlegen, dann Ändern (jeweils in der Reihenfolge von `nachher`).
-pub fn plane(
-    einrichtung_id: &str,
-    vorher: &[Stelle],
-    nachher: &[Stelle],
-    titel: &BTreeMap<String, BTreeMap<String, String>>,
-) -> Vec<Schreiben> {
-    let alt: HashMap<&str, &Stelle> = vorher.iter().map(|s| (s.id.as_str(), s)).collect();
-    let neu_ids: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
-    let mut plan: Vec<Schreiben> = vorher
+/// Compares the positions before and after the changes and plans the writes:
+/// first delete, then create, then update (each in the order of `after`).
+pub fn plan_positions(
+    organization_id: &str,
+    before: &[Position],
+    after: &[Position],
+    titles: &BTreeMap<String, BTreeMap<String, String>>,
+) -> Vec<PositionWrite> {
+    let old: HashMap<&str, &Position> = before.iter().map(|p| (p.id.as_str(), p)).collect();
+    let new_ids: HashSet<&str> = after.iter().map(|p| p.id.as_str()).collect();
+    let mut plan: Vec<PositionWrite> = before
         .iter()
-        .filter(|s| !neu_ids.contains(s.id.as_str()))
-        .map(|s| Schreiben::Loeschen { id: s.id.clone() })
+        .filter(|p| !new_ids.contains(p.id.as_str()))
+        .map(|p| PositionWrite::Delete { id: p.id.clone() })
         .collect();
-    let mut aendern = Vec::new();
-    for s in nachher {
-        match alt.get(s.id.as_str()) {
+    let mut updates = Vec::new();
+    for p in after {
+        match old.get(p.id.as_str()) {
             None => {
-                let t = titel.get(&s.id).cloned().unwrap_or_default();
-                plan.push(Schreiben::Anlegen {
-                    id: s.id.clone(),
-                    daten: json!({
-                        "einrichtung_id": einrichtung_id,
-                        "titel_i18n": serde_json::to_string(&t).unwrap_or_else(|_| "{}".into()),
-                        "geleitet_von": s.geleitet_von,
-                        "abteilung_id": s.abteilung,
-                        "sortierung": s.sortierung,
-                        "quelle": "manuell",
+                let t = titles.get(&p.id).cloned().unwrap_or_default();
+                plan.push(PositionWrite::Create {
+                    id: p.id.clone(),
+                    data: json!({
+                        "organization_id": organization_id,
+                        "title_i18n": serde_json::to_string(&t).unwrap_or_else(|_| "{}".into()),
+                        "led_by": p.led_by,
+                        "department_id": p.department,
+                        "sort_order": p.sort_order,
+                        "source": "manual",
                     }),
                 });
             }
-            Some(a) => {
+            Some(o) => {
                 let mut d = Map::new();
-                if a.geleitet_von != s.geleitet_von {
-                    d.insert("geleitet_von".into(), json!(s.geleitet_von));
+                if o.led_by != p.led_by {
+                    d.insert("led_by".into(), json!(p.led_by));
                 }
-                if a.abteilung != s.abteilung {
-                    d.insert("abteilung_id".into(), json!(s.abteilung));
+                if o.department != p.department {
+                    d.insert("department_id".into(), json!(p.department));
                 }
-                if a.sortierung != s.sortierung {
-                    d.insert("sortierung".into(), json!(s.sortierung));
+                if o.sort_order != p.sort_order {
+                    d.insert("sort_order".into(), json!(p.sort_order));
                 }
                 if !d.is_empty() {
-                    aendern.push(Schreiben::Aendern {
-                        id: s.id.clone(),
-                        daten: Value::Object(d),
+                    updates.push(PositionWrite::Update {
+                        id: p.id.clone(),
+                        data: Value::Object(d),
                     });
                 }
             }
         }
     }
-    plan.extend(aendern);
+    plan.extend(updates);
     plan
 }
 
-/// Schreibvorgänge für die Inhalte (Titel, Aufgaben, Symbole, Markierung) der **übernommenen**
-/// Änderungen `StelleInhalt`. Nur für Stellen, die nach allen Änderungen noch existieren
-/// (wurde die Stelle in derselben Anfrage entfernt, entfällt der Vorgang). Die Texte je Sprache
-/// ersetzen das ganze Feld und werden als JSON-Text gespeichert (wie `titel_i18n` bisher).
-pub fn plane_inhalt(
-    nachher: &[Stelle],
-    aenderungen: &[Aenderung],
-    ergebnisse: &[Result<(), Ablehnung>],
-) -> Vec<Schreiben> {
-    let vorhanden: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
-    let als_text = |m: &BTreeMap<String, String>| {
+/// Writes for the content (title, tasks, symbols, marker) of the **applied** changes
+/// `PositionContent`. Only for positions that still exist after all changes (if the position
+/// was removed in the same request, the write is dropped). The texts per language replace the
+/// whole field and are stored as JSON text (like `title_i18n`).
+pub fn plan_content(
+    after: &[Position],
+    changes: &[Change],
+    results: &[Result<(), Rejection>],
+) -> Vec<PositionWrite> {
+    let existing: HashSet<&str> = after.iter().map(|p| p.id.as_str()).collect();
+    let as_text = |m: &BTreeMap<String, String>| {
         if m.is_empty() {
             Value::Null
         } else {
@@ -201,514 +196,530 @@ pub fn plane_inhalt(
         }
     };
     let mut plan = Vec::new();
-    for (a, e) in aenderungen.iter().zip(ergebnisse) {
-        let Aenderung::StelleInhalt {
+    for (c, r) in changes.iter().zip(results) {
+        let Change::PositionContent {
             id,
-            titel,
-            aufgaben,
-            symbole,
-            markierung,
-        } = a
+            title,
+            tasks,
+            symbols,
+            marker,
+        } = c
         else {
             continue;
         };
-        if e.is_err() || !vorhanden.contains(id.as_str()) {
+        if r.is_err() || !existing.contains(id.as_str()) {
             continue;
         }
         let mut d = Map::new();
-        if let Some(t) = titel {
-            d.insert("titel_i18n".into(), als_text(t));
+        if let Some(t) = title {
+            d.insert("title_i18n".into(), as_text(t));
         }
-        if let Some(t) = aufgaben {
-            d.insert("aufgaben_i18n".into(), als_text(t));
+        if let Some(t) = tasks {
+            d.insert("tasks_i18n".into(), as_text(t));
         }
-        if let Some(sy) = symbole {
-            d.insert("symbole".into(), json!(sy));
+        if let Some(s) = symbols {
+            d.insert("symbols".into(), json!(s));
         }
-        if let Some(m) = markierung {
+        if let Some(m) = marker {
             d.insert(
-                "markierung_id".into(),
+                "marker_id".into(),
                 if m.is_empty() { Value::Null } else { json!(m) },
             );
         }
         if !d.is_empty() {
-            plan.push(Schreiben::Aendern {
+            plan.push(PositionWrite::Update {
                 id: id.clone(),
-                daten: Value::Object(d),
+                data: Value::Object(d),
             });
         }
     }
     plan
 }
 
-/// Eine Besetzung (Zeile der Tabelle `besetzungen`), so viel wie wir zum Planen brauchen.
+/// An assignment (row of the table `assignments`), as much as we need for planning.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BesetzungsZeile {
+pub struct AssignmentRow {
     pub id: String,
-    pub stelle_id: String,
+    pub position_id: String,
     pub person_id: String,
 }
 
-/// Eine Besetzung aus einer Datenbankzeile.
-pub fn besetzung_aus_zeile(id: &str, daten: &HashMap<String, Value>) -> BesetzungsZeile {
-    BesetzungsZeile {
+/// An assignment from a database row.
+pub fn assignment_from_row(id: &str, data: &HashMap<String, Value>) -> AssignmentRow {
+    AssignmentRow {
         id: id.to_string(),
-        stelle_id: text(daten, "stelle_id").unwrap_or_default(),
-        person_id: text(daten, "person_id").unwrap_or_default(),
+        position_id: text(data, "position_id").unwrap_or_default(),
+        person_id: text(data, "person_id").unwrap_or_default(),
     }
 }
 
-/// Was in `personen` bzw. `besetzungen` geschrieben werden muss.
+/// What must be written to `people` or `assignments`.
 #[derive(Debug, Clone, PartialEq)]
-pub enum PersonenSchreiben {
-    PersonAnlegen { id: String, daten: Value },
-    PersonAendern { id: String, daten: Value },
-    PersonLoeschen { id: String },
-    BesetzungAnlegen { id: String, daten: Value },
-    BesetzungLoeschen { id: String },
+pub enum PeopleWrite {
+    CreatePerson { id: String, data: Value },
+    UpdatePerson { id: String, data: Value },
+    DeletePerson { id: String },
+    CreateAssignment { id: String, data: Value },
+    DeleteAssignment { id: String },
 }
 
-/// Gibt es etwas zu tun? Dann müssen die Besetzungen geladen werden.
-pub fn braucht_besetzungen(
-    vorher: &[Stelle],
-    nachher: &[Stelle],
-    aenderungen: &[Aenderung],
-    ergebnisse: &[Result<(), Ablehnung>],
+/// Is there anything to do? Then the assignments must be loaded.
+pub fn needs_assignments(
+    before: &[Position],
+    after: &[Position],
+    changes: &[Change],
+    results: &[Result<(), Rejection>],
 ) -> bool {
-    let weg = vorher.len()
-        > nachher
+    let removed = before.len()
+        > after
             .iter()
-            .filter(|s| vorher.iter().any(|v| v.id == s.id))
+            .filter(|p| before.iter().any(|b| b.id == p.id))
             .count();
-    weg || aenderungen
-        .iter()
-        .zip(ergebnisse)
-        .any(|(a, e)| e.is_ok() && matches!(a, Aenderung::StellePerson { .. }))
+    removed
+        || changes
+            .iter()
+            .zip(results)
+            .any(|(c, r)| r.is_ok() && matches!(c, Change::PositionPerson { .. }))
 }
 
-/// Freie Kennung der Form `vorsilbe_stelle` (höchstens 36 Zeichen, nie schon vergeben).
-fn freie_kennung(vorsilbe: &str, stelle: &str, belegt: &mut HashSet<String>) -> String {
-    let stamm: String = format!("{vorsilbe}_{stelle}").chars().take(30).collect();
-    let mut kandidat = stamm.clone();
+/// Free ID of the form `prefix_position` (at most 36 characters, never taken before).
+fn free_id(prefix: &str, position: &str, taken: &mut HashSet<String>) -> String {
+    let stem: String = format!("{prefix}_{position}")
+        .chars()
+        .take(MAX_ID_STEM_CHARS)
+        .collect();
+    let mut candidate = stem.clone();
     let mut n = 2;
-    while belegt.contains(&kandidat) {
-        kandidat = format!("{stamm}_{n}");
+    while taken.contains(&candidate) {
+        candidate = format!("{stem}_{n}");
         n += 1;
     }
-    belegt.insert(kandidat.clone());
-    kandidat
+    taken.insert(candidate.clone());
+    candidate
 }
 
-/// Plant die Änderungen an Personen und Besetzungen:
-/// * entfernte Stellen verlieren ihre Besetzung (und Personen ohne weitere Besetzung),
-/// * `StellePerson` setzt bzw. ändert die Person einer Stelle; beide Namen leer = unbesetzt.
+/// Plans the changes to people and assignments:
+/// * removed positions lose their assignment (and people without another assignment),
+/// * `PositionPerson` sets or changes the person of a position; both names empty = empty position.
 ///
-/// `personen_ids`: alle schon vergebenen Personen-Kennungen der Einrichtung (gegen Doppelte).
-pub fn plane_personen(
-    einrichtung_id: &str,
-    vorher: &[Stelle],
-    nachher: &[Stelle],
-    aenderungen: &[Aenderung],
-    ergebnisse: &[Result<(), Ablehnung>],
-    besetzungen: &[BesetzungsZeile],
-    personen_ids: &HashSet<String>,
-) -> Vec<PersonenSchreiben> {
-    let bestehend: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
-    let mut aktuell: Vec<BesetzungsZeile> = besetzungen.to_vec();
-    let mut belegte_personen = personen_ids.clone();
-    let mut belegte_besetzungen: HashSet<String> =
-        besetzungen.iter().map(|b| b.id.clone()).collect();
-    let mut plan: Vec<PersonenSchreiben> = Vec::new();
-    // Personen, die gelöscht oder neu angelegt wurden: die Reihenfolge der Vorgänge bleibt erhalten.
-    let mut verwaist: Vec<String> = Vec::new();
+/// `person_ids`: all person IDs already used in the organization (against duplicates).
+pub fn plan_people(
+    organization_id: &str,
+    before: &[Position],
+    after: &[Position],
+    changes: &[Change],
+    results: &[Result<(), Rejection>],
+    assignments: &[AssignmentRow],
+    person_ids: &HashSet<String>,
+) -> Vec<PeopleWrite> {
+    let existing: HashSet<&str> = after.iter().map(|p| p.id.as_str()).collect();
+    let mut current: Vec<AssignmentRow> = assignments.to_vec();
+    let mut taken_people = person_ids.clone();
+    let mut taken_assignments: HashSet<String> =
+        assignments.iter().map(|a| a.id.clone()).collect();
+    let mut plan: Vec<PeopleWrite> = Vec::new();
+    // People who lost their assignment; a list (not a set) keeps the order of the writes.
+    let mut orphaned: Vec<String> = Vec::new();
 
-    // Besetzungen einer Stelle entfernen und die Personen merken, die dadurch frei werden.
-    let leere = |stelle: &str,
-                 aktuell: &mut Vec<BesetzungsZeile>,
-                 plan: &mut Vec<PersonenSchreiben>,
-                 verwaist: &mut Vec<String>| {
-        let (weg, bleibt): (Vec<_>, Vec<_>) =
-            aktuell.drain(..).partition(|b| b.stelle_id == stelle);
-        *aktuell = bleibt;
-        for b in weg {
-            plan.push(PersonenSchreiben::BesetzungLoeschen { id: b.id });
-            if !verwaist.contains(&b.person_id) {
-                verwaist.push(b.person_id);
+    // Remove the assignments of a position and remember the people who become free.
+    let clear = |position: &str,
+                 current: &mut Vec<AssignmentRow>,
+                 plan: &mut Vec<PeopleWrite>,
+                 orphaned: &mut Vec<String>| {
+        let (gone, stay): (Vec<_>, Vec<_>) =
+            current.drain(..).partition(|a| a.position_id == position);
+        *current = stay;
+        for a in gone {
+            plan.push(PeopleWrite::DeleteAssignment { id: a.id });
+            if !orphaned.contains(&a.person_id) {
+                orphaned.push(a.person_id);
             }
         }
     };
 
-    for v in vorher {
-        if !bestehend.contains(v.id.as_str()) {
-            leere(&v.id, &mut aktuell, &mut plan, &mut verwaist);
+    for b in before {
+        if !existing.contains(b.id.as_str()) {
+            clear(&b.id, &mut current, &mut plan, &mut orphaned);
         }
     }
-    for (a, e) in aenderungen.iter().zip(ergebnisse) {
-        let Aenderung::StellePerson {
+    for (c, r) in changes.iter().zip(results) {
+        let Change::PositionPerson {
             id,
-            vorname,
-            nachname,
-        } = a
+            first_name,
+            last_name,
+        } = c
         else {
             continue;
         };
-        if e.is_err() || !bestehend.contains(id.as_str()) {
+        if r.is_err() || !existing.contains(id.as_str()) {
             continue;
         }
-        let (v, n) = (vorname.trim().to_string(), nachname.trim().to_string());
-        if v.is_empty() && n.is_empty() {
-            leere(id, &mut aktuell, &mut plan, &mut verwaist);
+        let (first, last) = (first_name.trim().to_string(), last_name.trim().to_string());
+        if first.is_empty() && last.is_empty() {
+            clear(id, &mut current, &mut plan, &mut orphaned);
             continue;
         }
-        let namen = json!({ "vorname": v, "nachname": n });
-        if let Some(b) = aktuell.iter().find(|b| b.stelle_id == *id) {
-            // Bestehende Besetzung: nur den Namen der Person ändern.
-            plan.push(PersonenSchreiben::PersonAendern {
-                id: b.person_id.clone(),
-                daten: namen,
+        let names = json!({ "first_name": first, "last_name": last });
+        if let Some(a) = current.iter().find(|a| a.position_id == *id) {
+            // Existing assignment: only change the name of the person.
+            plan.push(PeopleWrite::UpdatePerson {
+                id: a.person_id.clone(),
+                data: names,
             });
         } else {
-            let pid = freie_kennung("p", id, &mut belegte_personen);
-            let bid = freie_kennung("b", id, &mut belegte_besetzungen);
-            plan.push(PersonenSchreiben::PersonAnlegen {
-                id: pid.clone(),
-                daten: json!({
-                    "einrichtung_id": einrichtung_id,
-                    "vorname": v,
-                    "nachname": n,
-                    "aktiv": true,
-                    "oeffentlich_erlaubt": false,
+            // Prefixes "p" (person) and "b" (assignment) are kept from earlier versions,
+            // so that generated IDs stay the same.
+            let person_id = free_id("p", id, &mut taken_people);
+            let assignment_id = free_id("b", id, &mut taken_assignments);
+            plan.push(PeopleWrite::CreatePerson {
+                id: person_id.clone(),
+                data: json!({
+                    "organization_id": organization_id,
+                    "first_name": first,
+                    "last_name": last,
+                    "active": true,
+                    "public_allowed": false,
                 }),
             });
-            plan.push(PersonenSchreiben::BesetzungAnlegen {
-                id: bid.clone(),
-                daten: json!({
-                    "einrichtung_id": einrichtung_id,
-                    "stelle_id": id,
-                    "person_id": pid,
-                    "anteil_prozent": 100,
+            plan.push(PeopleWrite::CreateAssignment {
+                id: assignment_id.clone(),
+                data: json!({
+                    "organization_id": organization_id,
+                    "position_id": id,
+                    "person_id": person_id,
+                    "percentage": 100,
                 }),
             });
-            aktuell.push(BesetzungsZeile {
-                id: bid,
-                stelle_id: id.clone(),
-                person_id: pid,
+            current.push(AssignmentRow {
+                id: assignment_id,
+                position_id: id.clone(),
+                person_id,
             });
         }
     }
-    // Personen ohne Besetzung löschen (nur solche, die wir gerade freigegeben haben).
-    for pid in verwaist {
-        if !aktuell.iter().any(|b| b.person_id == pid) {
-            plan.push(PersonenSchreiben::PersonLoeschen { id: pid });
+    // Delete people without an assignment (only those we have just freed).
+    for person_id in orphaned {
+        if !current.iter().any(|a| a.person_id == person_id) {
+            plan.push(PeopleWrite::DeletePerson { id: person_id });
         }
     }
     plan
 }
 
-/// Kennung des Objekts, das eine Änderung betrifft.
-fn objekt_id(a: &Aenderung) -> &str {
-    match a {
-        Aenderung::StelleAnlegen { stelle } => &stelle.id,
-        Aenderung::StelleVerschieben { id, .. }
-        | Aenderung::StelleZuordnen { id, .. }
-        | Aenderung::StelleInhalt { id, .. }
-        | Aenderung::StellePerson { id, .. }
-        | Aenderung::StelleEntfernen { id } => id,
+/// ID of the object that a change is about.
+fn object_id(c: &Change) -> &str {
+    match c {
+        Change::CreatePosition { position } => &position.id,
+        Change::MovePosition { id, .. }
+        | Change::AssignDepartment { id, .. }
+        | Change::PositionContent { id, .. }
+        | Change::PositionPerson { id, .. }
+        | Change::RemovePosition { id } => id,
     }
 }
 
-/// Zeile für die Tabelle `aenderungen` (Protokoll: wer hat wann was geändert).
-/// Es wird nur die Nutzer-Kennung gespeichert, kein Name und keine E-Mail.
-/// Protokolliert werden nur übernommene Änderungen (`ergebnis`, Zielschema #11).
-pub fn protokoll(einrichtung_id: &str, nutzer_id: &str, aenderung: &Aenderung) -> Value {
-    let wert = serde_json::to_value(aenderung).unwrap_or(Value::Null);
-    let art = wert["art"].as_str().unwrap_or("unbekannt").to_string();
-    let mut einzelheiten = serde_json::to_string(&wert).unwrap_or_default();
-    if einzelheiten.len() > MAX_EINZELHEITEN_BYTES {
-        // Gekürzt statt abgelehnt: das Protokoll darf eine Änderung nie verhindern.
-        einzelheiten = "{\"gekuerzt\":true}".into();
+/// Row for the table `change_log` (who changed what and when).
+/// Only the user ID is stored, no name and no email.
+/// Only applied changes are logged (`result`, target schema #11).
+pub fn log_row(organization_id: &str, user_id: &str, change: &Change) -> Value {
+    let value = serde_json::to_value(change).unwrap_or(Value::Null);
+    let change_type = value["type"].as_str().unwrap_or("unknown").to_string();
+    let mut details = serde_json::to_string(&value).unwrap_or_default();
+    if details.len() > MAX_DETAILS_BYTES {
+        // Shortened instead of rejected: the log must never stop a change.
+        details = "{\"truncated\":true}".into();
     }
-    let akteur: String = format!("user:{nutzer_id}").chars().take(128).collect();
+    let actor: String = format!("user:{user_id}")
+        .chars()
+        .take(MAX_ACTOR_CHARS)
+        .collect();
     json!({
-        "einrichtung_id": einrichtung_id,
-        "art": art,
-        "objekt_id": objekt_id(aenderung),
-        "akteur": akteur,
-        "quelle": "manuell",
-        "ergebnis": "uebernommen",
-        "einzelheiten": einzelheiten,
+        "organization_id": organization_id,
+        "type": change_type,
+        "object_id": object_id(change),
+        "actor": actor,
+        "source": "manual",
+        "result": "applied",
+        "details": details,
     })
 }
 
-/// Antwort an die App: je Änderung `{"ok":true}` oder `{"ok":false,"grund":{…}}`.
-pub fn antwort(ergebnisse: &[Result<(), Ablehnung>]) -> Value {
-    let liste: Vec<Value> = ergebnisse
+/// Answer to the app: for each change `{"ok":true}` or `{"ok":false,"reason":{…}}`.
+pub fn response(results: &[Result<(), Rejection>]) -> Value {
+    let list: Vec<Value> = results
         .iter()
-        .map(|e| match e {
+        .map(|r| match r {
             Ok(()) => json!({ "ok": true }),
-            Err(grund) => json!({ "ok": false, "grund": grund }),
+            Err(reason) => json!({ "ok": false, "reason": reason }),
         })
         .collect();
-    json!({ "ergebnisse": liste })
+    json!({ "results": list })
 }
 
-/// Antwort, wenn die ganze Anfrage scheitert, mit passendem HTTP-Status.
-pub fn fehlerantwort(fehler: Anfragefehler) -> (Value, u16) {
-    let status = match fehler {
-        Anfragefehler::NichtAngemeldet => 401,
-        Anfragefehler::KeinMitglied => 403,
-        Anfragefehler::AnfrageUngueltig => 400,
-        Anfragefehler::AnfrageZuGross => 413,
-        Anfragefehler::EinrichtungUnbekannt => 404,
-        Anfragefehler::Serverfehler => 500,
+/// Answer when the whole request fails, with the matching HTTP status.
+pub fn error_response(error: RequestError) -> (Value, u16) {
+    let status = match error {
+        RequestError::NotSignedIn => 401,
+        RequestError::NotAMember => 403,
+        RequestError::InvalidRequest => 400,
+        RequestError::RequestTooLarge => 413,
+        RequestError::UnknownOrganization => 404,
+        RequestError::ServerError => 500,
     };
-    (json!({ "fehler": fehler }), status)
+    (json!({ "error": error }), status)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rooted_core::aenderung::{wende_alle_an, Kontext};
-    use rooted_core::rechte::{Akteur, Rolle};
+    use rooted_core::change::{apply_all, Context};
+    use rooted_core::permissions::{Actor, Role};
+    use rooted_core::tree::TreeError;
 
-    fn zeile(paare: &[(&str, Value)]) -> HashMap<String, Value> {
-        paare
+    fn row(pairs: &[(&str, Value)]) -> HashMap<String, Value> {
+        pairs
             .iter()
             .map(|(k, v)| (k.to_string(), v.clone()))
             .collect()
     }
 
     #[test]
-    fn anfrage_wird_gelesen() {
-        let a = lies_anfrage(
-            r#"{"einrichtung_id":"musterschule","aenderungen":[
-                {"art":"stelle_verschieben","id":"a","neue_leitung":"b"}],
-                "titel":{"neu":{"de":"Hausmeister"}}}"#,
+    fn request_is_read() {
+        let r = read_request(
+            r#"{"organization_id":"musterschule","changes":[
+                {"type":"move_position","id":"a","new_leader":"b"}],
+                "titles":{"new":{"de":"Hausmeister"}}}"#,
         )
         .unwrap();
-        assert_eq!(a.einrichtung_id, "musterschule");
-        assert_eq!(a.aenderungen.len(), 1);
+        assert_eq!(r.organization_id, "musterschule");
+        assert_eq!(r.changes.len(), 1);
     }
 
     #[test]
-    fn fehlerhafte_anfragen_werden_abgelehnt() {
-        let faelle = [
-            "kein json",
-            r#"{"einrichtung_id":"x","aenderungen":[],"boese":1}"#,
-            r#"{"einrichtung_id":"a b","aenderungen":[]}"#,
-            r#"{"einrichtung_id":"x","aenderungen":[{"art":"alles_loeschen"}]}"#,
-            r#"{"einrichtung_id":"x","aenderungen":[],"titel":{"neu":{"DE!":"x"}}}"#,
-            r#"{"einrichtung_id":"x","aenderungen":[],"titel":{"a/b":{"de":"x"}}}"#,
+    fn broken_requests_are_rejected() {
+        let cases = [
+            "not json",
+            r#"{"organization_id":"x","changes":[],"evil":1}"#,
+            r#"{"organization_id":"a b","changes":[]}"#,
+            r#"{"organization_id":"x","changes":[{"type":"delete_everything"}]}"#,
+            r#"{"organization_id":"x","changes":[],"titles":{"new":{"DE!":"x"}}}"#,
+            r#"{"organization_id":"x","changes":[],"titles":{"a/b":{"de":"x"}}}"#,
         ];
-        for f in faelle {
+        for c in cases {
             assert_eq!(
-                lies_anfrage(f).unwrap_err(),
-                Anfragefehler::AnfrageUngueltig,
-                "{f}"
+                read_request(c).unwrap_err(),
+                RequestError::InvalidRequest,
+                "{c}"
             );
         }
     }
 
     #[test]
-    fn zu_grosse_anfragen_werden_abgelehnt() {
-        let eine = r#"{"art":"stelle_entfernen","id":"a"}"#;
-        let viele = vec![eine; MAX_AENDERUNGEN + 1].join(",");
-        let text = format!(r#"{{"einrichtung_id":"x","aenderungen":[{viele}]}}"#);
+    fn too_large_requests_are_rejected() {
+        let one = r#"{"type":"remove_position","id":"a"}"#;
+        let many = vec![one; MAX_CHANGES + 1].join(",");
+        let text = format!(r#"{{"organization_id":"x","changes":[{many}]}}"#);
         assert_eq!(
-            lies_anfrage(&text).unwrap_err(),
-            Anfragefehler::AnfrageZuGross
+            read_request(&text).unwrap_err(),
+            RequestError::RequestTooLarge
         );
-        let riesig = "x".repeat(MAX_ANFRAGE_BYTES + 1);
+        let huge = "x".repeat(MAX_REQUEST_BYTES + 1);
         assert_eq!(
-            lies_anfrage(&riesig).unwrap_err(),
-            Anfragefehler::AnfrageZuGross
+            read_request(&huge).unwrap_err(),
+            RequestError::RequestTooLarge
         );
-        let langer_titel = "y".repeat(MAX_TITEL_BYTES);
+        let long_title = "y".repeat(MAX_TITLE_BYTES);
         let text = format!(
-            r#"{{"einrichtung_id":"x","aenderungen":[],"titel":{{"n":{{"de":"{langer_titel}"}}}}}}"#
+            r#"{{"organization_id":"x","changes":[],"titles":{{"n":{{"de":"{long_title}"}}}}}}"#
         );
         assert_eq!(
-            lies_anfrage(&text).unwrap_err(),
-            Anfragefehler::AnfrageUngueltig
+            read_request(&text).unwrap_err(),
+            RequestError::InvalidRequest
         );
     }
 
     #[test]
-    fn zeilen_werden_zu_stellen() {
-        let s = stelle_aus_zeile(
+    fn rows_become_positions() {
+        let p = position_from_row(
             "lk",
-            &zeile(&[
-                ("geleitet_von", json!("sl")),
-                ("abteilung_id", json!("")),
-                ("sortierung", json!(3)),
-                ("titel_i18n", json!("{}")),
+            &row(&[
+                ("led_by", json!("sl")),
+                ("department_id", json!("")),
+                ("sort_order", json!(3)),
+                ("title_i18n", json!("{}")),
             ]),
         );
-        assert_eq!(s.geleitet_von.as_deref(), Some("sl"));
-        assert_eq!(s.abteilung, None);
-        assert_eq!(s.sortierung, 3);
-        let leer = stelle_aus_zeile("x", &zeile(&[("geleitet_von", Value::Null)]));
-        assert_eq!(leer.geleitet_von, None);
+        assert_eq!(p.led_by.as_deref(), Some("sl"));
+        assert_eq!(p.department, None);
+        assert_eq!(p.sort_order, 3);
+        let empty = position_from_row("x", &row(&[("led_by", Value::Null)]));
+        assert_eq!(empty.led_by, None);
     }
 
     #[test]
-    fn unbekannte_datenquelle_ist_streng() {
-        assert_eq!(datenquelle(&zeile(&[])), Datenquelle::Manuell);
+    fn unknown_data_source_is_strict() {
+        assert_eq!(data_source(&row(&[])), DataSource::Manual);
         assert_eq!(
-            datenquelle(&zeile(&[("datenquelle", json!("manuell"))])),
-            Datenquelle::Manuell
+            data_source(&row(&[("data_source", json!("manual"))])),
+            DataSource::Manual
         );
         assert_eq!(
-            datenquelle(&zeile(&[("datenquelle", json!("irgendwas"))])),
-            Datenquelle::Synchronisiert
+            data_source(&row(&[("data_source", json!("something"))])),
+            DataSource::Synced
         );
     }
 
     #[test]
-    fn plan_schreibt_nur_was_sich_aendert() {
-        let vorher = vec![
-            Stelle::neu("gf", None),
-            Stelle::neu("sl", Some("gf")),
-            Stelle::neu("lk", Some("sl")),
-            Stelle::neu("hm", Some("gf")),
+    fn plan_only_writes_what_changes() {
+        let before = vec![
+            Position::new("gf", None),
+            Position::new("sl", Some("gf")),
+            Position::new("lk", Some("sl")),
+            Position::new("hm", Some("gf")),
         ];
-        let mut nachher = vorher.clone();
-        let rolle = Rolle::admin();
-        let kontext = Kontext {
-            akteur: Akteur::Nutzer(&rolle),
-            modus: Datenquelle::Manuell,
+        let mut after = before.clone();
+        let role = Role::admin();
+        let context = Context {
+            actor: Actor::User(&role),
+            mode: DataSource::Manual,
         };
-        let aenderungen: Vec<Aenderung> = serde_json::from_str(
-            r#"[{"art":"stelle_entfernen","id":"hm"},
-                {"art":"stelle_anlegen","stelle":{"id":"neu","geleitet_von":"sl"}},
-                {"art":"stelle_verschieben","id":"lk","neue_leitung":"gf"}]"#,
+        let changes: Vec<Change> = serde_json::from_str(
+            r#"[{"type":"remove_position","id":"hm"},
+                {"type":"create_position","position":{"id":"new","led_by":"sl"}},
+                {"type":"move_position","id":"lk","new_leader":"gf"}]"#,
         )
         .unwrap();
-        let ergebnisse = wende_alle_an(&mut nachher, &aenderungen, kontext);
-        assert!(ergebnisse.iter().all(Result::is_ok));
+        let results = apply_all(&mut after, &changes, context);
+        assert!(results.iter().all(Result::is_ok));
 
-        let mut titel = BTreeMap::new();
-        titel.insert(
-            "neu".to_string(),
+        let mut titles = BTreeMap::new();
+        titles.insert(
+            "new".to_string(),
             BTreeMap::from([("de".to_string(), "Hausmeister".to_string())]),
         );
-        let plan = plane("schule", &vorher, &nachher, &titel);
+        let plan = plan_positions("school", &before, &after, &titles);
         assert_eq!(plan.len(), 3, "{plan:?}");
-        assert_eq!(plan[0], Schreiben::Loeschen { id: "hm".into() });
+        assert_eq!(plan[0], PositionWrite::Delete { id: "hm".into() });
         match &plan[1] {
-            Schreiben::Anlegen { id, daten } => {
-                assert_eq!(id, "neu");
-                assert_eq!(daten["einrichtung_id"], "schule");
-                assert_eq!(daten["titel_i18n"], r#"{"de":"Hausmeister"}"#);
-                assert_eq!(daten["geleitet_von"], "sl");
+            PositionWrite::Create { id, data } => {
+                assert_eq!(id, "new");
+                assert_eq!(data["organization_id"], "school");
+                assert_eq!(data["title_i18n"], r#"{"de":"Hausmeister"}"#);
+                assert_eq!(data["led_by"], "sl");
             }
-            anders => panic!("Anlegen erwartet: {anders:?}"),
+            other => panic!("expected Create: {other:?}"),
         }
         assert_eq!(
             plan[2],
-            Schreiben::Aendern {
+            PositionWrite::Update {
                 id: "lk".into(),
-                daten: json!({"geleitet_von": "gf"})
+                data: json!({"led_by": "gf"})
             }
         );
-        // Ohne Änderung wird nichts geschrieben.
-        assert!(plane("schule", &vorher, &vorher, &BTreeMap::new()).is_empty());
+        // Without a change, nothing is written.
+        assert!(plan_positions("school", &before, &before, &BTreeMap::new()).is_empty());
     }
 
     #[test]
-    fn protokoll_enthaelt_keine_namen() {
-        let a: Aenderung = serde_json::from_str(r#"{"art":"stelle_entfernen","id":"hm"}"#).unwrap();
-        let p = protokoll("schule", "nutzer123", &a);
-        assert_eq!(p["art"], "stelle_entfernen");
-        assert_eq!(p["objekt_id"], "hm");
-        assert_eq!(p["akteur"], "user:nutzer123");
-        assert_eq!(p["quelle"], "manuell");
-        assert_eq!(p["ergebnis"], "uebernommen");
-        assert!(!p.to_string().contains('@'));
+    fn log_contains_no_names() {
+        let c: Change = serde_json::from_str(r#"{"type":"remove_position","id":"hm"}"#).unwrap();
+        let l = log_row("school", "user123", &c);
+        assert_eq!(l["type"], "remove_position");
+        assert_eq!(l["object_id"], "hm");
+        assert_eq!(l["actor"], "user:user123");
+        assert_eq!(l["source"], "manual");
+        assert_eq!(l["result"], "applied");
+        assert!(!l.to_string().contains('@'));
     }
 
     #[test]
-    fn antwort_nennt_jeden_grund() {
-        let a = antwort(&[
+    fn response_names_every_reason() {
+        let r = response(&[
             Ok(()),
-            Err(Ablehnung::Ungueltig(rooted_core::baum::Fehler::Kreis(
-                "x".into(),
-            ))),
+            Err(Rejection::Invalid(TreeError::Cycle("x".into()))),
         ]);
-        assert_eq!(a["ergebnisse"][0]["ok"], true);
-        assert_eq!(a["ergebnisse"][1]["grund"]["code"], "kreis");
-        let (f, status) = fehlerantwort(Anfragefehler::KeinMitglied);
+        assert_eq!(r["results"][0]["ok"], true);
+        assert_eq!(r["results"][1]["reason"]["code"], "cycle");
+        let (e, status) = error_response(RequestError::NotAMember);
         assert_eq!(status, 403);
-        assert_eq!(f["fehler"]["code"], "kein_mitglied");
+        assert_eq!(e["error"]["code"], "not_a_member");
     }
 
     #[test]
-    fn personen_werden_gesetzt_geaendert_und_aufgeraeumt() {
-        let stellen = vec![Stelle::neu("a", None), Stelle::neu("b", Some("a"))];
-        let person = |id: &str, v: &str, n: &str| Aenderung::StellePerson {
+    fn people_are_set_changed_and_cleaned_up() {
+        let positions = vec![Position::new("a", None), Position::new("b", Some("a"))];
+        let person = |id: &str, first: &str, last: &str| Change::PositionPerson {
             id: id.into(),
-            vorname: v.into(),
-            nachname: n.into(),
+            first_name: first.into(),
+            last_name: last.into(),
         };
         let ok = |n: usize| vec![Ok(()); n];
-        let bes = vec![BesetzungsZeile {
+        let assignments = vec![AssignmentRow {
             id: "b1".into(),
-            stelle_id: "b".into(),
+            position_id: "b".into(),
             person_id: "p1".into(),
         }];
         let ids: HashSet<String> = ["p1".to_string()].into();
-        // Neue Person an „a“, Namen an „b“ ändern.
-        let aend = vec![person("a", " Mia ", "Muster"), person("b", "Neu", "Name")];
-        let plan = plane_personen("e", &stellen, &stellen, &aend, &ok(2), &bes, &ids);
+        // New person at "a", change the names at "b".
+        let changes = vec![person("a", " Mia ", "Muster"), person("b", "Neu", "Name")];
+        let plan = plan_people(
+            "e",
+            &positions,
+            &positions,
+            &changes,
+            &ok(2),
+            &assignments,
+            &ids,
+        );
         assert_eq!(plan.len(), 3);
         assert!(
-            matches!(&plan[0], PersonenSchreiben::PersonAnlegen { id, daten }
-            if id == "p_a" && daten["vorname"] == "Mia")
+            matches!(&plan[0], PeopleWrite::CreatePerson { id, data }
+            if id == "p_a" && data["first_name"] == "Mia")
         );
         assert!(
-            matches!(&plan[1], PersonenSchreiben::BesetzungAnlegen { id, daten }
-            if id == "b_a" && daten["person_id"] == "p_a")
+            matches!(&plan[1], PeopleWrite::CreateAssignment { id, data }
+            if id == "b_a" && data["person_id"] == "p_a")
         );
-        assert!(matches!(&plan[2], PersonenSchreiben::PersonAendern { id, .. } if id == "p1"));
-        // Beide Namen leer: Besetzung und verwaiste Person werden gelöscht.
-        let plan = plane_personen(
+        assert!(matches!(&plan[2], PeopleWrite::UpdatePerson { id, .. } if id == "p1"));
+        // Both names empty: the assignment and the orphaned person are deleted.
+        let plan = plan_people(
             "e",
-            &stellen,
-            &stellen,
+            &positions,
+            &positions,
             &[person("b", "", " ")],
             &ok(1),
-            &bes,
+            &assignments,
             &ids,
         );
         assert_eq!(
             plan,
             vec![
-                PersonenSchreiben::BesetzungLoeschen { id: "b1".into() },
-                PersonenSchreiben::PersonLoeschen { id: "p1".into() }
+                PeopleWrite::DeleteAssignment { id: "b1".into() },
+                PeopleWrite::DeletePerson { id: "p1".into() }
             ]
         );
-        // Stelle entfernt: Besetzung und Person verschwinden mit.
-        let nachher = vec![Stelle::neu("a", None)];
-        let plan = plane_personen("e", &stellen, &nachher, &[], &[], &bes, &ids);
+        // Position removed: the assignment and the person go with it.
+        let after = vec![Position::new("a", None)];
+        let plan = plan_people("e", &positions, &after, &[], &[], &assignments, &ids);
         assert_eq!(plan.len(), 2);
-        // Abgelehnte Änderung oder entfernte Stelle: nichts.
-        let abgelehnt = vec![Err(Ablehnung::Ungueltig(
-            rooted_core::baum::Fehler::UnbekannteStelle("a".into()),
-        ))];
-        assert!(plane_personen(
+        // Rejected change or removed position: nothing.
+        let rejected = vec![Err(Rejection::Invalid(TreeError::UnknownPosition(
+            "a".into(),
+        )))];
+        assert!(plan_people(
             "e",
-            &stellen,
-            &stellen,
+            &positions,
+            &positions,
             &[person("a", "x", "y")],
-            &abgelehnt,
+            &rejected,
             &[],
             &ids
         )
         .is_empty());
-        assert!(plane_personen(
+        assert!(plan_people(
             "e",
-            &stellen,
-            &nachher,
+            &positions,
+            &after,
             &[person("b", "x", "y")],
             &ok(1),
             &[],
@@ -718,47 +729,47 @@ mod tests {
     }
 
     #[test]
-    fn inhalt_wird_zu_schreibvorgaengen() {
-        let nachher = vec![Stelle::neu("a", None)];
-        let aend = vec![
-            Aenderung::StelleInhalt {
+    fn content_becomes_writes() {
+        let after = vec![Position::new("a", None)];
+        let changes = vec![
+            Change::PositionContent {
                 id: "a".into(),
-                titel: Some(BTreeMap::from([("de".into(), "Neu".into())])),
-                aufgaben: Some(BTreeMap::new()),
-                symbole: Some(vec!["s1".into()]),
-                markierung: Some(String::new()),
+                title: Some(BTreeMap::from([("de".into(), "Neu".into())])),
+                tasks: Some(BTreeMap::new()),
+                symbols: Some(vec!["s1".into()]),
+                marker: Some(String::new()),
             },
-            Aenderung::StelleInhalt {
-                id: "weg".into(),
-                titel: Some(BTreeMap::new()),
-                aufgaben: None,
-                symbole: None,
-                markierung: None,
+            Change::PositionContent {
+                id: "gone".into(),
+                title: Some(BTreeMap::new()),
+                tasks: None,
+                symbols: None,
+                marker: None,
             },
-            Aenderung::StelleInhalt {
+            Change::PositionContent {
                 id: "a".into(),
-                titel: None,
-                aufgaben: None,
-                symbole: None,
-                markierung: Some("m".into()),
+                title: None,
+                tasks: None,
+                symbols: None,
+                marker: Some("m".into()),
             },
         ];
-        let ergebnisse = vec![
+        let results = vec![
             Ok(()),
             Ok(()),
-            Err(Ablehnung::Ungueltig(rooted_core::baum::Fehler::LeereId)),
+            Err(Rejection::Invalid(TreeError::EmptyId)),
         ];
-        let plan = plane_inhalt(&nachher, &aend, &ergebnisse);
-        assert_eq!(plan.len(), 1, "unbekannte und abgelehnte entfallen");
+        let plan = plan_content(&after, &changes, &results);
+        assert_eq!(plan.len(), 1, "unknown and rejected ones are dropped");
         match &plan[0] {
-            Schreiben::Aendern { id, daten } => {
+            PositionWrite::Update { id, data } => {
                 assert_eq!(id, "a");
-                assert_eq!(daten["titel_i18n"], r#"{"de":"Neu"}"#);
-                assert!(daten["aufgaben_i18n"].is_null());
-                assert_eq!(daten["symbole"], json!(["s1"]));
-                assert!(daten["markierung_id"].is_null());
+                assert_eq!(data["title_i18n"], r#"{"de":"Neu"}"#);
+                assert!(data["tasks_i18n"].is_null());
+                assert_eq!(data["symbols"], json!(["s1"]));
+                assert!(data["marker_id"].is_null());
             }
-            anderes => panic!("unerwartet: {anderes:?}"),
+            other => panic!("unexpected: {other:?}"),
         }
     }
 }

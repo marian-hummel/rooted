@@ -357,3 +357,38 @@ All inputs and outputs are JSON texts. Broken input gives `{"error":{"code":"inv
 
 Human-readable messages (`Display`) are now in plain English. The app does not show them; it
 translates the codes.
+
+## Function `changes` request/response
+
+The Appwrite Function `changes` (`functions/changes/`) has two paths. Both take `POST` with a
+JSON body. Unknown fields in the request are rejected.
+
+### Default path: save changes
+
+| What | Old | New |
+|---|---|---|
+| Request | `{"einrichtung_id","aenderungen","titel"}` | `{"organization_id","changes","titles"}` |
+| `titles` (titles of positions created in this request, per language) | `{"neu1":{"de":"Hausmeister"}}` | same shape: `{"new1":{"de":"Hausmeister"}}` |
+| Answer | `{"ergebnisse":[{"ok":true},{"ok":false,"grund":{…}}]}` | `{"results":[{"ok":true},{"ok":false,"reason":{…}}]}` |
+| Whole request fails | `{"fehler":{"code":…}}` | `{"error":{"code":…}}` (codes from section 6) |
+
+Rows the Function writes to `change_log` (one per applied change): `organization_id`, `type`
+(the change type, `unknown` if it cannot be read; old: `unbekannt`), `object_id`, `actor`
+(`user:<user-id>`), `source` = `manual`, `result` = `applied`, `details` (the change as JSON
+text; if it is too long: `{"truncated":true}`, old: `{"gekuerzt":true}`).
+
+New people and assignments get IDs `p_<position-id>` and `b_<position-id>` (unchanged, so that
+IDs stay stable).
+
+### Path `/create-organization` (old: `/einrichtung-anlegen`)
+
+Only for users with the label `operator` (old: `betreiber`).
+
+| What | Old | New |
+|---|---|---|
+| Request | `{"einrichtung_id","name"}` | `{"organization_id","name"}` |
+| Answer | `{"einrichtung_id","name"}` | `{"organization_id","name"}` |
+| Error | `{"fehler":{"code":…}}` | `{"error":{"code":…}}` |
+| Error codes | `nicht_angemeldet`, `kein_betreiber`, `anfrage_ungueltig`, `id_vergeben`, `serverfehler` | `not_signed_in`, `not_an_operator`, `invalid_request`, `id_taken`, `server_error` |
+
+Environment variable: `ROOTED_DATENBANK_ID` → `ROOTED_DATABASE_ID` (default `rooted`).

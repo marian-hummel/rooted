@@ -1,5 +1,5 @@
-# rooted – Appwrite-Function „aenderungen“: der eine Schreibweg auf dem Server. Lizenz: EUPL-1.2
-# Prüft jede Strukturänderung mit dem Rust-Kern (Rechte + Baum-Regeln) und speichert erst dann.
+# rooted – Appwrite Function "changes": the one write path on the server. License: EUPL-1.2
+# Checks every structure change with the Rust core (permissions + tree rules) and only then saves it.
 [package]
 name = "rooted-changes"
 version = "0.1.0"
@@ -9,13 +9,13 @@ license = "EUPL-1.2"
 publish = false
 
 [lib]
-# Die Rust-Laufzeit von Appwrite erwartet eine Bibliothek namens „handler“ mit `pub fn main`.
+# The Appwrite runtime for Rust expects a library called "handler" with `pub fn main`.
 name = "handler"
 path = "src/lib.rs"
 
 [dependencies]
 rooted-core = { path = "../../core" }
-# Versionen exakt festgelegt, jeweils mindestens 14 Tage alt (CLAUDE.md); Zustimmung 14.12.2026.
+# Exact versions, each at least 14 days old (CLAUDE.md); approved 14 Dec 2026.
 openruntimes = { version = "=1.0.3", package = "openruntimes-types-for-rust" }
 appwrite = "=0.20.0"
 tokio = { version = "=1.53.3", features = ["rt"] }

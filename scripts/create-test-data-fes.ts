@@ -1,26 +1,26 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Erzeugt das große Beispiel-Organigramm „FES Beispielstadt“ (eine ERFUNDENE freie
-// evangelische Schule mit Träger, Verwaltung, Grundschule, Sekundarstufe, Ganztag,
-// Kita, Haus- und IT-Diensten und Schulseelsorge). Alle Namen sind frei erfunden.
+// Creates the large sample org chart "FES Beispielstadt" (a MADE-UP free Protestant
+// school with association, administration, primary school, secondary school, all-day care,
+// kindergarten, facility and IT services, and pastoral care). All names are made up.
 //
-// Aufruf (ohne Zusatzbibliothek):  bun scripts/testdaten_fes.ts
-// schreibt scripts/testdaten/fes.json im Zeilenformat der Appwrite-Tabellen.
-// Das Ergebnis ist immer gleich (kein Zufall).
+// Run it (no extra library):  bun scripts/create-test-data-fes.ts
+// It writes scripts/test-data/fes.json in the row format of the Appwrite tables.
+// The result is always the same (no randomness).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ausgabe = resolve(dirname(fileURLToPath(import.meta.url)), "testdaten", "fes.json");
-const E = "fes";
+const outputFile = resolve(dirname(fileURLToPath(import.meta.url)), "test-data", "fes.json");
+const ORG = "fes";
 
-const VORNAMEN = ["Anna", "Ben", "Clara", "David", "Eva", "Felix", "Greta", "Hannes", "Ida", "Jonas", "Klara", "Lukas", "Mia", "Noah", "Olivia", "Paul", "Rahel", "Samuel", "Tabea", "Urs", "Vera", "Willi", "Xenia", "Yannick", "Zoe", "Elias", "Lea", "Tim"];
-const NACHNAMEN = ["Ahorn", "Birke", "Clemens", "Dorn", "Eller", "Fichte", "Gramm", "Hasel", "Iller", "Jost", "Kiefer", "Linde", "Mohr", "Nuss", "Olm", "Pappel", "Quell", "Reiser", "Sauer", "Tanne", "Ulme", "Vogt", "Weide", "Zeller", "Brunner", "Erle", "Falk", "Lerch"];
+const FIRST_NAMES = ["Anna", "Ben", "Clara", "David", "Eva", "Felix", "Greta", "Hannes", "Ida", "Jonas", "Klara", "Lukas", "Mia", "Noah", "Olivia", "Paul", "Rahel", "Samuel", "Tabea", "Urs", "Vera", "Willi", "Xenia", "Yannick", "Zoe", "Elias", "Lea", "Tim"];
+const LAST_NAMES = ["Ahorn", "Birke", "Clemens", "Dorn", "Eller", "Fichte", "Gramm", "Hasel", "Iller", "Jost", "Kiefer", "Linde", "Mohr", "Nuss", "Olm", "Pappel", "Quell", "Reiser", "Sauer", "Tanne", "Ulme", "Vogt", "Weide", "Zeller", "Brunner", "Erle", "Falk", "Lerch"];
 const i18n = (de: string, en?: string) => JSON.stringify(en ? { de, en } : { de });
 
-const abteilungen = [
+const departments = [
   ["traeger", "Trägerverein", "Association", "#37474f"],
   ["verwaltung", "Verwaltung", "Administration", "#6a1b9a"],
   ["grundschule", "Grundschule", "Primary school", "#2e7d32"],
@@ -29,259 +29,260 @@ const abteilungen = [
   ["kita", "Kita", "Kindergarten", "#c2185b"],
   ["dienste", "Haus- & IT-Dienste", "Facility & IT", "#795548"],
   ["seelsorge", "Seelsorge", "Pastoral care", "#00838f"],
-].map(([id, de, en, farbe], i) => ({ $id: id, einrichtung_id: E, name_i18n: i18n(de, en), farbe, reihenfolge: i + 1 }));
+].map(([id, de, en, color], i) => ({ $id: id, organization_id: ORG, name_i18n: i18n(de, en), color, sort_order: i + 1 }));
 
-// Frei definierbar: Jede Einrichtung wählt selbst Symbole und deren Erklärung.
-const symbole = [
+// Free to choose: every organization picks its own symbols and their meaning.
+// The second value is the icon name (`shape`, keys of the app's icon list).
+const symbols = [
   ["cloud", "cloud", "Hat Cloud-Zugang", "Has cloud access", "#1565c0"],
   ["mail", "mail", "Braucht E-Mail-Zugang", "Needs e-mail access", "#4b5563"],
   ["daten", "person", "Arbeitet mit personenbezogenen Daten", "Works with personal data", "#6a1b9a"],
-  ["schutz", "schild", "Datenschutz-Schulung nötig", "Data protection training required", "#2e7d32"],
-  ["schluessel", "schluessel", "Hat Schlüsselgewalt (Gebäude)", "Has building keys", "#795548"],
+  ["schutz", "shield", "Datenschutz-Schulung nötig", "Data protection training required", "#2e7d32"],
+  ["schluessel", "key", "Hat Schlüsselgewalt (Gebäude)", "Has building keys", "#795548"],
   ["endgeraet", "laptop", "Dienstgerät (Laptop/Tablet)", "Work device (laptop/tablet)", "#4b5563"],
-  ["telefon", "telefon", "Dienst-Telefon", "Work phone", "#4b5563"],
-  ["kinder", "gruppe", "Arbeitet direkt mit Kindern", "Works directly with children", "#ef6c00"],
-  ["hilfe", "erste_hilfe", "Ersthelfer/in", "First aider", "#c62828"],
-  ["finanzen", "geld", "Zugriff auf Finanzen", "Access to finances", "#b8860b"],
-  ["seele", "herz", "Seelsorgerische Schweigepflicht", "Pastoral confidentiality", "#c2185b"],
-  ["aufsicht", "auge", "Aufsichtspflicht", "Duty of supervision", "#00838f"],
-].map(([id, form, de, en, farbe], i) => ({ $id: id, einrichtung_id: E, bezeichnung_i18n: i18n(de, en), form, farbe, reihenfolge: i + 1 }));
+  ["telefon", "phone", "Dienst-Telefon", "Work phone", "#4b5563"],
+  ["kinder", "group", "Arbeitet direkt mit Kindern", "Works directly with children", "#ef6c00"],
+  ["hilfe", "first_aid", "Ersthelfer/in", "First aider", "#c62828"],
+  ["finanzen", "money", "Zugriff auf Finanzen", "Access to finances", "#b8860b"],
+  ["seele", "heart", "Seelsorgerische Schweigepflicht", "Pastoral confidentiality", "#c2185b"],
+  ["aufsicht", "eye", "Aufsichtspflicht", "Duty of supervision", "#00838f"],
+].map(([id, shape, de, en, color], i) => ({ $id: id, organization_id: ORG, label_i18n: i18n(de, en), shape, color, sort_order: i + 1 }));
 
-const markierungen = [
+const markers = [
   ["neu", "neu", "new", "#2e7d32"],
   ["endet", "hört auf", "leaving", "#ef6c00"],
   ["gesucht", "gesucht", "wanted", "#1a237e"],
-].map(([id, de, en, farbe], i) => ({ $id: id, einrichtung_id: E, bezeichnung_i18n: i18n(de, en), farbe, reihenfolge: i + 1 }));
+].map(([id, de, en, color], i) => ({ $id: id, organization_id: ORG, label_i18n: i18n(de, en), color, sort_order: i + 1 }));
 
-// Zeilen im Format der Appwrite-Tabellen (siehe appwrite.config.json).
-type Zeile = Record<string, string | number | boolean | null | string[]> & { $id: string };
-const stellen: Zeile[] = [];
-const personen: Zeile[] = [];
-const besetzungen: Zeile[] = [];
+// Rows in the format of the Appwrite tables (see appwrite.config.json).
+type Row = Record<string, string | number | boolean | null | string[]> & { $id: string };
+const positions: Row[] = [];
+const people: Row[] = [];
+const assignments: Row[] = [];
 
-/** Zusatzangaben für stelle(). */
-interface Optionen {
-  /** Mehrere gleichartige Stellen anlegen. */
-  anzahl?: number;
-  /** Titel durchnummerieren („Klassenleitung 1“ …). */
-  nummer?: boolean;
-  aufgaben?: string[];
-  aufgabenEn?: string[];
-  /** Symbol-Kennungen. */
-  sym?: string[];
-  /** Markierung, z. B. "neu". */
-  mark?: string;
-  /** Stelle bleibt unbesetzt. */
-  leer?: boolean;
+/** Extra settings for position(). */
+interface Options {
+  /** Create several positions of the same kind. */
+  count?: number;
+  /** Number the titles ("Klassenleitung 1" …). */
+  numbered?: boolean;
+  tasks?: string[];
+  tasksEn?: string[];
+  /** Symbol IDs. */
+  symbols?: string[];
+  /** Marker, e.g. "neu". */
+  marker?: string;
+  /** The position stays empty. */
+  empty?: boolean;
 }
-const zaehler = new Map();
+const sortCounter = new Map();
 
-/** Legt eine Stelle an; `anzahl` > 1 erzeugt mehrere gleichartige Stellen. */
-function stelle(id: string, de: string, en: string, leitung: string | null, abt: string, o: Optionen = {}) {
-  const anzahl = o.anzahl ?? 1;
-  for (let i = 1; i <= anzahl; i++) {
-    const sid = anzahl > 1 ? `${id}_${i}` : id;
-    const sort = zaehler.get(leitung) ?? 0;
-    zaehler.set(leitung, sort + 1);
-    stellen.push({
-      $id: sid, einrichtung_id: E, titel_i18n: i18n(anzahl > 1 && o.nummer ? `${de} ${i}` : de, en),
-      geleitet_von: leitung, abteilung_id: abt, sortierung: sort, quelle: "manuell",
-      aufgaben_i18n: o.aufgaben ? i18n(o.aufgaben.join("\n"), o.aufgabenEn?.join("\n")) : null,
-      symbole: o.sym ?? [],
-      markierung_id: o.mark ?? null,
+/** Creates a position; `count` > 1 creates several positions of the same kind. */
+function position(id: string, de: string, en: string, leader: string | null, department: string, o: Options = {}) {
+  const count = o.count ?? 1;
+  for (let i = 1; i <= count; i++) {
+    const positionId = count > 1 ? `${id}_${i}` : id;
+    const sortOrder = sortCounter.get(leader) ?? 0;
+    sortCounter.set(leader, sortOrder + 1);
+    positions.push({
+      $id: positionId, organization_id: ORG, title_i18n: i18n(count > 1 && o.numbered ? `${de} ${i}` : de, en),
+      led_by: leader, department_id: department, sort_order: sortOrder, source: "manual",
+      tasks_i18n: o.tasks ? i18n(o.tasks.join("\n"), o.tasksEn?.join("\n")) : null,
+      symbols: o.symbols ?? [],
+      marker_id: o.marker ?? null,
     });
-    if (o.leer) continue;
-    const n = personen.length;
-    const pid = `person_${String(n + 1).padStart(3, "0")}`;
-    personen.push({
-      $id: pid, einrichtung_id: E, vorname: VORNAMEN[n % VORNAMEN.length],
-      nachname: NACHNAMEN[(n * 5 + 3) % NACHNAMEN.length], aktiv: true, oeffentlich_erlaubt: n % 3 === 0,
+    if (o.empty) continue;
+    const n = people.length;
+    const personId = `person_${String(n + 1).padStart(3, "0")}`;
+    people.push({
+      $id: personId, organization_id: ORG, first_name: FIRST_NAMES[n % FIRST_NAMES.length],
+      last_name: LAST_NAMES[(n * 5 + 3) % LAST_NAMES.length], active: true, public_allowed: n % 3 === 0,
     });
-    besetzungen.push({ $id: `b_${sid}`, einrichtung_id: E, stelle_id: sid, person_id: pid, anteil_prozent: 100 });
+    assignments.push({ $id: `b_${positionId}`, organization_id: ORG, position_id: positionId, person_id: personId, percentage: 100 });
   }
 }
 
-const LEHR = ["Unterrichtet seine Fächer", "Führt Noten und Dokumentation", "Begleitet Elterngespräche"];
+const TEACHING = ["Unterrichtet seine Fächer", "Führt Noten und Dokumentation", "Begleitet Elterngespräche"];
 
-// ---- Trägerverein
-stelle("vorstand", "Vorstandsvorsitz", "Chair of the board", null, "traeger", {
-  aufgaben: ["Vertritt den Trägerverein nach außen", "Leitet Vorstandssitzungen und Mitgliederversammlung", "Begleitet und berät die Gesamtleitung"],
-  sym: ["mail", "daten", "finanzen"],
+// ---- Association (Trägerverein)
+position("vorstand", "Vorstandsvorsitz", "Chair of the board", null, "traeger", {
+  tasks: ["Vertritt den Trägerverein nach außen", "Leitet Vorstandssitzungen und Mitgliederversammlung", "Begleitet und berät die Gesamtleitung"],
+  symbols: ["mail", "daten", "finanzen"],
 });
-stelle("vorstand_finanzen", "Vorstand Finanzen", "Board: finances", "vorstand", "traeger", {
-  aufgaben: ["Verantwortet Haushalt und Schulgeld", "Prüft Jahresabschluss mit der Verwaltung"], sym: ["mail", "finanzen", "daten", "cloud"],
+position("vorstand_finanzen", "Vorstand Finanzen", "Board: finances", "vorstand", "traeger", {
+  tasks: ["Verantwortet Haushalt und Schulgeld", "Prüft Jahresabschluss mit der Verwaltung"], symbols: ["mail", "finanzen", "daten", "cloud"],
 });
-stelle("vorstand_paedagogik", "Vorstand Pädagogik", "Board: education", "vorstand", "traeger", {
-  aufgaben: ["Begleitet das pädagogische Konzept", "Ansprechperson für Eltern und Kollegium"], sym: ["mail"],
+position("vorstand_paedagogik", "Vorstand Pädagogik", "Board: education", "vorstand", "traeger", {
+  tasks: ["Begleitet das pädagogische Konzept", "Ansprechperson für Eltern und Kollegium"], symbols: ["mail"],
 });
-stelle("vorstand_personal", "Vorstand Personal", "Board: staff", "vorstand", "traeger", {
-  aufgaben: ["Begleitet Einstellungen und Verträge", "Ansprechperson bei Konflikten"], sym: ["mail", "daten", "schutz"], mark: "endet",
-});
-
-// ---- Gesamtleitung und Stabsstellen
-stelle("gesamtleitung", "Gesamtschulleitung", "Head of school", "vorstand", "verwaltung", {
-  aufgaben: ["Leitet die gesamte Schule im Auftrag des Vorstands", "Führt die Schulleitungen der Bereiche", "Vertritt die Schule gegenüber Behörden"],
-  sym: ["cloud", "mail", "daten", "schutz", "endgeraet", "telefon", "schluessel"],
-});
-stelle("datenschutz", "Datenschutzbeauftragte/r", "Data protection officer", "gesamtleitung", "verwaltung", {
-  aufgaben: ["Berät zu Datenschutz und Verarbeitungsverzeichnis", "Schult Mitarbeitende", "Meldet und dokumentiert Vorfälle"], sym: ["mail", "daten", "schutz", "cloud"],
-});
-stelle("referent", "Referent/in der Gesamtleitung", "Assistant to head of school", "gesamtleitung", "verwaltung", {
-  aufgaben: ["Bereitet Sitzungen und Beschlüsse vor", "Koordiniert Projekte zwischen den Bereichen"], sym: ["cloud", "mail", "daten", "endgeraet"], mark: "neu",
+position("vorstand_personal", "Vorstand Personal", "Board: staff", "vorstand", "traeger", {
+  tasks: ["Begleitet Einstellungen und Verträge", "Ansprechperson bei Konflikten"], symbols: ["mail", "daten", "schutz"], marker: "endet",
 });
 
-// ---- Grundschule
-stelle("gs_leitung", "Schulleitung Grundschule", "Head of primary school", "gesamtleitung", "grundschule", {
-  aufgaben: ["Leitet die Grundschule", "Führt Klassenleitungen und Fachkräfte", "Verantwortet Einschulung und Elternarbeit"], sym: ["cloud", "mail", "daten", "schutz", "endgeraet", "kinder", "aufsicht", "hilfe"],
+// ---- Head of school and staff positions
+position("gesamtleitung", "Gesamtschulleitung", "Head of school", "vorstand", "verwaltung", {
+  tasks: ["Leitet die gesamte Schule im Auftrag des Vorstands", "Führt die Schulleitungen der Bereiche", "Vertritt die Schule gegenüber Behörden"],
+  symbols: ["cloud", "mail", "daten", "schutz", "endgeraet", "telefon", "schluessel"],
 });
-stelle("gs_stv", "Stellv. Schulleitung GS", "Deputy head GS", "gs_leitung", "grundschule", {
-  aufgaben: ["Vertritt die Schulleitung", "Erstellt Stunden- und Vertretungsplan"], sym: ["cloud", "mail", "daten", "kinder", "aufsicht"],
+position("datenschutz", "Datenschutzbeauftragte/r", "Data protection officer", "gesamtleitung", "verwaltung", {
+  tasks: ["Berät zu Datenschutz und Verarbeitungsverzeichnis", "Schult Mitarbeitende", "Meldet und dokumentiert Vorfälle"], symbols: ["mail", "daten", "schutz", "cloud"],
 });
-stelle("gs_klasse", "Klassenleitung", "Class teacher", "gs_stv", "grundschule", {
-  anzahl: 4, nummer: true, aufgaben: ["Leitet die Klasse und das Klassenbuch", ...LEHR], sym: ["cloud", "mail", "daten", "kinder", "aufsicht"],
-});
-stelle("gs_fach", "Fachlehrkraft", "Subject teacher", "gs_leitung", "grundschule", {
-  anzahl: 3, nummer: true, aufgaben: LEHR, sym: ["mail", "daten", "kinder", "aufsicht"],
-});
-stelle("gs_foerder", "Förderlehrkraft", "Learning support teacher", "gs_leitung", "grundschule", {
-  leer: true, mark: "gesucht", aufgaben: ["Fördert Kinder mit Lernschwierigkeiten", "Arbeitet eng mit den Klassenleitungen"], sym: ["mail", "daten", "kinder", "schutz"],
-});
-stelle("gs_schulbegl", "Schulbegleitung", "School assistant", "gs_klasse_1", "grundschule", {
-  anzahl: 2, nummer: true, aufgaben: ["Begleitet einzelne Kinder im Schulalltag", "Unterstützt bei Alltagsaufgaben"], sym: ["kinder", "aufsicht", "daten"],
+position("referent", "Referent/in der Gesamtleitung", "Assistant to head of school", "gesamtleitung", "verwaltung", {
+  tasks: ["Bereitet Sitzungen und Beschlüsse vor", "Koordiniert Projekte zwischen den Bereichen"], symbols: ["cloud", "mail", "daten", "endgeraet"], marker: "neu",
 });
 
-// ---- Sekundarstufe
-stelle("sek_leitung", "Schulleitung Sekundarstufe", "Head of secondary school", "gesamtleitung", "sek", {
-  aufgaben: ["Leitet die Sekundarstufe", "Verantwortet Prüfungen und Abschlüsse", "Führt Fachbereichsleitungen"], sym: ["cloud", "mail", "daten", "schutz", "endgeraet", "aufsicht", "hilfe"],
+// ---- Primary school
+position("gs_leitung", "Schulleitung Grundschule", "Head of primary school", "gesamtleitung", "grundschule", {
+  tasks: ["Leitet die Grundschule", "Führt Klassenleitungen und Fachkräfte", "Verantwortet Einschulung und Elternarbeit"], symbols: ["cloud", "mail", "daten", "schutz", "endgeraet", "kinder", "aufsicht", "hilfe"],
 });
-stelle("sek_stv", "Stellv. Schulleitung Sek", "Deputy head Sek", "sek_leitung", "sek", {
-  aufgaben: ["Vertritt die Schulleitung", "Koordiniert Vertretungen und Klassenfahrten"], sym: ["cloud", "mail", "daten", "aufsicht"],
+position("gs_stv", "Stellv. Schulleitung GS", "Deputy head GS", "gs_leitung", "grundschule", {
+  tasks: ["Vertritt die Schulleitung", "Erstellt Stunden- und Vertretungsplan"], symbols: ["cloud", "mail", "daten", "kinder", "aufsicht"],
 });
-stelle("sek_fb_sprachen", "Fachbereich Sprachen", "Head of languages", "sek_stv", "sek", {
-  aufgaben: ["Leitet den Fachbereich", "Plant Lehrmittel und Prüfungen"], sym: ["cloud", "mail", "daten", "aufsicht"],
+position("gs_klasse", "Klassenleitung", "Class teacher", "gs_stv", "grundschule", {
+  count: 4, numbered: true, tasks: ["Leitet die Klasse und das Klassenbuch", ...TEACHING], symbols: ["cloud", "mail", "daten", "kinder", "aufsicht"],
 });
-stelle("sek_fb_mint", "Fachbereich MINT", "Head of STEM", "sek_stv", "sek", {
-  aufgaben: ["Leitet den Fachbereich", "Verantwortet Fachräume und Geräte"], sym: ["cloud", "mail", "daten", "aufsicht", "schluessel"],
+position("gs_fach", "Fachlehrkraft", "Subject teacher", "gs_leitung", "grundschule", {
+  count: 3, numbered: true, tasks: TEACHING, symbols: ["mail", "daten", "kinder", "aufsicht"],
 });
-stelle("sek_sprache", "Lehrkraft Sprachen", "Language teacher", "sek_fb_sprachen", "sek", {
-  anzahl: 3, nummer: true, aufgaben: LEHR, sym: ["cloud", "mail", "daten", "aufsicht"],
+position("gs_foerder", "Förderlehrkraft", "Learning support teacher", "gs_leitung", "grundschule", {
+  empty: true, marker: "gesucht", tasks: ["Fördert Kinder mit Lernschwierigkeiten", "Arbeitet eng mit den Klassenleitungen"], symbols: ["mail", "daten", "kinder", "schutz"],
 });
-stelle("sek_mint", "Lehrkraft MINT", "STEM teacher", "sek_fb_mint", "sek", {
-  anzahl: 3, nummer: true, aufgaben: LEHR, sym: ["cloud", "mail", "daten", "aufsicht"],
-});
-stelle("sek_klasse", "Klassenleitung", "Class teacher", "sek_leitung", "sek", {
-  anzahl: 6, nummer: true, aufgaben: ["Leitet die Klasse und das Klassenbuch", ...LEHR], sym: ["cloud", "mail", "daten", "aufsicht"],
-});
-stelle("sek_sozial", "Schulsozialarbeit", "School social worker", "sek_leitung", "sek", {
-  mark: "endet", aufgaben: ["Berät Schülerinnen und Schüler", "Vermittelt bei Konflikten", "Arbeitet mit Eltern und Jugendamt"], sym: ["mail", "daten", "seele", "schutz", "kinder"],
-});
-stelle("sek_berufs", "Berufsorientierung", "Career guidance", "sek_leitung", "sek", {
-  mark: "neu", aufgaben: ["Organisiert Praktika", "Begleitet Bewerbungen"], sym: ["mail", "cloud", "daten"],
+position("gs_schulbegl", "Schulbegleitung", "School assistant", "gs_klasse_1", "grundschule", {
+  count: 2, numbered: true, tasks: ["Begleitet einzelne Kinder im Schulalltag", "Unterstützt bei Alltagsaufgaben"], symbols: ["kinder", "aufsicht", "daten"],
 });
 
-// ---- Ganztag & Hort
-stelle("gt_leitung", "Leitung Ganztag & Hort", "Head of all-day care", "gesamtleitung", "ganztag", {
-  aufgaben: ["Leitet Ganztag, Hort und Ferienbetreuung", "Plant Dienste und Elternkontakt"], sym: ["cloud", "mail", "daten", "kinder", "aufsicht", "hilfe", "telefon"],
+// ---- Secondary school
+position("sek_leitung", "Schulleitung Sekundarstufe", "Head of secondary school", "gesamtleitung", "sek", {
+  tasks: ["Leitet die Sekundarstufe", "Verantwortet Prüfungen und Abschlüsse", "Führt Fachbereichsleitungen"], symbols: ["cloud", "mail", "daten", "schutz", "endgeraet", "aufsicht", "hilfe"],
 });
-stelle("gt_betreuung", "Betreuungskraft", "Care worker", "gt_leitung", "ganztag", {
-  anzahl: 4, nummer: true, aufgaben: ["Betreut Kinder nach dem Unterricht", "Begleitet Mittagessen und Freispiel"], sym: ["kinder", "aufsicht", "hilfe", "telefon"],
+position("sek_stv", "Stellv. Schulleitung Sek", "Deputy head Sek", "sek_leitung", "sek", {
+  tasks: ["Vertritt die Schulleitung", "Koordiniert Vertretungen und Klassenfahrten"], symbols: ["cloud", "mail", "daten", "aufsicht"],
 });
-stelle("gt_hausaufgaben", "Hausaufgabenbetreuung", "Homework support", "gt_leitung", "ganztag", {
-  anzahl: 2, nummer: true, aufgaben: ["Begleitet die Hausaufgabenzeit"], sym: ["kinder", "aufsicht", "daten"], mark: "gesucht", leer: true,
+position("sek_fb_sprachen", "Fachbereich Sprachen", "Head of languages", "sek_stv", "sek", {
+  tasks: ["Leitet den Fachbereich", "Plant Lehrmittel und Prüfungen"], symbols: ["cloud", "mail", "daten", "aufsicht"],
+});
+position("sek_fb_mint", "Fachbereich MINT", "Head of STEM", "sek_stv", "sek", {
+  tasks: ["Leitet den Fachbereich", "Verantwortet Fachräume und Geräte"], symbols: ["cloud", "mail", "daten", "aufsicht", "schluessel"],
+});
+position("sek_sprache", "Lehrkraft Sprachen", "Language teacher", "sek_fb_sprachen", "sek", {
+  count: 3, numbered: true, tasks: TEACHING, symbols: ["cloud", "mail", "daten", "aufsicht"],
+});
+position("sek_mint", "Lehrkraft MINT", "STEM teacher", "sek_fb_mint", "sek", {
+  count: 3, numbered: true, tasks: TEACHING, symbols: ["cloud", "mail", "daten", "aufsicht"],
+});
+position("sek_klasse", "Klassenleitung", "Class teacher", "sek_leitung", "sek", {
+  count: 6, numbered: true, tasks: ["Leitet die Klasse und das Klassenbuch", ...TEACHING], symbols: ["cloud", "mail", "daten", "aufsicht"],
+});
+position("sek_sozial", "Schulsozialarbeit", "School social worker", "sek_leitung", "sek", {
+  marker: "endet", tasks: ["Berät Schülerinnen und Schüler", "Vermittelt bei Konflikten", "Arbeitet mit Eltern und Jugendamt"], symbols: ["mail", "daten", "seele", "schutz", "kinder"],
+});
+position("sek_berufs", "Berufsorientierung", "Career guidance", "sek_leitung", "sek", {
+  marker: "neu", tasks: ["Organisiert Praktika", "Begleitet Bewerbungen"], symbols: ["mail", "cloud", "daten"],
 });
 
-// ---- Kita
-stelle("kita_leitung", "Kitaleitung", "Head of kindergarten", "gesamtleitung", "kita", {
-  aufgaben: ["Leitet die Kita", "Verantwortet Konzept, Team und Aufsichtsbehörde"], sym: ["cloud", "mail", "daten", "schutz", "kinder", "aufsicht", "hilfe", "telefon"],
+// ---- All-day care
+position("gt_leitung", "Leitung Ganztag & Hort", "Head of all-day care", "gesamtleitung", "ganztag", {
+  tasks: ["Leitet Ganztag, Hort und Ferienbetreuung", "Plant Dienste und Elternkontakt"], symbols: ["cloud", "mail", "daten", "kinder", "aufsicht", "hilfe", "telefon"],
 });
-stelle("kita_gruppe", "Gruppenleitung", "Group leader", "kita_leitung", "kita", {
-  anzahl: 3, nummer: true, aufgaben: ["Leitet eine Kitagruppe", "Dokumentiert Entwicklung der Kinder"], sym: ["mail", "daten", "kinder", "aufsicht", "hilfe"],
+position("gt_betreuung", "Betreuungskraft", "Care worker", "gt_leitung", "ganztag", {
+  count: 4, numbered: true, tasks: ["Betreut Kinder nach dem Unterricht", "Begleitet Mittagessen und Freispiel"], symbols: ["kinder", "aufsicht", "hilfe", "telefon"],
+});
+position("gt_hausaufgaben", "Hausaufgabenbetreuung", "Homework support", "gt_leitung", "ganztag", {
+  count: 2, numbered: true, tasks: ["Begleitet die Hausaufgabenzeit"], symbols: ["kinder", "aufsicht", "daten"], marker: "gesucht", empty: true,
+});
+
+// ---- Kindergarten
+position("kita_leitung", "Kitaleitung", "Head of kindergarten", "gesamtleitung", "kita", {
+  tasks: ["Leitet die Kita", "Verantwortet Konzept, Team und Aufsichtsbehörde"], symbols: ["cloud", "mail", "daten", "schutz", "kinder", "aufsicht", "hilfe", "telefon"],
+});
+position("kita_gruppe", "Gruppenleitung", "Group leader", "kita_leitung", "kita", {
+  count: 3, numbered: true, tasks: ["Leitet eine Kitagruppe", "Dokumentiert Entwicklung der Kinder"], symbols: ["mail", "daten", "kinder", "aufsicht", "hilfe"],
 });
 for (let g = 1; g <= 3; g++) {
-  stelle(`kita_erz_g${g}`, "Erzieher/in", "Early childhood educator", `kita_gruppe_${g}`, "kita", {
-    anzahl: 2, nummer: false, aufgaben: ["Begleitet die Gruppe im Alltag", "Spielt, singt und betet mit den Kindern"], sym: ["kinder", "aufsicht", "hilfe"],
+  position(`kita_erz_g${g}`, "Erzieher/in", "Early childhood educator", `kita_gruppe_${g}`, "kita", {
+    count: 2, numbered: false, tasks: ["Begleitet die Gruppe im Alltag", "Spielt, singt und betet mit den Kindern"], symbols: ["kinder", "aufsicht", "hilfe"],
   });
 }
-stelle("kita_praktikum", "Praktikant/in (FSJ)", "Intern (volunteer year)", "kita_leitung", "kita", {
-  mark: "neu", aufgaben: ["Unterstützt im Gruppenalltag"], sym: ["kinder", "aufsicht"],
+position("kita_praktikum", "Praktikant/in (FSJ)", "Intern (volunteer year)", "kita_leitung", "kita", {
+  marker: "neu", tasks: ["Unterstützt im Gruppenalltag"], symbols: ["kinder", "aufsicht"],
 });
 
-// ---- Verwaltung
-stelle("verw_leitung", "Verwaltungsleitung", "Head of administration", "gesamtleitung", "verwaltung", {
-  aufgaben: ["Leitet Sekretariat, Buchhaltung und Personal", "Verantwortet Verträge und Versicherungen"], sym: ["cloud", "mail", "daten", "schutz", "finanzen", "endgeraet", "schluessel"],
+// ---- Administration
+position("verw_leitung", "Verwaltungsleitung", "Head of administration", "gesamtleitung", "verwaltung", {
+  tasks: ["Leitet Sekretariat, Buchhaltung und Personal", "Verantwortet Verträge und Versicherungen"], symbols: ["cloud", "mail", "daten", "schutz", "finanzen", "endgeraet", "schluessel"],
 });
-stelle("verw_sekretariat", "Sekretariat", "Office", "verw_leitung", "verwaltung", {
-  anzahl: 2, nummer: true, aufgaben: ["Nimmt Anrufe und Besuch an", "Pflegt Schülerdaten und Krankmeldungen"], sym: ["cloud", "mail", "daten", "telefon", "schutz"],
+position("verw_sekretariat", "Sekretariat", "Office", "verw_leitung", "verwaltung", {
+  count: 2, numbered: true, tasks: ["Nimmt Anrufe und Besuch an", "Pflegt Schülerdaten und Krankmeldungen"], symbols: ["cloud", "mail", "daten", "telefon", "schutz"],
 });
-stelle("verw_buchhaltung", "Buchhaltung", "Accounting", "verw_leitung", "verwaltung", {
-  aufgaben: ["Bucht Schulgeld und Rechnungen", "Bereitet Jahresabschluss vor"], sym: ["cloud", "mail", "finanzen", "daten", "schutz"],
+position("verw_buchhaltung", "Buchhaltung", "Accounting", "verw_leitung", "verwaltung", {
+  tasks: ["Bucht Schulgeld und Rechnungen", "Bereitet Jahresabschluss vor"], symbols: ["cloud", "mail", "finanzen", "daten", "schutz"],
 });
-stelle("verw_personal", "Personalverwaltung", "HR administration", "verw_leitung", "verwaltung", {
-  mark: "neu", aufgaben: ["Verwaltet Verträge und Zeiterfassung", "Bereitet Gehaltsabrechnung vor"], sym: ["cloud", "mail", "daten", "schutz", "finanzen"],
+position("verw_personal", "Personalverwaltung", "HR administration", "verw_leitung", "verwaltung", {
+  marker: "neu", tasks: ["Verwaltet Verträge und Zeiterfassung", "Bereitet Gehaltsabrechnung vor"], symbols: ["cloud", "mail", "daten", "schutz", "finanzen"],
 });
-stelle("verw_aufnahme", "Anmeldung & Aufnahme", "Admissions", "verw_leitung", "verwaltung", {
-  aufgaben: ["Führt Aufnahmegespräche", "Verwaltet Wartelisten"], sym: ["cloud", "mail", "daten", "schutz"],
-});
-
-// ---- Haus- und IT-Dienste
-stelle("it_admin", "IT-Administration", "IT administrator", "verw_leitung", "dienste", {
-  aufgaben: ["Betreut Netzwerk, Geräte und Konten", "Richtet Zugänge ein und entzieht sie wieder", "Sichert Daten"], sym: ["cloud", "mail", "daten", "schutz", "endgeraet", "schluessel"],
-});
-stelle("haus_leitung", "Leitung Haustechnik", "Head of facility", "verw_leitung", "dienste", {
-  aufgaben: ["Plant Instandhaltung und Reinigung", "Verwaltet Schlüssel und Alarmanlage"], sym: ["schluessel", "telefon", "hilfe"],
-});
-stelle("haus_meister", "Hausmeister/in", "Caretaker", "haus_leitung", "dienste", {
-  anzahl: 2, nummer: true, aufgaben: ["Repariert und wartet Gebäude und Außenanlagen"], sym: ["schluessel", "telefon"],
-});
-stelle("haus_reinigung", "Reinigungskraft", "Cleaner", "haus_leitung", "dienste", {
-  anzahl: 3, nummer: true, aufgaben: ["Reinigt Klassenräume und Flure"], sym: ["schluessel"],
-});
-stelle("kueche_leitung", "Küchenleitung", "Head of kitchen", "verw_leitung", "dienste", {
-  aufgaben: ["Plant und kocht das Mittagessen", "Beachtet Allergien und Hygiene"], sym: ["daten", "hilfe"],
-});
-stelle("kueche_hilfe", "Küchenhilfe", "Kitchen assistant", "kueche_leitung", "dienste", {
-  anzahl: 2, nummer: true, aufgaben: ["Bereitet Speisen vor", "Spült und räumt auf"], sym: ["hilfe"],
+position("verw_aufnahme", "Anmeldung & Aufnahme", "Admissions", "verw_leitung", "verwaltung", {
+  tasks: ["Führt Aufnahmegespräche", "Verwaltet Wartelisten"], symbols: ["cloud", "mail", "daten", "schutz"],
 });
 
-// ---- Seelsorge
-stelle("seel_leitung", "Schulseelsorge", "School chaplain", "gesamtleitung", "seelsorge", {
-  aufgaben: ["Begleitet Kinder, Eltern und Team seelsorgerlich", "Gestaltet Andachten und Schulgottesdienste"], sym: ["mail", "seele", "daten", "schutz", "telefon"],
+// ---- Facility and IT services
+position("it_admin", "IT-Administration", "IT administrator", "verw_leitung", "dienste", {
+  tasks: ["Betreut Netzwerk, Geräte und Konten", "Richtet Zugänge ein und entzieht sie wieder", "Sichert Daten"], symbols: ["cloud", "mail", "daten", "schutz", "endgeraet", "schluessel"],
 });
-stelle("seel_reli", "Religionslehrkraft", "Religion teacher", "seel_leitung", "seelsorge", {
-  anzahl: 2, nummer: true, aufgaben: ["Unterrichtet Religion", "Bereitet Andachten vor"], sym: ["mail", "daten", "kinder", "aufsicht"],
+position("haus_leitung", "Leitung Haustechnik", "Head of facility", "verw_leitung", "dienste", {
+  tasks: ["Plant Instandhaltung und Reinigung", "Verwaltet Schlüssel und Alarmanlage"], symbols: ["schluessel", "telefon", "hilfe"],
 });
-stelle("seel_gebet", "Gebetskreis-Koordination", "Prayer circle coordinator", "seel_leitung", "seelsorge", {
-  aufgaben: ["Koordiniert den Gebetskreis von Eltern und Team"], sym: ["mail", "seele"], leer: true, mark: "gesucht",
+position("haus_meister", "Hausmeister/in", "Caretaker", "haus_leitung", "dienste", {
+  count: 2, numbered: true, tasks: ["Repariert und wartet Gebäude und Außenanlagen"], symbols: ["schluessel", "telefon"],
+});
+position("haus_reinigung", "Reinigungskraft", "Cleaner", "haus_leitung", "dienste", {
+  count: 3, numbered: true, tasks: ["Reinigt Klassenräume und Flure"], symbols: ["schluessel"],
+});
+position("kueche_leitung", "Küchenleitung", "Head of kitchen", "verw_leitung", "dienste", {
+  tasks: ["Plant und kocht das Mittagessen", "Beachtet Allergien und Hygiene"], symbols: ["daten", "hilfe"],
+});
+position("kueche_hilfe", "Küchenhilfe", "Kitchen assistant", "kueche_leitung", "dienste", {
+  count: 2, numbered: true, tasks: ["Bereitet Speisen vor", "Spült und räumt auf"], symbols: ["hilfe"],
 });
 
-const daten = {
-  einrichtung: [{
-    $id: E, name: "FES Beispielstadt (Dummy-Daten)", datenquelle: "manuell",
-    sprachen: ["de", "en"], standardsprache: "de",
-    wurzel_beschriftung_i18n: i18n("Jesus", "Jesus"),
+// ---- Pastoral care
+position("seel_leitung", "Schulseelsorge", "School chaplain", "gesamtleitung", "seelsorge", {
+  tasks: ["Begleitet Kinder, Eltern und Team seelsorgerlich", "Gestaltet Andachten und Schulgottesdienste"], symbols: ["mail", "seele", "daten", "schutz", "telefon"],
+});
+position("seel_reli", "Religionslehrkraft", "Religion teacher", "seel_leitung", "seelsorge", {
+  count: 2, numbered: true, tasks: ["Unterrichtet Religion", "Bereitet Andachten vor"], symbols: ["mail", "daten", "kinder", "aufsicht"],
+});
+position("seel_gebet", "Gebetskreis-Koordination", "Prayer circle coordinator", "seel_leitung", "seelsorge", {
+  tasks: ["Koordiniert den Gebetskreis von Eltern und Team"], symbols: ["mail", "seele"], empty: true, marker: "gesucht",
+});
+
+const data = {
+  organization: [{
+    $id: ORG, name: "FES Beispielstadt (Dummy-Daten)", data_source: "manual",
+    languages: ["de", "en"], default_language: "de",
+    root_label_i18n: i18n("Jesus", "Jesus"),
   }],
-  abteilungen, symbole, markierungen, stellen, personen, besetzungen,
+  departments, symbols, markers, positions, people, assignments,
 };
-// Kennungen sind je Tabelle für das ganze Projekt eindeutig. Damit die FES-Daten neben anderen
-// Beispieldaten (z. B. der Musterschule) in derselben Datenbank liegen können, bekommen
-// alle Tabellen (auch Symbole und Markierungen) die Vorsilbe „fes_“.
-const P = <T extends Zeile[string]>(id: T): T => (id == null || id === "" ? id : (`fes_${id}` as T));
-for (const a of abteilungen) a.$id = P(a.$id);
-for (const y of symbole) y.$id = P(y.$id);
-for (const m of markierungen) m.$id = P(m.$id);
-for (const s of stellen) {
-  s.$id = P(s.$id);
-  s.geleitet_von = P(s.geleitet_von);
-  s.abteilung_id = P(s.abteilung_id);
-  s.markierung_id = P(s.markierung_id);
-  s.symbole = (s.symbole as string[]).map(P);
+// IDs are unique per table for the whole project. So that the FES data can sit next to other
+// sample data (e.g. the Musterschule) in the same database, all tables (symbols and markers too)
+// get the prefix "fes_".
+const P = <T extends Row[string]>(id: T): T => (id == null || id === "" ? id : (`fes_${id}` as T));
+for (const d of departments) d.$id = P(d.$id);
+for (const y of symbols) y.$id = P(y.$id);
+for (const m of markers) m.$id = P(m.$id);
+for (const p of positions) {
+  p.$id = P(p.$id);
+  p.led_by = P(p.led_by);
+  p.department_id = P(p.department_id);
+  p.marker_id = P(p.marker_id);
+  p.symbols = (p.symbols as string[]).map(P);
 }
-for (const p of personen) p.$id = P(p.$id);
-for (const b of besetzungen) {
-  b.$id = P(b.$id);
-  b.stelle_id = P(b.stelle_id);
-  b.person_id = P(b.person_id);
+for (const p of people) p.$id = P(p.$id);
+for (const a of assignments) {
+  a.$id = P(a.$id);
+  a.position_id = P(a.position_id);
+  a.person_id = P(a.person_id);
 }
-mkdirSync(dirname(ausgabe), { recursive: true });
-writeFileSync(ausgabe, JSON.stringify(daten) + "\n", "utf8");
-console.log(`FES-Testdaten: ${stellen.length} Stellen, ${personen.length} Personen, ${stellen.length - besetzungen.length} unbesetzt → ${ausgabe}`);
+mkdirSync(dirname(outputFile), { recursive: true });
+writeFileSync(outputFile, JSON.stringify(data) + "\n", "utf8");
+console.log(`FES test data: ${positions.length} positions, ${people.length} people, ${positions.length - assignments.length} empty → ${outputFile}`);
