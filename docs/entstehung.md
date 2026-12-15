@@ -664,3 +664,20 @@ Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `ma
 | #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
 | #46 Protokoll | Seite `/protokoll`, Leserecht der Tabelle auf Eigentümer + Nutzer-Verwalter verengt; Anzeige liest mit Nutzer-Sitzung | Datensparsam (nur Kennung) und doppelt abgesichert: Kern + Zeilenrechte |
 | #64 Anmeldung härten (Teil 1) | Nur Einstellungen im Testprojekt per MCP, nicht im Code; nur E-Mail/Passwort + Einladungen | Freie Hand im Testprojekt; für Produktion als Empfehlung in der README |
+
+
+Lehre (15.12.2026): `next.config.ts` muss eigenständig sein. Appwrite Sites startet den Next.js-Server
+nur mit dem gebauten `.next`-Ordner und der Konfigurationsdatei; ein Import aus `src/` führte zum
+Absturz (502). Der Projektregel-Test verbietet das jetzt.
+
+## 15.12.2026 – Speicher voll durch Arbeitszweige (402)
+Wunsch der Auftraggeberin (wörtlich): „falls es weiterhin zu problemen kommt, soll es so umgesetzt werden
+bei den aufräumarbeiten, dass einfach immer die letzte Version von der Main branch und die letzte Version
+von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. darauf zugegriffen werden kann“
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Welche Zweige baut Appwrite? | Nur `main` und `dev` (`providerBranches`) | Arbeitszweige brauchen keine eigene Adresse: getestet wird über `dev`. Spart Speicher und Bauzeit. |
+| Warum nicht nur öfter aufräumen? | Bei vollem Speicher sperrt Appwrite auch die API der Function | Vorbeugen statt aufräumen; die Function bleibt als zweite Sicherung |
+| Fehlerhafte `main`-Version | Von Hand auf die letzte funktionierende zurückgestellt | Ein PR mit der Korrektur folgt; bis dahin bleibt die Hauptadresse lauffähig |
+
