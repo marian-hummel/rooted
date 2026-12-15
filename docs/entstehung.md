@@ -456,3 +456,15 @@ Decisions and assumptions:
 - New entries in this file are written in English; the client's prompts are quoted in the original
   and translated.
 
+## 15 Dec 2026 – Renaming plan (prompt, verbatim)
+> „ja, erstelle den Plan für die Umbenennung ins Englische“
+> (English: "yes, create the plan for renaming into English")
+
+Result: `docs/renaming-plan.md`. Key decisions in the plan:
+- Five phases ordered by risk: (1) words only, (2) internal names, (3) folders, (4) contracts
+  between app, Function and WebAssembly, (5) Appwrite names via migration 003
+  ("expand – switch – contract", like migration 002).
+- A fixed glossary German → English, so the same word is always translated the same way.
+- Recommendation to rename Appwrite names now, while there is only test data.
+- Open decisions are listed at the end of the plan and wait for the client.
+

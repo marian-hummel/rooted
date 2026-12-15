@@ -10,9 +10,11 @@
 > | [`docs/architektur.md`](docs/architektur.md) | How it is built; which Appwrite features are used and why; recipes for extending it |
 > | [`docs/roadmap.md`](docs/roadmap.md) | What comes next, open decisions |
 > | [`docs/entstehung.md`](docs/entstehung.md) | Instructions (prompts) and decisions – so you can rebuild or adapt it with AI |
+> | [`docs/renaming-plan.md`](docs/renaming-plan.md) | Plan for renaming code, folders and Appwrite names into English |
 >
 > Note: The project is moving from German to English. Some documents, code names and comments are
-> still in German and are translated step by step (see [CLAUDE.md](CLAUDE.md), "Sprache").
+> still in German and are translated step by step (see [CLAUDE.md](CLAUDE.md), "Sprache", and the
+> [renaming plan](docs/renaming-plan.md)).
 
 ## What does the app do, and who is it for?
 An org chart for Christian schools, kindergartens and organizations, built as an upside-down tree:
@@ -350,8 +352,9 @@ The automatic checks on GitHub use `actions/checkout` (MIT) and Bun 1.4.4 from t
 package `bun` (MIT); both only run on GitHub, not in the app.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (project language switched to English; README
-translated; license section with disclaimer and invitation to contribute).
+Actively developed. Last updated: 15 Dec 2026 (plan for renaming into English; project language
+switched to English; README translated; license section with disclaimer and invitation to
+contribute).
 
 ## License
 rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).

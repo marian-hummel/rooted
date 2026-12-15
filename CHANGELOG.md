@@ -1,5 +1,14 @@
 # Änderungsprotokoll (Changelog)
 
+## 15 Dec 2026 (28) – Plan for renaming into English
+- **New:** `docs/renaming-plan.md` – how code, folders, contracts between app and Function, and
+  Appwrite names (tables, columns, buckets, roles) are renamed into English, in five phases from
+  "safe" to "needs a migration". Includes a German → English glossary so every part uses the same
+  words, and a list of open decisions for the client.
+- **Why:** Some names are shared between app, Function and database; renaming them carelessly
+  would break the app. Doing it now is cheapest, because only made-up test data exists.
+- No code changed yet. README links the plan.
+
 ## 15 Dec 2026 (27) – Project language: English; license explained
 - **Decision (client):** From now on, everything in rooted is written in English – code, comments,
   README, changelog, docs, commit messages – in plain English that everyone can understand.
