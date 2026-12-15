@@ -3,6 +3,10 @@
 ## 15.12.2026 (36) – Appwrite-Aktionen im Testprojekt ohne Rückfrage
 - **Was:** `.claude/settings.json` erlaubt alle Appwrite-MCP-Werkzeuge (`mcp__Appwrite_MCP__*`) dauerhaft; Hinweis in der CLAUDE.md.
 - **Warum:** Auftraggeber-Entscheidung – es ist eine Testumgebung, Rückfragen bremsen nur. Die Live-Datenbank bleibt tabu.
+- **Weniger Rückfragen:** Commit, Push und Pull Request ohne Nachfrage; neue Bibliotheken nach gründlicher Prüfung
+  (Stabilität, Sicherheit, Zukunftsfähigkeit, Lizenz) ohne Zustimmung.
+- **Automatisch zusammenführen:** Neuer Workflow `auto-merge.yml` führt `claude/*`-Pull-Requests per Squash zusammen,
+  sobald alle GitHub-Prüfungen grün sind (GitHubs eigene Auto-Merge-Einstellung ist aus und per API nicht änderbar).
 
 ## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
 - **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
