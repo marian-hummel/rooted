@@ -117,6 +117,9 @@ test("Einstellungen: ungültige oder bösartige Werte fallen auf den Standard zu
     farben: { akzent: "red; background:url(//x)", hintergrund: "#12345", linien: "#GGGGGG", text: "expression(1)" },
     logo: "https://fremd.example/logo.png", sprachen: ["de", "../../etc", 5, "en"],
   }));
+  assert.equal(boes.baumstil, "baum", "unbekannter Stil fällt auf den Standard zurück");
+  assert.equal(leseEinstellungen(JSON.stringify({ baumstil: "schlicht" })).baumstil, "schlicht");
+  assert.equal(leseEinstellungen(JSON.stringify({ baumstil: "<script>" })).baumstil, "baum");
   assert.equal(boes.schriftTitel, "system");
   assert.equal(boes.schriftNamen, "system");
   assert.deepEqual(boes.farben, STANDARD.farben);

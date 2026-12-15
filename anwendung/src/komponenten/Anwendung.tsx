@@ -210,6 +210,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
       <Organigramm
         wurzeln={baum.wurzeln}
         wurzelText={wurzelText}
+        stil={einst.baumstil}
         texte={texte}
         treffer={treffer}
         aufklappen={aufklappen}

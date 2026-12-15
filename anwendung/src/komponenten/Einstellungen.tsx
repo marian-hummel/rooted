@@ -9,6 +9,7 @@
 
 import { type ChangeEvent, useEffect, useState } from "react";
 import {
+  type Baumstil,
   type Einstellungen as EinstellungenDaten,
   type Farbsatz,
   MAX_LOGO_BYTES,
@@ -92,6 +93,16 @@ export default function Einstellungen({ texte, einst, onAendern, sprachen, sprac
         <div className="einst-fenster" role="dialog" aria-label={texte.einstellungen}>
           <button type="button" className="detail-zu" onClick={() => setOffen(false)} aria-label={texte.schliessenFenster}>×</button>
           <h2>{texte.einstellungen}</h2>
+
+          <section>
+            <h3>{texte.baumstil}</h3>
+            <label>
+              <select value={einst.baumstil} onChange={(e) => onAendern({ ...einst, baumstil: e.target.value as Baumstil })}>
+                <option value="baum">{texte.baumstilBaum}</option>
+                <option value="schlicht">{texte.baumstilSchlicht}</option>
+              </select>
+            </label>
+          </section>
 
           <section>
             <h3>{texte.schrift}</h3>

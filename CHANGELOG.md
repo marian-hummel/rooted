@@ -11,6 +11,24 @@
 - **Bewusst nicht angefasst:** `serene-carson-vsstxy` (Live-Prüfung, Aufräum-Function, Sicherheits-Header; Sitzung läuft noch),
   `funny-mccarthy-ojtxfc` und `quirky-heisenberg-bh9xjq` (ältere Fassungen der Aufräum-Function, von `serene-carson` ersetzt),
   `eloquent-noether-ib0gl2` (Umbenennung des Projekts ins Englische – wartet auf Entscheidung).
+## 15.12.2026 (30) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
+- **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
+  geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk
+  und der Vers aus Offenbarung 22,16 (Luther 1912 bzw. KJV – beide gemeinfrei). Die Leitungen sind braune
+  Äste, an jeder Verbindung sitzen zwei kleine Blätter.
+- **Neu:** Einstellung „Aussehen des Organigramms“ (Einstellungen, oben rechts): *Wie ein Baum* (Standard)
+  oder *Schlicht* (wie bisher: Linien, Wurzel als dunkle Kapsel, kein Vers). Gespeichert wie die übrigen
+  Einstellungen auf dem Gerät; ungültige Werte fallen auf den Standard zurück.
+- **Warum:** Der Name „rooted“ soll sichtbar werden; der Baum-Stil ist reine Optik (CSS/SVG), ändert keine Daten
+  und keine Rechte.
+- Vers und Quellenangabe stehen in `lib/texte.ts` (`wurzelVers`, `wurzelStelle`) und lassen sich dort anpassen.
+- **Nachgetragen aus dem Branch `claude/amazing-cannon-nyzpei` (wurde nie in `main` übernommen), jetzt in TypeScript:**
+  - **Ein-/Ausklappen ohne Verrutschen:** Die angeklickte Karte (bei „alle ein/aus“ die Wurzel) bleibt an derselben
+    Stelle im Bild, statt zur Seite wegzurutschen, weil sich die Breite des zentrierten Baums ändert.
+  - **Wurzel-Emblem:** rundes Zeichen (Kreuz auf dem Hügel, offenes Grab, aufgehende Sonne) über dem Namen – als
+    reine Vektorgrafik, nichts wird nachgeladen. Im Stil „schlicht“ mit Serifen-Namen und goldener Linie, im
+    Stil „baum“ mit dem Schreibschrift-Namen.
+- Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
 ## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
 - **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
   „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);

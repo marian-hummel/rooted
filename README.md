@@ -355,6 +355,8 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
 - **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
 - **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
+- **Einstellungen (oben rechts):** Aussehen des Organigramms (*Wie ein Baum* mit Ästen, Blättern, Wurzelwerk und
+  Bibelvers Offenbarung 22,16 – oder *Schlicht*), Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
 - **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Mit dem Recht
   „Erscheinungsbild bearbeiten“ speichert „Für alle speichern“ Schriften, Farben und Sprachen für die
   ganze Einrichtung (das Logo bleibt auf dem Gerät). Sind Farben schlecht
@@ -468,7 +470,7 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Baum-Stil mit Wurzelschriftzug; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

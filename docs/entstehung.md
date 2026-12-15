@@ -400,6 +400,19 @@ Erkenntnisse beim Umbau:
 | Abmelden | Löscht localStorage, sessionStorage und IndexedDB | Gemeinsam genutzte Geräte |
 | Teilumfang | Speichern und Erscheinungsbild folgen separat | Function `aenderungen` ist noch nicht im Testprojekt eingerichtet |
 
+
+## 14.12.2026 – Baum-Stil (Prompt: „… das ganze Organigramm vom Stil her etwas einem Baum ähnlich, die Wurzel Jesus in einem schönen Schriftzug und die Bibelstelle darunter … einstellbar: wirklich wie ein Baum oder ganz normal“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Umschalter | Einstellung `baumstil` = `baum` (Standard) oder `schlicht`, auf dem Gerät gespeichert, streng geprüft | Wunsch: einstellbar; gleiche Mechanik wie Farben/Schriften |
+| Umsetzung | Nur CSS und ein kleines SVG (`Wurzelwerk` in `Baum.tsx`); Klasse `stil-baum` bzw. `stil-schlicht` am Baum | Kein Build-Zusatz, keine Bibliothek, nichts von fremden Servern |
+| Schriftzug | Systemschriften mit Schreibschrift-Reihenfolge (Segoe Script, Snell Roundhand, Brush Script, Chancery, `cursive`) | Keine Fremdschrift laden; eigene Schrift der Einrichtung kommt später aus dem eigenen Dateispeicher |
+| Bibelstelle | Offenbarung 22,16: „Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.“ (Luther 1912; englisch KJV) | Eindeutigste Stelle für „Jesus ist die Wurzel“; beide Übersetzungen sind gemeinfrei (die Lutherbibel 2017 ist es nicht) |
+| Blätter | Zwei CSS-Blätter je Verbindung (`.blatt`), in Gruppen von Mitarbeitenden weggelassen | Gruppen haben schon einen Rahmen; sonst wird es unruhig |
+| Annahme | Vers/Quelle stehen in `lib/texte.ts`, noch nicht pro Einrichtung einstellbar | Erst bei Bedarf in die Einrichtungs-Daten verlagern |
+| Wurzel-Emblem | Rundes Emblem (Kreuz, offenes Grab, Sonne) über dem Namen, in beiden Stilen | Früherer Wunsch („Wurzel-Emblem Jesus“) war nur auf einem Arbeitszweig und nie in `main`; mit dem Baum-Stil zusammengeführt |
+| Ein-/Ausklappen | Die angeklickte Karte bleibt im Bild an Ort und Stelle (Anker vor dem Neuzeichnen merken, danach Ansicht nachschieben) | Früherer Wunsch („User-Position beim Ein-/Ausfahren“), ebenfalls nie in `main` angekommen |
 ## 14.12.2026 – Speichern, Git-Deployment, Arbeitsweise (Prompts, wörtlich)
 
 > ich will, dass du mich nie mehr fragst, wenn du etwas in appwrite machst, bis wir die ersten offiziellen releases haben [...] jetzt haben wir dummy daten usw. du darfst also einfach alles in appwrite machen. mache einfach und höre nicht auf. frage mich allgemein nichts mehr, sondern implementiere einfach ein feature nach dem anderen. wenn dir zwischendrin bugs, sicherheitslücken o.ä. auffallen erstelle sie als issues und setze auch sie um...
