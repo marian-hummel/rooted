@@ -8,7 +8,7 @@
 
 import { cookies, headers } from "next/headers";
 import Anwendung from "../komponenten/Anwendung";
-import { ladeOrganigramm } from "../lib/appwrite";
+import { ladeErscheinungsbild, ladeOrganigramm } from "../lib/appwrite";
 import { aktiveSprachen, bestimmeSprache, reduziere } from "../lib/baumdaten";
 import { KonfigFehler, leseKonfig } from "../lib/konfig";
 import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
@@ -42,9 +42,18 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
     return <Hinweis titel="Keine Einrichtung ausgewählt" text="ROOTED_EINRICHTUNG_ID ist nicht gesetzt." />;
   }
 
+  // Angemeldet? Ein ungültiges oder abgelaufenes Cookie zählt wie "nicht angemeldet".
+  let nutzer = null;
+  try {
+    nutzer = await ladeNutzer(konf, (await cookies()).get(COOKIE_NAME)?.value);
+  } catch (e) {
+    console.error("Nutzer konnte nicht geprüft werden:", e instanceof Error ? e.message : e);
+  }
+
   let daten;
   try {
-    daten = await ladeOrganigramm(konf);
+    // Angemeldete sehen immer frische Daten (nach dem Speichern darf nichts Altes erscheinen).
+    daten = await ladeOrganigramm(nutzer ? { ...konf, cacheSekunden: 0 } : konf);
   } catch (e) {
     console.error("Laden fehlgeschlagen:", e instanceof Error ? e.message : e);
     return <Hinweis titel="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
@@ -53,12 +62,12 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
     return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
   }
 
-  // Angemeldet? Ein ungültiges oder abgelaufenes Cookie zählt wie "nicht angemeldet".
-  let nutzer = null;
+  // Erscheinungsbild der Einrichtung (für alle gleich); ohne Zeile gilt der Standard.
+  let einrichtungsStil: string | null = null;
   try {
-    nutzer = await ladeNutzer(konf, (await cookies()).get(COOKIE_NAME)?.value);
+    einrichtungsStil = (await ladeErscheinungsbild(konf))?.farben_json ?? null;
   } catch (e) {
-    console.error("Nutzer konnte nicht geprüft werden:", e instanceof Error ? e.message : e);
+    console.error("Erscheinungsbild nicht geladen:", e instanceof Error ? e.message : e);
   }
 
   // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.
@@ -76,6 +85,7 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
       testumgebung={konf.umgebung === "test"}
       darfBearbeiten={konf.bearbeitenVorschau}
       nutzer={nutzer ? { name: nutzer.name, rollen: nutzer.rollen } : null}
+      einrichtungsStil={einrichtungsStil}
     />
   );
 }

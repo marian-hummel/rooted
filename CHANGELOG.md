@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## 14.12.2026 (22) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
+## 15.12.2026 (30) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
 - **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
   geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk
   und der Vers aus Offenbarung 22,16 (Luther 1912 bzw. KJV – beide gemeinfrei). Die Leitungen sind braune
@@ -18,6 +18,90 @@
     reine Vektorgrafik, nichts wird nachgeladen. Im Stil „schlicht“ mit Serifen-Namen und goldener Linie, im
     Stil „baum“ mit dem Schreibschrift-Namen.
 - Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
+## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
+- **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
+  „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);
+  der Rust-Kern prüft das beim Speichern noch einmal.
+- **Warum:** Barrierefreie Alternative zum Ziehen (Tastatur, Screenreader, Touch). „Speichern“ sendet
+  `stelle_verschieben`, das es bereits gab.
+- **Noch nicht:** Verschieben durch Ziehen der Karte (bleibt in #41 offen).
+- Tests: Verschieben, Kreisschutz, Auswahlliste, Änderungsliste.
+
+## 15.12.2026 (28) – Unbekannte Nutzerkennung ist kein Serverfehler
+- **Behoben:** Ruft jemand `/einrichtung-anlegen` mit einer Kennung auf, die es im Projekt nicht gibt
+  (z. B. aus der Konsole), antwortet die Function jetzt mit 403 `kein_betreiber` statt 500.
+  Gefunden beim Test im Testprojekt.
+- **Hinweis:** Ein kurzzeitiges 402 „Speicherlimit des Tarifs“ im Testprojekt war eine verzögerte
+  Zählung; alte, inaktive Deployments wurden vorsorglich gelöscht (Issue #86).
+
+## 15.12.2026 (27) – Personen an Stellen speichern (#40, Teil 2)
+- **Neu:** „Speichern“ übernimmt auch Vor- und Nachname der Person einer Stelle. Neue Änderungsart
+  `stelle_person` im Rust-Kern (Recht „Person ändern“, Längen- und Zeichenprüfung). Beide Namen leer
+  macht die Stelle unbesetzt.
+- Die Function legt Person und Besetzung an, ändert den Namen oder löscht beides – in derselben
+  Transaktion wie Struktur, Inhalte und Protokoll.
+- **Behoben (Fund beim Planen):** Wird eine Stelle entfernt, verschwinden jetzt auch ihre Besetzungen
+  und Personen, die sonst nirgends eingesetzt sind (vorher blieben Waisen-Zeilen zurück).
+- **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
+- Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
+
+## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
+- **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
+  außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
+  `docs/architektur.md`, `docs/entstehung.md` und `README.md` (Voraussetzungen).
+- **Umsetzung:** Zugriff bleibt über TablesDB (Zeilenrechte, Realtime, SDK); selbst gehostetes Appwrite
+  läuft mit `_APP_DB_ADAPTER=postgresql`. Am Code und Schema (`appwrite.config.json`) ändert sich nichts,
+  da TablesDB engine-unabhängig ist.
+- **Warum nicht die rohe „Managed PostgreSQL“:** Ihr fehlt die Appwrite-Schicht (Zeilenrechte je Team,
+  Realtime, Auth-Anbindung); das wäre ein dokumentierter Grund gegen reines Postgres und würde eigenen
+  Rechte-Code erfordern.
+
+## 14.12.2026 (25) – Inhalte von Stellen speichern (#40, Teil 1)
+- **Neu:** „Speichern“ übernimmt jetzt auch Titel (je Sprache), Aufgaben, Symbole und Markierung einer
+  Stelle auf dem Server. Neue Änderungsart `stelle_inhalt` im Rust-Kern, geprüft mit Recht, Sprachcode,
+  Längen- und Zeilengrenzen, Steuerzeichen und Symbolanzahl (neuer Fehlercode `ungueltiger_inhalt`).
+- **Warum:** Bisher ging alles außer der Struktur beim Neuladen verloren.
+- Die Function schreibt die Felder in einer Transaktion zusammen mit dem Protokoll; Offline-Abgleich kennt
+  das neue Feld (`Inhalt`).
+- **Noch nicht:** Personen an Stellen setzen (#40, Teil 2).
+- Tests: Kern (Rechte, Grenzen), Function (Schreibvorgaben), App (Differenz Entwurf/Stand).
+
+## 14.12.2026 (24) – Erscheinungsbild für die ganze Einrichtung (#43)
+- **Neu:** „Für alle speichern“ in den Einstellungen (nur mit dem Recht „Erscheinungsbild bearbeiten“).
+  Schriften, Farben und angebotene Sprachen stehen dann in `erscheinungsbild.farben_json` und gelten
+  auf jedem Gerät, das keine eigenen Geräte-Einstellungen hat (Gerätespeicher hat Vorrang als Offline-Kopie).
+- **Sicherheit in drei Schichten:** Recht aus der Team-Rolle (Rust-Kern, auf dem Server), Kontrastprüfung
+  (Rust-Kern; zu schwacher Kontrast wird abgelehnt) und Appwrite-Zeilenrechte – geschrieben wird mit der
+  Sitzung des Nutzers, nicht mit dem Server-Schlüssel. Gelesene Werte werden streng geprüft.
+- **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
+- Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
+
+## 14.12.2026 (23) – Einrichtung anlegen (#15)
+- **Neu:** `POST /einrichtung-anlegen` in der Function `aenderungen` (`funktionen/aenderungen/src/einrichtung.rs`).
+  Nur Nutzer mit dem Appwrite-Label `betreiber` (setzt der Betreiber in der Konsole) können damit
+  eine Einrichtung anlegen: Team (Kennung = Einrichtungs-Kennung), Anleger als `owner`, Zeilen
+  `einrichtungen` und `erscheinungsbild` mit den Zeilenrechten aus dem Kern. Scheitert ein Schritt,
+  wird alles wieder entfernt. Antworten: 401 nicht angemeldet, 403 `kein_betreiber`, 400 ungültig,
+  409 `id_vergeben`. 3 neue Tests.
+- **Warum nicht als eigene Function:** Der Appwrite-Tarif des Testprojekts erlaubt nur zwei Functions
+  (die zweite ist die Platzhalter-Function `aufraeumen`). Die Logik ist getrennt gehalten und lässt
+  sich später abspalten. Preis: Die Function `aenderungen` braucht dafür die zusätzlichen Scopes
+  `users.read` und `teams.write`; geprüft wird im Code (Label bzw. Teamrolle).
+- **Release-Texte** liegen unter `docs/releases/` (GitHub-Releases kann diese Sitzung nicht anlegen).
+
+## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
+- **Neu:** Angemeldete Nutzer mit Recht sehen im Bearbeiten-Modus den Knopf „Speichern“. Die App
+  vergleicht den Entwurf mit dem letzten gespeicherten Stand (`lib/speichern.ts`) und schickt die
+  Änderungen (anlegen, verschieben, Abteilung zuordnen, entfernen) über eine Server-Aktion
+  (`app/speichern.ts`) an die Appwrite-Function `aenderungen`. Die Function prüft Rechte und
+  Baum-Regeln mit dem Rust-Kern; die App zeigt abgelehnte Änderungen als übersetzten Text.
+  Die Einrichtung setzt der Server fest – nie die Angabe aus dem Browser.
+- **Neu:** Angemeldete sehen immer frische Daten (kein 20-Sekunden-Zwischenspeicher).
+- **Function im Testprojekt:** Sie ist per Git mit `main` verbunden. Weil Appwrite nur einen Ordner
+  baut, der Kern aber daneben liegt, setzt ihr Build-Befehl (siehe README) beim Bauen eine
+  eigenständige `Cargo.toml` zusammen; das Paket muss für die Rust-Laufzeit `handler` heißen.
+- **Noch nicht gespeichert:** Titel, Aufgaben, Symbole, Personen (die Function kennt nur Struktur).
+- Tests: `anwendung/tests/speichern.test.ts` (3 neue).
 
 ## 14.12.2026 (21) – Anmeldung mit E-Mail und Passwort (#10, erster Teil)
 - **Neu:** Seite `/anmelden` und Knopf „Anmelden“/„Abmelden“ oben rechts. Die Anmeldung läuft über

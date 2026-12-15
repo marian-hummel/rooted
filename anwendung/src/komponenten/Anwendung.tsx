@@ -13,8 +13,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { aktiveSprachen, baueBaum, sichereFarbe, waehleText } from "../lib/baumdaten";
-import { aendereStelle, fuegeStelleEin, loescheStelle, setzePerson } from "../lib/bearbeiten";
-import { type Einstellungen as EinstellungenDaten, SPEICHER_NAME, STANDARD, alsStil, leseEinstellungen, waehleBrowserSprache } from "../lib/einstellungen";
+import { aendereStelle, fuegeStelleEin, loescheStelle, moeglicheLeitungen, setzePerson, verschiebeStelle } from "../lib/bearbeiten";
+import { type Einstellungen as EinstellungenDaten, SPEICHER_NAME, STANDARD, alsServerText, alsStil, leseEinstellungen, waehleBrowserSprache } from "../lib/einstellungen";
 import { alleKnoten, elternKarte, suche, vorfahren } from "../lib/suche";
 import { symbolPfad } from "../lib/symbole";
 import { fmt, texteFuer } from "../lib/texte";
@@ -22,6 +22,10 @@ import type { Filter, Organigrammdaten, Steuerung, SymbolAnzeige } from "../lib/
 import { BearbeitenLeiste, StellenEditor } from "./Bearbeiten";
 import Detail from "./Detail";
 import Konto from "./Konto";
+import { speichereAenderungen } from "../app/speichern";
+import { speichereErscheinungsbild } from "../app/erscheinungsbild";
+import { berechneAenderungen } from "../lib/speichern";
+import { fehlertext } from "../lib/fehlertexte";
 import { ladeKern } from "../lib/kern";
 import Einstellungen from "./Einstellungen";
 import Legende from "./Legende";
@@ -42,10 +46,15 @@ interface Eigenschaften {
   darfBearbeiten: boolean;
   /** Angemeldeter Nutzer: Anzeigename und Rollen im Team der Einrichtung; null = nicht angemeldet. */
   nutzer: { name: string; rollen: string[] } | null;
+  /** Für die ganze Einrichtung gespeichertes Erscheinungsbild (Text aus `farben_json`) oder null. */
+  einrichtungsStil: string | null;
 }
 
-export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer }: Eigenschaften) {
-  const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser
+export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer, einrichtungsStil }: Eigenschaften) {
+  const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser, bis gespeichert wird
+  const [basis, setBasis] = useState(start); // zuletzt gespeicherter Stand (Vergleich beim Speichern)
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [speichertGerade, setSpeichertGerade] = useState(false);
   const [einst, setEinst] = useState<EinstellungenDaten>(STANDARD);
   const [browserSprachen, setBrowserSprachen] = useState<string[]>([]);
   const [filter, setFilter] = useState(LEERER_FILTER);
@@ -57,14 +66,18 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
   // Der Bearbeiten-Knopf erscheint nur mit dem passenden Recht. Die Regel kommt aus dem Rust-Kern
   // (dieselbe wie auf dem Server, der beim Speichern verbindlich entscheidet).
   const [darfStruktur, setDarfStruktur] = useState(false);
+  const [darfAussehen, setDarfAussehen] = useState(false);
   const rollenSchluessel = nutzer ? nutzer.rollen.join("|") : "";
   useEffect(() => {
-    if (!nutzer) { setDarfStruktur(false); return; }
+    if (!nutzer) { setDarfStruktur(false); setDarfAussehen(false); return; }
     let aktuell = true;
     ladeKern().then((k) => {
       const r = k.darf(nutzer.rollen, "stelle_anlegen");
-      if (aktuell) setDarfStruktur("erlaubt" in r && r.erlaubt);
-    }, () => aktuell && setDarfStruktur(false));
+      const a = k.darf(nutzer.rollen, "erscheinungsbild_aendern");
+      if (!aktuell) return;
+      setDarfStruktur("erlaubt" in r && r.erlaubt);
+      setDarfAussehen("erlaubt" in a && a.erlaubt);
+    }, () => aktuell && (setDarfStruktur(false), setDarfAussehen(false)));
     return () => { aktuell = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollenSchluessel, !!nutzer]);
@@ -76,7 +89,8 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
   // Gespeicherte Einstellungen und Browsersprache erst im Browser lesen (der Server kennt sie nicht).
   useEffect(() => {
     try {
-      setEinst(leseEinstellungen(window.localStorage.getItem(SPEICHER_NAME)));
+      // Gerätespeicher hat Vorrang (Offline-Kopie), sonst gilt das Erscheinungsbild der Einrichtung.
+      setEinst(leseEinstellungen(window.localStorage.getItem(SPEICHER_NAME) ?? einrichtungsStil));
     } catch {
       /* Speicher gesperrt: Standard bleibt */
     }
@@ -97,6 +111,12 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
     document.documentElement.lang = sprache;
   }, [sprache]);
 
+  const fuerAlleSpeichern = async (): Promise<string> => {
+    const r = await speichereErscheinungsbild(alsServerText(einst), sprache);
+    if (r.ok) return texte.fuerAlleGespeichert;
+    if (r.meldung === "nicht_angemeldet") return texte.speichernAnmelden;
+    return ["server", "nicht_erlaubt", "zu_gross"].includes(r.meldung) ? texte.speichernFehler : r.meldung;
+  };
   const aendereEinstellungen = (neu: EinstellungenDaten) => {
     setEinst(neu);
     try {
@@ -167,7 +187,23 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
 
   const startBearbeiten = () => { setBearbeiten(true); setDetailId(null); };
   const endeBearbeiten = () => { setBearbeiten(false); setAuswahl(null); };
-  const verwerfen = () => { setDaten(start); setAuswahl(null); };
+  const verwerfen = () => { setDaten(basis); setAuswahl(null); setMeldung(null); };
+  const speichern = async () => {
+    setSpeichertGerade(true);
+    setMeldung(null);
+    try {
+      const anfrage = berechneAenderungen(basis, daten);
+      if (anfrage.aenderungen.length === 0) { setMeldung(texte.gespeichert); return; }
+      const r = await speichereAenderungen(anfrage);
+      if (r.ok) { setBasis(daten); setMeldung(texte.gespeichert); }
+      else if (r.abgelehnt[0]) setMeldung(fehlertext(r.abgelehnt[0], sprache));
+      else setMeldung(r.fehler === "nicht_angemeldet" ? texte.speichernAnmelden : texte.speichernFehler);
+    } catch {
+      setMeldung(texte.speichernFehler);
+    } finally {
+      setSpeichertGerade(false);
+    }
+  };
 
   return (
     <main className="buehne" style={alsStil(einst)}>
@@ -204,7 +240,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
         />
         <div className="oben-rechts">
           <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} />
-          <Einstellungen texte={texte} einst={einst} onAendern={aendereEinstellungen} sprachen={aktive} sprache={sprache} browserSprachen={browserSprachen} />
+          <Einstellungen texte={texte} einst={einst} onAendern={aendereEinstellungen} sprachen={aktive} sprache={sprache} browserSprachen={browserSprachen} onFuerAlle={nutzer && darfAussehen ? fuerAlleSpeichern : undefined} />
         </div>
       </div>
 
@@ -213,7 +249,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
       )}
 
       {darfBearbeiten && (
-        <BearbeitenLeiste texte={texte} aktiv={bearbeiten} onStart={startBearbeiten} onEnde={endeBearbeiten} onVerwerfen={verwerfen} onNeueWurzel={() => beiPlus(null)} />
+        <BearbeitenLeiste texte={texte} aktiv={bearbeiten} onStart={startBearbeiten} onEnde={endeBearbeiten} onVerwerfen={verwerfen} onNeueWurzel={() => beiPlus(null)} onSpeichern={nutzer && darfStruktur ? speichern : undefined} meldung={meldung} laeuft={speichertGerade} />
       )}
       <Legende texte={texte} offen={legendeOffen} onUmschalten={() => setLegendeOffen(!legendeOffen)} abteilungen={baum.abteilungen} markierungen={baum.markierungen} symbole={symbolListe} />
 
@@ -227,6 +263,8 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
           abteilungen={baum.abteilungen}
           markierungen={baum.markierungen}
           symbole={symbolListe}
+          leitungen={moeglicheLeitungen(daten, gewaehlt.id, sprache, texte.stelleOhneTitel)}
+          onLeitung={(l) => setDaten((alt) => verschiebeStelle(alt, gewaehlt.id, l))}
           onAendern={(a) => setDaten((alt) => aendereStelle(alt, gewaehlt.id, a, sprache))}
           onPerson={(v, n) => setDaten((alt) => setzePerson(alt, gewaehlt.id, v, n))}
           onLoeschen={() => { setDaten((alt) => loescheStelle(alt, gewaehlt.id)); setAuswahl(null); }}

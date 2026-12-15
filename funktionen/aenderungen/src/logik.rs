@@ -183,12 +183,236 @@ pub fn plane(
     plan
 }
 
+/// Schreibvorgänge für die Inhalte (Titel, Aufgaben, Symbole, Markierung) der **übernommenen**
+/// Änderungen `StelleInhalt`. Nur für Stellen, die nach allen Änderungen noch existieren
+/// (wurde die Stelle in derselben Anfrage entfernt, entfällt der Vorgang). Die Texte je Sprache
+/// ersetzen das ganze Feld und werden als JSON-Text gespeichert (wie `titel_i18n` bisher).
+pub fn plane_inhalt(
+    nachher: &[Stelle],
+    aenderungen: &[Aenderung],
+    ergebnisse: &[Result<(), Ablehnung>],
+) -> Vec<Schreiben> {
+    let vorhanden: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
+    let als_text = |m: &BTreeMap<String, String>| {
+        if m.is_empty() {
+            Value::Null
+        } else {
+            json!(serde_json::to_string(m).unwrap_or_else(|_| "{}".into()))
+        }
+    };
+    let mut plan = Vec::new();
+    for (a, e) in aenderungen.iter().zip(ergebnisse) {
+        let Aenderung::StelleInhalt {
+            id,
+            titel,
+            aufgaben,
+            symbole,
+            markierung,
+        } = a
+        else {
+            continue;
+        };
+        if e.is_err() || !vorhanden.contains(id.as_str()) {
+            continue;
+        }
+        let mut d = Map::new();
+        if let Some(t) = titel {
+            d.insert("titel_i18n".into(), als_text(t));
+        }
+        if let Some(t) = aufgaben {
+            d.insert("aufgaben_i18n".into(), als_text(t));
+        }
+        if let Some(sy) = symbole {
+            d.insert("symbole".into(), json!(sy));
+        }
+        if let Some(m) = markierung {
+            d.insert(
+                "markierung_id".into(),
+                if m.is_empty() { Value::Null } else { json!(m) },
+            );
+        }
+        if !d.is_empty() {
+            plan.push(Schreiben::Aendern {
+                id: id.clone(),
+                daten: Value::Object(d),
+            });
+        }
+    }
+    plan
+}
+
+/// Eine Besetzung (Zeile der Tabelle `besetzungen`), so viel wie wir zum Planen brauchen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BesetzungsZeile {
+    pub id: String,
+    pub stelle_id: String,
+    pub person_id: String,
+}
+
+/// Eine Besetzung aus einer Datenbankzeile.
+pub fn besetzung_aus_zeile(id: &str, daten: &HashMap<String, Value>) -> BesetzungsZeile {
+    BesetzungsZeile {
+        id: id.to_string(),
+        stelle_id: text(daten, "stelle_id").unwrap_or_default(),
+        person_id: text(daten, "person_id").unwrap_or_default(),
+    }
+}
+
+/// Was in `personen` bzw. `besetzungen` geschrieben werden muss.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PersonenSchreiben {
+    PersonAnlegen { id: String, daten: Value },
+    PersonAendern { id: String, daten: Value },
+    PersonLoeschen { id: String },
+    BesetzungAnlegen { id: String, daten: Value },
+    BesetzungLoeschen { id: String },
+}
+
+/// Gibt es etwas zu tun? Dann müssen die Besetzungen geladen werden.
+pub fn braucht_besetzungen(
+    vorher: &[Stelle],
+    nachher: &[Stelle],
+    aenderungen: &[Aenderung],
+    ergebnisse: &[Result<(), Ablehnung>],
+) -> bool {
+    let weg = vorher.len()
+        > nachher
+            .iter()
+            .filter(|s| vorher.iter().any(|v| v.id == s.id))
+            .count();
+    weg || aenderungen
+        .iter()
+        .zip(ergebnisse)
+        .any(|(a, e)| e.is_ok() && matches!(a, Aenderung::StellePerson { .. }))
+}
+
+/// Freie Kennung der Form `vorsilbe_stelle` (höchstens 36 Zeichen, nie schon vergeben).
+fn freie_kennung(vorsilbe: &str, stelle: &str, belegt: &mut HashSet<String>) -> String {
+    let stamm: String = format!("{vorsilbe}_{stelle}").chars().take(30).collect();
+    let mut kandidat = stamm.clone();
+    let mut n = 2;
+    while belegt.contains(&kandidat) {
+        kandidat = format!("{stamm}_{n}");
+        n += 1;
+    }
+    belegt.insert(kandidat.clone());
+    kandidat
+}
+
+/// Plant die Änderungen an Personen und Besetzungen:
+/// * entfernte Stellen verlieren ihre Besetzung (und Personen ohne weitere Besetzung),
+/// * `StellePerson` setzt bzw. ändert die Person einer Stelle; beide Namen leer = unbesetzt.
+///
+/// `personen_ids`: alle schon vergebenen Personen-Kennungen der Einrichtung (gegen Doppelte).
+pub fn plane_personen(
+    einrichtung_id: &str,
+    vorher: &[Stelle],
+    nachher: &[Stelle],
+    aenderungen: &[Aenderung],
+    ergebnisse: &[Result<(), Ablehnung>],
+    besetzungen: &[BesetzungsZeile],
+    personen_ids: &HashSet<String>,
+) -> Vec<PersonenSchreiben> {
+    let bestehend: HashSet<&str> = nachher.iter().map(|s| s.id.as_str()).collect();
+    let mut aktuell: Vec<BesetzungsZeile> = besetzungen.to_vec();
+    let mut belegte_personen = personen_ids.clone();
+    let mut belegte_besetzungen: HashSet<String> =
+        besetzungen.iter().map(|b| b.id.clone()).collect();
+    let mut plan: Vec<PersonenSchreiben> = Vec::new();
+    // Personen, die gelöscht oder neu angelegt wurden: die Reihenfolge der Vorgänge bleibt erhalten.
+    let mut verwaist: Vec<String> = Vec::new();
+
+    // Besetzungen einer Stelle entfernen und die Personen merken, die dadurch frei werden.
+    let leere = |stelle: &str,
+                 aktuell: &mut Vec<BesetzungsZeile>,
+                 plan: &mut Vec<PersonenSchreiben>,
+                 verwaist: &mut Vec<String>| {
+        let (weg, bleibt): (Vec<_>, Vec<_>) =
+            aktuell.drain(..).partition(|b| b.stelle_id == stelle);
+        *aktuell = bleibt;
+        for b in weg {
+            plan.push(PersonenSchreiben::BesetzungLoeschen { id: b.id });
+            if !verwaist.contains(&b.person_id) {
+                verwaist.push(b.person_id);
+            }
+        }
+    };
+
+    for v in vorher {
+        if !bestehend.contains(v.id.as_str()) {
+            leere(&v.id, &mut aktuell, &mut plan, &mut verwaist);
+        }
+    }
+    for (a, e) in aenderungen.iter().zip(ergebnisse) {
+        let Aenderung::StellePerson {
+            id,
+            vorname,
+            nachname,
+        } = a
+        else {
+            continue;
+        };
+        if e.is_err() || !bestehend.contains(id.as_str()) {
+            continue;
+        }
+        let (v, n) = (vorname.trim().to_string(), nachname.trim().to_string());
+        if v.is_empty() && n.is_empty() {
+            leere(id, &mut aktuell, &mut plan, &mut verwaist);
+            continue;
+        }
+        let namen = json!({ "vorname": v, "nachname": n });
+        if let Some(b) = aktuell.iter().find(|b| b.stelle_id == *id) {
+            // Bestehende Besetzung: nur den Namen der Person ändern.
+            plan.push(PersonenSchreiben::PersonAendern {
+                id: b.person_id.clone(),
+                daten: namen,
+            });
+        } else {
+            let pid = freie_kennung("p", id, &mut belegte_personen);
+            let bid = freie_kennung("b", id, &mut belegte_besetzungen);
+            plan.push(PersonenSchreiben::PersonAnlegen {
+                id: pid.clone(),
+                daten: json!({
+                    "einrichtung_id": einrichtung_id,
+                    "vorname": v,
+                    "nachname": n,
+                    "aktiv": true,
+                    "oeffentlich_erlaubt": false,
+                }),
+            });
+            plan.push(PersonenSchreiben::BesetzungAnlegen {
+                id: bid.clone(),
+                daten: json!({
+                    "einrichtung_id": einrichtung_id,
+                    "stelle_id": id,
+                    "person_id": pid,
+                    "anteil_prozent": 100,
+                }),
+            });
+            aktuell.push(BesetzungsZeile {
+                id: bid,
+                stelle_id: id.clone(),
+                person_id: pid,
+            });
+        }
+    }
+    // Personen ohne Besetzung löschen (nur solche, die wir gerade freigegeben haben).
+    for pid in verwaist {
+        if !aktuell.iter().any(|b| b.person_id == pid) {
+            plan.push(PersonenSchreiben::PersonLoeschen { id: pid });
+        }
+    }
+    plan
+}
+
 /// Kennung des Objekts, das eine Änderung betrifft.
 fn objekt_id(a: &Aenderung) -> &str {
     match a {
         Aenderung::StelleAnlegen { stelle } => &stelle.id,
         Aenderung::StelleVerschieben { id, .. }
         | Aenderung::StelleZuordnen { id, .. }
+        | Aenderung::StelleInhalt { id, .. }
+        | Aenderung::StellePerson { id, .. }
         | Aenderung::StelleEntfernen { id } => id,
     }
 }
@@ -416,5 +640,125 @@ mod tests {
         let (f, status) = fehlerantwort(Anfragefehler::KeinMitglied);
         assert_eq!(status, 403);
         assert_eq!(f["fehler"]["code"], "kein_mitglied");
+    }
+
+    #[test]
+    fn personen_werden_gesetzt_geaendert_und_aufgeraeumt() {
+        let stellen = vec![Stelle::neu("a", None), Stelle::neu("b", Some("a"))];
+        let person = |id: &str, v: &str, n: &str| Aenderung::StellePerson {
+            id: id.into(),
+            vorname: v.into(),
+            nachname: n.into(),
+        };
+        let ok = |n: usize| vec![Ok(()); n];
+        let bes = vec![BesetzungsZeile {
+            id: "b1".into(),
+            stelle_id: "b".into(),
+            person_id: "p1".into(),
+        }];
+        let ids: HashSet<String> = ["p1".to_string()].into();
+        // Neue Person an „a“, Namen an „b“ ändern.
+        let aend = vec![person("a", " Mia ", "Muster"), person("b", "Neu", "Name")];
+        let plan = plane_personen("e", &stellen, &stellen, &aend, &ok(2), &bes, &ids);
+        assert_eq!(plan.len(), 3);
+        assert!(
+            matches!(&plan[0], PersonenSchreiben::PersonAnlegen { id, daten }
+            if id == "p_a" && daten["vorname"] == "Mia")
+        );
+        assert!(
+            matches!(&plan[1], PersonenSchreiben::BesetzungAnlegen { id, daten }
+            if id == "b_a" && daten["person_id"] == "p_a")
+        );
+        assert!(matches!(&plan[2], PersonenSchreiben::PersonAendern { id, .. } if id == "p1"));
+        // Beide Namen leer: Besetzung und verwaiste Person werden gelöscht.
+        let plan = plane_personen(
+            "e",
+            &stellen,
+            &stellen,
+            &[person("b", "", " ")],
+            &ok(1),
+            &bes,
+            &ids,
+        );
+        assert_eq!(
+            plan,
+            vec![
+                PersonenSchreiben::BesetzungLoeschen { id: "b1".into() },
+                PersonenSchreiben::PersonLoeschen { id: "p1".into() }
+            ]
+        );
+        // Stelle entfernt: Besetzung und Person verschwinden mit.
+        let nachher = vec![Stelle::neu("a", None)];
+        let plan = plane_personen("e", &stellen, &nachher, &[], &[], &bes, &ids);
+        assert_eq!(plan.len(), 2);
+        // Abgelehnte Änderung oder entfernte Stelle: nichts.
+        let abgelehnt = vec![Err(Ablehnung::Ungueltig(
+            rooted_kern::baum::Fehler::UnbekannteStelle("a".into()),
+        ))];
+        assert!(plane_personen(
+            "e",
+            &stellen,
+            &stellen,
+            &[person("a", "x", "y")],
+            &abgelehnt,
+            &[],
+            &ids
+        )
+        .is_empty());
+        assert!(plane_personen(
+            "e",
+            &stellen,
+            &nachher,
+            &[person("b", "x", "y")],
+            &ok(1),
+            &[],
+            &ids
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn inhalt_wird_zu_schreibvorgaengen() {
+        let nachher = vec![Stelle::neu("a", None)];
+        let aend = vec![
+            Aenderung::StelleInhalt {
+                id: "a".into(),
+                titel: Some(BTreeMap::from([("de".into(), "Neu".into())])),
+                aufgaben: Some(BTreeMap::new()),
+                symbole: Some(vec!["s1".into()]),
+                markierung: Some(String::new()),
+            },
+            Aenderung::StelleInhalt {
+                id: "weg".into(),
+                titel: Some(BTreeMap::new()),
+                aufgaben: None,
+                symbole: None,
+                markierung: None,
+            },
+            Aenderung::StelleInhalt {
+                id: "a".into(),
+                titel: None,
+                aufgaben: None,
+                symbole: None,
+                markierung: Some("m".into()),
+            },
+        ];
+        let ergebnisse = vec![
+            Ok(()),
+            Ok(()),
+            Err(Ablehnung::Ungueltig(rooted_kern::baum::Fehler::LeereId)),
+        ];
+        let plan = plane_inhalt(&nachher, &aend, &ergebnisse);
+        assert_eq!(plan.len(), 1, "unbekannte und abgelehnte entfallen");
+        match &plan[0] {
+            Schreiben::Aendern { id, daten } => {
+                assert_eq!(id, "a");
+                assert_eq!(daten["titel_i18n"], r#"{"de":"Neu"}"#);
+                assert!(daten["aufgaben_i18n"].is_null());
+                assert_eq!(daten["symbole"], json!(["s1"]));
+                assert!(daten["markierung_id"].is_null());
+            }
+            anderes => panic!("unerwartet: {anderes:?}"),
+        }
     }
 }

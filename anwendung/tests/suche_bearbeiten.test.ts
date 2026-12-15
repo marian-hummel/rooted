@@ -180,3 +180,14 @@ test("Einwilligung: ohne „Öffentliche Anzeige erlaubt“ verlassen Namen den 
   const t = reduziere(roh, { nurMitEinwilligung: false });
   assert.equal(t.personen[1].vorname, "Max");
 });
+
+import { alsServerText, leseEinstellungen as leseEinst, STANDARD as STD } from "../src/lib/einstellungen";
+test("Erscheinungsbild für die Einrichtung: Hin und Zurück, nur geprüfte Werte, ohne Logo", () => {
+  const e = { ...STD, schriftTitel: "serif" as const, logo: "data:image/png;base64,AAAA" };
+  const text = alsServerText(e);
+  assert.ok(text.length < 2000);
+  const zurueck = leseEinst(text);
+  assert.equal(zurueck.schriftTitel, "serif");
+  assert.equal(zurueck.logo, null);
+  assert.deepEqual(leseEinst(alsServerText(leseEinst('{"farben":{"akzent":"javascript:1"},"schriftTitel":"evil"}'))).farben, STD.farben);
+});

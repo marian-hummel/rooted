@@ -27,10 +27,10 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
 | **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
-| **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
-| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion | fertig gebaut und getestet (8 Tests); im Testprojekt noch nicht eingerichtet, die App ruft sie erst mit der Anmeldung auf |
+| **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
+| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
-| Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
 
 ## Aufbau des Projekts
 ```
@@ -68,7 +68,8 @@ Zum Entwickeln und Testen:
   mit `bun --bun`).
 
 Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
-Appwrite Cloud, Region Frankfurt). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
+Appwrite Cloud, Region Frankfurt). Als Datenbank-Engine unter Appwrite ist **PostgreSQL** vorgesehen
+(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
 (wartet noch auf Zustimmung, siehe Roadmap).
 
 ## Installation
@@ -216,13 +217,22 @@ schlagen dort mit „No files found … at the configured root directory“ fehl
 aktuellen Stand von `main` in den Zweig übernehmen.
 
 ### Function `aenderungen` einrichten (Testprojekt)
-Noch von Hand, bis die Appwrite-CLI freigegeben ist:
-1. `bun scripts/function_packen.ts aenderungen` ausführen.
-2. In der Appwrite-Konsole eine Function `aenderungen` anlegen: Laufzeit **Rust 1.83**, Einstiegspunkt
-   `src/lib.rs`, Ausführen erlaubt für **Users** (angemeldete Nutzer – wer Mitglied welcher
-   Einrichtung ist, prüft die Function selbst), Scopes **`rows.read`, `rows.write`, `teams.read`**,
-   Variable `ROOTED_DATENBANK_ID` (Standard `rooted`). Dieselben Werte stehen in `appwrite.config.json`.
-3. Den Inhalt von `dist/funktionen/aenderungen/` als Archiv (`.tar.gz`) als neues Deployment hochladen.
+Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
+1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
+   `src/lib.rs`, Ausführen für **Users**, Scopes **`rows.read`, `rows.write`, `teams.read`, `teams.write`, `users.read`**,
+   Variable `ROOTED_DATENBANK_ID`, Standard `rooted`) und mit dem Repository verbinden
+   (Branch `main`, Root-Ordner leer lassen).
+2. Als **Build-Befehl** eintragen (setzt aus dem Repo ein eigenständiges Paket zusammen: der Kern liegt
+   im Repo-Stamm, die Laufzeit erwartet das Paket `handler`):
+   `sed -e 's#\.\./\.\./kern#kern#' -e 's#^name = "rooted-aenderungen"#name = "handler"#' funktionen/aenderungen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aenderungen/src src && rm -rf anwendung kern-wasm docs scripts dist target appwrite funktionen kern/tests Cargo.lock`
+3. Alternativ von Hand: `bun scripts/function_packen.ts aenderungen` und den Ordner
+   `dist/funktionen/aenderungen/` hochladen.
+Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
+
+### Einrichtung anlegen (`/einrichtung-anlegen`)
+Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
+Scopes: `users.read`, `teams.write`. Wer anlegen darf, bestimmt das Label `betreiber` am Nutzerkonto
+(Konsole → Auth → Nutzer → Labels). Eine Oberfläche dafür gibt es noch nicht.
 
 ## Konfiguration
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
@@ -234,14 +244,18 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
 - **Einstellungen (oben rechts):** Aussehen des Organigramms (*Wie ein Baum* mit Ästen, Blättern, Wurzelwerk und
   Bibelvers Offenbarung 22,16 – oder *Schlicht*), Schriften, Farben, Logo, angebotene Sprachen. Sind Farben schlecht
+- **Einstellungen (oben rechts):** Schriften, Farben, Logo, angebotene Sprachen. Mit dem Recht
+  „Erscheinungsbild bearbeiten“ speichert „Für alle speichern“ Schriften, Farben und Sprachen für die
+  ganze Einrichtung (das Logo bleibt auf dem Gerät). Sind Farben schlecht
   lesbar (zu wenig Kontrast nach WCAG AA), erscheint unter den Farben ein Hinweis. Die Anzeigesprache folgt
-  automatisch dem Browser. Gilt vorerst nur auf dem eigenen Gerät.
+  automatisch dem Browser. Ohne eigenes Gerät-Setup gilt das Aussehen der Einrichtung.
 - **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole; ein-/ausblendbar.
 - **Anmelden / Abmelden (oben rechts):** E-Mail und Passwort. Konten legt die Einrichtung in Appwrite
   an und macht sie zu Mitgliedern des Teams der Einrichtung. Beim Abmelden löscht die App die lokalen
   Daten dieses Geräts.
-- **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). Vorerst ein **Entwurf im Browser**, der nicht
-  gespeichert wird (Speichern folgt mit Anmeldung und Serverprüfung).
+- **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). „Speichern“
+  übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) sowie Titel, Aufgaben,
+  Symbole, Markierungen, Leitung und die Person (Vor-/Nachname) auf dem Server. Die Leitung wählst du im Bearbeiten-Fenster im Feld „Leitung“ (Ziehen der Karte folgt).
 - **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
   eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
 
@@ -269,22 +283,21 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
 - Die Anmeldung ist nur Voraussetzung für Rechte-Knöpfe: Das Organigramm selbst ist weiterhin ohne
   Anmeldung lesbar. Die Auth-Richtlinien (Passwortlänge, Sitzungsdauer) stellt man in der
   Appwrite-Konsole ein. Das Cookie zählt als technisch notwendig (keine Einwilligung nötig).
-- Bearbeiten und Einstellungen werden noch nicht auf dem Server gespeichert (Entwurf/Gerät).
-  Die Function `aenderungen` dafür ist fertig, die App ruft sie aber erst nach der Anmeldung auf.
-- Die Function `aenderungen` ist nur mit Unit-Tests geprüft, noch nicht im Appwrite-Testprojekt
-  eingerichtet und ausgeführt. Das Testprojekt hat seit dem 14.12.2026 das Zielschema (ein Team je
-  Einrichtung, Listenspalten), die Function kann also jetzt eingerichtet werden (mit #10).
+- Gespeichert werden bisher die **Struktur** (anlegen, verschieben, Abteilung, entfernen) und die
+  **Inhalte** der Stellen (Titel, Aufgaben, Symbole, Markierung) sowie die **Person** je Stelle (eine Person je Stelle; Fotos, Einwilligung und weitere Besetzungen folgen).
+- Die Function `aenderungen` läuft im Appwrite-Testprojekt (Git-Anbindung an `main`). Geprüft ist:
+  Sie startet und weist Nicht-Mitglieder ab. Ein erfolgreicher Schreibvorgang mit echter
+  Nutzersitzung ist noch nicht ausprobiert (die Entwicklungsumgebung erreicht Appwrite nicht direkt).
 - Gleichzeitige Änderungen: Die Function verlässt sich darauf, dass Appwrite beim Abschluss einer
   Transaktion einen Konflikt meldet, wenn dieselbe Zeile (die Einrichtungszeile) inzwischen
-  geändert wurde. Das ist noch nicht im Testprojekt nachgeprüft; es geschieht, sobald die Function
-  dort läuft (#10).
+  geändert wurde. Das ist noch nicht nachgeprüft.
 - `.claude/settings.json` erlaubt Claude Code alle Aufrufe des Appwrite-MCP ohne Rückfrage
   (Wunsch des Auftraggebers; es gibt nur ein Testprojekt). **Wer rooted übernimmt und eine
   Live-Datenbank anbindet, sollte diese Freigabe entfernen.**
 - Eine Anfrage darf höchstens 40 Änderungen enthalten (Grenze von Appwrite: 100 Vorgänge je
   Transaktion im kleinsten Tarif).
 - Profilbilder sind erzeugte Platzhalter; echte Fotos kommen später über den Appwrite-Dateispeicher.
-- Noch keine Anmeldung: Die Seite ist öffentlich. Außerhalb der Testumgebung erscheinen Namen
+- Das Organigramm ist ohne Anmeldung lesbar (öffentlich). Außerhalb der Testumgebung erscheinen Namen
   deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
@@ -328,7 +341,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Baum-Stil mit Wurzelschriftzug; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Baum-Stil mit Wurzelschriftzug; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

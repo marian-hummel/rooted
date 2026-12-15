@@ -22,6 +22,7 @@
 //! Appwrite selbst (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`,
 //! Kopfzeile `x-appwrite-key` mit den Rechten aus `appwrite.config.json`).
 
+pub mod einrichtung;
 pub mod logik;
 
 use appwrite::error::AppwriteError;
@@ -29,7 +30,7 @@ use appwrite::query::Query;
 use appwrite::services::tables_db::TablesDB;
 use appwrite::services::teams::Teams;
 use appwrite::Client;
-use logik::{Anfrage, Schreiben};
+use logik::{Anfrage, PersonenSchreiben, Schreiben};
 use openruntimes::{Context, Response};
 use rooted_kern::aenderung::{wende_alle_an, Anfragefehler, Kontext};
 use rooted_kern::baum::Stelle;
@@ -56,6 +57,16 @@ pub fn main(context: Context) -> Response {
             return fehler(&context, Anfragefehler::Serverfehler);
         }
     };
+    // Zweiter Weg: Einrichtung anlegen (nur Label „betreiber“, siehe einrichtung.rs).
+    if context.req.path.trim_end_matches('/') == "/einrichtung-anlegen" {
+        return match laufzeit.block_on(einrichtung::bearbeite(&context)) {
+            Ok(a) => context.res.json(a, None, None),
+            Err(f) => {
+                let (koerper, status) = f.antwort();
+                context.res.json(koerper, Some(status), None)
+            }
+        };
+    }
     match laufzeit.block_on(bearbeite(&context)) {
         Ok(antwort) => context.res.json(antwort, None, None),
         Err(f) => fehler(&context, f),
@@ -205,8 +216,30 @@ async fn einmal(
         modus,
     };
     let ergebnisse = wende_alle_an(&mut nachher, &anfrage.aenderungen, kontext);
-    let plan = logik::plane(einrichtung_id, &vorher, &nachher, &anfrage.titel);
-    if plan.is_empty() {
+    let mut plan = logik::plane(einrichtung_id, &vorher, &nachher, &anfrage.titel);
+    plan.extend(logik::plane_inhalt(
+        &nachher,
+        &anfrage.aenderungen,
+        &ergebnisse,
+    ));
+    // Personen und Besetzungen nur laden, wenn sie gebraucht werden (Person gesetzt oder Stelle entfernt).
+    let personen_plan =
+        if logik::braucht_besetzungen(&vorher, &nachher, &anfrage.aenderungen, &ergebnisse) {
+            let (besetzungen, personen_ids) =
+                lade_besetzungen(context, &tabellen, db, einrichtung_id).await?;
+            logik::plane_personen(
+                einrichtung_id,
+                &vorher,
+                &nachher,
+                &anfrage.aenderungen,
+                &ergebnisse,
+                &besetzungen,
+                &personen_ids,
+            )
+        } else {
+            Vec::new()
+        };
+    if plan.is_empty() && personen_plan.is_empty() {
         return Ok(logik::antwort(&ergebnisse));
     }
     let protokolle: Vec<Value> = anfrage
@@ -217,11 +250,15 @@ async fn einmal(
         .map(|(a, _)| logik::protokoll(einrichtung_id, nutzer, a))
         .collect();
     // +1 für die Einrichtungszeile (Schutz vor gleichzeitigen Änderungen).
-    if plan.len() + protokolle.len() + 1 > MAX_VORGAENGE {
+    if plan.len() + personen_plan.len() + protokolle.len() + 1 > MAX_VORGAENGE {
         return Err(Anfragefehler::AnfrageZuGross.into());
     }
 
     let rechte_stelle = zeilenrechte(Tabelle::Stellen, einrichtung_id)
+        .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
+    let rechte_person = zeilenrechte(Tabelle::Personen, einrichtung_id)
+        .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
+    let rechte_besetzung = zeilenrechte(Tabelle::Besetzungen, einrichtung_id)
         .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
     let rechte_protokoll = zeilenrechte(Tabelle::Aenderungen, einrichtung_id)
         .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
@@ -253,6 +290,34 @@ async fn einmal(
                         .await?;
                 }
                 Schreiben::Loeschen { id } => tabellen.delete_row(db, stellen, id, t).await?,
+            }
+        }
+        let (personen, besetzungen) = (Tabelle::Personen.id(), Tabelle::Besetzungen.id());
+        for v in &personen_plan {
+            match v {
+                PersonenSchreiben::PersonAnlegen { id, daten } => {
+                    let r = Some(rechte_person.clone());
+                    tabellen
+                        .create_row(db, personen, id, daten.clone(), r, t)
+                        .await?;
+                }
+                PersonenSchreiben::PersonAendern { id, daten } => {
+                    tabellen
+                        .update_row(db, personen, id, Some(daten.clone()), None, t)
+                        .await?;
+                }
+                PersonenSchreiben::PersonLoeschen { id } => {
+                    tabellen.delete_row(db, personen, id, t).await?
+                }
+                PersonenSchreiben::BesetzungAnlegen { id, daten } => {
+                    let r = Some(rechte_besetzung.clone());
+                    tabellen
+                        .create_row(db, besetzungen, id, daten.clone(), r, t)
+                        .await?;
+                }
+                PersonenSchreiben::BesetzungLoeschen { id } => {
+                    tabellen.delete_row(db, besetzungen, id, t).await?
+                }
             }
         }
         for p in protokolle {
@@ -326,4 +391,59 @@ async fn lade_stellen(
         }
         nach = seite.rows.last().map(|z| z.id.clone());
     }
+}
+
+/// Alle Besetzungen der Einrichtung und die Kennungen ihrer Personen (seitenweise gelesen).
+async fn lade_besetzungen(
+    context: &Context,
+    tabellen: &TablesDB,
+    db: &str,
+    einrichtung_id: &str,
+) -> Result<
+    (
+        Vec<logik::BesetzungsZeile>,
+        std::collections::HashSet<String>,
+    ),
+    Anfragefehler,
+> {
+    let mut besetzungen = Vec::new();
+    let mut personen = std::collections::HashSet::new();
+    let mut nach: Option<String> = None;
+    // Personen: nur die Kennungen (für neue, freie Kennungen), Besetzungen: vollständig.
+    for tabelle in [Tabelle::Besetzungen, Tabelle::Personen] {
+        nach.take();
+        loop {
+            let mut abfragen = vec![
+                Query::equal("einrichtung_id", einrichtung_id).to_string(),
+                Query::order_asc("$id").to_string(),
+                Query::limit(SEITE).to_string(),
+            ];
+            if let Some(id) = &nach {
+                abfragen.push(Query::cursor_after(id.clone()).to_string());
+            }
+            let seite = tabellen
+                .list_rows(db, tabelle.id(), Some(abfragen), None, Some(false), None)
+                .await
+                .map_err(server(context, "Besetzungen lesen"))?;
+            let anzahl = seite.rows.len();
+            for z in &seite.rows {
+                if tabelle == Tabelle::Besetzungen {
+                    besetzungen.push(logik::besetzung_aus_zeile(&z.id, &z.data));
+                } else {
+                    personen.insert(z.id.clone());
+                }
+            }
+            if besetzungen.len() > logik::MAX_STELLEN * 10
+                || personen.len() > logik::MAX_STELLEN * 10
+            {
+                context.error("Zu viele Personen in der Einrichtung.");
+                return Err(Anfragefehler::Serverfehler);
+            }
+            if anzahl < SEITE as usize {
+                break;
+            }
+            nach = seite.rows.last().map(|z| z.id.clone());
+        }
+    }
+    Ok((besetzungen, personen))
 }

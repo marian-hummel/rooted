@@ -107,3 +107,10 @@ async function holeEinrichtung(konf: AbrufKonfig, id: string, abrufen: Abrufen):
   if (!antwort.ok) throw new Error(`Appwrite-Abruf der Einrichtung fehlgeschlagen (HTTP ${antwort.status}).`);
   return (await antwort.json()) as EinrichtungZeile;
 }
+
+/** Das gespeicherte Erscheinungsbild der Einrichtung (eine Zeile) oder null. */
+export async function ladeErscheinungsbild(konf: AbrufKonfig, abrufen: Abrufen = fetch): Promise<{ id: string; farben_json: string | null } | null> {
+  const zeilen = await holeZeilen<{ $id: string; farben_json?: string | null }>(konf, "erscheinungsbild", konf.einrichtungId ?? "", abrufen);
+  const z = zeilen[0];
+  return z ? { id: z.$id, farben_json: typeof z.farben_json === "string" ? z.farben_json : null } : null;
+}
