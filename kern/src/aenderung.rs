@@ -58,6 +58,15 @@ pub enum Aenderung {
         #[serde(default)]
         markierung: Option<String>,
     },
+    /// Person einer Stelle setzen: Vor- und Nachname ersetzen die bisherige Besetzung.
+    /// Sind beide leer, wird die Stelle unbesetzt. (Nur eine Person je Stelle.)
+    StellePerson {
+        id: String,
+        #[serde(default)]
+        vorname: String,
+        #[serde(default)]
+        nachname: String,
+    },
 }
 
 /// Grenzen für die Inhalte einer Stelle (passend zu den Spalten in `appwrite.config.json`).
@@ -67,6 +76,7 @@ pub mod grenzen {
     pub const AUFGABEN_ZEILEN: usize = 20;
     pub const SYMBOLE: usize = 12;
     pub const SPRACHEN: usize = 20;
+    pub const NAME_ZEICHEN: usize = 80;
 }
 
 /// Sprachkürzel wie `de`, `en`, `pt-br`.
@@ -108,6 +118,7 @@ impl Aenderung {
             Aenderung::StelleZuordnen { .. } => Aktion::StelleAendern,
             Aenderung::StelleEntfernen { .. } => Aktion::StelleLoeschen,
             Aenderung::StelleInhalt { .. } => Aktion::StelleAendern,
+            Aenderung::StellePerson { .. } => Aktion::PersonAendern,
         }
     }
 
@@ -125,7 +136,8 @@ impl Aenderung {
             Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
             Aenderung::StelleVerschieben { id, .. }
             | Aenderung::StelleEntfernen { id }
-            | Aenderung::StelleInhalt { id, .. } => {
+            | Aenderung::StelleInhalt { id, .. }
+            | Aenderung::StellePerson { id, .. } => {
                 vec![abteilung_von(id)]
             }
             Aenderung::StelleZuordnen { id, abteilung } => {
@@ -259,6 +271,21 @@ pub fn wende_an(
                 if !m.is_empty() && !ist_gueltige_id(m) {
                     return Err(Fehler::UngueltigeId(m.clone()).into());
                 }
+            }
+        }
+        Aenderung::StellePerson {
+            id,
+            vorname,
+            nachname,
+        } => {
+            if !stellen.iter().any(|s| s.id == *id) {
+                return Err(Fehler::UnbekannteStelle(id.clone()).into());
+            }
+            if !text_ok(vorname, grenzen::NAME_ZEICHEN, 1) {
+                return Err(Fehler::UngueltigerInhalt("vorname".into()).into());
+            }
+            if !text_ok(nachname, grenzen::NAME_ZEICHEN, 1) {
+                return Err(Fehler::UngueltigerInhalt("nachname".into()).into());
             }
         }
     }
@@ -474,6 +501,42 @@ mod tests {
             serde_json::to_string(&b).unwrap(),
             r#"{"code":"kreis","wert":"gf"}"#
         );
+    }
+
+    #[test]
+    fn person_setzen_braucht_recht_stelle_und_gueltige_namen() {
+        let leitung = Rolle::bearbeitung();
+        let mut stellen = beispiel();
+        let gut = Aenderung::StellePerson {
+            id: "erzieherin".into(),
+            vorname: "Mia".into(),
+            nachname: "Muster".into(),
+        };
+        assert!(wende_an(&mut stellen, &gut, manuell(&leitung)).is_ok());
+        let leer = Aenderung::StellePerson {
+            id: "erzieherin".into(),
+            vorname: String::new(),
+            nachname: String::new(),
+        };
+        assert!(wende_an(&mut stellen, &leer, manuell(&leitung)).is_ok());
+        let fremd = Aenderung::StellePerson {
+            id: "gibtsnicht".into(),
+            vorname: "A".into(),
+            nachname: "B".into(),
+        };
+        assert!(wende_an(&mut stellen, &fremd, manuell(&leitung)).is_err());
+        let lang = Aenderung::StellePerson {
+            id: "erzieherin".into(),
+            vorname: "x".repeat(81),
+            nachname: "B".into(),
+        };
+        assert!(wende_an(&mut stellen, &lang, manuell(&leitung)).is_err());
+        let steuer = Aenderung::StellePerson {
+            id: "erzieherin".into(),
+            vorname: "A\u{7}".into(),
+            nachname: "B".into(),
+        };
+        assert!(wende_an(&mut stellen, &steuer, manuell(&leitung)).is_err());
     }
 
     #[test]

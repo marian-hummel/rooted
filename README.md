@@ -284,7 +284,7 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
   Daten dieses Geräts.
 - **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). „Speichern“
   übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) sowie Titel, Aufgaben,
-  Symbole und Markierungen auf dem Server. Personen bleiben vorerst Entwurf im Browser.
+  Symbole, Markierungen und die Person (Vor-/Nachname) auf dem Server.
 - **Rechte:** werden über Appwrite-Teams vergeben – eine Einrichtung ist ein Team, jedes Recht
   eine Team-Rolle (siehe `docs/architektur.md`, Abschnitt 6).
 
@@ -313,7 +313,7 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
   Anmeldung lesbar. Die Auth-Richtlinien (Passwortlänge, Sitzungsdauer) stellt man in der
   Appwrite-Konsole ein. Das Cookie zählt als technisch notwendig (keine Einwilligung nötig).
 - Gespeichert werden bisher die **Struktur** (anlegen, verschieben, Abteilung, entfernen) und die
-  **Inhalte** der Stellen (Titel, Aufgaben, Symbole, Markierung). Personen bleiben Entwurf (#40, Teil 2).
+  **Inhalte** der Stellen (Titel, Aufgaben, Symbole, Markierung) sowie die **Person** je Stelle (eine Person je Stelle; Fotos, Einwilligung und weitere Besetzungen folgen).
 - Die Function `aenderungen` läuft im Appwrite-Testprojekt (Git-Anbindung an `main`). Geprüft ist:
   Sie startet und weist Nicht-Mitglieder ab. Ein erfolgreicher Schreibvorgang mit echter
   Nutzersitzung ist noch nicht ausprobiert (die Entwicklungsumgebung erreicht Appwrite nicht direkt).
@@ -370,7 +370,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Dev-Adresse repariert; zwei Live-Adressen dev/main mit Live-Prüfung; PostgreSQL als Datenbank-Engine festgelegt; Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

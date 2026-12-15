@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## 15.12.2026 (30) – Live-Prüfung für `dev` repariert (#88, #91)
+## 15.12.2026 (31) – Live-Prüfung für `dev` repariert (#88, #91)
 - **Fehler 1:** Der Workflow „Live-Prüfung“ wertete den Appwrite-Check „neutral“ als Fehler. So meldet
   Appwrite die Function `aenderungen`, die nur aus `main` baut, bei jedem Push auf `dev`. Jetzt zählen
   nur „failure“, „cancelled“ und „timed_out“.
@@ -8,7 +8,7 @@
   kennt diese Typen nicht (CI-Job „anwendung“ rot). Umgestellt auf `node:test` wie die übrigen
   Skript-Tests.
 
-## 15.12.2026 (29) – Aufräumen: 5 Deployments behalten, `main` und `dev` bleiben immer online
+## 15.12.2026 (30) – Aufräumen: 5 Deployments behalten, `main` und `dev` bleiben immer online
 - **Auftrag:** „Es soll immer die letzten 5 Deploys behalten … und trotzdem dev und main branch immer
   online stellen, damit sie getestet werden kann.“
 - **Geändert:** `BEHALTEN` = 5 (statt 3). Neu geschützt: je Zweig `main` und `dev` das neueste
@@ -17,7 +17,7 @@
 - **Warum:** Nur `main` wird in Appwrite aktiviert; der Dev-Stand ist nie „aktiv“ und wäre nach fünf
   Pushes auf Arbeitszweige gelöscht worden – die Dev-Adresse wäre wieder leer.
 
-## 15.12.2026 (28) – Speicher frei halten: Deployments je Site und Function begrenzen (zuerst 3)
+## 15.12.2026 (29) – Speicher frei halten: Deployments je Site und Function begrenzen (zuerst 3)
 - **Anlass:** Appwrite meldete „plan limit for Storage … API access to this project is suspended“.
   Jeder Push erzeugt ein Deployment (Site rund 160 MB); die Speicher-Anzeige stand zeitweise bei 2,8 GB.
 - **Neu:** Appwrite-Function `aufraeumen` (Rust, `funktionen/aufraeumen`), alle 60 Minuten: löscht bei
@@ -30,7 +30,7 @@
 - **Geändert:** `scripts/function_packen.ts` packt auch Functions ohne Kern; CI baut die neue Function mit.
 - **Bibliotheken:** keine neuen (dieselben wie `aenderungen`).
 
-## 15.12.2026 (27) – Dev-Adresse repariert: `dev` auf Stand von `main`
+## 15.12.2026 (28) – Dev-Adresse repariert: `dev` auf Stand von `main`
 - **Fehler:** `https://rooted-dev.appwrite.network` zeigte nur „This page is empty, activate a deployment“.
   Die Domainregel in Appwrite verweist auf ein Deployment des Zweigs `dev`, das gelöscht wurde
   (Speicher des Tarifs war voll, Deployments wurden entfernt). Seit 14.12. abends wurde `dev` nicht
@@ -43,6 +43,17 @@
   auf `main`) behält nur das aktive und die 3 neuesten Deployments. Das Dev-Deployment ist nie
   „aktiv“ und würde nach drei Pushes auf andere Zweige wieder gelöscht. Vor dem Merge muss sie
   Deployments verschonen, auf die eine Domainregel zeigt.
+
+## 15.12.2026 (27) – Personen an Stellen speichern (#40, Teil 2)
+- **Neu:** „Speichern“ übernimmt auch Vor- und Nachname der Person einer Stelle. Neue Änderungsart
+  `stelle_person` im Rust-Kern (Recht „Person ändern“, Längen- und Zeichenprüfung). Beide Namen leer
+  macht die Stelle unbesetzt.
+- Die Function legt Person und Besetzung an, ändert den Namen oder löscht beides – in derselben
+  Transaktion wie Struktur, Inhalte und Protokoll.
+- **Behoben (Fund beim Planen):** Wird eine Stelle entfernt, verschwinden jetzt auch ihre Besetzungen
+  und Personen, die sonst nirgends eingesetzt sind (vorher blieben Waisen-Zeilen zurück).
+- **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
+- Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
 
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
