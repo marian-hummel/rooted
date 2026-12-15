@@ -1,165 +1,168 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Appwrite-Berechtigungen für Zeilen und Dateien – an **einer** Stelle festgelegt.
+//! Appwrite permissions for rows and files – set in **one** place.
 //!
-//! Appwrite prüft Lese- und Schreibrechte selbst, wenn jede Zeile die passenden
-//! Berechtigungen trägt (Tabellen mit `rowSecurity: true`, ohne Tabellenrechte,
-//! siehe `appwrite.config.json`). Wer Zeilen anlegt (Appwrite-Functions,
-//! Testdaten-Skript), holt sich die Berechtigungen hier – so gibt es keine
-//! zweite, abweichende Liste.
+//! Appwrite checks read and write access itself if every row carries the matching
+//! permissions (tables with `rowSecurity: true` and no table permissions, see
+//! `appwrite.config.json`). Whoever creates rows (Appwrite Functions, the test
+//! data script) gets the permissions from here – so there is no second list
+//! that could differ.
 //!
-//! Grundmuster:
-//! * **Lesen** dürfen alle Mitglieder des Teams der Einrichtung
-//!   (`read("team:<id>")`). Damit funktionieren SSR, Suche und Realtime direkt
-//!   über Appwrite, ohne eigene Lese-Schnittstelle.
-//! * **Struktur schreiben** (Stellen, Personen, Abteilungen …) darf nur die
-//!   Function `aenderungen` mit ihrem Server-Schlüssel – denn Kreisschutz und
-//!   Sperre im synchronisierten Modus kann Appwrite allein nicht prüfen.
-//! * **Einfache Einstellungen** ohne Baum-Regeln (Erscheinungsbild, Fotos)
-//!   schreibt die App **direkt**; Appwrite prüft dabei die Team-Rolle.
+//! Basic pattern:
+//! * **Read:** all members of the organization's team may read
+//!   (`read("team:<id>")`). So SSR, search and Realtime work directly
+//!   through Appwrite, without a read interface of our own.
+//! * **Write structure** (positions, people, departments …): only the Function
+//!   `changes` with its server key – because Appwrite alone cannot check the
+//!   cycle protection and the lock in synced mode.
+//! * **Simple settings** without tree rules (appearance, photos) are written by
+//!   the app **directly**; Appwrite checks the team role.
 
-use crate::baum::ist_gueltige_id;
-use crate::rechte::{Recht, OWNER_ROLLE};
+use crate::permissions::{Permission, OWNER_ROLE};
+use crate::tree::is_valid_id;
 
-/// Die Tabellen der Datenbank `rooted` (gleiche Kennungen wie in
-/// `appwrite.config.json`; ein Test prüft, dass beide übereinstimmen).
+/// The tables of the database `rooted` (same IDs as in `appwrite.config.json`;
+/// a test checks that both match).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tabelle {
-    Einrichtungen,
-    Erscheinungsbild,
-    Abteilungen,
-    Stellen,
-    Personen,
-    Besetzungen,
-    Freigaben,
-    Aenderungen,
-    /// Frei definierbare Symbole je Einrichtung (z. B. „Hat Cloud-Zugang“).
-    Symbole,
-    /// Frei definierbare Markierungen je Einrichtung (z. B. „neu“, „gesucht“).
-    Markierungen,
+pub enum Table {
+    Organizations,
+    Appearance,
+    Departments,
+    Positions,
+    People,
+    Assignments,
+    Shares,
+    ChangeLog,
+    /// Symbols each organization can define (for example "Has cloud access").
+    Symbols,
+    /// Markers each organization can define (for example "new", "wanted").
+    Markers,
 }
 
-impl Tabelle {
-    pub const ALLE: [Tabelle; 10] = [
-        Tabelle::Einrichtungen,
-        Tabelle::Erscheinungsbild,
-        Tabelle::Abteilungen,
-        Tabelle::Stellen,
-        Tabelle::Personen,
-        Tabelle::Besetzungen,
-        Tabelle::Freigaben,
-        Tabelle::Aenderungen,
-        Tabelle::Symbole,
-        Tabelle::Markierungen,
+impl Table {
+    /// All tables.
+    pub const ALL: [Table; 10] = [
+        Table::Organizations,
+        Table::Appearance,
+        Table::Departments,
+        Table::Positions,
+        Table::People,
+        Table::Assignments,
+        Table::Shares,
+        Table::ChangeLog,
+        Table::Symbols,
+        Table::Markers,
     ];
 
-    /// Kennung der Tabelle in Appwrite.
+    /// ID of the table in Appwrite.
     pub fn id(self) -> &'static str {
         match self {
-            Tabelle::Einrichtungen => "einrichtungen",
-            Tabelle::Erscheinungsbild => "erscheinungsbild",
-            Tabelle::Abteilungen => "abteilungen",
-            Tabelle::Stellen => "stellen",
-            Tabelle::Personen => "personen",
-            Tabelle::Besetzungen => "besetzungen",
-            Tabelle::Freigaben => "freigaben",
-            Tabelle::Aenderungen => "aenderungen",
-            Tabelle::Symbole => "symbole",
-            Tabelle::Markierungen => "markierungen",
+            Table::Organizations => "organizations",
+            Table::Appearance => "appearance",
+            Table::Departments => "departments",
+            Table::Positions => "positions",
+            Table::People => "people",
+            Table::Assignments => "assignments",
+            Table::Shares => "shares",
+            Table::ChangeLog => "change_log",
+            Table::Symbols => "symbols",
+            Table::Markers => "markers",
         }
     }
 }
 
-/// Die Speicher-Buckets (gleiche Kennungen wie in `appwrite.config.json`).
+/// The storage buckets (same IDs as in `appwrite.config.json`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bucket {
-    /// Fotos der Personen.
-    Fotos,
-    /// Logo und Schriften der Einrichtung.
-    Erscheinungsbild,
+    /// Photos of the people.
+    Photos,
+    /// Logo and fonts of the organization.
+    Appearance,
 }
 
 impl Bucket {
-    pub const ALLE: [Bucket; 2] = [Bucket::Fotos, Bucket::Erscheinungsbild];
+    /// All buckets.
+    pub const ALL: [Bucket; 2] = [Bucket::Photos, Bucket::Appearance];
 
+    /// ID of the bucket in Appwrite.
     pub fn id(self) -> &'static str {
         match self {
-            Bucket::Fotos => "fotos",
-            Bucket::Erscheinungsbild => "erscheinungsbild",
+            Bucket::Photos => "photos",
+            Bucket::Appearance => "appearance",
         }
     }
 
-    /// Welches Recht braucht man, um Dateien in diesem Bucket zu ändern?
-    fn schreibrecht(self) -> Recht {
+    /// Which permission do you need to change files in this bucket?
+    fn write_permission(self) -> Permission {
         match self {
-            Bucket::Fotos => Recht::FotosBearbeiten,
-            Bucket::Erscheinungsbild => Recht::ErscheinungsbildBearbeiten,
+            Bucket::Photos => Permission::EditPhotos,
+            Bucket::Appearance => Permission::EditAppearance,
         }
     }
 }
 
-/// Die Team-Kennung ist keine gültige Appwrite-Kennung.
+/// The team ID is not a valid Appwrite ID.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UngueltigesTeam(pub String);
+pub struct InvalidTeam(pub String);
 
-fn team(team_id: &str) -> Result<&str, UngueltigesTeam> {
-    if ist_gueltige_id(team_id) {
+fn team(team_id: &str) -> Result<&str, InvalidTeam> {
+    if is_valid_id(team_id) {
         Ok(team_id)
     } else {
-        Err(UngueltigesTeam(team_id.to_string()))
+        Err(InvalidTeam(team_id.to_string()))
     }
 }
 
-fn lesen(team_id: &str) -> String {
+fn read(team_id: &str) -> String {
     format!("read(\"team:{team_id}\")")
 }
 
-/// `update` und `delete` für `owner` und die Team-Rolle des Rechts.
-fn schreiben(team_id: &str, recht: Recht) -> Vec<String> {
-    let mut liste = Vec::new();
-    for art in ["update", "delete"] {
-        for rolle in [OWNER_ROLLE, recht.team_rolle()] {
-            liste.push(format!("{art}(\"team:{team_id}/{rolle}\")"));
+/// `update` and `delete` for `owner` and for the team role of the permission.
+fn write(team_id: &str, permission: Permission) -> Vec<String> {
+    let mut list = Vec::new();
+    for kind in ["update", "delete"] {
+        for role in [OWNER_ROLE, permission.team_role()] {
+            list.push(format!("{kind}(\"team:{team_id}/{role}\")"));
         }
     }
-    liste
+    list
 }
 
-/// Berechtigungen für eine neue Zeile der Tabelle `tabelle` einer Einrichtung.
-pub fn zeilenrechte(tabelle: Tabelle, team_id: &str) -> Result<Vec<String>, UngueltigesTeam> {
+/// Permissions for a new row in the table `table` of an organization.
+pub fn row_permissions(table: Table, team_id: &str) -> Result<Vec<String>, InvalidTeam> {
     let t = team(team_id)?;
-    Ok(match tabelle {
-        // Nur Lesen für Mitglieder; geschrieben wird über die Function.
-        Tabelle::Einrichtungen
-        | Tabelle::Abteilungen
-        | Tabelle::Stellen
-        | Tabelle::Personen
-        | Tabelle::Besetzungen
-        | Tabelle::Aenderungen
-        | Tabelle::Symbole
-        | Tabelle::Markierungen => vec![lesen(t)],
-        // Keine Baum-Regeln betroffen → die App schreibt direkt, Appwrite prüft.
-        Tabelle::Erscheinungsbild => {
-            let mut v = vec![lesen(t)];
-            v.extend(schreiben(t, Recht::ErscheinungsbildBearbeiten));
+    Ok(match table {
+        // Members may only read; writing goes through the Function.
+        Table::Organizations
+        | Table::Departments
+        | Table::Positions
+        | Table::People
+        | Table::Assignments
+        | Table::ChangeLog
+        | Table::Symbols
+        | Table::Markers => vec![read(t)],
+        // No tree rules involved → the app writes directly, Appwrite checks.
+        Table::Appearance => {
+            let mut v = vec![read(t)];
+            v.extend(write(t, Permission::EditAppearance));
             v
         }
-        // Freigaben sehen nur, die Links verwalten dürfen (nicht alle Mitglieder).
-        Tabelle::Freigaben => vec![
-            format!("read(\"team:{t}/{OWNER_ROLLE}\")"),
-            format!("read(\"team:{t}/{}\")", Recht::LinksVerwalten.team_rolle()),
+        // Only those who may manage links see shares (not all members).
+        Table::Shares => vec![
+            format!("read(\"team:{t}/{OWNER_ROLE}\")"),
+            format!("read(\"team:{t}/{}\")", Permission::ManageLinks.team_role()),
         ],
     })
 }
 
-/// Berechtigungen für eine hochgeladene Datei. Hochladen dürfen nur, die das
-/// passende Recht haben (Bucket-Recht `create` für angemeldete Nutzer, danach
-/// verknüpft erst die Function die Datei mit einer Person).
-pub fn dateirechte(bucket: Bucket, team_id: &str) -> Result<Vec<String>, UngueltigesTeam> {
+/// Permissions for an uploaded file. Only those with the matching permission
+/// may upload (bucket permission `create` for signed-in users; after that, only
+/// the Function links the file to a person).
+pub fn file_permissions(bucket: Bucket, team_id: &str) -> Result<Vec<String>, InvalidTeam> {
     let t = team(team_id)?;
-    let mut v = vec![lesen(t)];
-    v.extend(schreiben(t, bucket.schreibrecht()));
+    let mut v = vec![read(t)];
+    v.extend(write(t, bucket.write_permission()));
     Ok(v)
 }
 
@@ -168,37 +171,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mitglieder_lesen_struktur_schreibt_niemand_direkt() {
-        for t in [Tabelle::Stellen, Tabelle::Personen, Tabelle::Abteilungen] {
-            let r = zeilenrechte(t, "schule1").unwrap();
+    fn members_read_structure_nobody_writes_directly() {
+        for t in [Table::Positions, Table::People, Table::Departments] {
+            let r = row_permissions(t, "schule1").unwrap();
             assert_eq!(r, vec![r#"read("team:schule1")"#.to_string()]);
         }
     }
 
     #[test]
-    fn erscheinungsbild_darf_mit_recht_direkt_geaendert_werden() {
-        let r = zeilenrechte(Tabelle::Erscheinungsbild, "schule1").unwrap();
-        assert!(r.contains(&r#"update("team:schule1/erscheinungsbild_bearbeiten")"#.to_string()));
+    fn appearance_may_be_changed_directly_with_permission() {
+        let r = row_permissions(Table::Appearance, "schule1").unwrap();
+        assert!(r.contains(&r#"update("team:schule1/edit_appearance")"#.to_string()));
         assert!(r.contains(&r#"update("team:schule1/owner")"#.to_string()));
         assert!(!r.iter().any(|x| x == r#"update("team:schule1")"#));
     }
 
     #[test]
-    fn freigaben_sind_nicht_fuer_alle_mitglieder_lesbar() {
-        let r = zeilenrechte(Tabelle::Freigaben, "schule1").unwrap();
+    fn shares_are_not_readable_by_all_members() {
+        let r = row_permissions(Table::Shares, "schule1").unwrap();
         assert!(!r.contains(&r#"read("team:schule1")"#.to_string()));
     }
 
     #[test]
-    fn fotos_nur_mit_fotorecht_aenderbar() {
-        let r = dateirechte(Bucket::Fotos, "schule1").unwrap();
-        assert!(r.contains(&r#"delete("team:schule1/fotos_bearbeiten")"#.to_string()));
+    fn photos_only_changeable_with_photo_permission() {
+        let r = file_permissions(Bucket::Photos, "schule1").unwrap();
+        assert!(r.contains(&r#"delete("team:schule1/edit_photos")"#.to_string()));
     }
 
     #[test]
-    fn nie_rechte_fuer_alle_oder_gaeste() {
-        for t in Tabelle::ALLE {
-            for r in zeilenrechte(t, "schule1").unwrap() {
+    fn never_permissions_for_everyone_or_guests() {
+        for t in Table::ALL {
+            for r in row_permissions(t, "schule1").unwrap() {
                 assert!(
                     !r.contains("any") && !r.contains("guests") && !r.contains("\"users"),
                     "{r}"
@@ -208,11 +211,17 @@ mod tests {
     }
 
     #[test]
-    fn feindliche_team_kennung_wird_abgelehnt() {
-        // Ohne diese Prüfung könnte man mit `x")` fremde Rechte einschleusen.
-        for boese in ["x\")", "", "a/owner", "team:x", "a b"] {
-            assert!(zeilenrechte(Tabelle::Stellen, boese).is_err(), "{boese}");
-            assert!(dateirechte(Bucket::Fotos, boese).is_err(), "{boese}");
+    fn hostile_team_id_is_rejected() {
+        // Without this check, `x")` could smuggle in foreign permissions.
+        for hostile in ["x\")", "", "a/owner", "team:x", "a b"] {
+            assert!(
+                row_permissions(Table::Positions, hostile).is_err(),
+                "{hostile}"
+            );
+            assert!(
+                file_permissions(Bucket::Photos, hostile).is_err(),
+                "{hostile}"
+            );
         }
     }
 }

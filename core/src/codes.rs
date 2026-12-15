@@ -1,172 +1,172 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Liste aller Codes, die der Kern an die Oberfläche meldet.
+//! List of all codes that the core reports to the app.
 //!
-//! Die Oberfläche übersetzt jeden Code in die Sprache der Nutzerin. Damit dort kein Code
-//! vergessen wird, gibt `cargo run -p rooted-kern --example fehlercodes` diese Liste als
-//! JSON aus; sie liegt in `anwendung/src/lib/fehlercodes.json`, und ein Test der App
-//! verlangt für jeden Code einen Text in jeder Sprache. Die automatische Prüfung erzeugt
-//! die Datei neu und schlägt an, wenn sie nicht mehr stimmt.
+//! The app translates every code into the user's language. So that no code is
+//! forgotten there, `cargo run -p rooted-core --example error_codes` prints this list
+//! as JSON; it lives in `app/src/lib/error-codes.json`, and a test of the app
+//! requires a text for every code in every language. The automatic check creates
+//! the file again and fails if it is out of date.
 //!
-//! Kommt im Kern eine neue Fehlerart dazu, meldet der Compiler die Funktion
-//! `vollstaendig` unten – dann gehört die neue Art auch in [`alle`].
+//! If a new kind of error is added to the core, the compiler points to the function
+//! `complete` below – then the new kind also belongs in [`all`].
 
 use serde::Serialize;
 
-use crate::abgleich::{Konflikt, Zeitstempel};
-use crate::aenderung::{Ablehnung, Anfragefehler};
-use crate::baum::Fehler;
-use crate::erscheinungsbild::{Befund, Rolle as Farbrolle};
-use crate::freigabe::Gesperrt;
-use crate::rechte::{Grund, Recht};
+use crate::appearance::{ColorRole, Finding};
+use crate::change::{Rejection, RequestError};
+use crate::permissions::{Permission, Reason};
+use crate::share::Blocked;
+use crate::sync::{Conflict, Timestamp};
+use crate::tree::TreeError;
 
-/// Alle Codes mit den Rechten und Farbrollen, die als `wert` vorkommen können.
+/// All codes, plus the permissions and color roles that can appear as `value`.
 #[derive(Debug, Serialize)]
 pub struct Codes {
     pub codes: Vec<String>,
-    pub rechte: Vec<String>,
-    pub farbrollen: Vec<String>,
+    pub permissions: Vec<String>,
+    pub color_roles: Vec<String>,
 }
 
-fn code<T: Serialize>(wert: &T) -> String {
-    let json = serde_json::to_value(wert).expect("Codes lassen sich immer als JSON schreiben");
+fn code<T: Serialize>(value: &T) -> String {
+    let json = serde_json::to_value(value).expect("codes can always be written as JSON");
     json["code"]
         .as_str()
-        .expect("jeder Fehler hat einen Code")
+        .expect("every error has a code")
         .to_string()
 }
 
-fn text<T: Serialize>(wert: &T) -> String {
-    serde_json::to_value(wert)
-        .expect("als JSON")
+fn text<T: Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
+        .expect("as JSON")
         .as_str()
-        .expect("einfacher Text")
+        .expect("plain text")
         .to_string()
 }
 
-/// Ein Beispiel je Fehlerart, daraus wird der Code gelesen (kein zweites Verzeichnis
-/// von Hand gepflegter Namen).
-pub fn alle() -> Codes {
+/// One example per kind of error; the code is read from it (no second, hand-kept
+/// list of names).
+pub fn all() -> Codes {
     let s = || "x".to_string();
-    let beispiele = [
-        code(&Fehler::LeereId),
-        code(&Fehler::ReservierteId),
-        code(&Fehler::UngueltigeId(s())),
-        code(&Fehler::DoppelteId(s())),
-        code(&Fehler::UnbekannteStelle(s())),
-        code(&Fehler::UnbekannteLeitung {
-            stelle: s(),
-            leitung: s(),
+    let examples = [
+        code(&TreeError::EmptyId),
+        code(&TreeError::ReservedId),
+        code(&TreeError::InvalidId(s())),
+        code(&TreeError::DuplicateId(s())),
+        code(&TreeError::UnknownPosition(s())),
+        code(&TreeError::UnknownLeader {
+            position: s(),
+            leader: s(),
         }),
-        code(&Fehler::SelbstLeitung(s())),
-        code(&Fehler::Kreis(s())),
-        code(&Fehler::WurzelUnveraenderlich),
-        code(&Fehler::UngueltigerInhalt(s())),
-        code(&Grund::RechtFehlt(Recht::Lesen)),
-        code(&Grund::GesperrtDurchSynchronisation),
-        code(&Grund::AbteilungNichtErlaubt),
-        code(&Grund::SchnittstelleNurImSynchronisiertenModus),
-        code(&Grund::SchnittstelleDarfDasNicht),
-        code(&Konflikt::Ueberholt(Zeitstempel {
+        code(&TreeError::SelfLeader(s())),
+        code(&TreeError::Cycle(s())),
+        code(&TreeError::RootImmutable),
+        code(&TreeError::InvalidContent(s())),
+        code(&Reason::PermissionMissing(Permission::Read)),
+        code(&Reason::LockedBySync),
+        code(&Reason::DepartmentNotAllowed),
+        code(&Reason::InterfaceOnlyInSyncedMode),
+        code(&Reason::InterfaceNotAllowed),
+        code(&Conflict::Outdated(Timestamp {
             millis: 0,
-            zaehler: 0,
-            geraet: s(),
+            counter: 0,
+            device: s(),
         })),
-        code(&Konflikt::Geloescht),
-        code(&Konflikt::ZeitInDerZukunft),
-        code(&Konflikt::Abgelehnt(Ablehnung::Ungueltig(Fehler::LeereId))),
-        code(&Befund::UngueltigeFarbe(Farbrolle::Text)),
-        code(&Befund::KontrastZuGering {
-            vordergrund: Farbrolle::Text,
-            hintergrund: Farbrolle::Hintergrund,
-            verhaeltnis: 1.0,
-            mindestens: 1.0,
+        code(&Conflict::Deleted),
+        code(&Conflict::TimeInFuture),
+        code(&Conflict::Rejected(Rejection::Invalid(TreeError::EmptyId))),
+        code(&Finding::InvalidColor(ColorRole::Text)),
+        code(&Finding::ContrastTooLow {
+            foreground: ColorRole::Text,
+            background: ColorRole::Background,
+            ratio: 1.0,
+            minimum: 1.0,
         }),
-        code(&Gesperrt::Widerrufen),
-        code(&Gesperrt::Abgelaufen),
-        code(&Anfragefehler::NichtAngemeldet),
-        code(&Anfragefehler::KeinMitglied),
-        code(&Anfragefehler::AnfrageUngueltig),
-        code(&Anfragefehler::AnfrageZuGross),
-        code(&Anfragefehler::EinrichtungUnbekannt),
-        code(&Anfragefehler::Serverfehler),
+        code(&Blocked::Revoked),
+        code(&Blocked::Expired),
+        code(&RequestError::NotSignedIn),
+        code(&RequestError::NotAMember),
+        code(&RequestError::InvalidRequest),
+        code(&RequestError::RequestTooLarge),
+        code(&RequestError::UnknownOrganization),
+        code(&RequestError::ServerError),
     ];
-    let mut codes: Vec<String> = beispiele.to_vec();
+    let mut codes: Vec<String> = examples.to_vec();
     codes.sort();
     codes.dedup();
-    let farbrollen = [
-        Farbrolle::Text,
-        Farbrolle::Hintergrund,
-        Farbrolle::Akzent,
-        Farbrolle::KnopfSchrift,
+    let color_roles = [
+        ColorRole::Text,
+        ColorRole::Background,
+        ColorRole::Accent,
+        ColorRole::ButtonText,
     ]
     .iter()
     .map(text)
     .collect();
     Codes {
         codes,
-        rechte: Recht::ALLE
+        permissions: Permission::ALL
             .iter()
-            .map(|r| r.team_rolle().to_string())
+            .map(|p| p.team_role().to_string())
             .collect(),
-        farbrollen,
+        color_roles,
     }
 }
 
-/// Wächter für den Compiler: Jede Aufzählung wird ohne „sonstige“ abgefragt. Eine neue
-/// Variante bricht deshalb hier den Bau, bis sie oben in [`alle`] ergänzt ist.
+/// Guard for the compiler: every enum is matched without a catch-all. A new
+/// variant therefore breaks the build here until it is added to [`all`] above.
 #[allow(dead_code)]
-fn vollstaendig(
-    f: &Fehler,
-    g: &Grund,
-    k: &Konflikt,
-    b: &Befund,
-    s: &Gesperrt,
-    r: &Farbrolle,
-    a: &Anfragefehler,
+fn complete(
+    t: &TreeError,
+    r: &Reason,
+    c: &Conflict,
+    f: &Finding,
+    b: &Blocked,
+    role: &ColorRole,
+    e: &RequestError,
 ) {
-    match f {
-        Fehler::LeereId
-        | Fehler::ReservierteId
-        | Fehler::UngueltigeId(_)
-        | Fehler::DoppelteId(_)
-        | Fehler::UnbekannteStelle(_)
-        | Fehler::UnbekannteLeitung { .. }
-        | Fehler::SelbstLeitung(_)
-        | Fehler::Kreis(_)
-        | Fehler::WurzelUnveraenderlich
-        | Fehler::UngueltigerInhalt(_) => {}
-    }
-    match g {
-        Grund::RechtFehlt(_)
-        | Grund::GesperrtDurchSynchronisation
-        | Grund::AbteilungNichtErlaubt
-        | Grund::SchnittstelleNurImSynchronisiertenModus
-        | Grund::SchnittstelleDarfDasNicht => {}
-    }
-    match k {
-        Konflikt::Ueberholt(_)
-        | Konflikt::Geloescht
-        | Konflikt::ZeitInDerZukunft
-        | Konflikt::Abgelehnt(_) => {}
-    }
-    match b {
-        Befund::UngueltigeFarbe(_) | Befund::KontrastZuGering { .. } => {}
-    }
-    match s {
-        Gesperrt::Widerrufen | Gesperrt::Abgelaufen => {}
+    match t {
+        TreeError::EmptyId
+        | TreeError::ReservedId
+        | TreeError::InvalidId(_)
+        | TreeError::DuplicateId(_)
+        | TreeError::UnknownPosition(_)
+        | TreeError::UnknownLeader { .. }
+        | TreeError::SelfLeader(_)
+        | TreeError::Cycle(_)
+        | TreeError::RootImmutable
+        | TreeError::InvalidContent(_) => {}
     }
     match r {
-        Farbrolle::Text | Farbrolle::Hintergrund | Farbrolle::Akzent | Farbrolle::KnopfSchrift => {}
+        Reason::PermissionMissing(_)
+        | Reason::LockedBySync
+        | Reason::DepartmentNotAllowed
+        | Reason::InterfaceOnlyInSyncedMode
+        | Reason::InterfaceNotAllowed => {}
     }
-    match a {
-        Anfragefehler::NichtAngemeldet
-        | Anfragefehler::KeinMitglied
-        | Anfragefehler::AnfrageUngueltig
-        | Anfragefehler::AnfrageZuGross
-        | Anfragefehler::EinrichtungUnbekannt
-        | Anfragefehler::Serverfehler => {}
+    match c {
+        Conflict::Outdated(_)
+        | Conflict::Deleted
+        | Conflict::TimeInFuture
+        | Conflict::Rejected(_) => {}
+    }
+    match f {
+        Finding::InvalidColor(_) | Finding::ContrastTooLow { .. } => {}
+    }
+    match b {
+        Blocked::Revoked | Blocked::Expired => {}
+    }
+    match role {
+        ColorRole::Text | ColorRole::Background | ColorRole::Accent | ColorRole::ButtonText => {}
+    }
+    match e {
+        RequestError::NotSignedIn
+        | RequestError::NotAMember
+        | RequestError::InvalidRequest
+        | RequestError::RequestTooLarge
+        | RequestError::UnknownOrganization
+        | RequestError::ServerError => {}
     }
 }
 
@@ -175,17 +175,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn codes_sind_eindeutig_und_vollstaendig() {
-        let c = alle();
+    fn codes_are_unique_and_complete() {
+        let c = all();
         assert_eq!(
             c.codes.len(),
             29,
-            "jede Fehlerart hat einen eigenen Code: {:?}",
+            "every kind of error has its own code: {:?}",
             c.codes
         );
-        assert!(c.codes.contains(&"kreis".to_string()));
-        assert!(c.codes.contains(&"kontrast_zu_gering".to_string()));
-        assert_eq!(c.rechte.len(), Recht::ALLE.len());
-        assert!(c.farbrollen.contains(&"knopf_schrift".to_string()));
+        assert!(c.codes.contains(&"cycle".to_string()));
+        assert!(c.codes.contains(&"contrast_too_low".to_string()));
+        assert_eq!(c.permissions.len(), Permission::ALL.len());
+        assert!(c.color_roles.contains(&"button_text".to_string()));
     }
 }

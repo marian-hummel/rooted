@@ -1,6 +1,8 @@
-# rooted – der Rust-Kern als WebAssembly für den Browser. Lizenz: EUPL-1.2
-# Dünne Hülle: dieselben Fachregeln wie auf dem Server (Function aenderungen), damit die
-# App sofort und auch ohne Internet Rückmeldung geben kann. Bauen: scripts/kern_wasm_bauen.ts
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+# The Rust core as WebAssembly for the browser. A thin wrapper: the same business rules as
+# on the server (Function `changes`), so the app can give feedback at once, even without
+# internet. Build it with the core-wasm build script in scripts/.
 [package]
 name = "rooted-core-wasm"
 version = "0.1.0"
@@ -14,8 +16,8 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 rooted-core = { path = "../core" }
-# Zustimmung vom 14.12.2026 (Issue #12). Muss exakt zur Version des Werkzeugs
-# wasm-bindgen-cli passen, das die JavaScript-Anbindung erzeugt.
+# Approved on 14 Dec 2026 (issue #12). Must match the version of the tool
+# wasm-bindgen-cli exactly, which creates the JavaScript bindings.
 wasm-bindgen = "=0.2.130"
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = "=1.0.154"

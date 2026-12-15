@@ -1,0 +1,346 @@
+# Contract mapping: old German names → new English names
+
+This page lists **every text that leaves the Rust core** (JSON, Appwrite names, generated
+files) with its old and new spelling. The Appwrite Function (`functions/changes`), the
+TypeScript app (`app/`) and the scripts (`scripts/`) must use exactly the new names.
+The words follow the [glossary](conventions.md#7-glossary-domain-words).
+
+"Contract" means: a name that two parts of rooted share. If one side changes it, the other
+side must change it in the same step.
+
+## 1. Generated files
+
+| Old | New | Made by |
+|---|---|---|
+| `scripts/zeilenrechte.json` | `scripts/row-permissions.json` | `cargo run -q --locked -p rooted-core --example row_permissions > scripts/row-permissions.json` |
+| `app/src/lib/fehlercodes.json` | `app/src/lib/error-codes.json` | `cargo run -q --locked -p rooted-core --example error_codes > app/src/lib/error-codes.json` |
+| example `zeilenrechte` | example `row_permissions` | `core/examples/row_permissions.rs` |
+| example `fehlercodes` | example `error_codes` | `core/examples/error_codes.rs` |
+| placeholder `TEAM__PLATZHALTER` | placeholder `TEAM__PLACEHOLDER` | inside `row-permissions.json`; the upload script replaces it with the team ID |
+
+Keys inside `error-codes.json`:
+
+| Old | New |
+|---|---|
+| `codes` | `codes` |
+| `rechte` | `permissions` |
+| `farbrollen` | `color_roles` |
+
+Keys inside `row-permissions.json` are the new table IDs (see section 7).
+
+## 2. Permissions (= Appwrite team roles)
+
+| Old | New |
+|---|---|
+| `lesen` | `read` |
+| `struktur_bearbeiten` | `edit_structure` |
+| `abteilungen_verwalten` | `manage_departments` |
+| `fotos_bearbeiten` | `edit_photos` |
+| `links_verwalten` | `manage_links` |
+| `nutzer_verwalten` | `manage_users` |
+| `datenquelle_umschalten` | `switch_data_source` |
+| `erscheinungsbild_bearbeiten` | `edit_appearance` |
+| `uebersetzungen_bearbeiten` | `edit_translations` |
+| `owner` | `owner` (Appwrite's own role, unchanged) |
+| prefix `abt_<department-id>` | prefix `dept_<department-id>` |
+
+Role JSON (`Role`): `{"name","rechte","abteilungen"}` → `{"name","permissions","departments"}`.
+Built-in role names (only in logs/tests): `Lesen` → `Read`, `Bearbeitung` → `Editor`,
+`Admin` → `Admin`, `Mitglied` → `Member`.
+
+## 3. Actions
+
+| Old | New |
+|---|---|
+| `ansehen` | `view` |
+| `stelle_anlegen` | `create_position` |
+| `stelle_aendern` | `edit_position` |
+| `stelle_verschieben` | `move_position` |
+| `stelle_loeschen` | `delete_position` |
+| `person_anlegen` | `create_person` |
+| `person_aendern` | `edit_person` |
+| `person_loeschen` | `delete_person` |
+| `abteilung_verwalten` | `manage_department` |
+| `foto_aendern` | `edit_photo` |
+| `link_verwalten` | `manage_link` |
+| `nutzer_verwalten` | `manage_users` |
+| `datenquelle_umschalten` | `switch_data_source` |
+| `erscheinungsbild_aendern` | `edit_appearance` |
+| `uebersetzung_aendern` | `edit_translation` |
+
+## 4. Data source (mode)
+
+| Old | New |
+|---|---|
+| `manuell` | `manual` |
+| `synchronisiert` | `synced` |
+
+## 5. Changes (`Change`, the one write path)
+
+The tag field `art` is now `type`. Unknown fields are still rejected.
+
+| Old `art` | New `type` | Old fields | New fields |
+|---|---|---|---|
+| `stelle_anlegen` | `create_position` | `stelle` | `position` |
+| `stelle_verschieben` | `move_position` | `id`, `neue_leitung` | `id`, `new_leader` |
+| `stelle_zuordnen` | `assign_department` | `id`, `abteilung` | `id`, `department` |
+| `stelle_entfernen` | `remove_position` | `id` | `id` |
+| `stelle_inhalt` | `position_content` | `id`, `titel`, `aufgaben`, `symbole`, `markierung` | `id`, `title`, `tasks`, `symbols`, `marker` |
+| `stelle_person` | `position_person` | `id`, `vorname`, `nachname` | `id`, `first_name`, `last_name` |
+
+Example: `{"type":"move_position","id":"rs_stv","new_leader":"gf"}`.
+
+### Position (`Position`, one card in the tree)
+
+| Old | New |
+|---|---|
+| `id` | `id` |
+| `geleitet_von` | `led_by` |
+| `abteilung` | `department` |
+| `sortierung` | `sort_order` |
+
+The root ID stays `jesus`.
+
+### Sync entry (`Entry`, offline queue)
+
+| Old | New |
+|---|---|
+| `zeit` | `time` |
+| `aenderung` | `change` |
+| `zeit.millis` | `time.millis` |
+| `zeit.zaehler` | `time.counter` |
+| `zeit.geraet` | `time.device` |
+
+Example: `{"time":{"millis":1,"counter":0,"device":"tablet"},"change":{"type":"remove_position","id":"er"}}`.
+
+## 6. Error codes
+
+All errors are JSON objects `{"code": "...", "value": ...}`. The field **`wert` is now `value`**.
+Errors without extra data have only `code`.
+
+| Old code | New code | `value` (if any) |
+|---|---|---|
+| `leere_id` | `empty_id` | – |
+| `reservierte_id` | `reserved_id` | – |
+| `ungueltige_id` | `invalid_id` | the ID |
+| `doppelte_id` | `duplicate_id` | the ID |
+| `unbekannte_stelle` | `unknown_position` | the ID |
+| `unbekannte_leitung` | `unknown_leader` | `{"stelle","leitung"}` → `{"position","leader"}` |
+| `selbst_leitung` | `self_leader` | the ID |
+| `kreis` | `cycle` | the ID |
+| `wurzel_unveraenderlich` | `root_immutable` | – |
+| `ungueltiger_inhalt` | `invalid_content` | field name: `titel` → `title`, `aufgaben` → `tasks`, `symbole` → `symbols`, `vorname` → `first_name`, `nachname` → `last_name` |
+| `recht_fehlt` | `permission_missing` | the permission (section 2) |
+| `gesperrt_durch_synchronisation` | `locked_by_sync` | – |
+| `abteilung_nicht_erlaubt` | `department_not_allowed` | – |
+| `schnittstelle_nur_im_synchronisierten_modus` | `interface_only_in_synced_mode` | – |
+| `schnittstelle_darf_das_nicht` | `interface_not_allowed` | – |
+| `ueberholt` | `outdated` | the winning timestamp `{"millis","counter","device"}` |
+| `geloescht` | `deleted` | – |
+| `zeit_in_der_zukunft` | `time_in_future` | – |
+| `abgelehnt` | `rejected` | the inner error, e.g. `{"code":"cycle","value":"gf"}` |
+| `ungueltige_farbe` | `invalid_color` | the color role |
+| `kontrast_zu_gering` | `contrast_too_low` | `{"vordergrund","hintergrund","verhaeltnis","mindestens"}` → `{"foreground","background","ratio","minimum"}` |
+| `widerrufen` | `revoked` | – |
+| `abgelaufen` | `expired` | – |
+| `nicht_angemeldet` | `not_signed_in` | – |
+| `kein_mitglied` | `not_a_member` | – |
+| `anfrage_ungueltig` | `invalid_request` | – |
+| `anfrage_zu_gross` | `request_too_large` | – |
+| `einrichtung_unbekannt` | `unknown_organization` | – |
+| `serverfehler` | `server_error` | – |
+
+Codes that only the Function adds (`id_taken`, `not_an_operator`) are not made by the core.
+
+### Color roles
+
+| Old | New |
+|---|---|
+| `text` | `text` |
+| `hintergrund` | `background` |
+| `akzent` | `accent` |
+| `knopf_schrift` | `button_text` |
+
+## 7. Public share links (`share` module)
+
+### Share settings (`Share`, from the table `shares`)
+
+| Old | New |
+|---|---|
+| `abteilungen` | `departments` |
+| `felder` | `fields` |
+| `sprachen` | `languages` |
+| `ablauf_unix` | `expires_at_unix` |
+| `widerrufen` | `revoked` |
+
+### Fields (`Fields`, stored as `fields_json`)
+
+| Old | New |
+|---|---|
+| `namen` | `names` |
+| `positionen` | `position_titles` |
+| `bilder` | `photos` |
+| `abteilungsnamen` | `department_names` |
+| `unbesetzte_stellen` | `empty_positions` |
+
+Name display (`names`): `voll` → `full`, `nur_vorname` → `first_name_only`, `aus` → `hidden`.
+
+### Input data (`Data`)
+
+| Old | New |
+|---|---|
+| `stellen` | `positions` |
+| `personen` | `people` |
+| `besetzungen` | `assignments` |
+| `abteilungen` | `departments` |
+| position: `id`, `geleitet_von`, `abteilung_id`, `titel_i18n`, `sortierung` | `id`, `led_by`, `department_id`, `title_i18n`, `sort_order` |
+| person: `id`, `vorname`, `nachname`, `foto_datei`, `aktiv`, `oeffentlich_erlaubt` | `id`, `first_name`, `last_name`, `photo_file`, `active`, `public_allowed` |
+| assignment: `stelle_id`, `person_id` | `position_id`, `person_id` |
+| department: `id`, `name_i18n`, `farbe` | `id`, `name_i18n`, `color` |
+
+### Output (`View`)
+
+| Old | New |
+|---|---|
+| `abteilungen` | `departments` |
+| `stellen` | `positions` |
+| department: `id`, `name`, `farbe` | `id`, `name`, `color` |
+| position: `id`, `geleitet_von`, `abteilung_id`, `titel`, `personen` | `id`, `led_by`, `department_id`, `title`, `people` |
+| person: `name`, `foto_datei` | `name`, `photo_file` |
+
+## 8. Appwrite names (`appwrite.config.json`)
+
+Tables, columns and buckets follow the "Final mapping" in
+[renaming-plan.md](renaming-plan.md#final-mapping-decided-15-dec-2026). In addition:
+
+| What | Old | New |
+|---|---|---|
+| Function ID and name | `aenderungen` | `changes` |
+| Index | `u_einrichtung` / `i_einrichtung` | `u_organization` / `i_organization` |
+| Index | `u_externe_id` | `u_external_id` |
+| Index | `i_geleitet_von` | `i_led_by` |
+| Index | `i_abteilung` | `i_department` |
+| Index | `i_stelle` | `i_position` |
+| Index (unchanged) | `i_person`, `u_code_hash` | `i_person`, `u_code_hash` |
+| Enum `source` / `data_source` | `manuell`, `synchronisiert` | `manual`, `synced` |
+| Enum `change_log.source` | `offline_abgleich` | `offline_sync` |
+| Enum `change_log.result` | `uebernommen`, `abgelehnt` | `applied`, `rejected` |
+| Bucket names | `Fotos`, `Erscheinungsbild (Logo, Schriften)` | `Photos`, `Appearance (logo, fonts)` |
+
+Not changed yet (other parts own them): the Function `path` `dist/funktionen/aenderungen`
+(set by `scripts/function_packen.ts` and the CI workflow) and the icon names stored in
+`symbols.shape` (for example `schild`, `schluessel`; they are keys in the app's icon list).
+
+## 9. Test data files (`scripts/test-data/`)
+
+`fes.json` (rows in Appwrite format, one key per table):
+
+| Old key | New key | Table |
+|---|---|---|
+| `einrichtung` | `organization` | `organizations` |
+| `abteilungen` | `departments` | `departments` |
+| `symbole` | `symbols` | `symbols` |
+| `markierungen` | `markers` | `markers` |
+| `stellen` | `positions` | `positions` |
+| `personen` | `people` | `people` |
+| `besetzungen` | `assignments` | `assignments` |
+
+Column keys inside the rows follow section 8. Values: `data_source` and `source` `manuell` → `manual`.
+
+`musterschule.json` (simple format, read by `core/tests/test_data.rs`):
+
+| Old | New |
+|---|---|
+| `hinweis` | `note` (text now in English) |
+| `einrichtung` | `organization` |
+| `einrichtung.datenquelle` / `sprachen` / `standardsprache` / `wurzel_beschriftung` | `data_source` / `languages` / `default_language` / `root_label` |
+| `abteilungen[]`: `id`, `name`, `farbe`, `reihenfolge` | `departments[]`: `id`, `name`, `color`, `sort_order` |
+| `stellen[]`: `id`, `titel`, `geleitet_von`, `abteilung`, `sortierung` | `positions[]`: `id`, `title`, `led_by`, `department`, `sort_order` |
+| `personen[]`: `id`, `vorname`, `nachname`, `oeffentlich_erlaubt` | `people[]`: `id`, `first_name`, `last_name`, `public_allowed` |
+| `besetzungen[]`: `stelle`, `person` | `assignments[]`: `position`, `person` |
+
+Data content (names, titles, IDs such as `musterschule`, `fes`, `fes_traeger`) is unchanged.
+
+## 10. WebAssembly exports (`core-wasm`)
+
+All inputs and outputs are JSON texts. Broken input gives `{"error":{"code":"invalid_request"}}`
+(old: `{"fehler":{"code":"anfrage_ungueltig"}}`).
+
+| Old | New | Parameters (in order) | Answer |
+|---|---|---|---|
+| `wende_an(stellen_json, aenderungen_json, team_rollen_json, datenquelle)` | `apply(positions_json, changes_json, team_roles_json, data_source)` | list of `Position`, list of `Change`, list of team role names, `"manual"`/`"synced"` | `{"positions":[…],"results":[{"ok":true},{"ok":false,"reason":{"code":…}}]}` (old: `stellen`, `ergebnisse`, `grund`) |
+| `darf(team_rollen_json, aktion, datenquelle, abteilung)` | `can(team_roles_json, action, data_source, department)` | team role names, action (section 3), data source, department ID (`""` = none) | `{"allowed":true}` or `{"allowed":false,"reason":{…}}` (old: `erlaubt`, `grund`) |
+| `pruefe_farben(text, hintergrund, akzent)` | `check_colors(text, background, accent)` | three hex colors | list of findings, `[]` = all fine |
+| `version()` | `version()` | – | version text |
+
+## 11. Public Rust API (`rooted_core`)
+
+| Old path | New path |
+|---|---|
+| `baum` | `tree` |
+| `baum::Stelle` (`neu`, fields `geleitet_von`, `abteilung`, `sortierung`) | `tree::Position` (`new`, fields `led_by`, `department`, `sort_order`) |
+| `baum::Fehler` | `tree::TreeError` |
+| `baum::WURZEL_ID`, `MAX_ID_LAENGE` | `tree::ROOT_ID`, `MAX_ID_LENGTH` |
+| `baum::ist_gueltige_id` | `tree::is_valid_id` |
+| `baum::pruefe_baum` | `tree::validate_tree` |
+| `baum::wuerde_kreis_erzeugen` | `tree::would_create_cycle` |
+| `baum::verschiebe` | `tree::move_position` |
+| `baum::fuege_ein` | `tree::insert` |
+| `baum::entferne_stelle` | `tree::remove_position` |
+| `baum::kinder` | `tree::children` |
+| `baum::tiefe` | `tree::depth` |
+| `baum::anzahl_unterstellte` | `tree::count_below` |
+| `rechte` | `permissions` |
+| `rechte::Recht` (`ALLE`, `team_rolle`, `aus_team_rolle`) | `permissions::Permission` (`ALL`, `team_role`, `from_team_role`) |
+| `rechte::OWNER_ROLLE`, `ABTEILUNGS_VORSILBE` | `permissions::OWNER_ROLE`, `DEPARTMENT_PREFIX` |
+| `rechte::Datenquelle` (`Manuell`, `Synchronisiert`) | `permissions::DataSource` (`Manual`, `Synced`) |
+| `rechte::Aktion` (`ALLE`, `ist_struktur`, `benoetigtes_recht`) | `permissions::Action` (`ALL`, `is_structure`, `required_permission`) |
+| `rechte::Rolle` (`lesen`, `bearbeitung`, `admin`, `hat`, `aus_team_rollen`, `team_rollen`; fields `rechte`, `abteilungen`) | `permissions::Role` (`read`, `editor`, `admin`, `has`, `from_team_roles`, `team_roles`; fields `permissions`, `departments`) |
+| `rechte::Akteur` (`Nutzer`, `Schnittstelle`) | `permissions::Actor` (`User`, `Interface`) |
+| `rechte::Grund` | `permissions::Reason` |
+| `rechte::Entscheidung` (`Erlaubt`, `Verweigert`, `ist_erlaubt`) | `permissions::Decision` (`Allowed`, `Denied`, `is_allowed`) |
+| `rechte::pruefe` | `permissions::check` |
+| `aenderung` | `change` |
+| `aenderung::Aenderung` (`aktion`) | `change::Change` (`action`) |
+| `aenderung::Kontext` (`akteur`, `modus`) | `change::Context` (`actor`, `mode`) |
+| `aenderung::Ablehnung` (`Verweigert`, `Ungueltig`) | `change::Rejection` (`Denied`, `Invalid`) |
+| `aenderung::Anfragefehler` | `change::RequestError` |
+| `aenderung::grenzen` (`TITEL_ZEICHEN`, `AUFGABEN_ZEICHEN`, `AUFGABEN_ZEILEN`, `SYMBOLE`, `SPRACHEN`, `NAME_ZEICHEN`) | `change::limits` (`TITLE_CHARS`, `TASKS_CHARS`, `TASKS_LINES`, `SYMBOLS`, `LANGUAGES`, `NAME_CHARS`) |
+| `aenderung::wende_an` | `change::apply` |
+| `aenderung::wende_alle_an` | `change::apply_all` |
+| `abgleich` | `sync` |
+| `abgleich::MAX_VORLAUF_MS` | `sync::MAX_AHEAD_MS` |
+| `abgleich::Zeitstempel` (`millis`, `zaehler`, `geraet`) | `sync::Timestamp` (`millis`, `counter`, `device`) |
+| `abgleich::Uhr` (`neu`, `jetzt`, `empfange`) | `sync::Clock` (`new`, `now`, `receive`) |
+| `abgleich::Eintrag` (`zeit`, `aenderung`) | `sync::Entry` (`time`, `change`) |
+| `abgleich::Vorgang` (`eintrag`, `kontext`) | `sync::Operation` (`entry`, `context`) |
+| `abgleich::Konflikt` | `sync::Conflict` |
+| `abgleich::Abgleich` (`stellen`, `ergebnisse`) | `sync::Sync` (`positions`, `results`) |
+| `abgleich::fuehre_zusammen` | `sync::merge` |
+| `berechtigungen` | `access` |
+| `berechtigungen::Tabelle` (`ALLE`) | `access::Table` (`ALL`) |
+| `berechtigungen::Bucket` (`Fotos`, `Erscheinungsbild`, `ALLE`) | `access::Bucket` (`Photos`, `Appearance`, `ALL`) |
+| `berechtigungen::UngueltigesTeam` | `access::InvalidTeam` |
+| `berechtigungen::zeilenrechte` | `access::row_permissions` |
+| `berechtigungen::dateirechte` | `access::file_permissions` |
+| `erscheinungsbild` | `appearance` |
+| `erscheinungsbild::Farbe` (`aus_hex`, `leuchtdichte`) | `appearance::Color` (`from_hex`, `luminance`) |
+| `erscheinungsbild::kontrast` | `appearance::contrast` |
+| `erscheinungsbild::Farben` (`text`, `hintergrund`, `akzent`) | `appearance::Colors` (`text`, `background`, `accent`) |
+| `erscheinungsbild::Rolle` | `appearance::ColorRole` |
+| `erscheinungsbild::Befund` | `appearance::Finding` |
+| `erscheinungsbild::MIN_TEXT`, `MIN_AKZENT` | `appearance::MIN_TEXT`, `MIN_ACCENT` |
+| `erscheinungsbild::pruefe_farben` | `appearance::check_colors` |
+| `freigabe` | `share` |
+| `freigabe::Namen` (`Voll`, `NurVorname`, `Aus`) | `share::NameDisplay` (`Full`, `FirstNameOnly`, `Hidden`) |
+| `freigabe::Felder` | `share::Fields` |
+| `freigabe::Freigabe` | `share::Share` |
+| `freigabe::Daten`, `StelleDaten`, `PersonDaten`, `BesetzungDaten`, `AbteilungDaten` | `share::Data`, `PositionData`, `PersonData`, `AssignmentData`, `DepartmentData` |
+| `freigabe::Ansicht`, `OeffentlicheAbteilung`, `OeffentlicheStelle`, `OeffentlichePerson` | `share::View`, `PublicDepartment`, `PublicPosition`, `PublicPerson` |
+| `freigabe::Gesperrt` (`Widerrufen`, `Abgelaufen`) | `share::Blocked` (`Revoked`, `Expired`) |
+| `freigabe::oeffentliche_ansicht` | `share::public_view` |
+| `codes::Codes` (`codes`, `rechte`, `farbrollen`) | `codes::Codes` (`codes`, `permissions`, `color_roles`) |
+| `codes::alle` | `codes::all` |
+
+Human-readable messages (`Display`) are now in plain English. The app does not show them; it
+translates the codes.

@@ -1,416 +1,417 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Rechteprüfung: Wer darf was?
+//! Permission check: who may do what?
 //!
-//! Die Entscheidung hängt von vier Dingen ab:
-//! 1. **Akteur** – ein Nutzer mit [`Rolle`] oder die Synchronisations-Schnittstelle,
-//! 2. **Aktion** – was soll geschehen,
-//! 3. **Datenquelle** – manuell oder synchronisiert (SCIM/Import),
-//! 4. **Abteilung** – betrifft die Aktion eine bestimmte Abteilung?
+//! The decision depends on four things:
+//! 1. **Actor** – a user with a [`Role`], or the sync interface,
+//! 2. **Action** – what should happen,
+//! 3. **Data source** – manual or synced (SCIM/import),
+//! 4. **Department** – does the action affect a certain department?
 //!
-//! Grundsätze:
-//! * Neue Konten bekommen nur die Rolle „Lesen“ ([`Rolle::lesen`]).
-//! * Im **synchronisierten Modus** ist die Struktur (Stellen, Personen, Abteilungen)
-//!   für Nutzer gesperrt – auch für Admins. Nur die Schnittstelle darf schreiben.
-//! * Im **manuellen Modus** darf die Schnittstelle gar nichts schreiben.
-//! * Fotos, Erscheinungsbild und Übersetzungen bleiben in beiden Modi bearbeitbar
-//!   (mit dem jeweiligen Recht).
-//! * Wer nicht lesen darf, darf auch nichts ändern.
+//! Principles:
+//! * New accounts only get the role "Read" ([`Role::read`]).
+//! * In **synced mode** the structure (positions, people, departments) is locked
+//!   for users – even for admins. Only the interface may write.
+//! * In **manual mode** the interface may not write anything.
+//! * Photos, appearance and translations stay editable in both modes
+//!   (with the matching permission).
+//! * Whoever may not read may not change anything either.
 //!
-//! **Woher kommen die Rechte?** Es gibt keine eigene Rollen-Tabelle. Eine
-//! Einrichtung ist ein Appwrite-**Team**; die Rechte eines Mitglieds sind seine
-//! **Team-Rollen** (Mitgliedschafts-Rollen). Die Namen der Rollen sind genau die
-//! JSON-Namen von [`Recht`] (z. B. `fotos_bearbeiten`), dazu:
-//! * `owner` (vergibt Appwrite automatisch an den Ersteller) = alle Rechte,
-//! * `abt_<abteilungs-id>` = Einschränkung auf diese Abteilung(en).
+//! **Where do permissions come from?** There is no table of our own for roles. An
+//! organization is an Appwrite **team**; the permissions of a member are their
+//! **team roles** (membership roles). The role names are exactly the JSON names of
+//! [`Permission`] (for example `edit_photos`), plus:
+//! * `owner` (Appwrite gives it to the creator automatically) = all permissions,
+//! * `dept_<department-id>` = limited to this department (or these departments).
 //!
-//! So kann Appwrite dieselben Rollen direkt in Berechtigungen verwenden
-//! (z. B. `update("team:<id>/erscheinungsbild_bearbeiten")`, siehe
-//! [`crate::berechtigungen`]), und Einladungen/Rollenvergabe übernimmt Appwrite.
+//! So Appwrite can use the same roles directly in its permissions
+//! (for example `update("team:<id>/edit_appearance")`, see [`crate::access`]),
+//! and Appwrite handles invitations and giving out roles.
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-/// Einzelne Rechte, die eine Rolle haben kann (Häkchen in den Einstellungen).
+/// Single permissions a role can have (checkboxes in the settings).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Recht {
-    Lesen,
-    StrukturBearbeiten,
-    AbteilungenVerwalten,
-    FotosBearbeiten,
-    LinksVerwalten,
-    NutzerVerwalten,
-    DatenquelleUmschalten,
-    ErscheinungsbildBearbeiten,
-    UebersetzungenBearbeiten,
+pub enum Permission {
+    Read,
+    EditStructure,
+    ManageDepartments,
+    EditPhotos,
+    ManageLinks,
+    ManageUsers,
+    SwitchDataSource,
+    EditAppearance,
+    EditTranslations,
 }
 
-/// Team-Rolle in Appwrite, die einem Mitglied alle Rechte gibt. Appwrite vergibt
-/// sie an den Ersteller eines Teams; nur `owner` darf Mitglieder einladen.
-pub const OWNER_ROLLE: &str = "owner";
+/// Appwrite team role that gives a member all permissions. Appwrite gives it to
+/// the creator of a team; only `owner` may invite members.
+pub const OWNER_ROLE: &str = "owner";
 
-/// Vorsilbe der Team-Rollen, die ein Mitglied auf Abteilungen einschränken.
-pub const ABTEILUNGS_VORSILBE: &str = "abt_";
+/// Prefix of the team roles that limit a member to certain departments.
+pub const DEPARTMENT_PREFIX: &str = "dept_";
 
-impl Recht {
-    /// Alle Rechte, z. B. für Häkchen-Listen in der Oberfläche.
-    pub const ALLE: [Recht; 9] = [
-        Recht::Lesen,
-        Recht::StrukturBearbeiten,
-        Recht::AbteilungenVerwalten,
-        Recht::FotosBearbeiten,
-        Recht::LinksVerwalten,
-        Recht::NutzerVerwalten,
-        Recht::DatenquelleUmschalten,
-        Recht::ErscheinungsbildBearbeiten,
-        Recht::UebersetzungenBearbeiten,
+impl Permission {
+    /// All permissions, for example for checkbox lists in the app.
+    pub const ALL: [Permission; 9] = [
+        Permission::Read,
+        Permission::EditStructure,
+        Permission::ManageDepartments,
+        Permission::EditPhotos,
+        Permission::ManageLinks,
+        Permission::ManageUsers,
+        Permission::SwitchDataSource,
+        Permission::EditAppearance,
+        Permission::EditTranslations,
     ];
 
-    /// Name der Appwrite-Team-Rolle für dieses Recht (gleich dem JSON-Namen).
-    pub fn team_rolle(self) -> &'static str {
+    /// Name of the Appwrite team role for this permission (same as the JSON name).
+    pub fn team_role(self) -> &'static str {
         match self {
-            Recht::Lesen => "lesen",
-            Recht::StrukturBearbeiten => "struktur_bearbeiten",
-            Recht::AbteilungenVerwalten => "abteilungen_verwalten",
-            Recht::FotosBearbeiten => "fotos_bearbeiten",
-            Recht::LinksVerwalten => "links_verwalten",
-            Recht::NutzerVerwalten => "nutzer_verwalten",
-            Recht::DatenquelleUmschalten => "datenquelle_umschalten",
-            Recht::ErscheinungsbildBearbeiten => "erscheinungsbild_bearbeiten",
-            Recht::UebersetzungenBearbeiten => "uebersetzungen_bearbeiten",
+            Permission::Read => "read",
+            Permission::EditStructure => "edit_structure",
+            Permission::ManageDepartments => "manage_departments",
+            Permission::EditPhotos => "edit_photos",
+            Permission::ManageLinks => "manage_links",
+            Permission::ManageUsers => "manage_users",
+            Permission::SwitchDataSource => "switch_data_source",
+            Permission::EditAppearance => "edit_appearance",
+            Permission::EditTranslations => "edit_translations",
         }
     }
 
-    /// Umkehrung von [`Recht::team_rolle`]; unbekannte Namen ergeben `None`.
-    pub fn aus_team_rolle(name: &str) -> Option<Recht> {
-        Recht::ALLE.into_iter().find(|r| r.team_rolle() == name)
+    /// Reverse of [`Permission::team_role`]; unknown names give `None`.
+    pub fn from_team_role(name: &str) -> Option<Permission> {
+        Permission::ALL.into_iter().find(|p| p.team_role() == name)
     }
 }
 
-/// Woher kommen die Daten der Einrichtung?
+/// Where does the data of the organization come from?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Datenquelle {
-    Manuell,
-    Synchronisiert,
+pub enum DataSource {
+    Manual,
+    Synced,
 }
 
-/// Was soll geschehen?
+/// What should happen?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Aktion {
-    Ansehen,
-    StelleAnlegen,
-    StelleAendern,
-    StelleVerschieben,
-    StelleLoeschen,
-    PersonAnlegen,
-    PersonAendern,
-    PersonLoeschen,
-    AbteilungVerwalten,
-    FotoAendern,
-    LinkVerwalten,
-    NutzerVerwalten,
-    DatenquelleUmschalten,
-    ErscheinungsbildAendern,
-    UebersetzungAendern,
+pub enum Action {
+    View,
+    CreatePosition,
+    EditPosition,
+    MovePosition,
+    DeletePosition,
+    CreatePerson,
+    EditPerson,
+    DeletePerson,
+    ManageDepartment,
+    EditPhoto,
+    ManageLink,
+    ManageUsers,
+    SwitchDataSource,
+    EditAppearance,
+    EditTranslation,
 }
 
-impl Aktion {
-    /// Alle Aktionen (für vollständige Tests und Übersichten).
-    pub const ALLE: [Aktion; 15] = [
-        Aktion::Ansehen,
-        Aktion::StelleAnlegen,
-        Aktion::StelleAendern,
-        Aktion::StelleVerschieben,
-        Aktion::StelleLoeschen,
-        Aktion::PersonAnlegen,
-        Aktion::PersonAendern,
-        Aktion::PersonLoeschen,
-        Aktion::AbteilungVerwalten,
-        Aktion::FotoAendern,
-        Aktion::LinkVerwalten,
-        Aktion::NutzerVerwalten,
-        Aktion::DatenquelleUmschalten,
-        Aktion::ErscheinungsbildAendern,
-        Aktion::UebersetzungAendern,
+impl Action {
+    /// All actions (for complete tests and overviews).
+    pub const ALL: [Action; 15] = [
+        Action::View,
+        Action::CreatePosition,
+        Action::EditPosition,
+        Action::MovePosition,
+        Action::DeletePosition,
+        Action::CreatePerson,
+        Action::EditPerson,
+        Action::DeletePerson,
+        Action::ManageDepartment,
+        Action::EditPhoto,
+        Action::ManageLink,
+        Action::ManageUsers,
+        Action::SwitchDataSource,
+        Action::EditAppearance,
+        Action::EditTranslation,
     ];
 
-    /// Gehört die Aktion zur „Struktur“ (Stellen, Personen, Abteilungen)?
-    /// Genau diese Aktionen sperrt der synchronisierte Modus für Nutzer.
-    pub fn ist_struktur(self) -> bool {
+    /// Is the action part of the "structure" (positions, people, departments)?
+    /// Exactly these actions are locked for users in synced mode.
+    pub fn is_structure(self) -> bool {
         matches!(
             self,
-            Aktion::StelleAnlegen
-                | Aktion::StelleAendern
-                | Aktion::StelleVerschieben
-                | Aktion::StelleLoeschen
-                | Aktion::PersonAnlegen
-                | Aktion::PersonAendern
-                | Aktion::PersonLoeschen
-                | Aktion::AbteilungVerwalten
+            Action::CreatePosition
+                | Action::EditPosition
+                | Action::MovePosition
+                | Action::DeletePosition
+                | Action::CreatePerson
+                | Action::EditPerson
+                | Action::DeletePerson
+                | Action::ManageDepartment
         )
     }
 
-    /// Aktionen, die an eine Abteilung gebunden sind. Nur dort greift die
-    /// Abteilungs-Einschränkung einer Rolle.
-    fn ist_abteilungsgebunden(self) -> bool {
-        self.ist_struktur() || self == Aktion::FotoAendern
+    /// Actions that belong to a department. Only here does the department
+    /// limit of a role apply.
+    fn is_department_bound(self) -> bool {
+        self.is_structure() || self == Action::EditPhoto
     }
 
-    /// Was die Schnittstelle (SCIM/Import) schreiben darf: Struktur und Fotos.
-    fn darf_schnittstelle(self) -> bool {
-        self.ist_struktur() || self == Aktion::FotoAendern
+    /// What the interface (SCIM/import) may write: structure and photos.
+    fn is_allowed_for_interface(self) -> bool {
+        self.is_structure() || self == Action::EditPhoto
     }
 
-    /// Welches Recht braucht ein Nutzer dafür?
-    pub fn benoetigtes_recht(self) -> Recht {
+    /// Which permission does a user need for it?
+    pub fn required_permission(self) -> Permission {
         match self {
-            Aktion::Ansehen => Recht::Lesen,
-            Aktion::StelleAnlegen
-            | Aktion::StelleAendern
-            | Aktion::StelleVerschieben
-            | Aktion::StelleLoeschen
-            | Aktion::PersonAnlegen
-            | Aktion::PersonAendern
-            | Aktion::PersonLoeschen => Recht::StrukturBearbeiten,
-            Aktion::AbteilungVerwalten => Recht::AbteilungenVerwalten,
-            Aktion::FotoAendern => Recht::FotosBearbeiten,
-            Aktion::LinkVerwalten => Recht::LinksVerwalten,
-            Aktion::NutzerVerwalten => Recht::NutzerVerwalten,
-            Aktion::DatenquelleUmschalten => Recht::DatenquelleUmschalten,
-            Aktion::ErscheinungsbildAendern => Recht::ErscheinungsbildBearbeiten,
-            Aktion::UebersetzungAendern => Recht::UebersetzungenBearbeiten,
+            Action::View => Permission::Read,
+            Action::CreatePosition
+            | Action::EditPosition
+            | Action::MovePosition
+            | Action::DeletePosition
+            | Action::CreatePerson
+            | Action::EditPerson
+            | Action::DeletePerson => Permission::EditStructure,
+            Action::ManageDepartment => Permission::ManageDepartments,
+            Action::EditPhoto => Permission::EditPhotos,
+            Action::ManageLink => Permission::ManageLinks,
+            Action::ManageUsers => Permission::ManageUsers,
+            Action::SwitchDataSource => Permission::SwitchDataSource,
+            Action::EditAppearance => Permission::EditAppearance,
+            Action::EditTranslation => Permission::EditTranslations,
         }
     }
 }
 
-/// Eine Rolle: ein Name, eine Liste von Rechten und optional eine Beschränkung
-/// auf bestimmte Abteilungen (nur für Stellen, Personen und Fotos).
+/// A role: a name, a list of permissions and optionally a limit to certain
+/// departments (only for positions, people and photos).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Rolle {
+pub struct Role {
     pub name: String,
-    pub rechte: Vec<Recht>,
-    /// `None` = alle Abteilungen. `Some(liste)` = nur diese Abteilungen.
+    pub permissions: Vec<Permission>,
+    /// `None` = all departments. `Some(list)` = only these departments.
     #[serde(default)]
-    pub abteilungen: Option<Vec<String>>,
+    pub departments: Option<Vec<String>>,
 }
 
-impl Rolle {
-    /// Standardrolle für **jedes neue Konto**: darf nur ansehen.
-    pub fn lesen() -> Self {
-        Rolle {
-            name: "Lesen".into(),
-            rechte: vec![Recht::Lesen],
-            abteilungen: None,
+impl Role {
+    /// Default role for **every new account**: may only view.
+    pub fn read() -> Self {
+        Role {
+            name: "Read".into(),
+            permissions: vec![Permission::Read],
+            departments: None,
         }
     }
 
-    /// Mitarbeit an Struktur, Abteilungen und Fotos.
-    pub fn bearbeitung() -> Self {
-        Rolle {
-            name: "Bearbeitung".into(),
-            rechte: vec![
-                Recht::Lesen,
-                Recht::StrukturBearbeiten,
-                Recht::AbteilungenVerwalten,
-                Recht::FotosBearbeiten,
+    /// Works on structure, departments and photos.
+    pub fn editor() -> Self {
+        Role {
+            name: "Editor".into(),
+            permissions: vec![
+                Permission::Read,
+                Permission::EditStructure,
+                Permission::ManageDepartments,
+                Permission::EditPhotos,
             ],
-            abteilungen: None,
+            departments: None,
         }
     }
 
-    /// Alle Rechte.
+    /// All permissions.
     pub fn admin() -> Self {
-        Rolle {
+        Role {
             name: "Admin".into(),
-            rechte: vec![
-                Recht::Lesen,
-                Recht::StrukturBearbeiten,
-                Recht::AbteilungenVerwalten,
-                Recht::FotosBearbeiten,
-                Recht::LinksVerwalten,
-                Recht::NutzerVerwalten,
-                Recht::DatenquelleUmschalten,
-                Recht::ErscheinungsbildBearbeiten,
-                Recht::UebersetzungenBearbeiten,
+            permissions: vec![
+                Permission::Read,
+                Permission::EditStructure,
+                Permission::ManageDepartments,
+                Permission::EditPhotos,
+                Permission::ManageLinks,
+                Permission::ManageUsers,
+                Permission::SwitchDataSource,
+                Permission::EditAppearance,
+                Permission::EditTranslations,
             ],
-            abteilungen: None,
+            departments: None,
         }
     }
 
-    pub fn hat(&self, recht: Recht) -> bool {
-        self.rechte.contains(&recht)
+    /// Does the role have this permission?
+    pub fn has(&self, permission: Permission) -> bool {
+        self.permissions.contains(&permission)
     }
 
-    /// Baut die Rolle eines Mitglieds aus seinen Appwrite-Team-Rollen.
+    /// Builds the role of a member from their Appwrite team roles.
     ///
-    /// * Jedes Mitglied darf lesen (die Mitgliedschaft selbst ist das Leserecht).
-    /// * `owner` ergibt alle Rechte.
-    /// * Unbekannte Rollen werden ignoriert (sicherer Standard: nichts dazu).
-    /// * `abt_<id>` schränkt auf diese Abteilungen ein.
-    pub fn aus_team_rollen<S: AsRef<str>>(team_rollen: &[S]) -> Self {
-        let namen = || team_rollen.iter().map(AsRef::as_ref);
-        let mut rolle = if namen().any(|n| n == OWNER_ROLLE) {
-            Rolle::admin()
+    /// * Every member may read (the membership itself is the read permission).
+    /// * `owner` gives all permissions.
+    /// * Unknown roles are ignored (safe default: nothing extra).
+    /// * `dept_<id>` limits the role to these departments.
+    pub fn from_team_roles<S: AsRef<str>>(team_roles: &[S]) -> Self {
+        let names = || team_roles.iter().map(AsRef::as_ref);
+        let mut role = if names().any(|n| n == OWNER_ROLE) {
+            Role::admin()
         } else {
-            let mut r = Rolle::lesen();
-            r.name = "Mitglied".into();
-            for recht in namen().filter_map(Recht::aus_team_rolle) {
-                if !r.hat(recht) {
-                    r.rechte.push(recht);
+            let mut r = Role::read();
+            r.name = "Member".into();
+            for permission in names().filter_map(Permission::from_team_role) {
+                if !r.has(permission) {
+                    r.permissions.push(permission);
                 }
             }
             r
         };
-        let abteilungen: Vec<String> = namen()
-            .filter_map(|n| n.strip_prefix(ABTEILUNGS_VORSILBE))
+        let departments: Vec<String> = names()
+            .filter_map(|n| n.strip_prefix(DEPARTMENT_PREFIX))
             .map(str::to_string)
             .collect();
-        if !abteilungen.is_empty() {
-            rolle.abteilungen = Some(abteilungen);
+        if !departments.is_empty() {
+            role.departments = Some(departments);
         }
-        rolle
+        role
     }
 
-    /// Umkehrung von [`Rolle::aus_team_rollen`]: die Team-Rollen, die man in
-    /// Appwrite beim Einladen setzt. `lesen` entfällt, das gibt die Mitgliedschaft.
-    pub fn team_rollen(&self) -> Vec<String> {
-        let mut liste: Vec<String> = self
-            .rechte
+    /// Reverse of [`Role::from_team_roles`]: the team roles you set in Appwrite
+    /// when you invite someone. `read` is left out; the membership gives it.
+    pub fn team_roles(&self) -> Vec<String> {
+        let mut list: Vec<String> = self
+            .permissions
             .iter()
-            .filter(|r| **r != Recht::Lesen)
-            .map(|r| r.team_rolle().to_string())
+            .filter(|p| **p != Permission::Read)
+            .map(|p| p.team_role().to_string())
             .collect();
-        for a in self.abteilungen.iter().flatten() {
-            liste.push(format!("{ABTEILUNGS_VORSILBE}{a}"));
+        for d in self.departments.iter().flatten() {
+            list.push(format!("{DEPARTMENT_PREFIX}{d}"));
         }
-        liste
+        list
     }
 }
 
-impl fmt::Display for Recht {
-    /// Verständlicher deutscher Name (für Protokolle; die Oberfläche übersetzt
-    /// selbst anhand von [`Recht::team_rolle`]).
+impl fmt::Display for Permission {
+    /// Readable English name (for logs; the app translates on its own
+    /// with [`Permission::team_role`]).
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let text = match self {
-            Recht::Lesen => "Lesen",
-            Recht::StrukturBearbeiten => "Struktur bearbeiten",
-            Recht::AbteilungenVerwalten => "Abteilungen verwalten",
-            Recht::FotosBearbeiten => "Fotos bearbeiten",
-            Recht::LinksVerwalten => "Öffentliche Links verwalten",
-            Recht::NutzerVerwalten => "Nutzer verwalten",
-            Recht::DatenquelleUmschalten => "Datenquelle umschalten",
-            Recht::ErscheinungsbildBearbeiten => "Erscheinungsbild bearbeiten",
-            Recht::UebersetzungenBearbeiten => "Übersetzungen bearbeiten",
+            Permission::Read => "Read",
+            Permission::EditStructure => "Edit structure",
+            Permission::ManageDepartments => "Manage departments",
+            Permission::EditPhotos => "Edit photos",
+            Permission::ManageLinks => "Manage public links",
+            Permission::ManageUsers => "Manage users",
+            Permission::SwitchDataSource => "Switch data source",
+            Permission::EditAppearance => "Edit appearance",
+            Permission::EditTranslations => "Edit translations",
         };
         f.write_str(text)
     }
 }
 
-/// Wer führt die Aktion aus?
+/// Who does the action?
 #[derive(Debug, Clone, Copy)]
-pub enum Akteur<'a> {
-    Nutzer(&'a Rolle),
-    /// Die Synchronisations-Schnittstelle (SCIM, Import) mit gültigem Schlüssel.
-    Schnittstelle,
+pub enum Actor<'a> {
+    User(&'a Role),
+    /// The sync interface (SCIM, import) with a valid key.
+    Interface,
 }
 
-/// Warum eine Aktion abgelehnt wurde. Als JSON ein Code (z. B.
-/// `{"code":"recht_fehlt","wert":"fotos_bearbeiten"}`), den die Oberfläche in
-/// die Sprache des Nutzers übersetzt.
+/// Why an action was denied. In JSON this is a code (for example
+/// `{"code":"permission_missing","value":"edit_photos"}`) that the app
+/// translates into the user's language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(tag = "code", content = "wert", rename_all = "snake_case")]
-pub enum Grund {
-    RechtFehlt(Recht),
-    GesperrtDurchSynchronisation,
-    AbteilungNichtErlaubt,
-    SchnittstelleNurImSynchronisiertenModus,
-    SchnittstelleDarfDasNicht,
+#[serde(tag = "code", content = "value", rename_all = "snake_case")]
+pub enum Reason {
+    PermissionMissing(Permission),
+    LockedBySync,
+    DepartmentNotAllowed,
+    InterfaceOnlyInSyncedMode,
+    InterfaceNotAllowed,
 }
 
-impl fmt::Display for Grund {
+impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Grund::RechtFehlt(r) => write!(f, "Dafür fehlt das Recht „{r}“."),
-            Grund::GesperrtDurchSynchronisation => write!(
-                f,
-                "Die Daten werden aus einer anderen Software synchronisiert und \
-                 können hier nicht von Hand geändert werden."
-            ),
-            Grund::AbteilungNichtErlaubt => {
-                write!(f, "Für diese Abteilung besteht keine Berechtigung.")
+            Reason::PermissionMissing(p) => {
+                write!(f, "The permission \"{p}\" is missing for this.")
             }
-            Grund::SchnittstelleNurImSynchronisiertenModus => write!(
+            Reason::LockedBySync => write!(
                 f,
-                "Die Schnittstelle darf nur schreiben, wenn der synchronisierte Modus aktiv ist."
+                "The data is synced from other software and cannot be \
+                 changed by hand here."
             ),
-            Grund::SchnittstelleDarfDasNicht => {
-                write!(
-                    f,
-                    "Diese Aktion ist für die Schnittstelle nicht vorgesehen."
-                )
+            Reason::DepartmentNotAllowed => {
+                write!(f, "There is no permission for this department.")
+            }
+            Reason::InterfaceOnlyInSyncedMode => write!(
+                f,
+                "The interface may only write when synced mode is active."
+            ),
+            Reason::InterfaceNotAllowed => {
+                write!(f, "This action is not meant for the interface.")
             }
         }
     }
 }
 
-/// Ergebnis einer Rechteprüfung.
+/// Result of a permission check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Entscheidung {
-    Erlaubt,
-    Verweigert(Grund),
+pub enum Decision {
+    Allowed,
+    Denied(Reason),
 }
 
-impl Entscheidung {
-    pub fn ist_erlaubt(self) -> bool {
-        self == Entscheidung::Erlaubt
+impl Decision {
+    /// Is the action allowed?
+    pub fn is_allowed(self) -> bool {
+        self == Decision::Allowed
     }
 }
 
-/// Die zentrale Prüfung. **Muss bei jedem Aufruf auf dem Server stattfinden**;
-/// die Oberfläche nutzt dieselbe Funktion nur, um Knöpfe auszublenden.
+/// The central check. **Must run on the server for every request**;
+/// the app uses the same function only to hide buttons.
 ///
-/// `abteilung` ist die Abteilung, die von der Aktion betroffen ist (falls bekannt).
-pub fn pruefe(
-    akteur: Akteur<'_>,
-    aktion: Aktion,
-    modus: Datenquelle,
-    abteilung: Option<&str>,
-) -> Entscheidung {
-    match akteur {
-        Akteur::Schnittstelle => {
-            if modus != Datenquelle::Synchronisiert {
-                return Entscheidung::Verweigert(Grund::SchnittstelleNurImSynchronisiertenModus);
+/// `department` is the department the action affects (if known).
+pub fn check(
+    actor: Actor<'_>,
+    action: Action,
+    mode: DataSource,
+    department: Option<&str>,
+) -> Decision {
+    match actor {
+        Actor::Interface => {
+            if mode != DataSource::Synced {
+                return Decision::Denied(Reason::InterfaceOnlyInSyncedMode);
             }
-            if !aktion.darf_schnittstelle() {
-                return Entscheidung::Verweigert(Grund::SchnittstelleDarfDasNicht);
+            if !action.is_allowed_for_interface() {
+                return Decision::Denied(Reason::InterfaceNotAllowed);
             }
-            Entscheidung::Erlaubt
+            Decision::Allowed
         }
-        Akteur::Nutzer(rolle) => {
-            // Wer nicht lesen darf, darf auch nichts ändern.
-            if !rolle.hat(Recht::Lesen) {
-                return Entscheidung::Verweigert(Grund::RechtFehlt(Recht::Lesen));
+        Actor::User(role) => {
+            // Whoever may not read may not change anything either.
+            if !role.has(Permission::Read) {
+                return Decision::Denied(Reason::PermissionMissing(Permission::Read));
             }
-            let noetig = aktion.benoetigtes_recht();
-            if !rolle.hat(noetig) {
-                return Entscheidung::Verweigert(Grund::RechtFehlt(noetig));
+            let needed = action.required_permission();
+            if !role.has(needed) {
+                return Decision::Denied(Reason::PermissionMissing(needed));
             }
-            if aktion.ist_struktur() && modus == Datenquelle::Synchronisiert {
-                return Entscheidung::Verweigert(Grund::GesperrtDurchSynchronisation);
+            if action.is_structure() && mode == DataSource::Synced {
+                return Decision::Denied(Reason::LockedBySync);
             }
-            if aktion.ist_abteilungsgebunden() {
-                if let Some(erlaubt) = &rolle.abteilungen {
-                    let ok = abteilung.is_some_and(|a| erlaubt.iter().any(|e| e == a));
+            if action.is_department_bound() {
+                if let Some(allowed) = &role.departments {
+                    let ok = department.is_some_and(|d| allowed.iter().any(|a| a == d));
                     if !ok {
-                        return Entscheidung::Verweigert(Grund::AbteilungNichtErlaubt);
+                        return Decision::Denied(Reason::DepartmentNotAllowed);
                     }
                 }
             }
-            Entscheidung::Erlaubt
+            Decision::Allowed
         }
     }
 }
@@ -419,349 +420,319 @@ pub fn pruefe(
 mod tests {
     use super::*;
 
-    const ALLE_AKTIONEN: [Aktion; 15] = Aktion::ALLE;
+    const ALL_ACTIONS: [Action; 15] = Action::ALL;
 
-    fn erlaubt(r: &Rolle, a: Aktion, m: Datenquelle, abt: Option<&str>) -> bool {
-        pruefe(Akteur::Nutzer(r), a, m, abt).ist_erlaubt()
+    fn allowed(r: &Role, a: Action, m: DataSource, dept: Option<&str>) -> bool {
+        check(Actor::User(r), a, m, dept).is_allowed()
     }
 
     #[test]
-    fn standardrolle_darf_nur_lesen() {
-        let lesen = Rolle::lesen();
-        for modus in [Datenquelle::Manuell, Datenquelle::Synchronisiert] {
-            for aktion in ALLE_AKTIONEN {
-                let soll = aktion == Aktion::Ansehen;
+    fn default_role_may_only_read() {
+        let read = Role::read();
+        for mode in [DataSource::Manual, DataSource::Synced] {
+            for action in ALL_ACTIONS {
+                let expected = action == Action::View;
                 assert_eq!(
-                    erlaubt(&lesen, aktion, modus, None),
-                    soll,
-                    "{aktion:?} im Modus {modus:?}"
+                    allowed(&read, action, mode, None),
+                    expected,
+                    "{action:?} in mode {mode:?}"
                 );
             }
         }
     }
 
     #[test]
-    fn bearbeitung_darf_struktur_nur_im_manuellen_modus() {
-        let r = Rolle::bearbeitung();
-        assert!(erlaubt(
-            &r,
-            Aktion::StelleVerschieben,
-            Datenquelle::Manuell,
-            None
-        ));
-        assert!(erlaubt(
-            &r,
-            Aktion::PersonAnlegen,
-            Datenquelle::Manuell,
-            None
-        ));
+    fn editor_may_change_structure_only_in_manual_mode() {
+        let r = Role::editor();
+        assert!(allowed(&r, Action::MovePosition, DataSource::Manual, None));
+        assert!(allowed(&r, Action::CreatePerson, DataSource::Manual, None));
         assert_eq!(
-            pruefe(
-                Akteur::Nutzer(&r),
-                Aktion::StelleVerschieben,
-                Datenquelle::Synchronisiert,
+            check(
+                Actor::User(&r),
+                Action::MovePosition,
+                DataSource::Synced,
                 None
             ),
-            Entscheidung::Verweigert(Grund::GesperrtDurchSynchronisation)
+            Decision::Denied(Reason::LockedBySync)
         );
     }
 
     #[test]
-    fn auch_admin_kann_struktur_im_synchronisierten_modus_nicht_aendern() {
-        let admin = Rolle::admin();
-        for aktion in ALLE_AKTIONEN.into_iter().filter(|a| a.ist_struktur()) {
+    fn even_admin_cannot_change_structure_in_synced_mode() {
+        let admin = Role::admin();
+        for action in ALL_ACTIONS.into_iter().filter(|a| a.is_structure()) {
             assert!(
-                !erlaubt(&admin, aktion, Datenquelle::Synchronisiert, None),
-                "{aktion:?} muss gesperrt sein"
+                !allowed(&admin, action, DataSource::Synced, None),
+                "{action:?} must be locked"
             );
-            assert!(erlaubt(&admin, aktion, Datenquelle::Manuell, None));
+            assert!(allowed(&admin, action, DataSource::Manual, None));
         }
     }
 
     #[test]
-    fn fotos_erscheinungsbild_uebersetzungen_bleiben_im_sync_modus_bearbeitbar() {
-        let admin = Rolle::admin();
-        for aktion in [
-            Aktion::FotoAendern,
-            Aktion::ErscheinungsbildAendern,
-            Aktion::UebersetzungAendern,
-            Aktion::LinkVerwalten,
-            Aktion::NutzerVerwalten,
-            Aktion::DatenquelleUmschalten,
+    fn photos_appearance_translations_stay_editable_in_synced_mode() {
+        let admin = Role::admin();
+        for action in [
+            Action::EditPhoto,
+            Action::EditAppearance,
+            Action::EditTranslation,
+            Action::ManageLink,
+            Action::ManageUsers,
+            Action::SwitchDataSource,
         ] {
-            assert!(erlaubt(&admin, aktion, Datenquelle::Synchronisiert, None));
+            assert!(allowed(&admin, action, DataSource::Synced, None));
         }
     }
 
     #[test]
-    fn foto_recht_ist_einzeln_einstellbar() {
-        // Eine Lesen-Rolle bekommt zusätzlich nur das Foto-Recht.
-        let mut r = Rolle::lesen();
-        r.rechte.push(Recht::FotosBearbeiten);
-        assert!(erlaubt(
-            &r,
-            Aktion::FotoAendern,
-            Datenquelle::Synchronisiert,
-            None
-        ));
-        assert!(erlaubt(&r, Aktion::FotoAendern, Datenquelle::Manuell, None));
-        assert!(!erlaubt(
-            &r,
-            Aktion::PersonAendern,
-            Datenquelle::Manuell,
-            None
-        ));
+    fn photo_permission_can_be_set_alone() {
+        // A read role gets only the photo permission on top.
+        let mut r = Role::read();
+        r.permissions.push(Permission::EditPhotos);
+        assert!(allowed(&r, Action::EditPhoto, DataSource::Synced, None));
+        assert!(allowed(&r, Action::EditPhoto, DataSource::Manual, None));
+        assert!(!allowed(&r, Action::EditPerson, DataSource::Manual, None));
     }
 
     #[test]
-    fn fehlendes_recht_wird_benannt() {
-        let r = Rolle::lesen();
+    fn missing_permission_is_named() {
+        let r = Role::read();
         assert_eq!(
-            pruefe(
-                Akteur::Nutzer(&r),
-                Aktion::NutzerVerwalten,
-                Datenquelle::Manuell,
+            check(
+                Actor::User(&r),
+                Action::ManageUsers,
+                DataSource::Manual,
                 None
             ),
-            Entscheidung::Verweigert(Grund::RechtFehlt(Recht::NutzerVerwalten))
+            Decision::Denied(Reason::PermissionMissing(Permission::ManageUsers))
         );
     }
 
     #[test]
-    fn ohne_lesen_geht_gar_nichts() {
-        let r = Rolle {
-            name: "Kaputt".into(),
-            rechte: vec![Recht::StrukturBearbeiten],
-            abteilungen: None,
+    fn without_read_nothing_works() {
+        let r = Role {
+            name: "Broken".into(),
+            permissions: vec![Permission::EditStructure],
+            departments: None,
         };
-        for aktion in ALLE_AKTIONEN {
-            assert!(!erlaubt(&r, aktion, Datenquelle::Manuell, None));
+        for action in ALL_ACTIONS {
+            assert!(!allowed(&r, action, DataSource::Manual, None));
         }
     }
 
     #[test]
-    fn abteilungsbeschraenkung_gilt_fuer_struktur_und_fotos() {
-        let mut r = Rolle::bearbeitung();
-        r.abteilungen = Some(vec!["kita".into()]);
-        assert!(erlaubt(
+    fn department_limit_applies_to_structure_and_photos() {
+        let mut r = Role::editor();
+        r.departments = Some(vec!["kita".into()]);
+        assert!(allowed(
             &r,
-            Aktion::PersonAendern,
-            Datenquelle::Manuell,
+            Action::EditPerson,
+            DataSource::Manual,
             Some("kita")
         ));
-        assert!(erlaubt(
+        assert!(allowed(
             &r,
-            Aktion::FotoAendern,
-            Datenquelle::Manuell,
+            Action::EditPhoto,
+            DataSource::Manual,
             Some("kita")
         ));
-        for fremd in [Some("realschule"), None] {
+        for other in [Some("realschule"), None] {
             assert_eq!(
-                pruefe(
-                    Akteur::Nutzer(&r),
-                    Aktion::PersonAendern,
-                    Datenquelle::Manuell,
-                    fremd
+                check(
+                    Actor::User(&r),
+                    Action::EditPerson,
+                    DataSource::Manual,
+                    other
                 ),
-                Entscheidung::Verweigert(Grund::AbteilungNichtErlaubt)
+                Decision::Denied(Reason::DepartmentNotAllowed)
             );
-            assert!(!erlaubt(
-                &r,
-                Aktion::FotoAendern,
-                Datenquelle::Manuell,
-                fremd
-            ));
+            assert!(!allowed(&r, Action::EditPhoto, DataSource::Manual, other));
         }
     }
 
     #[test]
-    fn abteilungsbeschraenkung_betrifft_nicht_das_ansehen() {
-        let mut r = Rolle::bearbeitung();
-        r.abteilungen = Some(vec!["kita".into()]);
-        assert!(erlaubt(
+    fn department_limit_does_not_affect_viewing() {
+        let mut r = Role::editor();
+        r.departments = Some(vec!["kita".into()]);
+        assert!(allowed(
             &r,
-            Aktion::Ansehen,
-            Datenquelle::Manuell,
+            Action::View,
+            DataSource::Manual,
             Some("realschule")
         ));
     }
 
     #[test]
-    fn schnittstelle_schreibt_nur_im_synchronisierten_modus() {
-        for aktion in ALLE_AKTIONEN {
+    fn interface_writes_only_in_synced_mode() {
+        for action in ALL_ACTIONS {
             assert!(
-                !pruefe(Akteur::Schnittstelle, aktion, Datenquelle::Manuell, None).ist_erlaubt(),
-                "{aktion:?} darf die Schnittstelle im manuellen Modus nicht"
+                !check(Actor::Interface, action, DataSource::Manual, None).is_allowed(),
+                "the interface may not do {action:?} in manual mode"
             );
         }
-        assert!(pruefe(
-            Akteur::Schnittstelle,
-            Aktion::PersonAnlegen,
-            Datenquelle::Synchronisiert,
+        assert!(check(
+            Actor::Interface,
+            Action::CreatePerson,
+            DataSource::Synced,
             None
         )
-        .ist_erlaubt());
-        assert!(pruefe(
-            Akteur::Schnittstelle,
-            Aktion::FotoAendern,
-            Datenquelle::Synchronisiert,
+        .is_allowed());
+        assert!(check(
+            Actor::Interface,
+            Action::EditPhoto,
+            DataSource::Synced,
             None
         )
-        .ist_erlaubt());
+        .is_allowed());
     }
 
     #[test]
-    fn schnittstelle_darf_keine_verwaltung_machen() {
-        for aktion in [
-            Aktion::NutzerVerwalten,
-            Aktion::DatenquelleUmschalten,
-            Aktion::LinkVerwalten,
-            Aktion::ErscheinungsbildAendern,
-            Aktion::UebersetzungAendern,
+    fn interface_may_not_do_administration() {
+        for action in [
+            Action::ManageUsers,
+            Action::SwitchDataSource,
+            Action::ManageLink,
+            Action::EditAppearance,
+            Action::EditTranslation,
         ] {
             assert_eq!(
-                pruefe(
-                    Akteur::Schnittstelle,
-                    aktion,
-                    Datenquelle::Synchronisiert,
-                    None
-                ),
-                Entscheidung::Verweigert(Grund::SchnittstelleDarfDasNicht)
+                check(Actor::Interface, action, DataSource::Synced, None),
+                Decision::Denied(Reason::InterfaceNotAllowed)
             );
         }
     }
 
     #[test]
-    fn rollen_als_json() {
-        let text = serde_json::to_string(&Rolle::lesen()).unwrap();
+    fn roles_as_json() {
+        let text = serde_json::to_string(&Role::read()).unwrap();
         assert_eq!(
             text,
-            r#"{"name":"Lesen","rechte":["lesen"],"abteilungen":null}"#
+            r#"{"name":"Read","permissions":["read"],"departments":null}"#
         );
-        let zurueck: Rolle = serde_json::from_str(&text).unwrap();
-        assert_eq!(zurueck, Rolle::lesen());
-        // Unbekannte Rechte werden abgelehnt statt stillschweigend ignoriert.
-        assert!(serde_json::from_str::<Rolle>(r#"{"name":"x","rechte":["zaubern"]}"#).is_err());
+        let back: Role = serde_json::from_str(&text).unwrap();
+        assert_eq!(back, Role::read());
+        // Unknown permissions are rejected instead of silently ignored.
+        assert!(
+            serde_json::from_str::<Role>(r#"{"name":"x","permissions":["do_magic"]}"#).is_err()
+        );
     }
 
     #[test]
-    fn jede_aktion_hat_ein_recht() {
-        // Sicherstellen, dass nichts "ohne Recht" möglich ist.
-        for aktion in ALLE_AKTIONEN {
-            let r = Rolle::admin();
-            assert!(r.hat(aktion.benoetigtes_recht()), "{aktion:?}");
+    fn every_action_has_a_permission() {
+        // Make sure that nothing is possible "without a permission".
+        for action in ALL_ACTIONS {
+            let r = Role::admin();
+            assert!(r.has(action.required_permission()), "{action:?}");
         }
     }
 
     #[test]
-    fn listen_alle_und_alle_aktionen_sind_vollstaendig() {
-        // Kommt eine neue Aktion/ein neues Recht dazu, kompiliert dieses `match`
-        // nicht mehr, bis die Variante ergänzt ist – und dann muss sie auch in
-        // `ALLE` stehen, sonst schlägt der Test fehl.
-        fn nummer_aktion(a: Aktion) -> usize {
-            use Aktion::*;
+    fn lists_all_permissions_and_all_actions_are_complete() {
+        // If a new action or permission is added, this `match` stops compiling
+        // until the variant is added – and then it must also be in `ALL`,
+        // or the test fails.
+        fn action_number(a: Action) -> usize {
+            use Action::*;
             match a {
-                Ansehen => 0,
-                StelleAnlegen => 1,
-                StelleAendern => 2,
-                StelleVerschieben => 3,
-                StelleLoeschen => 4,
-                PersonAnlegen => 5,
-                PersonAendern => 6,
-                PersonLoeschen => 7,
-                AbteilungVerwalten => 8,
-                FotoAendern => 9,
-                LinkVerwalten => 10,
-                NutzerVerwalten => 11,
-                DatenquelleUmschalten => 12,
-                ErscheinungsbildAendern => 13,
-                UebersetzungAendern => 14,
+                View => 0,
+                CreatePosition => 1,
+                EditPosition => 2,
+                MovePosition => 3,
+                DeletePosition => 4,
+                CreatePerson => 5,
+                EditPerson => 6,
+                DeletePerson => 7,
+                ManageDepartment => 8,
+                EditPhoto => 9,
+                ManageLink => 10,
+                ManageUsers => 11,
+                SwitchDataSource => 12,
+                EditAppearance => 13,
+                EditTranslation => 14,
             }
         }
-        fn nummer_recht(r: Recht) -> usize {
-            use Recht::*;
-            match r {
-                Lesen => 0,
-                StrukturBearbeiten => 1,
-                AbteilungenVerwalten => 2,
-                FotosBearbeiten => 3,
-                LinksVerwalten => 4,
-                NutzerVerwalten => 5,
-                DatenquelleUmschalten => 6,
-                ErscheinungsbildBearbeiten => 7,
-                UebersetzungenBearbeiten => 8,
+        fn permission_number(p: Permission) -> usize {
+            use Permission::*;
+            match p {
+                Read => 0,
+                EditStructure => 1,
+                ManageDepartments => 2,
+                EditPhotos => 3,
+                ManageLinks => 4,
+                ManageUsers => 5,
+                SwitchDataSource => 6,
+                EditAppearance => 7,
+                EditTranslations => 8,
             }
         }
-        for (i, a) in Aktion::ALLE.into_iter().enumerate() {
-            assert_eq!(nummer_aktion(a), i, "{a:?}");
+        for (i, a) in Action::ALL.into_iter().enumerate() {
+            assert_eq!(action_number(a), i, "{a:?}");
         }
-        for (i, r) in Recht::ALLE.into_iter().enumerate() {
-            assert_eq!(nummer_recht(r), i, "{r:?}");
+        for (i, p) in Permission::ALL.into_iter().enumerate() {
+            assert_eq!(permission_number(p), i, "{p:?}");
         }
     }
 
     #[test]
-    fn team_rolle_ist_gleich_dem_json_namen() {
-        for r in Recht::ALLE {
-            let json = serde_json::to_string(&r).unwrap();
-            assert_eq!(json, format!("\"{}\"", r.team_rolle()));
-            assert_eq!(Recht::aus_team_rolle(r.team_rolle()), Some(r));
-            // Appwrite-Rollen: kurz und nur einfache Zeichen.
-            assert!(r.team_rolle().len() <= 32);
-            assert!(r
-                .team_rolle()
+    fn team_role_equals_json_name() {
+        for p in Permission::ALL {
+            let json = serde_json::to_string(&p).unwrap();
+            assert_eq!(json, format!("\"{}\"", p.team_role()));
+            assert_eq!(Permission::from_team_role(p.team_role()), Some(p));
+            // Appwrite roles: short and only simple characters.
+            assert!(p.team_role().len() <= 32);
+            assert!(p
+                .team_role()
                 .chars()
                 .all(|c| c.is_ascii_lowercase() || c == '_'));
         }
     }
 
     #[test]
-    fn mitglied_ohne_team_rollen_darf_nur_lesen() {
-        let r = Rolle::aus_team_rollen::<&str>(&[]);
-        assert_eq!(r.rechte, vec![Recht::Lesen]);
-        assert_eq!(r.abteilungen, None);
+    fn member_without_team_roles_may_only_read() {
+        let r = Role::from_team_roles::<&str>(&[]);
+        assert_eq!(r.permissions, vec![Permission::Read]);
+        assert_eq!(r.departments, None);
     }
 
     #[test]
-    fn owner_bekommt_alle_rechte() {
-        let r = Rolle::aus_team_rollen(&["owner"]);
-        for recht in Recht::ALLE {
-            assert!(r.hat(recht));
+    fn owner_gets_all_permissions() {
+        let r = Role::from_team_roles(&["owner"]);
+        for permission in Permission::ALL {
+            assert!(r.has(permission));
         }
     }
 
     #[test]
-    fn team_rollen_werden_uebernommen_unbekannte_ignoriert() {
-        let r = Rolle::aus_team_rollen(&[
-            "fotos_bearbeiten",
-            "zaubern",
-            "abt_kita",
-            "fotos_bearbeiten",
-        ]);
-        assert_eq!(r.rechte, vec![Recht::Lesen, Recht::FotosBearbeiten]);
-        assert_eq!(r.abteilungen, Some(vec!["kita".to_string()]));
+    fn team_roles_are_taken_over_unknown_ones_ignored() {
+        let r = Role::from_team_roles(&["edit_photos", "do_magic", "dept_kita", "edit_photos"]);
+        assert_eq!(
+            r.permissions,
+            vec![Permission::Read, Permission::EditPhotos]
+        );
+        assert_eq!(r.departments, Some(vec!["kita".to_string()]));
     }
 
     #[test]
-    fn team_rollen_hin_und_zurueck() {
-        let mut r = Rolle::bearbeitung();
-        r.abteilungen = Some(vec!["kita".into(), "realschule".into()]);
-        let zurueck = Rolle::aus_team_rollen(&r.team_rollen());
-        assert_eq!(zurueck.rechte, r.rechte);
-        assert_eq!(zurueck.abteilungen, r.abteilungen);
+    fn team_roles_round_trip() {
+        let mut r = Role::editor();
+        r.departments = Some(vec!["kita".into(), "realschule".into()]);
+        let back = Role::from_team_roles(&r.team_roles());
+        assert_eq!(back.permissions, r.permissions);
+        assert_eq!(back.departments, r.departments);
     }
 
     #[test]
-    fn grund_als_json_code() {
-        let g = Grund::RechtFehlt(Recht::FotosBearbeiten);
+    fn reason_as_json_code() {
+        let reason = Reason::PermissionMissing(Permission::EditPhotos);
         assert_eq!(
-            serde_json::to_string(&g).unwrap(),
-            r#"{"code":"recht_fehlt","wert":"fotos_bearbeiten"}"#
+            serde_json::to_string(&reason).unwrap(),
+            r#"{"code":"permission_missing","value":"edit_photos"}"#
         );
         assert_eq!(
-            serde_json::to_string(&Grund::GesperrtDurchSynchronisation).unwrap(),
-            r#"{"code":"gesperrt_durch_synchronisation"}"#
+            serde_json::to_string(&Reason::LockedBySync).unwrap(),
+            r#"{"code":"locked_by_sync"}"#
         );
-        assert!(g.to_string().contains("Fotos bearbeiten"));
+        assert!(reason.to_string().contains("Edit photos"));
     }
 }

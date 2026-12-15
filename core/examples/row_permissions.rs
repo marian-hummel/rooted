@@ -1,27 +1,27 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Gibt die Zeilenrechte je Tabelle als JSON aus – mit dem Platzhalter `TEAM__PLATZHALTER` für die
-// Team-Kennung. Das Testdaten-Skript setzt die echte Kennung ein; so gibt es keine zweite,
-// abweichende Rechte-Liste in JavaScript:
-//   cargo run -q -p rooted-kern --example zeilenrechte > scripts/zeilenrechte.json
+// Prints the row permissions per table as JSON – with the placeholder
+// `TEAM__PLACEHOLDER` for the team ID. The test data script puts in the real ID;
+// so there is no second permission list in TypeScript that could differ:
+//   cargo run -q -p rooted-core --example row_permissions > scripts/row-permissions.json
 
 use std::collections::BTreeMap;
 
-use rooted_core::berechtigungen::{zeilenrechte, Tabelle};
+use rooted_core::access::{row_permissions, Table};
 
-/// Platzhalter für die Team-Kennung (selbst eine gültige Kennung).
-const PLATZHALTER: &str = "TEAM__PLATZHALTER";
+/// Placeholder for the team ID (itself a valid ID).
+const PLACEHOLDER: &str = "TEAM__PLACEHOLDER";
 
 fn main() {
-    let karte: BTreeMap<&str, Vec<String>> = Tabelle::ALLE
+    let map: BTreeMap<&str, Vec<String>> = Table::ALL
         .iter()
         .map(|t| {
             (
                 t.id(),
-                zeilenrechte(*t, PLATZHALTER).expect("Platzhalter ist gültig"),
+                row_permissions(*t, PLACEHOLDER).expect("placeholder is valid"),
             )
         })
         .collect();
-    println!("{}", serde_json::to_string_pretty(&karte).expect("JSON"));
+    println!("{}", serde_json::to_string_pretty(&map).expect("JSON"));
 }

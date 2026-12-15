@@ -1,610 +1,605 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Änderungen an der Struktur – der **eine** Weg, auf dem geschrieben wird.
+//! Changes to the structure – the **one** way to write.
 //!
-//! Jede Bearbeitung (online oder offline) wird als [`Aenderung`] beschrieben,
-//! z. B. `{"art":"stelle_verschieben","id":"rs_stv","neue_leitung":"gf"}`.
-//! [`wende_an`] prüft zuerst die **Rechte** ([`crate::rechte`]) und dann die
-//! **Baum-Regeln** ([`crate::baum`]) und ändert den Baum nur, wenn beides passt.
+//! Every edit (online or offline) is described as a [`Change`],
+//! for example `{"type":"move_position","id":"rs_stv","new_leader":"gf"}`.
+//! [`apply`] first checks the **permissions** ([`crate::permissions`]) and then the
+//! **tree rules** ([`crate::tree`]), and changes the tree only if both are fine.
 //!
-//! Dieselbe Funktion läuft
-//! * im Browser (WebAssembly): sofortige Rückmeldung, auch ohne Internet,
-//! * in der Appwrite-Function `aenderungen`: verbindliche Prüfung auf dem Server.
+//! The same function runs
+//! * in the browser (WebAssembly): quick feedback, even without internet,
+//! * in the Appwrite Function `changes`: the binding check on the server.
 //!
-//! Es gibt also keine getrennten Wege für „online bearbeiten“ und „offline
-//! abgleichen“ – online ist einfach eine Warteschlange, die sofort geleert wird.
+//! So there are no separate ways for "edit online" and "sync offline" –
+//! online is simply a queue that is emptied right away.
 //!
-//! **Erweitern:** Neue Änderungsart = neue Variante in [`Aenderung`]. Der
-//! Compiler zeigt dann alle Stellen, die sie behandeln müssen.
+//! **Extending:** a new kind of change = a new variant in [`Change`]. The
+//! compiler then shows every place that must handle it.
 
-use crate::baum::{self, ist_gueltige_id, Fehler, Stelle};
-use crate::rechte::{pruefe, Akteur, Aktion, Datenquelle, Entscheidung, Grund};
+use crate::permissions::{check, Action, Actor, DataSource, Decision, Reason};
+use crate::tree::{self, is_valid_id, Position, TreeError};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// Eine einzelne Änderung an der Struktur.
+/// A single change to the structure.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "art", rename_all = "snake_case", deny_unknown_fields)]
-pub enum Aenderung {
-    /// Neue Stelle einfügen.
-    StelleAnlegen { stelle: Stelle },
-    /// Stelle unter eine andere Leitung hängen (`None` = direkt unter Jesus).
-    StelleVerschieben {
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Change {
+    /// Insert a new position.
+    CreatePosition { position: Position },
+    /// Put a position under another leader (`None` = directly under Jesus).
+    MovePosition {
         id: String,
         #[serde(default)]
-        neue_leitung: Option<String>,
+        new_leader: Option<String>,
     },
-    /// Stelle einer anderen Abteilung zuordnen (`None` = keiner Abteilung).
-    StelleZuordnen {
+    /// Assign a position to another department (`None` = no department).
+    AssignDepartment {
         id: String,
         #[serde(default)]
-        abteilung: Option<String>,
+        department: Option<String>,
     },
-    /// Stelle entfernen; Unterstellte rücken zur nächsthöheren Leitung auf.
-    StelleEntfernen { id: String },
-    /// Inhalte einer Stelle ändern. Nur die genannten Felder ändern sich. Texte kommen je
-    /// Sprache (z. B. `{"de":"Hausmeister"}`) und ersetzen das ganze Feld. `markierung`
-    /// leer (`""`) entfernt die Markierung. Der Baum bleibt unverändert.
-    StelleInhalt {
+    /// Remove a position; the positions below it move up to the next leader.
+    RemovePosition { id: String },
+    /// Change the content of a position. Only the given fields change. Texts come per
+    /// language (for example `{"de":"Hausmeister"}`) and replace the whole field. An
+    /// empty `marker` (`""`) removes the marker. The tree stays unchanged.
+    PositionContent {
         id: String,
         #[serde(default)]
-        titel: Option<BTreeMap<String, String>>,
+        title: Option<BTreeMap<String, String>>,
         #[serde(default)]
-        aufgaben: Option<BTreeMap<String, String>>,
+        tasks: Option<BTreeMap<String, String>>,
         #[serde(default)]
-        symbole: Option<Vec<String>>,
+        symbols: Option<Vec<String>>,
         #[serde(default)]
-        markierung: Option<String>,
+        marker: Option<String>,
     },
-    /// Person einer Stelle setzen: Vor- und Nachname ersetzen die bisherige Besetzung.
-    /// Sind beide leer, wird die Stelle unbesetzt. (Nur eine Person je Stelle.)
-    StellePerson {
+    /// Set the person of a position: first and last name replace the current
+    /// assignment. If both are empty, the position becomes empty. (Only one person
+    /// per position.)
+    PositionPerson {
         id: String,
         #[serde(default)]
-        vorname: String,
+        first_name: String,
         #[serde(default)]
-        nachname: String,
+        last_name: String,
     },
 }
 
-/// Grenzen für die Inhalte einer Stelle (passend zu den Spalten in `appwrite.config.json`).
-pub mod grenzen {
-    pub const TITEL_ZEICHEN: usize = 120;
-    pub const AUFGABEN_ZEICHEN: usize = 2000;
-    pub const AUFGABEN_ZEILEN: usize = 20;
-    pub const SYMBOLE: usize = 12;
-    pub const SPRACHEN: usize = 20;
-    pub const NAME_ZEICHEN: usize = 80;
+/// Limits for the content of a position (matching the columns in `appwrite.config.json`).
+pub mod limits {
+    pub const TITLE_CHARS: usize = 120;
+    pub const TASKS_CHARS: usize = 2000;
+    pub const TASKS_LINES: usize = 20;
+    pub const SYMBOLS: usize = 12;
+    pub const LANGUAGES: usize = 20;
+    pub const NAME_CHARS: usize = 80;
 }
 
-/// Sprachkürzel wie `de`, `en`, `pt-br`.
-fn ist_sprachkuerzel(s: &str) -> bool {
+/// Language codes like `de`, `en`, `pt-br`.
+fn is_language_code(s: &str) -> bool {
     (2..=10).contains(&s.len())
         && s.chars().all(|c| c.is_ascii_lowercase() || c == '-')
         && !s.starts_with('-')
 }
 
-fn text_ok(t: &str, max_zeichen: usize, max_zeilen: usize) -> bool {
-    t.chars().count() <= max_zeichen
-        && t.lines().count() <= max_zeilen
+fn is_text_ok(t: &str, max_chars: usize, max_lines: usize) -> bool {
+    t.chars().count() <= max_chars
+        && t.lines().count() <= max_lines
         && !t.chars().any(|c| c.is_control() && c != '\n')
 }
 
-fn pruefe_texte(
-    feld: &str,
-    texte: &BTreeMap<String, String>,
-    max_zeichen: usize,
-    max_zeilen: usize,
-) -> Result<(), Fehler> {
-    let schlecht = texte.len() > grenzen::SPRACHEN
-        || texte
+fn check_texts(
+    field: &str,
+    texts: &BTreeMap<String, String>,
+    max_chars: usize,
+    max_lines: usize,
+) -> Result<(), TreeError> {
+    let bad = texts.len() > limits::LANGUAGES
+        || texts
             .iter()
-            .any(|(k, v)| !ist_sprachkuerzel(k) || !text_ok(v, max_zeichen, max_zeilen));
-    if schlecht {
-        Err(Fehler::UngueltigerInhalt(feld.to_string()))
+            .any(|(k, v)| !is_language_code(k) || !is_text_ok(v, max_chars, max_lines));
+    if bad {
+        Err(TreeError::InvalidContent(field.to_string()))
     } else {
         Ok(())
     }
 }
 
-impl Aenderung {
-    /// Welche Aktion im Sinne der Rechteprüfung ist das?
-    pub fn aktion(&self) -> Aktion {
+impl Change {
+    /// Which action is this, for the permission check?
+    pub fn action(&self) -> Action {
         match self {
-            Aenderung::StelleAnlegen { .. } => Aktion::StelleAnlegen,
-            Aenderung::StelleVerschieben { .. } => Aktion::StelleVerschieben,
-            Aenderung::StelleZuordnen { .. } => Aktion::StelleAendern,
-            Aenderung::StelleEntfernen { .. } => Aktion::StelleLoeschen,
-            Aenderung::StelleInhalt { .. } => Aktion::StelleAendern,
-            Aenderung::StellePerson { .. } => Aktion::PersonAendern,
+            Change::CreatePosition { .. } => Action::CreatePosition,
+            Change::MovePosition { .. } => Action::MovePosition,
+            Change::AssignDepartment { .. } => Action::EditPosition,
+            Change::RemovePosition { .. } => Action::DeletePosition,
+            Change::PositionContent { .. } => Action::EditPosition,
+            Change::PositionPerson { .. } => Action::EditPerson,
         }
     }
 
-    /// Alle Abteilungen, für die der Akteur berechtigt sein muss. Beim Zuordnen
-    /// sind das die alte **und** die neue Abteilung – sonst könnte man eine Stelle
-    /// aus einer fremden Abteilung „herüberholen“.
-    fn betroffene_abteilungen(&self, stellen: &[Stelle]) -> Vec<Option<String>> {
-        let abteilung_von = |id: &str| {
-            stellen
+    /// All departments the actor needs permission for. When assigning, these are
+    /// the old **and** the new department – otherwise you could "pull over" a
+    /// position from a department you have no access to.
+    fn affected_departments(&self, positions: &[Position]) -> Vec<Option<String>> {
+        let department_of = |id: &str| {
+            positions
                 .iter()
-                .find(|s| s.id == id)
-                .and_then(|s| s.abteilung.clone())
+                .find(|p| p.id == id)
+                .and_then(|p| p.department.clone())
         };
         match self {
-            Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
-            Aenderung::StelleVerschieben { id, .. }
-            | Aenderung::StelleEntfernen { id }
-            | Aenderung::StelleInhalt { id, .. }
-            | Aenderung::StellePerson { id, .. } => {
-                vec![abteilung_von(id)]
+            Change::CreatePosition { position } => vec![position.department.clone()],
+            Change::MovePosition { id, .. }
+            | Change::RemovePosition { id }
+            | Change::PositionContent { id, .. }
+            | Change::PositionPerson { id, .. } => {
+                vec![department_of(id)]
             }
-            Aenderung::StelleZuordnen { id, abteilung } => {
-                vec![abteilung_von(id), abteilung.clone()]
+            Change::AssignDepartment { id, department } => {
+                vec![department_of(id), department.clone()]
             }
         }
     }
 }
 
-/// Wer ändert, und in welchem Modus ist die Einrichtung gerade?
+/// Who makes the change, and which mode is the organization in right now?
 #[derive(Debug, Clone, Copy)]
-pub struct Kontext<'a> {
-    pub akteur: Akteur<'a>,
-    pub modus: Datenquelle,
+pub struct Context<'a> {
+    pub actor: Actor<'a>,
+    pub mode: DataSource,
 }
 
-/// Warum eine Änderung nicht übernommen wurde. Als JSON derselbe Code wie
-/// [`Grund`] bzw. [`Fehler`] (die Codes sind eindeutig).
+/// Why a change was not taken over. In JSON this is the same code as
+/// [`Reason`] or [`TreeError`] (the codes are unique).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
-pub enum Ablehnung {
-    /// Die Rechte reichen nicht.
-    Verweigert(Grund),
-    /// Die Änderung würde den Baum ungültig machen.
-    Ungueltig(Fehler),
+pub enum Rejection {
+    /// The permissions are not enough.
+    Denied(Reason),
+    /// The change would make the tree invalid.
+    Invalid(TreeError),
 }
 
-impl fmt::Display for Ablehnung {
+impl fmt::Display for Rejection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Ablehnung::Verweigert(g) => g.fmt(f),
-            Ablehnung::Ungueltig(e) => e.fmt(f),
+            Rejection::Denied(r) => r.fmt(f),
+            Rejection::Invalid(e) => e.fmt(f),
         }
     }
 }
 
-impl std::error::Error for Ablehnung {}
+impl std::error::Error for Rejection {}
 
-impl From<Fehler> for Ablehnung {
-    fn from(e: Fehler) -> Self {
-        Ablehnung::Ungueltig(e)
+impl From<TreeError> for Rejection {
+    fn from(e: TreeError) -> Self {
+        Rejection::Invalid(e)
     }
 }
 
-/// Warum eine **ganze Anfrage** an die Function `aenderungen` scheitert (im
-/// Unterschied zu [`Ablehnung`], die eine einzelne Änderung betrifft). Als JSON
-/// ein Code wie `{"code":"kein_mitglied"}`, den die Oberfläche übersetzt.
+/// Why a **whole request** to the Function `changes` fails (unlike
+/// [`Rejection`], which is about a single change). In JSON this is a code like
+/// `{"code":"not_a_member"}` that the app translates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(tag = "code", rename_all = "snake_case")]
-pub enum Anfragefehler {
-    /// Ohne Anmeldung (kein Nutzer im Aufruf).
-    NichtAngemeldet,
-    /// Angemeldet, aber nicht (bestätigtes) Mitglied im Team der Einrichtung.
-    KeinMitglied,
-    /// Die Anfrage ist kein gültiges JSON in der erwarteten Form.
-    AnfrageUngueltig,
-    /// Zu groß oder zu viele Änderungen auf einmal.
-    AnfrageZuGross,
-    /// Die Einrichtung gibt es nicht.
-    EinrichtungUnbekannt,
-    /// Auf dem Server ist etwas schiefgegangen (Einzelheiten nur im Protokoll).
-    Serverfehler,
+pub enum RequestError {
+    /// Not signed in (no user in the call).
+    NotSignedIn,
+    /// Signed in, but not a (confirmed) member of the organization's team.
+    NotAMember,
+    /// The request is not valid JSON in the expected form.
+    InvalidRequest,
+    /// Too large, or too many changes at once.
+    RequestTooLarge,
+    /// The organization does not exist.
+    UnknownOrganization,
+    /// Something went wrong on the server (details only in the log).
+    ServerError,
 }
 
-/// Prüft Rechte und Regeln und wendet die Änderung an. Bei einer Ablehnung
-/// bleibt der Baum **unverändert**.
-pub fn wende_an(
-    stellen: &mut Vec<Stelle>,
-    aenderung: &Aenderung,
-    kontext: Kontext<'_>,
-) -> Result<(), Ablehnung> {
-    for abteilung in aenderung.betroffene_abteilungen(stellen) {
-        let entscheidung = pruefe(
-            kontext.akteur,
-            aenderung.aktion(),
-            kontext.modus,
-            abteilung.as_deref(),
+/// Checks permissions and rules and applies the change. On a rejection
+/// the tree stays **unchanged**.
+pub fn apply(
+    positions: &mut Vec<Position>,
+    change: &Change,
+    context: Context<'_>,
+) -> Result<(), Rejection> {
+    for department in change.affected_departments(positions) {
+        let decision = check(
+            context.actor,
+            change.action(),
+            context.mode,
+            department.as_deref(),
         );
-        if let Entscheidung::Verweigert(grund) = entscheidung {
-            return Err(Ablehnung::Verweigert(grund));
+        if let Decision::Denied(reason) = decision {
+            return Err(Rejection::Denied(reason));
         }
     }
-    match aenderung {
-        Aenderung::StelleAnlegen { stelle } => baum::fuege_ein(stellen, stelle.clone())?,
-        Aenderung::StelleVerschieben { id, neue_leitung } => {
-            baum::verschiebe(stellen, id, neue_leitung.as_deref())?
+    match change {
+        Change::CreatePosition { position } => tree::insert(positions, position.clone())?,
+        Change::MovePosition { id, new_leader } => {
+            tree::move_position(positions, id, new_leader.as_deref())?
         }
-        Aenderung::StelleZuordnen { id, abteilung } => {
-            if let Some(a) = abteilung {
-                if !ist_gueltige_id(a) {
-                    return Err(Fehler::UngueltigeId(a.clone()).into());
+        Change::AssignDepartment { id, department } => {
+            if let Some(d) = department {
+                if !is_valid_id(d) {
+                    return Err(TreeError::InvalidId(d.clone()).into());
                 }
             }
-            let stelle = stellen
+            let position = positions
                 .iter_mut()
-                .find(|s| s.id == *id)
-                .ok_or_else(|| Fehler::UnbekannteStelle(id.clone()))?;
-            stelle.abteilung = abteilung.clone();
+                .find(|p| p.id == *id)
+                .ok_or_else(|| TreeError::UnknownPosition(id.clone()))?;
+            position.department = department.clone();
         }
-        Aenderung::StelleEntfernen { id } => baum::entferne_stelle(stellen, id)?,
-        Aenderung::StelleInhalt {
+        Change::RemovePosition { id } => tree::remove_position(positions, id)?,
+        Change::PositionContent {
             id,
-            titel,
-            aufgaben,
-            symbole,
-            markierung,
+            title,
+            tasks,
+            symbols,
+            marker,
         } => {
-            if !stellen.iter().any(|s| s.id == *id) {
-                return Err(Fehler::UnbekannteStelle(id.clone()).into());
+            if !positions.iter().any(|p| p.id == *id) {
+                return Err(TreeError::UnknownPosition(id.clone()).into());
             }
-            if let Some(t) = titel {
-                pruefe_texte("titel", t, grenzen::TITEL_ZEICHEN, 1)?;
+            if let Some(t) = title {
+                check_texts("title", t, limits::TITLE_CHARS, 1)?;
             }
-            if let Some(a) = aufgaben {
-                pruefe_texte(
-                    "aufgaben",
-                    a,
-                    grenzen::AUFGABEN_ZEICHEN,
-                    grenzen::AUFGABEN_ZEILEN,
-                )?;
+            if let Some(t) = tasks {
+                check_texts("tasks", t, limits::TASKS_CHARS, limits::TASKS_LINES)?;
             }
-            if let Some(sy) = symbole {
-                if sy.len() > grenzen::SYMBOLE {
-                    return Err(Fehler::UngueltigerInhalt("symbole".into()).into());
+            if let Some(s) = symbols {
+                if s.len() > limits::SYMBOLS {
+                    return Err(TreeError::InvalidContent("symbols".into()).into());
                 }
-                if let Some(schlecht) = sy.iter().find(|x| !ist_gueltige_id(x)) {
-                    return Err(Fehler::UngueltigeId(schlecht.clone()).into());
+                if let Some(bad) = s.iter().find(|x| !is_valid_id(x)) {
+                    return Err(TreeError::InvalidId(bad.clone()).into());
                 }
             }
-            if let Some(m) = markierung {
-                if !m.is_empty() && !ist_gueltige_id(m) {
-                    return Err(Fehler::UngueltigeId(m.clone()).into());
+            if let Some(m) = marker {
+                if !m.is_empty() && !is_valid_id(m) {
+                    return Err(TreeError::InvalidId(m.clone()).into());
                 }
             }
         }
-        Aenderung::StellePerson {
+        Change::PositionPerson {
             id,
-            vorname,
-            nachname,
+            first_name,
+            last_name,
         } => {
-            if !stellen.iter().any(|s| s.id == *id) {
-                return Err(Fehler::UnbekannteStelle(id.clone()).into());
+            if !positions.iter().any(|p| p.id == *id) {
+                return Err(TreeError::UnknownPosition(id.clone()).into());
             }
-            if !text_ok(vorname, grenzen::NAME_ZEICHEN, 1) {
-                return Err(Fehler::UngueltigerInhalt("vorname".into()).into());
+            if !is_text_ok(first_name, limits::NAME_CHARS, 1) {
+                return Err(TreeError::InvalidContent("first_name".into()).into());
             }
-            if !text_ok(nachname, grenzen::NAME_ZEICHEN, 1) {
-                return Err(Fehler::UngueltigerInhalt("nachname".into()).into());
+            if !is_text_ok(last_name, limits::NAME_CHARS, 1) {
+                return Err(TreeError::InvalidContent("last_name".into()).into());
             }
         }
     }
     Ok(())
 }
 
-/// Wendet mehrere Änderungen nacheinander an (z. B. den Offline-Ausgang eines
-/// Geräts). Jede wird einzeln übernommen oder abgelehnt; das Ergebnis hat
-/// dieselbe Reihenfolge wie die Eingabe („Nicht übernommen“-Liste).
-pub fn wende_alle_an(
-    stellen: &mut Vec<Stelle>,
-    aenderungen: &[Aenderung],
-    kontext: Kontext<'_>,
-) -> Vec<Result<(), Ablehnung>> {
-    aenderungen
+/// Applies several changes one after the other (for example the offline queue of
+/// a device). Each one is taken over or rejected on its own; the result has the
+/// same order as the input (the "not taken over" list).
+pub fn apply_all(
+    positions: &mut Vec<Position>,
+    changes: &[Change],
+    context: Context<'_>,
+) -> Vec<Result<(), Rejection>> {
+    changes
         .iter()
-        .map(|a| wende_an(stellen, a, kontext))
+        .map(|c| apply(positions, c, context))
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rechte::Rolle;
+    use crate::permissions::Role;
 
-    fn beispiel() -> Vec<Stelle> {
-        let mut kita = Stelle::neu("kitaleitung", Some("gf"));
-        kita.abteilung = Some("kita".into());
-        let mut erz = Stelle::neu("erzieherin", Some("kitaleitung"));
-        erz.abteilung = Some("kita".into());
-        let mut rs = Stelle::neu("rs_leitung", Some("gf"));
-        rs.abteilung = Some("realschule".into());
-        vec![Stelle::neu("gf", None), kita, erz, rs]
+    fn sample() -> Vec<Position> {
+        let mut kita = Position::new("kitaleitung", Some("gf"));
+        kita.department = Some("kita".into());
+        let mut educator = Position::new("erzieherin", Some("kitaleitung"));
+        educator.department = Some("kita".into());
+        let mut rs = Position::new("rs_leitung", Some("gf"));
+        rs.department = Some("realschule".into());
+        vec![Position::new("gf", None), kita, educator, rs]
     }
 
-    fn manuell(rolle: &Rolle) -> Kontext<'_> {
-        Kontext {
-            akteur: Akteur::Nutzer(rolle),
-            modus: Datenquelle::Manuell,
+    fn manual(role: &Role) -> Context<'_> {
+        Context {
+            actor: Actor::User(role),
+            mode: DataSource::Manual,
         }
     }
 
     #[test]
-    fn json_form_wie_im_plan() {
-        let a: Aenderung =
-            serde_json::from_str(r#"{"art":"stelle_verschieben","id":"x","neue_leitung":"gf"}"#)
-                .unwrap();
+    fn json_shape_as_planned() {
+        let c: Change =
+            serde_json::from_str(r#"{"type":"move_position","id":"x","new_leader":"gf"}"#).unwrap();
         assert_eq!(
-            a,
-            Aenderung::StelleVerschieben {
+            c,
+            Change::MovePosition {
                 id: "x".into(),
-                neue_leitung: Some("gf".into())
+                new_leader: Some("gf".into())
             }
         );
-        // Unbekannte Arten und Felder werden abgelehnt, nicht stillschweigend ignoriert.
-        assert!(serde_json::from_str::<Aenderung>(r#"{"art":"zaubern"}"#).is_err());
-        assert!(serde_json::from_str::<Aenderung>(
-            r#"{"art":"stelle_entfernen","id":"x","admin":true}"#
+        // Unknown types and fields are rejected, not silently ignored.
+        assert!(serde_json::from_str::<Change>(r#"{"type":"do_magic"}"#).is_err());
+        assert!(serde_json::from_str::<Change>(
+            r#"{"type":"remove_position","id":"x","admin":true}"#
         )
         .is_err());
     }
 
     #[test]
-    fn bearbeitung_darf_verschieben() {
-        let rolle = Rolle::bearbeitung();
-        let mut baum = beispiel();
-        let a = Aenderung::StelleVerschieben {
+    fn editor_may_move() {
+        let role = Role::editor();
+        let mut tree = sample();
+        let c = Change::MovePosition {
             id: "erzieherin".into(),
-            neue_leitung: Some("rs_leitung".into()),
+            new_leader: Some("rs_leitung".into()),
         };
-        assert_eq!(wende_an(&mut baum, &a, manuell(&rolle)), Ok(()));
-        assert_eq!(baum[2].geleitet_von.as_deref(), Some("rs_leitung"));
+        assert_eq!(apply(&mut tree, &c, manual(&role)), Ok(()));
+        assert_eq!(tree[2].led_by.as_deref(), Some("rs_leitung"));
     }
 
     #[test]
-    fn lesen_darf_nichts_und_baum_bleibt_gleich() {
-        let rolle = Rolle::lesen();
-        let mut baum = beispiel();
-        let vorher = baum.clone();
-        let a = Aenderung::StelleEntfernen { id: "gf".into() };
+    fn read_may_do_nothing_and_tree_stays_the_same() {
+        let role = Role::read();
+        let mut tree = sample();
+        let before = tree.clone();
+        let c = Change::RemovePosition { id: "gf".into() };
         assert!(matches!(
-            wende_an(&mut baum, &a, manuell(&rolle)),
-            Err(Ablehnung::Verweigert(Grund::RechtFehlt(_)))
+            apply(&mut tree, &c, manual(&role)),
+            Err(Rejection::Denied(Reason::PermissionMissing(_)))
         ));
-        assert_eq!(baum, vorher);
+        assert_eq!(tree, before);
     }
 
     #[test]
-    fn kreis_wird_als_ungueltig_abgelehnt() {
-        let rolle = Rolle::admin();
-        let mut baum = beispiel();
-        let a = Aenderung::StelleVerschieben {
+    fn cycle_is_rejected_as_invalid() {
+        let role = Role::admin();
+        let mut tree = sample();
+        let c = Change::MovePosition {
             id: "gf".into(),
-            neue_leitung: Some("erzieherin".into()),
+            new_leader: Some("erzieherin".into()),
         };
         assert_eq!(
-            wende_an(&mut baum, &a, manuell(&rolle)),
-            Err(Ablehnung::Ungueltig(Fehler::Kreis("gf".into())))
+            apply(&mut tree, &c, manual(&role)),
+            Err(Rejection::Invalid(TreeError::Cycle("gf".into())))
         );
     }
 
     #[test]
-    fn synchronisierter_modus_sperrt_auch_admin() {
-        let rolle = Rolle::admin();
-        let mut baum = beispiel();
-        let k = Kontext {
-            akteur: Akteur::Nutzer(&rolle),
-            modus: Datenquelle::Synchronisiert,
+    fn synced_mode_locks_even_admin() {
+        let role = Role::admin();
+        let mut tree = sample();
+        let context = Context {
+            actor: Actor::User(&role),
+            mode: DataSource::Synced,
         };
-        let a = Aenderung::StelleEntfernen {
+        let c = Change::RemovePosition {
             id: "erzieherin".into(),
         };
         assert_eq!(
-            wende_an(&mut baum, &a, k),
-            Err(Ablehnung::Verweigert(Grund::GesperrtDurchSynchronisation))
+            apply(&mut tree, &c, context),
+            Err(Rejection::Denied(Reason::LockedBySync))
         );
-        // Die Schnittstelle darf es im synchronisierten Modus.
-        let s = Kontext {
-            akteur: Akteur::Schnittstelle,
-            modus: Datenquelle::Synchronisiert,
+        // The interface may do it in synced mode.
+        let interface = Context {
+            actor: Actor::Interface,
+            mode: DataSource::Synced,
         };
-        assert_eq!(wende_an(&mut baum, &a, s), Ok(()));
+        assert_eq!(apply(&mut tree, &c, interface), Ok(()));
     }
 
     #[test]
-    fn zuordnen_braucht_recht_fuer_alte_und_neue_abteilung() {
-        let mut rolle = Rolle::bearbeitung();
-        rolle.abteilungen = Some(vec!["kita".into()]);
-        let mut baum = beispiel();
-        // Aus der Kita in die Realschule schieben: neue Abteilung nicht erlaubt.
-        let raus = Aenderung::StelleZuordnen {
+    fn assigning_needs_permission_for_old_and_new_department() {
+        let mut role = Role::editor();
+        role.departments = Some(vec!["kita".into()]);
+        let mut tree = sample();
+        // Move from the kita to the realschule: new department not allowed.
+        let out = Change::AssignDepartment {
             id: "erzieherin".into(),
-            abteilung: Some("realschule".into()),
+            department: Some("realschule".into()),
         };
         assert_eq!(
-            wende_an(&mut baum, &raus, manuell(&rolle)),
-            Err(Ablehnung::Verweigert(Grund::AbteilungNichtErlaubt))
+            apply(&mut tree, &out, manual(&role)),
+            Err(Rejection::Denied(Reason::DepartmentNotAllowed))
         );
-        // Aus der Realschule in die Kita holen: alte Abteilung nicht erlaubt.
-        let rein = Aenderung::StelleZuordnen {
+        // Pull from the realschule into the kita: old department not allowed.
+        let into = Change::AssignDepartment {
             id: "rs_leitung".into(),
-            abteilung: Some("kita".into()),
+            department: Some("kita".into()),
         };
         assert_eq!(
-            wende_an(&mut baum, &rein, manuell(&rolle)),
-            Err(Ablehnung::Verweigert(Grund::AbteilungNichtErlaubt))
+            apply(&mut tree, &into, manual(&role)),
+            Err(Rejection::Denied(Reason::DepartmentNotAllowed))
         );
-        // Innerhalb der Kita bleiben: erlaubt.
-        let bleibt = Aenderung::StelleZuordnen {
+        // Staying inside the kita: allowed.
+        let stays = Change::AssignDepartment {
             id: "erzieherin".into(),
-            abteilung: Some("kita".into()),
+            department: Some("kita".into()),
         };
-        assert_eq!(wende_an(&mut baum, &bleibt, manuell(&rolle)), Ok(()));
+        assert_eq!(apply(&mut tree, &stays, manual(&role)), Ok(()));
     }
 
     #[test]
-    fn zuordnen_prueft_kennung_und_stelle() {
-        let rolle = Rolle::admin();
-        let mut baum = beispiel();
-        let boese = Aenderung::StelleZuordnen {
+    fn assigning_checks_id_and_position() {
+        let role = Role::admin();
+        let mut tree = sample();
+        let hostile = Change::AssignDepartment {
             id: "erzieherin".into(),
-            abteilung: Some("<script>".into()),
+            department: Some("<script>".into()),
         };
         assert!(matches!(
-            wende_an(&mut baum, &boese, manuell(&rolle)),
-            Err(Ablehnung::Ungueltig(Fehler::UngueltigeId(_)))
+            apply(&mut tree, &hostile, manual(&role)),
+            Err(Rejection::Invalid(TreeError::InvalidId(_)))
         ));
-        let fehlt = Aenderung::StelleZuordnen {
-            id: "gibt_es_nicht".into(),
-            abteilung: None,
+        let missing = Change::AssignDepartment {
+            id: "does_not_exist".into(),
+            department: None,
         };
         assert!(matches!(
-            wende_an(&mut baum, &fehlt, manuell(&rolle)),
-            Err(Ablehnung::Ungueltig(Fehler::UnbekannteStelle(_)))
+            apply(&mut tree, &missing, manual(&role)),
+            Err(Rejection::Invalid(TreeError::UnknownPosition(_)))
         ));
     }
 
     #[test]
-    fn stapel_wird_einzeln_uebernommen_oder_abgelehnt() {
-        let rolle = Rolle::admin();
-        let mut baum = beispiel();
-        let stapel = vec![
-            Aenderung::StelleAnlegen {
-                stelle: Stelle::neu("neu", Some("gf")),
+    fn batch_is_taken_over_or_rejected_one_by_one() {
+        let role = Role::admin();
+        let mut tree = sample();
+        let batch = vec![
+            Change::CreatePosition {
+                position: Position::new("new", Some("gf")),
             },
-            Aenderung::StelleAnlegen {
-                stelle: Stelle::neu("neu", Some("gf")),
-            }, // doppelt → abgelehnt
-            Aenderung::StelleVerschieben {
-                id: "neu".into(),
-                neue_leitung: Some("kitaleitung".into()),
+            Change::CreatePosition {
+                position: Position::new("new", Some("gf")),
+            }, // duplicate → rejected
+            Change::MovePosition {
+                id: "new".into(),
+                new_leader: Some("kitaleitung".into()),
             },
         ];
-        let ergebnis = wende_alle_an(&mut baum, &stapel, manuell(&rolle));
-        assert!(ergebnis[0].is_ok());
+        let result = apply_all(&mut tree, &batch, manual(&role));
+        assert!(result[0].is_ok());
         assert_eq!(
-            ergebnis[1],
-            Err(Ablehnung::Ungueltig(Fehler::DoppelteId("neu".into())))
+            result[1],
+            Err(Rejection::Invalid(TreeError::DuplicateId("new".into())))
         );
-        assert!(ergebnis[2].is_ok());
-        assert_eq!(baum::pruefe_baum(&baum), Ok(()));
+        assert!(result[2].is_ok());
+        assert_eq!(tree::validate_tree(&tree), Ok(()));
     }
 
     #[test]
-    fn ablehnung_als_json_code() {
-        let a = Ablehnung::Verweigert(Grund::AbteilungNichtErlaubt);
+    fn rejection_as_json_code() {
+        let a = Rejection::Denied(Reason::DepartmentNotAllowed);
         assert_eq!(
             serde_json::to_string(&a).unwrap(),
-            r#"{"code":"abteilung_nicht_erlaubt"}"#
+            r#"{"code":"department_not_allowed"}"#
         );
-        let b = Ablehnung::Ungueltig(Fehler::Kreis("gf".into()));
+        let b = Rejection::Invalid(TreeError::Cycle("gf".into()));
         assert_eq!(
             serde_json::to_string(&b).unwrap(),
-            r#"{"code":"kreis","wert":"gf"}"#
+            r#"{"code":"cycle","value":"gf"}"#
         );
     }
 
     #[test]
-    fn person_setzen_braucht_recht_stelle_und_gueltige_namen() {
-        let leitung = Rolle::bearbeitung();
-        let mut stellen = beispiel();
-        let gut = Aenderung::StellePerson {
+    fn setting_person_needs_permission_position_and_valid_names() {
+        let editor = Role::editor();
+        let mut positions = sample();
+        let good = Change::PositionPerson {
             id: "erzieherin".into(),
-            vorname: "Mia".into(),
-            nachname: "Muster".into(),
+            first_name: "Mia".into(),
+            last_name: "Muster".into(),
         };
-        assert!(wende_an(&mut stellen, &gut, manuell(&leitung)).is_ok());
-        let leer = Aenderung::StellePerson {
+        assert!(apply(&mut positions, &good, manual(&editor)).is_ok());
+        let empty = Change::PositionPerson {
             id: "erzieherin".into(),
-            vorname: String::new(),
-            nachname: String::new(),
+            first_name: String::new(),
+            last_name: String::new(),
         };
-        assert!(wende_an(&mut stellen, &leer, manuell(&leitung)).is_ok());
-        let fremd = Aenderung::StellePerson {
-            id: "gibtsnicht".into(),
-            vorname: "A".into(),
-            nachname: "B".into(),
+        assert!(apply(&mut positions, &empty, manual(&editor)).is_ok());
+        let unknown = Change::PositionPerson {
+            id: "doesnotexist".into(),
+            first_name: "A".into(),
+            last_name: "B".into(),
         };
-        assert!(wende_an(&mut stellen, &fremd, manuell(&leitung)).is_err());
-        let lang = Aenderung::StellePerson {
+        assert!(apply(&mut positions, &unknown, manual(&editor)).is_err());
+        let long = Change::PositionPerson {
             id: "erzieherin".into(),
-            vorname: "x".repeat(81),
-            nachname: "B".into(),
+            first_name: "x".repeat(81),
+            last_name: "B".into(),
         };
-        assert!(wende_an(&mut stellen, &lang, manuell(&leitung)).is_err());
-        let steuer = Aenderung::StellePerson {
+        assert!(apply(&mut positions, &long, manual(&editor)).is_err());
+        let control = Change::PositionPerson {
             id: "erzieherin".into(),
-            vorname: "A\u{7}".into(),
-            nachname: "B".into(),
+            first_name: "A\u{7}".into(),
+            last_name: "B".into(),
         };
-        assert!(wende_an(&mut stellen, &steuer, manuell(&leitung)).is_err());
+        assert!(apply(&mut positions, &control, manual(&editor)).is_err());
     }
 
     #[test]
-    fn inhalt_aendern_braucht_recht_stelle_und_gueltige_felder() {
-        let rolle = Rolle::bearbeitung();
-        let mut baum = beispiel();
-        let gut = Aenderung::StelleInhalt {
+    fn changing_content_needs_permission_position_and_valid_fields() {
+        let role = Role::editor();
+        let mut tree = sample();
+        let good = Change::PositionContent {
             id: "erzieherin".into(),
-            titel: Some(BTreeMap::from([("de".into(), "Erzieherin".into())])),
-            aufgaben: Some(BTreeMap::from([("de".into(), "a\nb".into())])),
-            symbole: Some(vec!["cloud".into()]),
-            markierung: Some(String::new()),
+            title: Some(BTreeMap::from([("de".into(), "Erzieherin".into())])),
+            tasks: Some(BTreeMap::from([("de".into(), "a\nb".into())])),
+            symbols: Some(vec!["cloud".into()]),
+            marker: Some(String::new()),
         };
-        assert_eq!(wende_an(&mut baum, &gut, manuell(&rolle)), Ok(()));
-        let fremd = Aenderung::StelleInhalt {
-            id: "gibtsnicht".into(),
-            titel: None,
-            aufgaben: None,
-            symbole: None,
-            markierung: None,
+        assert_eq!(apply(&mut tree, &good, manual(&role)), Ok(()));
+        let unknown = Change::PositionContent {
+            id: "doesnotexist".into(),
+            title: None,
+            tasks: None,
+            symbols: None,
+            marker: None,
         };
         assert_eq!(
-            wende_an(&mut baum, &fremd, manuell(&rolle)),
-            Err(Ablehnung::Ungueltig(Fehler::UnbekannteStelle(
-                "gibtsnicht".into()
+            apply(&mut tree, &unknown, manual(&role)),
+            Err(Rejection::Invalid(TreeError::UnknownPosition(
+                "doesnotexist".into()
             )))
         );
-        let lang = Aenderung::StelleInhalt {
+        let long = Change::PositionContent {
             id: "erzieherin".into(),
-            titel: Some(BTreeMap::from([("de".into(), "x".repeat(121))])),
-            aufgaben: None,
-            symbole: None,
-            markierung: None,
+            title: Some(BTreeMap::from([("de".into(), "x".repeat(121))])),
+            tasks: None,
+            symbols: None,
+            marker: None,
         };
         assert_eq!(
-            wende_an(&mut baum, &lang, manuell(&rolle)),
-            Err(Ablehnung::Ungueltig(Fehler::UngueltigerInhalt(
-                "titel".into()
+            apply(&mut tree, &long, manual(&role)),
+            Err(Rejection::Invalid(TreeError::InvalidContent(
+                "title".into()
             )))
         );
-        let sprache = Aenderung::StelleInhalt {
+        let language = Change::PositionContent {
             id: "erzieherin".into(),
-            titel: Some(BTreeMap::from([("DE!".into(), "x".into())])),
-            aufgaben: None,
-            symbole: None,
-            markierung: None,
+            title: Some(BTreeMap::from([("DE!".into(), "x".into())])),
+            tasks: None,
+            symbols: None,
+            marker: None,
         };
-        assert!(wende_an(&mut baum, &sprache, manuell(&rolle)).is_err());
-        let zeilen = Aenderung::StelleInhalt {
+        assert!(apply(&mut tree, &language, manual(&role)).is_err());
+        let lines = Change::PositionContent {
             id: "erzieherin".into(),
-            titel: None,
-            aufgaben: Some(BTreeMap::from([("de".into(), "x\n".repeat(21))])),
-            symbole: None,
-            markierung: None,
+            title: None,
+            tasks: Some(BTreeMap::from([("de".into(), "x\n".repeat(21))])),
+            symbols: None,
+            marker: None,
         };
-        assert!(wende_an(&mut baum, &zeilen, manuell(&rolle)).is_err());
-        let boese_symbole = Aenderung::StelleInhalt {
+        assert!(apply(&mut tree, &lines, manual(&role)).is_err());
+        let hostile_symbols = Change::PositionContent {
             id: "erzieherin".into(),
-            titel: None,
-            aufgaben: None,
-            symbole: Some(vec!["a/b".into()]),
-            markierung: None,
+            title: None,
+            tasks: None,
+            symbols: Some(vec!["a/b".into()]),
+            marker: None,
         };
-        assert!(wende_an(&mut baum, &boese_symbole, manuell(&rolle)).is_err());
-        // Ohne Recht: abgelehnt, auch im Lesemodus.
+        assert!(apply(&mut tree, &hostile_symbols, manual(&role)).is_err());
+        // Without permission: rejected, also in read mode.
         assert!(matches!(
-            wende_an(&mut baum, &gut, manuell(&Rolle::lesen())),
-            Err(Ablehnung::Verweigert(_))
+            apply(&mut tree, &good, manual(&Role::read())),
+            Err(Rejection::Denied(_))
         ));
     }
 }

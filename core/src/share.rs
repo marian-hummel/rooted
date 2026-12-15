@@ -1,317 +1,321 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Öffentliche Freigabe-Links: Was darf ein Link zeigen?
+//! Public share links: what may a link show?
 //!
-//! Datenschutz-Grundsatz (Umsetzungsplan, Abschnitt 8): Über einen Link verlassen
-//! **nur** ausdrücklich freigegebene Daten den Server – nichts wird „nur versteckt“.
-//! Deshalb baut [`oeffentliche_ansicht`] eine **neue**, kleine Datenstruktur auf, statt
-//! aus der vollständigen etwas herauszulöschen. Was hier nicht hineinkommt (E-Mail,
-//! Personen-Kennungen, externe Kennungen …), kann auch nicht versehentlich durchrutschen.
+//! Privacy principle (implementation plan, section 8): through a link, **only** data
+//! that was shared on purpose leaves the server – nothing is "just hidden".
+//! That is why [`public_view`] builds a **new**, small data structure instead of
+//! deleting things from the full one. What does not go in here (email, person IDs,
+//! external IDs …) cannot slip through by mistake either.
 //!
-//! Regeln:
-//! * Gesperrte (widerrufene) oder abgelaufene Links liefern nichts.
-//! * **Einwilligung je Person:** Name und Foto nur, wenn `oeffentlich_erlaubt` gesetzt ist.
-//! * Inaktive Personen erscheinen gar nicht; ihre Stellen gelten als unbesetzt.
-//! * Abteilungsauswahl: Ist eine Auswahl gesetzt, erscheinen nur Stellen dieser Abteilungen.
-//! * Ausgeblendete Stellen werden übersprungen: Ihre sichtbaren Unterstellten hängen an der
-//!   nächsten sichtbaren Leitung darüber (oder direkt unter der Wurzel).
-//! * Mehrsprachige Texte enthalten nur die freigegebenen Sprachen.
+//! Rules:
+//! * Blocked (revoked) or expired links return nothing.
+//! * **Consent per person:** name and photo only if `public_allowed` is set.
+//! * Inactive people do not appear at all; their positions count as empty.
+//! * Department choice: if a choice is set, only positions of these departments appear.
+//! * Hidden positions are skipped: their visible subordinates hang on the next
+//!   visible leader above (or directly under the root).
+//! * Texts in several languages contain only the shared languages.
 //!
-//! Die Function `teilen` (Issue #14) lädt die Daten, ruft nur diese Funktion auf und
-//! schickt das Ergebnis unverändert aus.
+//! A Function for shares (issue #14) loads the data, calls only this function and
+//! sends the result out unchanged.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-/// Wie Namen angezeigt werden.
+/// How names are shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Namen {
-    Voll,
-    NurVorname,
-    Aus,
+pub enum NameDisplay {
+    Full,
+    FirstNameOnly,
+    Hidden,
 }
 
-/// Welche Felder ein Link zeigt. Standard (z. B. fehlende Angaben im JSON): so wenig wie möglich.
+/// Which fields a link shows. Default (for example missing values in the JSON):
+/// as little as possible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Felder {
-    pub namen: Namen,
+pub struct Fields {
+    pub names: NameDisplay,
+    /// Show the titles of the positions.
     #[serde(default)]
-    pub positionen: bool,
+    pub position_titles: bool,
     #[serde(default)]
-    pub bilder: bool,
+    pub photos: bool,
     #[serde(default)]
-    pub abteilungsnamen: bool,
+    pub department_names: bool,
     #[serde(default)]
-    pub unbesetzte_stellen: bool,
+    pub empty_positions: bool,
 }
 
-/// Ein Freigabe-Link, wie er in der Tabelle `freigaben` beschrieben ist.
+/// A share link, as described in the table `shares`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct Freigabe {
-    /// `None` = alle Abteilungen und auch Stellen ohne Abteilung.
+pub struct Share {
+    /// `None` = all departments, and also positions without a department.
     #[serde(default)]
-    pub abteilungen: Option<Vec<String>>,
-    pub felder: Felder,
-    /// `None` = alle Sprachen der Einrichtung.
+    pub departments: Option<Vec<String>>,
+    pub fields: Fields,
+    /// `None` = all languages of the organization.
     #[serde(default)]
-    pub sprachen: Option<Vec<String>>,
-    /// Ablauf als Unix-Zeit in Sekunden (die Function rechnet das Datum um).
+    pub languages: Option<Vec<String>>,
+    /// Expiry as Unix time in seconds (the Function converts the date).
     #[serde(default)]
-    pub ablauf_unix: Option<i64>,
+    pub expires_at_unix: Option<i64>,
     #[serde(default)]
-    pub widerrufen: bool,
+    pub revoked: bool,
 }
 
-/// Eingangsdaten (aus den Tabellen der Einrichtung). Mehrsprachige Texte sind JSON-Text
-/// wie in Appwrite gespeichert, z. B. `{"de":"Schulleitung","en":"Head of School"}`.
+/// Input data (from the tables of the organization). Texts in several languages are
+/// JSON text as stored in Appwrite, for example `{"de":"Schulleitung","en":"Head of School"}`.
 #[derive(Debug, Clone, Default, Deserialize)]
-pub struct Daten {
-    pub stellen: Vec<StelleDaten>,
-    pub personen: Vec<PersonDaten>,
-    pub besetzungen: Vec<BesetzungDaten>,
-    pub abteilungen: Vec<AbteilungDaten>,
+pub struct Data {
+    pub positions: Vec<PositionData>,
+    pub people: Vec<PersonData>,
+    pub assignments: Vec<AssignmentData>,
+    pub departments: Vec<DepartmentData>,
 }
 
+/// A row of the table `positions` (only the columns needed here).
 #[derive(Debug, Clone, Deserialize)]
-pub struct StelleDaten {
+pub struct PositionData {
     pub id: String,
     #[serde(default)]
-    pub geleitet_von: Option<String>,
+    pub led_by: Option<String>,
     #[serde(default)]
-    pub abteilung_id: Option<String>,
+    pub department_id: Option<String>,
     #[serde(default)]
-    pub titel_i18n: String,
+    pub title_i18n: String,
     #[serde(default)]
-    pub sortierung: i64,
+    pub sort_order: i64,
 }
 
+/// A row of the table `people` (only the columns needed here).
 #[derive(Debug, Clone, Deserialize)]
-pub struct PersonDaten {
+pub struct PersonData {
     pub id: String,
-    pub vorname: String,
-    pub nachname: String,
+    pub first_name: String,
+    pub last_name: String,
     #[serde(default)]
-    pub foto_datei: Option<String>,
-    /// Fehlt die Angabe, gilt die Person als aktiv.
-    #[serde(default = "wahr")]
-    pub aktiv: bool,
-    /// Einwilligung zur öffentlichen Anzeige. Fehlt sie, ist sie **nicht** erteilt.
+    pub photo_file: Option<String>,
+    /// If the value is missing, the person counts as active.
+    #[serde(default = "yes")]
+    pub active: bool,
+    /// Consent to be shown in public. If it is missing, consent is **not** given.
     #[serde(default)]
-    pub oeffentlich_erlaubt: bool,
+    pub public_allowed: bool,
 }
 
-fn wahr() -> bool {
+fn yes() -> bool {
     true
 }
 
+/// A row of the table `assignments` (person ↔ position).
 #[derive(Debug, Clone, Deserialize)]
-pub struct BesetzungDaten {
-    pub stelle_id: String,
+pub struct AssignmentData {
+    pub position_id: String,
     pub person_id: String,
 }
 
+/// A row of the table `departments` (only the columns needed here).
 #[derive(Debug, Clone, Deserialize)]
-pub struct AbteilungDaten {
+pub struct DepartmentData {
     pub id: String,
     #[serde(default)]
     pub name_i18n: String,
     #[serde(default)]
-    pub farbe: Option<String>,
+    pub color: Option<String>,
 }
 
-/// Was der Link ausliefert.
+/// What the link delivers.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Ansicht {
-    pub abteilungen: Vec<OeffentlicheAbteilung>,
-    pub stellen: Vec<OeffentlicheStelle>,
+pub struct View {
+    pub departments: Vec<PublicDepartment>,
+    pub positions: Vec<PublicPosition>,
 }
 
+/// A department as the link shows it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct OeffentlicheAbteilung {
+pub struct PublicDepartment {
     pub id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<BTreeMap<String, String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub farbe: Option<String>,
+    pub color: Option<String>,
 }
 
+/// A position as the link shows it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct OeffentlicheStelle {
+pub struct PublicPosition {
     pub id: String,
-    pub geleitet_von: Option<String>,
-    pub abteilung_id: Option<String>,
+    pub led_by: Option<String>,
+    pub department_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub titel: Option<BTreeMap<String, String>>,
-    /// Eine Karte je Besetzung; ohne Einwilligung leer (nur Silhouette).
-    pub personen: Vec<OeffentlichePerson>,
+    pub title: Option<BTreeMap<String, String>>,
+    /// One card per assignment; empty without consent (only a silhouette).
+    pub people: Vec<PublicPerson>,
 }
 
+/// A person as the link shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct OeffentlichePerson {
+pub struct PublicPerson {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub foto_datei: Option<String>,
+    pub photo_file: Option<String>,
 }
 
-/// Warum ein Link nichts liefert.
+/// Why a link delivers nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(tag = "code", rename_all = "snake_case")]
-pub enum Gesperrt {
-    Widerrufen,
-    Abgelaufen,
+pub enum Blocked {
+    Revoked,
+    Expired,
 }
 
-/// Erzeugt die öffentliche Ansicht eines Links. `jetzt_unix` gibt der Aufrufer vor
-/// (der Kern liest keine Uhr – so bleibt er überall gleich testbar).
-pub fn oeffentliche_ansicht(
-    freigabe: &Freigabe,
-    daten: &Daten,
-    jetzt_unix: i64,
-) -> Result<Ansicht, Gesperrt> {
-    if freigabe.widerrufen {
-        return Err(Gesperrt::Widerrufen);
+/// Builds the public view of a link. The caller passes `now_unix`
+/// (the core never reads a clock – so it stays equally testable everywhere).
+pub fn public_view(share: &Share, data: &Data, now_unix: i64) -> Result<View, Blocked> {
+    if share.revoked {
+        return Err(Blocked::Revoked);
     }
-    if freigabe
-        .ablauf_unix
-        .is_some_and(|ablauf| jetzt_unix >= ablauf)
+    if share
+        .expires_at_unix
+        .is_some_and(|expiry| now_unix >= expiry)
     {
-        return Err(Gesperrt::Abgelaufen);
+        return Err(Blocked::Expired);
     }
-    let felder = freigabe.felder;
-    let sprachen = freigabe.sprachen.as_deref();
-    let erlaubte_abteilung = |abteilung: Option<&str>| match &freigabe.abteilungen {
+    let fields = share.fields;
+    let languages = share.languages.as_deref();
+    let is_allowed_department = |department: Option<&str>| match &share.departments {
         None => true,
-        Some(auswahl) => abteilung.is_some_and(|a| auswahl.iter().any(|x| x == a)),
+        Some(choice) => department.is_some_and(|d| choice.iter().any(|x| x == d)),
     };
 
-    // Personen der Stellen (nur aktive).
-    let personen: HashMap<&str, &PersonDaten> = daten
-        .personen
+    // People of the positions (only active ones).
+    let people: HashMap<&str, &PersonData> = data
+        .people
         .iter()
-        .filter(|p| p.aktiv)
+        .filter(|p| p.active)
         .map(|p| (p.id.as_str(), p))
         .collect();
-    let mut besetzt: HashMap<&str, Vec<&PersonDaten>> = HashMap::new();
-    for b in &daten.besetzungen {
-        if let Some(p) = personen.get(b.person_id.as_str()) {
-            besetzt.entry(b.stelle_id.as_str()).or_default().push(p);
+    let mut filled: HashMap<&str, Vec<&PersonData>> = HashMap::new();
+    for a in &data.assignments {
+        if let Some(p) = people.get(a.person_id.as_str()) {
+            filled.entry(a.position_id.as_str()).or_default().push(p);
         }
     }
 
-    // Welche Stellen sichtbar sind.
-    let sichtbar: HashSet<&str> = daten
-        .stellen
+    // Which positions are visible.
+    let visible: HashSet<&str> = data
+        .positions
         .iter()
-        .filter(|s| erlaubte_abteilung(s.abteilung_id.as_deref()))
-        .filter(|s| felder.unbesetzte_stellen || besetzt.contains_key(s.id.as_str()))
-        .map(|s| s.id.as_str())
+        .filter(|p| is_allowed_department(p.department_id.as_deref()))
+        .filter(|p| fields.empty_positions || filled.contains_key(p.id.as_str()))
+        .map(|p| p.id.as_str())
         .collect();
-    let leitung_von: HashMap<&str, Option<&str>> = daten
-        .stellen
+    let leader_of: HashMap<&str, Option<&str>> = data
+        .positions
         .iter()
-        .map(|s| (s.id.as_str(), s.geleitet_von.as_deref()))
+        .map(|p| (p.id.as_str(), p.led_by.as_deref()))
         .collect();
-    // Nächste sichtbare Leitung darüber. Die Schrittgrenze schützt auch bei fehlerhaften
-    // Daten mit Kreis vor einer Endlosschleife.
-    let naechste_sichtbare_leitung = |selbst: &str, start: Option<&str>| {
-        let mut aktuell = start;
-        for _ in 0..=daten.stellen.len() {
-            match aktuell {
-                // Kreis in fehlerhaften Daten: nie sich selbst als Leitung angeben.
-                Some(id) if id == selbst => return None,
-                Some(id) if sichtbar.contains(id) => return Some(id.to_string()),
-                Some(id) => aktuell = leitung_von.get(id).copied().flatten(),
+    // Next visible leader above. The step limit also protects against an endless
+    // loop when broken data contains a cycle.
+    let next_visible_leader = |own_id: &str, start: Option<&str>| {
+        let mut current = start;
+        for _ in 0..=data.positions.len() {
+            match current {
+                // Cycle in broken data: never name the position itself as its leader.
+                Some(id) if id == own_id => return None,
+                Some(id) if visible.contains(id) => return Some(id.to_string()),
+                Some(id) => current = leader_of.get(id).copied().flatten(),
                 None => return None,
             }
         }
         None
     };
 
-    let mut stellen: Vec<(&StelleDaten, OeffentlicheStelle)> = daten
-        .stellen
+    let mut positions: Vec<(&PositionData, PublicPosition)> = data
+        .positions
         .iter()
-        .filter(|s| sichtbar.contains(s.id.as_str()))
-        .map(|s| {
-            let personen = besetzt
-                .get(s.id.as_str())
-                .map(|liste| {
-                    liste
-                        .iter()
-                        .map(|p| oeffentliche_person(p, felder))
-                        .collect()
-                })
+        .filter(|p| visible.contains(p.id.as_str()))
+        .map(|p| {
+            let people = filled
+                .get(p.id.as_str())
+                .map(|list| list.iter().map(|x| public_person(x, fields)).collect())
                 .unwrap_or_default();
-            let o = OeffentlicheStelle {
-                id: s.id.clone(),
-                geleitet_von: naechste_sichtbare_leitung(&s.id, s.geleitet_von.as_deref()),
-                abteilung_id: s.abteilung_id.clone(),
-                titel: felder.positionen.then(|| texte(&s.titel_i18n, sprachen)),
-                personen,
+            let public = PublicPosition {
+                id: p.id.clone(),
+                led_by: next_visible_leader(&p.id, p.led_by.as_deref()),
+                department_id: p.department_id.clone(),
+                title: fields
+                    .position_titles
+                    .then(|| texts(&p.title_i18n, languages)),
+                people,
             };
-            (s, o)
+            (p, public)
         })
         .collect();
-    stellen.sort_by(|(a, _), (b, _)| {
-        a.sortierung
-            .cmp(&b.sortierung)
+    positions.sort_by(|(a, _), (b, _)| {
+        a.sort_order
+            .cmp(&b.sort_order)
             .then_with(|| a.id.cmp(&b.id))
     });
 
-    // Nur Abteilungen, die im Link überhaupt vorkommen.
-    let genutzt: HashSet<&str> = stellen
+    // Only departments that appear in the link at all.
+    let used: HashSet<&str> = positions
         .iter()
-        .filter_map(|(s, _)| s.abteilung_id.as_deref())
+        .filter_map(|(p, _)| p.department_id.as_deref())
         .collect();
-    let abteilungen = daten
-        .abteilungen
+    let departments = data
+        .departments
         .iter()
-        .filter(|a| genutzt.contains(a.id.as_str()))
-        .map(|a| OeffentlicheAbteilung {
-            id: a.id.clone(),
-            name: felder
-                .abteilungsnamen
-                .then(|| texte(&a.name_i18n, sprachen)),
-            farbe: a.farbe.clone(),
+        .filter(|d| used.contains(d.id.as_str()))
+        .map(|d| PublicDepartment {
+            id: d.id.clone(),
+            name: fields
+                .department_names
+                .then(|| texts(&d.name_i18n, languages)),
+            color: d.color.clone(),
         })
         .collect();
 
-    Ok(Ansicht {
-        abteilungen,
-        stellen: stellen.into_iter().map(|(_, o)| o).collect(),
+    Ok(View {
+        departments,
+        positions: positions.into_iter().map(|(_, p)| p).collect(),
     })
 }
 
-fn oeffentliche_person(p: &PersonDaten, felder: Felder) -> OeffentlichePerson {
-    if !p.oeffentlich_erlaubt {
-        return OeffentlichePerson {
+fn public_person(p: &PersonData, fields: Fields) -> PublicPerson {
+    if !p.public_allowed {
+        return PublicPerson {
             name: None,
-            foto_datei: None,
+            photo_file: None,
         };
     }
-    let name = match felder.namen {
-        Namen::Voll => Some(format!("{} {}", p.vorname, p.nachname)),
-        Namen::NurVorname => Some(p.vorname.clone()),
-        Namen::Aus => None,
+    let name = match fields.names {
+        NameDisplay::Full => Some(format!("{} {}", p.first_name, p.last_name)),
+        NameDisplay::FirstNameOnly => Some(p.first_name.clone()),
+        NameDisplay::Hidden => None,
     };
-    let foto_datei = if felder.bilder {
-        p.foto_datei.clone()
+    let photo_file = if fields.photos {
+        p.photo_file.clone()
     } else {
         None
     };
-    OeffentlichePerson { name, foto_datei }
+    PublicPerson { name, photo_file }
 }
 
-/// Liest einen mehrsprachigen JSON-Text und behält nur die freigegebenen Sprachen.
-/// Unlesbarer Text ergibt eine leere Liste – lieber nichts zeigen als Rohdaten.
-fn texte(json: &str, sprachen: Option<&[String]>) -> BTreeMap<String, String> {
-    let alle: BTreeMap<String, String> = serde_json::from_str(json).unwrap_or_default();
-    alle.into_iter()
-        .filter(|(sprache, _)| sprachen.is_none_or(|erlaubt| erlaubt.iter().any(|s| s == sprache)))
+/// Reads a JSON text in several languages and keeps only the shared languages.
+/// Text that cannot be read gives an empty list – better show nothing than raw data.
+fn texts(json: &str, languages: Option<&[String]>) -> BTreeMap<String, String> {
+    let all: BTreeMap<String, String> = serde_json::from_str(json).unwrap_or_default();
+    all.into_iter()
+        .filter(|(language, _)| {
+            languages.is_none_or(|allowed| allowed.iter().any(|l| l == language))
+        })
         .collect()
 }
 
@@ -319,164 +323,158 @@ fn texte(json: &str, sprachen: Option<&[String]>) -> BTreeMap<String, String> {
 mod tests {
     use super::*;
 
-    fn stelle(
+    fn position(
         id: &str,
-        leitung: Option<&str>,
-        abteilung: Option<&str>,
-        titel: &str,
-    ) -> StelleDaten {
-        StelleDaten {
+        leader: Option<&str>,
+        department: Option<&str>,
+        title: &str,
+    ) -> PositionData {
+        PositionData {
             id: id.into(),
-            geleitet_von: leitung.map(Into::into),
-            abteilung_id: abteilung.map(Into::into),
-            titel_i18n: format!(r#"{{"de":"{titel}","en":"{titel} (en)"}}"#),
-            sortierung: 0,
+            led_by: leader.map(Into::into),
+            department_id: department.map(Into::into),
+            title_i18n: format!(r#"{{"de":"{title}","en":"{title} (en)"}}"#),
+            sort_order: 0,
         }
     }
 
-    fn person(id: &str, vorname: &str, nachname: &str, erlaubt: bool) -> PersonDaten {
-        PersonDaten {
+    fn person(id: &str, first_name: &str, last_name: &str, allowed: bool) -> PersonData {
+        PersonData {
             id: id.into(),
-            vorname: vorname.into(),
-            nachname: nachname.into(),
-            foto_datei: Some(format!("foto_{id}")),
-            aktiv: true,
-            oeffentlich_erlaubt: erlaubt,
+            first_name: first_name.into(),
+            last_name: last_name.into(),
+            photo_file: Some(format!("foto_{id}")),
+            active: true,
+            public_allowed: allowed,
         }
     }
 
-    fn b(stelle: &str, person: &str) -> BesetzungDaten {
-        BesetzungDaten {
-            stelle_id: stelle.into(),
+    fn a(position: &str, person: &str) -> AssignmentData {
+        AssignmentData {
+            position_id: position.into(),
             person_id: person.into(),
         }
     }
 
-    /// Erfundene Mini-Schule: Schulleitung → Kita-Leitung → Erzieherin (unbesetzt) …
-    fn daten() -> Daten {
-        Daten {
-            stellen: vec![
-                stelle("sl", None, None, "Schulleitung"),
-                stelle("kl", Some("sl"), Some("kita"), "Kitaleitung"),
-                stelle("er", Some("kl"), Some("kita"), "Erzieherin"),
-                stelle("gl", Some("sl"), Some("gs"), "Grundschulleitung"),
-                stelle("lk", Some("gl"), Some("gs"), "Lehrkraft"),
+    /// Made-up mini school: school leader → kita leader → educator (empty) …
+    fn data() -> Data {
+        Data {
+            positions: vec![
+                position("sl", None, None, "Schulleitung"),
+                position("kl", Some("sl"), Some("kita"), "Kitaleitung"),
+                position("er", Some("kl"), Some("kita"), "Erzieherin"),
+                position("gl", Some("sl"), Some("gs"), "Grundschulleitung"),
+                position("lk", Some("gl"), Some("gs"), "Lehrkraft"),
             ],
-            personen: vec![
+            people: vec![
                 person("p1", "Hanna", "Beispiel", true),
                 person("p2", "Jonas", "Muster", false),
                 person("p3", "Lea", "Erfunden", true),
-                PersonDaten {
-                    aktiv: false,
+                PersonData {
+                    active: false,
                     ..person("p4", "Paul", "Ehemalig", true)
                 },
             ],
-            besetzungen: vec![b("sl", "p1"), b("kl", "p2"), b("gl", "p3"), b("lk", "p4")],
-            abteilungen: vec![
-                AbteilungDaten {
+            assignments: vec![a("sl", "p1"), a("kl", "p2"), a("gl", "p3"), a("lk", "p4")],
+            departments: vec![
+                DepartmentData {
                     id: "kita".into(),
                     name_i18n: r#"{"de":"Kita"}"#.into(),
-                    farbe: Some("#2e7d32".into()),
+                    color: Some("#2e7d32".into()),
                 },
-                AbteilungDaten {
+                DepartmentData {
                     id: "gs".into(),
                     name_i18n: r#"{"de":"Grundschule"}"#.into(),
-                    farbe: None,
+                    color: None,
                 },
             ],
         }
     }
 
-    fn freigabe(felder: Felder) -> Freigabe {
-        Freigabe {
-            abteilungen: None,
-            felder,
-            sprachen: None,
-            ablauf_unix: None,
-            widerrufen: false,
+    fn share(fields: Fields) -> Share {
+        Share {
+            departments: None,
+            fields,
+            languages: None,
+            expires_at_unix: None,
+            revoked: false,
         }
     }
 
-    const ALLES: Felder = Felder {
-        namen: Namen::Voll,
-        positionen: true,
-        bilder: true,
-        abteilungsnamen: true,
-        unbesetzte_stellen: true,
+    const EVERYTHING: Fields = Fields {
+        names: NameDisplay::Full,
+        position_titles: true,
+        photos: true,
+        department_names: true,
+        empty_positions: true,
     };
 
     #[test]
-    fn widerrufen_und_abgelaufen_liefern_nichts() {
-        let mut f = freigabe(ALLES);
-        f.widerrufen = true;
-        assert_eq!(
-            oeffentliche_ansicht(&f, &daten(), 0),
-            Err(Gesperrt::Widerrufen)
-        );
-        let mut f = freigabe(ALLES);
-        f.ablauf_unix = Some(100);
-        assert!(oeffentliche_ansicht(&f, &daten(), 99).is_ok());
-        assert_eq!(
-            oeffentliche_ansicht(&f, &daten(), 100),
-            Err(Gesperrt::Abgelaufen)
-        );
+    fn revoked_and_expired_deliver_nothing() {
+        let mut s = share(EVERYTHING);
+        s.revoked = true;
+        assert_eq!(public_view(&s, &data(), 0), Err(Blocked::Revoked));
+        let mut s = share(EVERYTHING);
+        s.expires_at_unix = Some(100);
+        assert!(public_view(&s, &data(), 99).is_ok());
+        assert_eq!(public_view(&s, &data(), 100), Err(Blocked::Expired));
     }
 
     #[test]
-    fn ohne_einwilligung_weder_name_noch_foto() {
-        let a = oeffentliche_ansicht(&freigabe(ALLES), &daten(), 0).unwrap();
-        let kl = a.stellen.iter().find(|s| s.id == "kl").unwrap();
+    fn without_consent_neither_name_nor_photo() {
+        let v = public_view(&share(EVERYTHING), &data(), 0).unwrap();
+        let kl = v.positions.iter().find(|p| p.id == "kl").unwrap();
         assert_eq!(
-            kl.personen,
-            vec![OeffentlichePerson {
+            kl.people,
+            vec![PublicPerson {
                 name: None,
-                foto_datei: None
+                photo_file: None
             }]
         );
-        let sl = a.stellen.iter().find(|s| s.id == "sl").unwrap();
-        assert_eq!(sl.personen[0].name.as_deref(), Some("Hanna Beispiel"));
-        assert_eq!(sl.personen[0].foto_datei.as_deref(), Some("foto_p1"));
+        let sl = v.positions.iter().find(|p| p.id == "sl").unwrap();
+        assert_eq!(sl.people[0].name.as_deref(), Some("Hanna Beispiel"));
+        assert_eq!(sl.people[0].photo_file.as_deref(), Some("foto_p1"));
     }
 
     #[test]
-    fn inaktive_personen_erscheinen_nicht() {
+    fn inactive_people_do_not_appear() {
         let json =
-            serde_json::to_string(&oeffentliche_ansicht(&freigabe(ALLES), &daten(), 0).unwrap())
-                .unwrap();
+            serde_json::to_string(&public_view(&share(EVERYTHING), &data(), 0).unwrap()).unwrap();
         assert!(!json.contains("Paul") && !json.contains("Ehemalig") && !json.contains("foto_p4"));
-        // Ohne unbesetzte Stellen fällt die Stelle der inaktiven Person weg.
-        let f = freigabe(Felder {
-            unbesetzte_stellen: false,
-            ..ALLES
+        // Without empty positions, the position of the inactive person disappears.
+        let s = share(Fields {
+            empty_positions: false,
+            ..EVERYTHING
         });
-        let a = oeffentliche_ansicht(&f, &daten(), 0).unwrap();
-        assert!(a.stellen.iter().all(|s| s.id != "lk" && s.id != "er"));
+        let v = public_view(&s, &data(), 0).unwrap();
+        assert!(v.positions.iter().all(|p| p.id != "lk" && p.id != "er"));
     }
 
     #[test]
-    fn nur_vorname_und_ohne_bilder() {
-        let f = freigabe(Felder {
-            namen: Namen::NurVorname,
-            bilder: false,
-            ..ALLES
+    fn first_name_only_and_without_photos() {
+        let s = share(Fields {
+            names: NameDisplay::FirstNameOnly,
+            photos: false,
+            ..EVERYTHING
         });
-        let json = serde_json::to_string(&oeffentliche_ansicht(&f, &daten(), 0).unwrap()).unwrap();
+        let json = serde_json::to_string(&public_view(&s, &data(), 0).unwrap()).unwrap();
         assert!(json.contains("Hanna"));
         assert!(!json.contains("Beispiel") && !json.contains("foto_"));
     }
 
     #[test]
-    fn abteilungsauswahl_haengt_an_naechste_sichtbare_leitung() {
-        let mut f = freigabe(ALLES);
-        f.abteilungen = Some(vec!["kita".into()]);
-        let a = oeffentliche_ansicht(&f, &daten(), 0).unwrap();
-        let ids: Vec<&str> = a.stellen.iter().map(|s| s.id.as_str()).collect();
-        assert_eq!(ids, vec!["er", "kl"]); // sortiert nach `sortierung`, dann Kennung
-                                           // Die Schulleitung ist nicht freigegeben: die Kitaleitung hängt direkt an der Wurzel.
-        assert_eq!(a.stellen[1].geleitet_von, None);
-        assert_eq!(a.stellen[0].geleitet_von.as_deref(), Some("kl"));
-        assert_eq!(a.abteilungen.len(), 1);
-        let json = serde_json::to_string(&a).unwrap();
+    fn department_choice_hangs_on_next_visible_leader() {
+        let mut s = share(EVERYTHING);
+        s.departments = Some(vec!["kita".into()]);
+        let v = public_view(&s, &data(), 0).unwrap();
+        let ids: Vec<&str> = v.positions.iter().map(|p| p.id.as_str()).collect();
+        // Sorted by `sort_order`, then by ID.
+        assert_eq!(ids, vec!["er", "kl"]);
+        // The school leader is not shared: the kita leader hangs directly on the root.
+        assert_eq!(v.positions[1].led_by, None);
+        assert_eq!(v.positions[0].led_by.as_deref(), Some("kl"));
+        assert_eq!(v.departments.len(), 1);
+        let json = serde_json::to_string(&v).unwrap();
         assert!(
             !json.contains("Schulleitung")
                 && !json.contains("Grundschule")
@@ -485,57 +483,57 @@ mod tests {
     }
 
     #[test]
-    fn sprachen_und_positionen() {
-        let mut f = freigabe(ALLES);
-        f.sprachen = Some(vec!["de".into()]);
-        let json = serde_json::to_string(&oeffentliche_ansicht(&f, &daten(), 0).unwrap()).unwrap();
+    fn languages_and_position_titles() {
+        let mut s = share(EVERYTHING);
+        s.languages = Some(vec!["de".into()]);
+        let json = serde_json::to_string(&public_view(&s, &data(), 0).unwrap()).unwrap();
         assert!(json.contains("Kitaleitung") && !json.contains("(en)"));
-        let f = freigabe(Felder {
-            positionen: false,
-            abteilungsnamen: false,
-            ..ALLES
+        let s = share(Fields {
+            position_titles: false,
+            department_names: false,
+            ..EVERYTHING
         });
-        let json = serde_json::to_string(&oeffentliche_ansicht(&f, &daten(), 0).unwrap()).unwrap();
+        let json = serde_json::to_string(&public_view(&s, &data(), 0).unwrap()).unwrap();
         assert!(
             !json.contains("leitung") && !json.contains("Kita\"") && !json.contains("Grundschule")
         );
     }
 
     #[test]
-    fn freigabe_aus_json_mit_sparsamen_standardwerten() {
-        let f: Freigabe = serde_json::from_str(r#"{"felder":{"namen":"aus"}}"#).unwrap();
+    fn share_from_json_with_sparing_defaults() {
+        let s: Share = serde_json::from_str(r#"{"fields":{"names":"hidden"}}"#).unwrap();
         assert_eq!(
-            f.felder,
-            Felder {
-                namen: Namen::Aus,
-                positionen: false,
-                bilder: false,
-                abteilungsnamen: false,
-                unbesetzte_stellen: false
+            s.fields,
+            Fields {
+                names: NameDisplay::Hidden,
+                position_titles: false,
+                photos: false,
+                department_names: false,
+                empty_positions: false
             }
         );
         assert!(
-            serde_json::from_str::<Freigabe>(r#"{"felder":{"namen":"aus","email":true}}"#).is_err()
+            serde_json::from_str::<Share>(r#"{"fields":{"names":"hidden","email":true}}"#).is_err()
         );
-        let p: PersonDaten =
-            serde_json::from_str(r#"{"id":"x","vorname":"A","nachname":"B"}"#).unwrap();
+        let p: PersonData =
+            serde_json::from_str(r#"{"id":"x","first_name":"A","last_name":"B"}"#).unwrap();
         assert!(
-            p.aktiv && !p.oeffentlich_erlaubt,
-            "ohne Angabe: aktiv, aber keine Einwilligung"
+            p.active && !p.public_allowed,
+            "without a value: active, but no consent"
         );
     }
 
     #[test]
-    fn kreis_in_fehlerhaften_daten_fuehrt_nicht_zur_endlosschleife() {
-        let mut d = daten();
-        d.stellen = vec![
-            stelle("a", Some("b"), Some("x"), "A"),
-            stelle("b", Some("a"), Some("y"), "B"),
+    fn cycle_in_broken_data_does_not_cause_endless_loop() {
+        let mut d = data();
+        d.positions = vec![
+            position("a", Some("b"), Some("x"), "A"),
+            position("b", Some("a"), Some("y"), "B"),
         ];
-        let mut f = freigabe(ALLES);
-        f.abteilungen = Some(vec!["x".into()]);
-        let a = oeffentliche_ansicht(&f, &d, 0).unwrap();
-        assert_eq!(a.stellen.len(), 1);
-        assert_eq!(a.stellen[0].geleitet_von, None);
+        let mut s = share(EVERYTHING);
+        s.departments = Some(vec!["x".into()]);
+        let v = public_view(&s, &d, 0).unwrap();
+        assert_eq!(v.positions.len(), 1);
+        assert_eq!(v.positions[0].led_by, None);
     }
 }

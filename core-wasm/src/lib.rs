@@ -1,113 +1,112 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Der Rust-Kern als WebAssembly für den Browser.
+//! The Rust core as WebAssembly for the browser.
 //!
-//! Die App bekommt hier **dieselben** Fachregeln wie der Server (Function `aenderungen`):
-//! Änderungen vorab prüfen, Rechte für Knöpfe abfragen, Farben auf Kontrast prüfen. So sieht
-//! die Nutzerin sofort – auch ohne Internet –, ob etwas erlaubt ist; verbindlich entscheidet
-//! trotzdem immer der Server.
+//! Here the app gets the **same** business rules as the server (Function `changes`):
+//! check changes in advance, ask for permissions to show or hide buttons, check colors
+//! for contrast. So the user sees at once – even without internet – whether something
+//! is allowed; the server still makes the binding decision.
 //!
-//! Schnittstelle bewusst einfach: Ein- und Ausgabe sind JSON-Texte. Das braucht keine weitere
-//! Bibliothek und ist in JavaScript leicht zu benutzen (`JSON.parse`). Fehlerhafte Eingaben
-//! ergeben `{"fehler":{"code":"anfrage_ungueltig"}}` statt eines Absturzes.
+//! The interface is simple on purpose: input and output are JSON texts. That needs no
+//! extra library and is easy to use in JavaScript (`JSON.parse`). Broken input gives
+//! `{"error":{"code":"invalid_request"}}` instead of a crash.
 //!
-//! Die eigentliche Arbeit machen die gewöhnlichen Rust-Funktionen unten (mit Tests);
-//! `#[wasm_bindgen]` macht sie nur für JavaScript sichtbar.
+//! The real work is done by the ordinary Rust functions below (with tests);
+//! `#[wasm_bindgen]` only makes them visible to JavaScript.
 
-use rooted_core::aenderung::{self, Aenderung, Anfragefehler, Kontext};
-use rooted_core::baum::Stelle;
-use rooted_core::erscheinungsbild::{self, Farben};
-use rooted_core::rechte::{self, Akteur, Aktion, Datenquelle, Entscheidung, Rolle};
+use rooted_core::appearance::{self, Colors};
+use rooted_core::change::{self, Change, Context, RequestError};
+use rooted_core::permissions::{self, Action, Actor, DataSource, Decision, Role};
+use rooted_core::tree::Position;
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::wasm_bindgen;
 
-/// Größte Eingabe je Aufruf (Schutz vor versehentlich riesigen Daten im Browser).
-const MAX_EINGABE_BYTES: usize = 2 * 1024 * 1024;
+/// Largest input per call (protects against huge data in the browser by mistake).
+const MAX_INPUT_BYTES: usize = 2 * 1024 * 1024;
 
-fn ungueltig() -> String {
-    json!({ "fehler": Anfragefehler::AnfrageUngueltig }).to_string()
+fn invalid() -> String {
+    json!({ "error": RequestError::InvalidRequest }).to_string()
 }
 
-fn lies<T: serde::de::DeserializeOwned>(text: &str) -> Option<T> {
-    if text.len() > MAX_EINGABE_BYTES {
+fn read<T: serde::de::DeserializeOwned>(text: &str) -> Option<T> {
+    if text.len() > MAX_INPUT_BYTES {
         return None;
     }
     serde_json::from_str(text).ok()
 }
 
-/// Rolle aus den Appwrite-Team-Rollen des angemeldeten Nutzers (JSON-Liste von Texten).
-fn rolle(team_rollen_json: &str) -> Option<Rolle> {
-    let namen: Vec<String> = lies(team_rollen_json)?;
-    Some(Rolle::aus_team_rollen(&namen))
+/// Role from the Appwrite team roles of the signed-in user (JSON list of texts).
+fn role(team_roles_json: &str) -> Option<Role> {
+    let names: Vec<String> = read(team_roles_json)?;
+    Some(Role::from_team_roles(&names))
 }
 
-fn modus(datenquelle: &str) -> Option<Datenquelle> {
-    lies(&format!("\"{}\"", datenquelle.escape_default()))
+fn mode(data_source: &str) -> Option<DataSource> {
+    read(&format!("\"{}\"", data_source.escape_default()))
 }
 
-/// Wendet Änderungen auf eine Kopie der Stellen an. Antwort:
-/// `{"stellen":[…],"ergebnisse":[{"ok":true},{"ok":false,"grund":{…}}]}`.
+/// Applies changes to a copy of the positions. Answer:
+/// `{"positions":[…],"results":[{"ok":true},{"ok":false,"reason":{…}}]}`.
 #[wasm_bindgen]
-pub fn wende_an(
-    stellen_json: &str,
-    aenderungen_json: &str,
-    team_rollen_json: &str,
-    datenquelle: &str,
+pub fn apply(
+    positions_json: &str,
+    changes_json: &str,
+    team_roles_json: &str,
+    data_source: &str,
 ) -> String {
-    let (Some(mut stellen), Some(aenderungen), Some(rolle), Some(modus)) = (
-        lies::<Vec<Stelle>>(stellen_json),
-        lies::<Vec<Aenderung>>(aenderungen_json),
-        rolle(team_rollen_json),
-        modus(datenquelle),
+    let (Some(mut positions), Some(changes), Some(role), Some(mode)) = (
+        read::<Vec<Position>>(positions_json),
+        read::<Vec<Change>>(changes_json),
+        role(team_roles_json),
+        mode(data_source),
     ) else {
-        return ungueltig();
+        return invalid();
     };
-    let kontext = Kontext {
-        akteur: Akteur::Nutzer(&rolle),
-        modus,
+    let context = Context {
+        actor: Actor::User(&role),
+        mode,
     };
-    let ergebnisse: Vec<Value> = aenderung::wende_alle_an(&mut stellen, &aenderungen, kontext)
+    let results: Vec<Value> = change::apply_all(&mut positions, &changes, context)
         .into_iter()
-        .map(|e| match e {
+        .map(|r| match r {
             Ok(()) => json!({ "ok": true }),
-            Err(grund) => json!({ "ok": false, "grund": grund }),
+            Err(reason) => json!({ "ok": false, "reason": reason }),
         })
         .collect();
-    json!({ "stellen": stellen, "ergebnisse": ergebnisse }).to_string()
+    json!({ "positions": positions, "results": results }).to_string()
 }
 
-/// Darf der Nutzer diese Aktion (z. B. `"stelle_anlegen"`)? Für das Ein- und Ausblenden von
-/// Knöpfen. `abteilung` leer = keine bestimmte Abteilung. Antwort:
-/// `{"erlaubt":true}` oder `{"erlaubt":false,"grund":{…}}`.
+/// May the user do this action (for example `"create_position"`)? Used to show or
+/// hide buttons. Empty `department` = no particular department. Answer:
+/// `{"allowed":true}` or `{"allowed":false,"reason":{…}}`.
 #[wasm_bindgen]
-pub fn darf(team_rollen_json: &str, aktion: &str, datenquelle: &str, abteilung: &str) -> String {
-    let aktion: Option<Aktion> = lies(&format!("\"{}\"", aktion.escape_default()));
-    let (Some(rolle), Some(aktion), Some(modus)) =
-        (rolle(team_rollen_json), aktion, modus(datenquelle))
+pub fn can(team_roles_json: &str, action: &str, data_source: &str, department: &str) -> String {
+    let action: Option<Action> = read(&format!("\"{}\"", action.escape_default()));
+    let (Some(role), Some(action), Some(mode)) = (role(team_roles_json), action, mode(data_source))
     else {
-        return ungueltig();
+        return invalid();
     };
-    let abteilung = Some(abteilung).filter(|a| !a.is_empty());
-    match rechte::pruefe(Akteur::Nutzer(&rolle), aktion, modus, abteilung) {
-        Entscheidung::Erlaubt => json!({ "erlaubt": true }).to_string(),
-        Entscheidung::Verweigert(grund) => json!({ "erlaubt": false, "grund": grund }).to_string(),
+    let department = Some(department).filter(|d| !d.is_empty());
+    match permissions::check(Actor::User(&role), action, mode, department) {
+        Decision::Allowed => json!({ "allowed": true }).to_string(),
+        Decision::Denied(reason) => json!({ "allowed": false, "reason": reason }).to_string(),
     }
 }
 
-/// Prüft die Farben eines Erscheinungsbilds (WCAG AA). Antwort: Liste der Befunde,
-/// leer = alles gut lesbar.
+/// Checks the colors of an appearance (WCAG AA). Answer: list of findings,
+/// empty = everything is easy to read.
 #[wasm_bindgen]
-pub fn pruefe_farben(text: &str, hintergrund: &str, akzent: &str) -> String {
-    let befunde = erscheinungsbild::pruefe_farben(&Farben {
+pub fn check_colors(text: &str, background: &str, accent: &str) -> String {
+    let findings = appearance::check_colors(&Colors {
         text,
-        hintergrund,
-        akzent,
+        background,
+        accent,
     });
-    serde_json::to_string(&befunde).unwrap_or_else(|_| "[]".into())
+    serde_json::to_string(&findings).unwrap_or_else(|_| "[]".into())
 }
 
-/// Version dieses Moduls (zur Kontrolle in der App).
+/// Version of this module (to check in the app).
 #[wasm_bindgen]
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
@@ -121,97 +120,93 @@ mod tests {
         serde_json::from_str(text).unwrap()
     }
 
-    const STELLEN: &str =
-        r#"[{"id":"gf"},{"id":"sl","geleitet_von":"gf"},{"id":"lk","geleitet_von":"sl"}]"#;
+    const POSITIONS: &str = r#"[{"id":"gf"},{"id":"sl","led_by":"gf"},{"id":"lk","led_by":"sl"}]"#;
 
     #[test]
-    fn aenderung_wird_angewendet_und_kreis_abgelehnt() {
-        let a = json(&wende_an(
-            STELLEN,
-            r#"[{"art":"stelle_verschieben","id":"lk","neue_leitung":"gf"},
-                {"art":"stelle_verschieben","id":"gf","neue_leitung":"sl"}]"#,
+    fn change_is_applied_and_cycle_rejected() {
+        let a = json(&apply(
+            POSITIONS,
+            r#"[{"type":"move_position","id":"lk","new_leader":"gf"},
+                {"type":"move_position","id":"gf","new_leader":"sl"}]"#,
             r#"["owner"]"#,
-            "manuell",
+            "manual",
         ));
-        assert_eq!(a["ergebnisse"][0]["ok"], true);
-        assert_eq!(a["ergebnisse"][1]["grund"]["code"], "kreis");
-        let lk = a["stellen"]
+        assert_eq!(a["results"][0]["ok"], true);
+        assert_eq!(a["results"][1]["reason"]["code"], "cycle");
+        let lk = a["positions"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|s| s["id"] == "lk")
+            .find(|p| p["id"] == "lk")
             .unwrap();
-        assert_eq!(lk["geleitet_von"], "gf");
+        assert_eq!(lk["led_by"], "gf");
     }
 
     #[test]
-    fn ohne_recht_abgelehnt() {
-        let a = json(&wende_an(
-            STELLEN,
-            r#"[{"art":"stelle_entfernen","id":"lk"}]"#,
+    fn rejected_without_permission() {
+        let a = json(&apply(
+            POSITIONS,
+            r#"[{"type":"remove_position","id":"lk"}]"#,
             "[]",
-            "manuell",
+            "manual",
         ));
-        assert_eq!(a["ergebnisse"][0]["grund"]["code"], "recht_fehlt");
-        assert_eq!(a["stellen"].as_array().unwrap().len(), 3);
+        assert_eq!(a["results"][0]["reason"]["code"], "permission_missing");
+        assert_eq!(a["positions"].as_array().unwrap().len(), 3);
     }
 
     #[test]
-    fn fehlerhafte_eingaben_stuerzen_nicht_ab() {
-        for (s, a, r, m) in [
-            ("kein json", "[]", "[]", "manuell"),
-            (STELLEN, r#"[{"art":"boese"}]"#, "[]", "manuell"),
-            (STELLEN, "[]", "{}", "manuell"),
-            (STELLEN, "[]", "[]", "irgendwas"),
-            (STELLEN, "[]", "[]", "\"manuell"),
+    fn broken_input_does_not_crash() {
+        for (p, c, r, m) in [
+            ("not json", "[]", "[]", "manual"),
+            (POSITIONS, r#"[{"type":"hostile"}]"#, "[]", "manual"),
+            (POSITIONS, "[]", "{}", "manual"),
+            (POSITIONS, "[]", "[]", "anything"),
+            (POSITIONS, "[]", "[]", "\"manual"),
         ] {
-            assert_eq!(
-                json(&wende_an(s, a, r, m))["fehler"]["code"],
-                "anfrage_ungueltig"
-            );
+            assert_eq!(json(&apply(p, c, r, m))["error"]["code"], "invalid_request");
         }
         assert_eq!(
-            json(&darf("[]", "fliegen", "manuell", ""))["fehler"]["code"],
-            "anfrage_ungueltig"
+            json(&can("[]", "fly", "manual", ""))["error"]["code"],
+            "invalid_request"
         );
     }
 
     #[test]
-    fn rechte_fuer_knoepfe() {
+    fn permissions_for_buttons() {
         assert_eq!(
-            json(&darf(
-                r#"["struktur_bearbeiten"]"#,
-                "stelle_anlegen",
-                "manuell",
+            json(&can(
+                r#"["edit_structure"]"#,
+                "create_position",
+                "manual",
                 ""
-            ))["erlaubt"],
+            ))["allowed"],
             true
         );
-        let nein = json(&darf(
-            r#"["struktur_bearbeiten"]"#,
-            "stelle_anlegen",
-            "synchronisiert",
+        let no = json(&can(
+            r#"["edit_structure"]"#,
+            "create_position",
+            "synced",
             "",
         ));
-        assert_eq!(nein["erlaubt"], false);
-        assert_eq!(nein["grund"]["code"], "gesperrt_durch_synchronisation");
-        let abt = json(&darf(
-            r#"["struktur_bearbeiten","abt_kita"]"#,
-            "stelle_anlegen",
-            "manuell",
+        assert_eq!(no["allowed"], false);
+        assert_eq!(no["reason"]["code"], "locked_by_sync");
+        let dept = json(&can(
+            r#"["edit_structure","dept_kita"]"#,
+            "create_position",
+            "manual",
             "realschule",
         ));
-        assert_eq!(abt["grund"]["code"], "abteilung_nicht_erlaubt");
+        assert_eq!(dept["reason"]["code"], "department_not_allowed");
     }
 
     #[test]
-    fn farben_werden_geprueft() {
-        assert_eq!(pruefe_farben("#1f2937", "#ffffff", "#2563eb"), "[]");
-        let b = json(&pruefe_farben("#eeeeee", "#ffffff", "#2563eb"));
-        assert_eq!(b[0]["code"], "kontrast_zu_gering");
+    fn colors_are_checked() {
+        assert_eq!(check_colors("#1f2937", "#ffffff", "#2563eb"), "[]");
+        let f = json(&check_colors("#eeeeee", "#ffffff", "#2563eb"));
+        assert_eq!(f[0]["code"], "contrast_too_low");
         assert_eq!(
-            json(&pruefe_farben("rot", "#ffffff", "#2563eb"))[0]["code"],
-            "ungueltige_farbe"
+            json(&check_colors("red", "#ffffff", "#2563eb"))[0]["code"],
+            "invalid_color"
         );
     }
 }

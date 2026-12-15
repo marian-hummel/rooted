@@ -1,59 +1,58 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Prüft, dass der Kern und die Appwrite-Konfiguration (appwrite.config.json)
-// zusammenpassen: dieselben Tabellen und Buckets, und Appwrite verlässt sich
-// für den Zugriff ausschließlich auf Zeilen- und Dateirechte.
+// Checks that the core and the Appwrite configuration (appwrite.config.json)
+// fit together: the same tables and buckets, and Appwrite relies only on row and
+// file permissions for access.
 
-use rooted_core::berechtigungen::{Bucket, Tabelle};
+use rooted_core::access::{Bucket, Table};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-fn konfiguration() -> Value {
-    let pfad = concat!(env!("CARGO_MANIFEST_DIR"), "/../appwrite.config.json");
-    let text = std::fs::read_to_string(pfad).expect("appwrite.config.json fehlt");
-    serde_json::from_str(&text).expect("appwrite.config.json ist kein gültiges JSON")
+fn config() -> Value {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../appwrite.config.json");
+    let text = std::fs::read_to_string(path).expect("appwrite.config.json is missing");
+    serde_json::from_str(&text).expect("appwrite.config.json is not valid JSON")
 }
 
-fn ids(liste: &Value) -> BTreeSet<String> {
-    liste
-        .as_array()
-        .expect("Liste erwartet")
+fn ids(list: &Value) -> BTreeSet<String> {
+    list.as_array()
+        .expect("list expected")
         .iter()
-        .map(|x| x["$id"].as_str().expect("$id fehlt").to_string())
+        .map(|x| x["$id"].as_str().expect("$id missing").to_string())
         .collect()
 }
 
 #[test]
-fn tabellen_im_kern_und_in_appwrite_sind_dieselben() {
-    let k = konfiguration();
-    // Rechte laufen nur über Teams: eine eigene Tabelle `rollen` gibt es nicht (mehr).
-    let erwartet: BTreeSet<String> = Tabelle::ALLE.iter().map(|t| t.id().to_string()).collect();
-    assert_eq!(ids(&k["tables"]), erwartet);
+fn tables_in_core_and_appwrite_are_the_same() {
+    let c = config();
+    // Permissions only go through teams: there is no table of our own for roles.
+    let expected: BTreeSet<String> = Table::ALL.iter().map(|t| t.id().to_string()).collect();
+    assert_eq!(ids(&c["tables"]), expected);
 }
 
 #[test]
-fn buckets_im_kern_und_in_appwrite_sind_dieselben() {
-    let k = konfiguration();
-    let im_kern: BTreeSet<String> = Bucket::ALLE.iter().map(|b| b.id().to_string()).collect();
-    assert_eq!(ids(&k["buckets"]), im_kern);
+fn buckets_in_core_and_appwrite_are_the_same() {
+    let c = config();
+    let in_core: BTreeSet<String> = Bucket::ALL.iter().map(|b| b.id().to_string()).collect();
+    assert_eq!(ids(&c["buckets"]), in_core);
 }
 
 #[test]
-fn zugriff_nur_ueber_zeilen_und_dateirechte() {
-    let k = konfiguration();
-    for t in k["tables"].as_array().unwrap() {
+fn access_only_through_row_and_file_permissions() {
+    let c = config();
+    for t in c["tables"].as_array().unwrap() {
         assert_eq!(t["rowSecurity"], Value::Bool(true), "{}", t["$id"]);
         assert_eq!(
             t["$permissions"],
             serde_json::json!([]),
-            "{}: keine Tabellenrechte",
+            "{}: no table permissions",
             t["$id"]
         );
     }
-    for b in k["buckets"].as_array().unwrap() {
+    for b in c["buckets"].as_array().unwrap() {
         assert_eq!(b["fileSecurity"], Value::Bool(true), "{}", b["$id"]);
-        // Auf Bucket-Ebene höchstens „angemeldete Nutzer dürfen hochladen“.
+        // On bucket level at most "signed-in users may upload".
         assert_eq!(
             b["$permissions"],
             serde_json::json!(["create(\"users\")"]),
@@ -62,22 +61,22 @@ fn zugriff_nur_ueber_zeilen_und_dateirechte() {
         );
         assert_eq!(b["antivirus"], Value::Bool(true));
         assert_eq!(b["encryption"], Value::Bool(true));
-        let endungen: Vec<&str> = b["allowedFileExtensions"]
+        let extensions: Vec<&str> = b["allowedFileExtensions"]
             .as_array()
             .unwrap()
             .iter()
             .map(|x| x.as_str().unwrap())
             .collect();
         assert!(
-            !endungen.is_empty(),
-            "{}: erlaubte Dateiendungen fehlen",
+            !extensions.is_empty(),
+            "{}: allowed file extensions are missing",
             b["$id"]
         );
-        // SVG und HTML können Skripte enthalten.
-        for gefaehrlich in ["svg", "html", "htm", "js"] {
+        // SVG and HTML can contain scripts.
+        for dangerous in ["svg", "html", "htm", "js"] {
             assert!(
-                !endungen.contains(&gefaehrlich),
-                "{}: {gefaehrlich}",
+                !extensions.contains(&dangerous),
+                "{}: {dangerous}",
                 b["$id"]
             );
         }
@@ -85,11 +84,11 @@ fn zugriff_nur_ueber_zeilen_und_dateirechte() {
 }
 
 #[test]
-fn konfiguration_zeigt_immer_auf_das_testprojekt() {
-    let k = konfiguration();
-    let projekt = k["projectId"].as_str().unwrap();
+fn config_always_points_to_the_test_project() {
+    let c = config();
+    let project = c["projectId"].as_str().unwrap();
     assert!(
-        projekt.ends_with("-test"),
-        "projectId {projekt} muss auf -test enden"
+        project.ends_with("-test"),
+        "projectId {project} must end with -test"
     );
 }

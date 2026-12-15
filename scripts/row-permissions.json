@@ -1,0 +1,37 @@
+{
+  "appearance": [
+    "read(\"team:TEAM__PLACEHOLDER\")",
+    "update(\"team:TEAM__PLACEHOLDER/owner\")",
+    "update(\"team:TEAM__PLACEHOLDER/edit_appearance\")",
+    "delete(\"team:TEAM__PLACEHOLDER/owner\")",
+    "delete(\"team:TEAM__PLACEHOLDER/edit_appearance\")"
+  ],
+  "assignments": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "change_log": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "departments": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "markers": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "organizations": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "people": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "positions": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ],
+  "shares": [
+    "read(\"team:TEAM__PLACEHOLDER/owner\")",
+    "read(\"team:TEAM__PLACEHOLDER/manage_links\")"
+  ],
+  "symbols": [
+    "read(\"team:TEAM__PLACEHOLDER\")"
+  ]
+}

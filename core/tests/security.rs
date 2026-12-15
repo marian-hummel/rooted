@@ -1,25 +1,25 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Sicherheitstests für den Kern.
+// Security tests for the core.
 //
-// Grundidee: Hier wird nicht „ein Beispiel“ geprüft, sondern eine ZUSICHERUNG,
-// die für jede mögliche Eingabe gelten muss, z. B. „Kein Nutzer darf im
-// synchronisierten Modus die Struktur ändern – egal welche Rolle er hat“.
-// Dazu werden alle Kombinationen durchprobiert bzw. tausende Zufallsfälle erzeugt
-// (ohne Zusatzbibliothek, mit festem Startwert, damit Fehler nachvollziehbar sind).
+// Basic idea: these tests do not check "one example", but a PROMISE that must hold
+// for every possible input, for example "No user may change the structure in
+// synced mode – no matter which role they have".
+// For this, we try all combinations or create thousands of random cases
+// (without an extra library, with a fixed seed so that failures can be repeated).
 
-use rooted_core::aenderung::*;
-use rooted_core::baum::*;
-use rooted_core::rechte::*;
+use rooted_core::change::*;
+use rooted_core::permissions::*;
+use rooted_core::tree::*;
 use std::time::{Duration, Instant};
 
 // ---------------------------------------------------------------------------
-// Kleiner Zufallsgenerator (xorshift) mit festem Startwert – nur für Tests.
+// Small random number generator (xorshift) with a fixed seed – only for tests.
 // ---------------------------------------------------------------------------
-struct Zufall(u64);
-impl Zufall {
-    fn naechste(&mut self) -> u64 {
+struct Random(u64);
+impl Random {
+    fn next(&mut self) -> u64 {
         let mut x = self.0;
         x ^= x << 13;
         x ^= x >> 7;
@@ -27,92 +27,91 @@ impl Zufall {
         self.0 = x;
         x
     }
-    fn bis(&mut self, grenze: usize) -> usize {
-        (self.naechste() % grenze as u64) as usize
+    fn below(&mut self, limit: usize) -> usize {
+        (self.next() % limit as u64) as usize
     }
 }
 
 // ===========================================================================
-// 1. Rechte: vollständige Prüfung aller Kombinationen
+// 1. Permissions: complete check of all combinations
 // ===========================================================================
 
-// Die Listen kommen aus dem Kern; dort sichert ein Test ab, dass sie
-// vollständig sind (neue Aktion vergessen → Test schlägt fehl).
-const ALLE_RECHTE: [Recht; 9] = Recht::ALLE;
-const ALLE_AKTIONEN: [Aktion; 15] = Aktion::ALLE;
+// The lists come from the core; a test there makes sure that they are
+// complete (forgot a new action → the test fails).
+const ALL_PERMISSIONS: [Permission; 9] = Permission::ALL;
+const ALL_ACTIONS: [Action; 15] = Action::ALL;
 
-const MODI: [Datenquelle; 2] = [Datenquelle::Manuell, Datenquelle::Synchronisiert];
+const MODES: [DataSource; 2] = [DataSource::Manual, DataSource::Synced];
 
-/// Alle Rollen mit jeder möglichen Rechte-Kombination (2^9 = 512).
-fn rolle_aus_maske(maske: u32, abteilungen: Option<Vec<String>>) -> Rolle {
-    Rolle {
-        name: format!("test-{maske}"),
-        rechte: ALLE_RECHTE
+/// All roles with every possible combination of permissions (2^9 = 512).
+fn role_from_mask(mask: u32, departments: Option<Vec<String>>) -> Role {
+    Role {
+        name: format!("test-{mask}"),
+        permissions: ALL_PERMISSIONS
             .iter()
             .enumerate()
-            .filter(|(i, _)| maske & (1 << i) != 0)
-            .map(|(_, r)| *r)
+            .filter(|(i, _)| mask & (1 << i) != 0)
+            .map(|(_, p)| *p)
             .collect(),
-        abteilungen,
+        departments,
     }
 }
 
-/// Die Fachregel „gehört zur Struktur“, hier bewusst NOCH EINMAL unabhängig
-/// vom Kern aufgeschrieben: Der Test soll die Regel prüfen, nicht abschreiben.
-fn ist_struktur(a: Aktion) -> bool {
-    use Aktion::*;
+/// The rule "belongs to the structure", written down AGAIN on purpose,
+/// independent of the core: the test should check the rule, not copy it.
+fn is_structure(a: Action) -> bool {
+    use Action::*;
     matches!(
         a,
-        StelleAnlegen
-            | StelleAendern
-            | StelleVerschieben
-            | StelleLoeschen
-            | PersonAnlegen
-            | PersonAendern
-            | PersonLoeschen
-            | AbteilungVerwalten
+        CreatePosition
+            | EditPosition
+            | MovePosition
+            | DeletePosition
+            | CreatePerson
+            | EditPerson
+            | DeletePerson
+            | ManageDepartment
     )
 }
 
 #[test]
-fn rechte_zusicherungen_gelten_fuer_alle_kombinationen() {
+fn permission_promises_hold_for_all_combinations() {
     let scopes: [Option<Vec<String>>; 3] = [None, Some(vec!["kita".into()]), Some(vec![])];
-    let abteilungen: [Option<&str>; 3] = [None, Some("kita"), Some("realschule")];
-    let mut geprueft = 0u64;
+    let departments: [Option<&str>; 3] = [None, Some("kita"), Some("realschule")];
+    let mut checked = 0u64;
 
     for scope in &scopes {
-        for maske in 0..(1u32 << ALLE_RECHTE.len()) {
-            let rolle = rolle_aus_maske(maske, scope.clone());
-            for aktion in ALLE_AKTIONEN {
-                for modus in MODI {
-                    for abt in abteilungen {
-                        geprueft += 1;
-                        let erlaubt =
-                            pruefe(Akteur::Nutzer(&rolle), aktion, modus, abt).ist_erlaubt();
-                        if !erlaubt {
+        for mask in 0..(1u32 << ALL_PERMISSIONS.len()) {
+            let role = role_from_mask(mask, scope.clone());
+            for action in ALL_ACTIONS {
+                for mode in MODES {
+                    for dept in departments {
+                        checked += 1;
+                        let allowed = check(Actor::User(&role), action, mode, dept).is_allowed();
+                        if !allowed {
                             continue;
                         }
-                        let ctx = format!("{rolle:?} {aktion:?} {modus:?} {abt:?}");
-                        // (1) Ohne Lesen und ohne das passende Recht geht nichts.
-                        assert!(rolle.hat(Recht::Lesen), "ohne Lesen erlaubt: {ctx}");
+                        let ctx = format!("{role:?} {action:?} {mode:?} {dept:?}");
+                        // (1) Nothing works without read and without the matching permission.
+                        assert!(role.has(Permission::Read), "allowed without read: {ctx}");
                         assert!(
-                            rolle.hat(aktion.benoetigtes_recht()),
-                            "ohne Recht erlaubt: {ctx}"
+                            role.has(action.required_permission()),
+                            "allowed without permission: {ctx}"
                         );
-                        // (2) Struktur nie von Hand im synchronisierten Modus.
-                        if ist_struktur(aktion) {
+                        // (2) Never change the structure by hand in synced mode.
+                        if is_structure(action) {
                             assert_eq!(
-                                modus,
-                                Datenquelle::Manuell,
-                                "Struktur im Sync-Modus erlaubt: {ctx}"
+                                mode,
+                                DataSource::Manual,
+                                "structure allowed in synced mode: {ctx}"
                             );
                         }
-                        // (3) Abteilungsbeschränkung wird nie umgangen.
-                        if ist_struktur(aktion) || aktion == Aktion::FotoAendern {
-                            if let Some(liste) = &rolle.abteilungen {
+                        // (3) The department limit is never bypassed.
+                        if is_structure(action) || action == Action::EditPhoto {
+                            if let Some(list) = &role.departments {
                                 assert!(
-                                    abt.is_some_and(|a| liste.iter().any(|x| x == a)),
-                                    "Abteilungsgrenze umgangen: {ctx}"
+                                    dept.is_some_and(|d| list.iter().any(|x| x == d)),
+                                    "department border bypassed: {ctx}"
                                 );
                             }
                         }
@@ -121,28 +120,28 @@ fn rechte_zusicherungen_gelten_fuer_alle_kombinationen() {
             }
         }
     }
-    assert!(geprueft > 100_000, "es wurde wirklich alles durchprobiert");
+    assert!(checked > 100_000, "really everything was tried");
 }
 
 #[test]
-fn mehr_rechte_nehmen_nie_etwas_weg() {
-    // Monotonie: Wer etwas darf, darf es auch mit zusätzlichen Rechten.
-    // (Ein Recht, das etwas verbietet, wäre ein Entwurfsfehler.)
-    for aktion in ALLE_AKTIONEN {
-        for modus in MODI {
-            for abt in [None, Some("kita")] {
-                let erlaubt: Vec<bool> = (0..(1u32 << ALLE_RECHTE.len()))
+fn more_permissions_never_take_anything_away() {
+    // Monotony: whoever may do something may also do it with extra permissions.
+    // (A permission that forbids something would be a design error.)
+    for action in ALL_ACTIONS {
+        for mode in MODES {
+            for dept in [None, Some("kita")] {
+                let allowed: Vec<bool> = (0..(1u32 << ALL_PERMISSIONS.len()))
                     .map(|m| {
-                        let r = rolle_aus_maske(m, None);
-                        pruefe(Akteur::Nutzer(&r), aktion, modus, abt).ist_erlaubt()
+                        let r = role_from_mask(m, None);
+                        check(Actor::User(&r), action, mode, dept).is_allowed()
                     })
                     .collect();
-                for maske in 0..erlaubt.len() {
-                    if erlaubt[maske] {
-                        for bit in 0..ALLE_RECHTE.len() {
+                for mask in 0..allowed.len() {
+                    if allowed[mask] {
+                        for bit in 0..ALL_PERMISSIONS.len() {
                             assert!(
-                                erlaubt[maske | (1 << bit)],
-                                "{aktion:?}/{modus:?}: Recht {bit} entzieht Erlaubnis"
+                                allowed[mask | (1 << bit)],
+                                "{action:?}/{mode:?}: permission {bit} takes away an allowance"
                             );
                         }
                     }
@@ -153,58 +152,58 @@ fn mehr_rechte_nehmen_nie_etwas_weg() {
 }
 
 #[test]
-fn schnittstelle_ist_streng_begrenzt() {
-    for aktion in ALLE_AKTIONEN {
-        for modus in MODI {
-            for abt in [None, Some("kita")] {
-                let erlaubt = pruefe(Akteur::Schnittstelle, aktion, modus, abt).ist_erlaubt();
-                let soll = modus == Datenquelle::Synchronisiert
-                    && (ist_struktur(aktion) || aktion == Aktion::FotoAendern);
-                assert_eq!(erlaubt, soll, "{aktion:?} {modus:?}");
+fn interface_is_strictly_limited() {
+    for action in ALL_ACTIONS {
+        for mode in MODES {
+            for dept in [None, Some("kita")] {
+                let allowed = check(Actor::Interface, action, mode, dept).is_allowed();
+                let expected = mode == DataSource::Synced
+                    && (is_structure(action) || action == Action::EditPhoto);
+                assert_eq!(allowed, expected, "{action:?} {mode:?}");
             }
         }
     }
 }
 
 #[test]
-fn neues_konto_mit_standardrolle_hat_wirklich_nur_leserecht() {
-    let neu = Rolle::lesen();
-    assert_eq!(neu.rechte, vec![Recht::Lesen]);
-    assert_eq!(neu.abteilungen, None);
-    for aktion in ALLE_AKTIONEN {
-        for modus in MODI {
-            let erlaubt = pruefe(Akteur::Nutzer(&neu), aktion, modus, None).ist_erlaubt();
-            assert_eq!(erlaubt, aktion == Aktion::Ansehen);
+fn new_account_with_default_role_really_only_has_read() {
+    let new = Role::read();
+    assert_eq!(new.permissions, vec![Permission::Read]);
+    assert_eq!(new.departments, None);
+    for action in ALL_ACTIONS {
+        for mode in MODES {
+            let allowed = check(Actor::User(&new), action, mode, None).is_allowed();
+            assert_eq!(allowed, action == Action::View);
         }
     }
 }
 
 #[test]
-fn rolle_aus_fremdem_json_kann_keine_rechte_erschleichen() {
-    // Unbekannte oder falsch geschriebene Rechte dürfen nicht stillschweigend
-    // „irgendwie“ gelten, sondern müssen abgelehnt werden.
-    for boese in [
-        r#"{"name":"x","rechte":["Lesen"]}"#,     // falsche Schreibweise
-        r#"{"name":"x","rechte":["admin"]}"#,     // unbekanntes Recht
-        r#"{"name":"x","rechte":["lesen","*"]}"#, // Platzhalter
-        r#"{"name":"x","rechte":"lesen"}"#,       // falscher Typ
-        r#"{"name":"x","rechte":[null]}"#,        // null
-        r#"{"rechte":["lesen"]}"#,                // Name fehlt
+fn role_from_foreign_json_cannot_sneak_in_permissions() {
+    // Unknown or misspelled permissions must not count "somehow" in silence;
+    // they must be rejected.
+    for hostile in [
+        r#"{"name":"x","permissions":["Read"]}"#,  // wrong spelling
+        r#"{"name":"x","permissions":["admin"]}"#, // unknown permission
+        r#"{"name":"x","permissions":["read","*"]}"#, // wildcard
+        r#"{"name":"x","permissions":"read"}"#,    // wrong type
+        r#"{"name":"x","permissions":[null]}"#,    // null
+        r#"{"permissions":["read"]}"#,             // name missing
     ] {
         assert!(
-            serde_json::from_str::<Rolle>(boese).is_err(),
-            "hätte abgelehnt werden müssen: {boese}"
+            serde_json::from_str::<Role>(hostile).is_err(),
+            "should have been rejected: {hostile}"
         );
     }
 }
 
 // ===========================================================================
-// 2. Baum: feindliche Kennungen
+// 2. Tree: hostile IDs
 // ===========================================================================
 
 #[test]
-fn feindliche_kennungen_werden_abgelehnt() {
-    let boese = [
+fn hostile_ids_are_rejected() {
+    let hostile = [
         "Jesus",
         "JESUS",
         "jEsUs",
@@ -218,35 +217,35 @@ fn feindliche_kennungen_werden_abgelehnt() {
         "a/b",
         "a\"b",
         "a'b",
-        "a;DROP TABLE stellen",
+        "a;DROP TABLE positions",
         "<script>alert(1)</script>",
         "a%20b",
         "ä",
         "😀",
-        "-startet-mit-bindestrich",
-        ".punkt",
-        "_unterstrich",
-        "a\u{202e}b", // Umkehr der Schreibrichtung (Täuschung in Anzeigen)
-        "a\u{200b}b", // unsichtbares Zeichen
-        "ａ",         // Vollbreiten-Buchstabe (sieht aus wie a)
-        "dieses-ist-eine-viel-zu-lange-kennung-weit-ueber-36-zeichen",
+        "-starts-with-hyphen",
+        ".dot",
+        "_underscore",
+        "a\u{202e}b", // reverses the writing direction (deception in displays)
+        "a\u{200b}b", // invisible character
+        "ａ",         // full-width letter (looks like a)
+        "this-is-a-much-too-long-id-far-over-36-characters",
         "",
         "   ",
     ];
-    for id in boese {
-        let baum = vec![Stelle::neu(id, None)];
+    for id in hostile {
+        let tree = vec![Position::new(id, None)];
         assert!(
-            pruefe_baum(&baum).is_err(),
-            "Kennung {id:?} hätte abgelehnt werden müssen"
+            validate_tree(&tree).is_err(),
+            "ID {id:?} should have been rejected"
         );
-        let mut leer: Vec<Stelle> = Vec::new();
-        assert!(fuege_ein(&mut leer, Stelle::neu(id, None)).is_err());
-        assert!(leer.is_empty());
+        let mut empty: Vec<Position> = Vec::new();
+        assert!(insert(&mut empty, Position::new(id, None)).is_err());
+        assert!(empty.is_empty());
     }
 }
 
 #[test]
-fn gueltige_kennungen_werden_akzeptiert() {
+fn valid_ids_are_accepted() {
     for id in [
         "a",
         "A1",
@@ -255,235 +254,241 @@ fn gueltige_kennungen_werden_akzeptiert() {
         "scim-123.abc",
         "0",
         &"x".repeat(36),
-        "6571d2a3f0e1b9c8d7a6", // typische Appwrite-Kennung
+        "6571d2a3f0e1b9c8d7a6", // typical Appwrite ID
     ] {
-        assert!(ist_gueltige_id(id), "{id:?}");
-        assert_eq!(pruefe_baum(&[Stelle::neu(id, None)]), Ok(()), "{id:?}");
+        assert!(is_valid_id(id), "{id:?}");
+        assert_eq!(validate_tree(&[Position::new(id, None)]), Ok(()), "{id:?}");
     }
-    assert!(!ist_gueltige_id(&"x".repeat(37)));
+    assert!(!is_valid_id(&"x".repeat(37)));
 }
 
 #[test]
-fn feindliche_leitung_wird_abgelehnt() {
-    // Eine Stelle darf nicht auf eine „fast Wurzel“ als Leitung zeigen.
-    for leitung in [
+fn hostile_leader_is_rejected() {
+    // A position must not point to an "almost root" as its leader.
+    for leader in [
         "Jesus", "JESUS", " jesus", "jesus ", "", "*", "null", "../x",
     ] {
-        let baum = vec![Stelle::neu("a", Some(leitung))];
-        assert!(pruefe_baum(&baum).is_err(), "Leitung {leitung:?}");
-        let mut baum = vec![Stelle::neu("a", None)];
+        let tree = vec![Position::new("a", Some(leader))];
+        assert!(validate_tree(&tree).is_err(), "leader {leader:?}");
+        let mut tree = vec![Position::new("a", None)];
         assert!(
-            verschiebe(&mut baum, "a", Some(leitung)).is_err(),
-            "{leitung:?}"
+            move_position(&mut tree, "a", Some(leader)).is_err(),
+            "{leader:?}"
         );
     }
 }
 
 // ===========================================================================
-// 3. Baum: Überlastung (DoS) – absichtlich riesige Eingaben
+// 3. Tree: overload (DoS) – huge input on purpose
 // ===========================================================================
 
-fn innerhalb(grenze: Duration, f: impl FnOnce()) {
+fn within(limit: Duration, f: impl FnOnce()) {
     let start = Instant::now();
     f();
-    let dauer = start.elapsed();
-    assert!(dauer < grenze, "zu langsam: {dauer:?} (Grenze {grenze:?})");
+    let duration = start.elapsed();
+    assert!(duration < limit, "too slow: {duration:?} (limit {limit:?})");
 }
 
 #[test]
-fn sehr_lange_kette_ist_schnell_geprueft() {
-    // 50 000 Stellen, jede leitet die nächste: der schlimmste Fall für naive
-    // Prüfungen (quadratischer Aufwand).
+fn very_long_chain_is_checked_quickly() {
+    // 50,000 positions, each one leads the next: the worst case for naive
+    // checks (quadratic effort).
     let n = 50_000;
-    let mut baum: Vec<Stelle> = Vec::with_capacity(n);
-    baum.push(Stelle::neu("s0", None));
+    let mut tree: Vec<Position> = Vec::with_capacity(n);
+    tree.push(Position::new("s0", None));
     for i in 1..n {
-        baum.push(Stelle::neu(&format!("s{i}"), Some(&format!("s{}", i - 1))));
+        tree.push(Position::new(
+            &format!("s{i}"),
+            Some(&format!("s{}", i - 1)),
+        ));
     }
-    innerhalb(Duration::from_secs(5), || {
-        assert_eq!(pruefe_baum(&baum), Ok(()));
+    within(Duration::from_secs(5), || {
+        assert_eq!(validate_tree(&tree), Ok(()));
     });
-    assert_eq!(tiefe(&baum, &format!("s{}", n - 1)), Some(n));
+    assert_eq!(depth(&tree, &format!("s{}", n - 1)), Some(n));
 }
 
 #[test]
-fn kreis_am_ende_einer_langen_kette_wird_schnell_erkannt() {
+fn cycle_at_the_end_of_a_long_chain_is_found_quickly() {
     let n = 50_000;
-    let mut baum: Vec<Stelle> = Vec::with_capacity(n);
-    // s0 zeigt auf die letzte Stelle → ein einziger großer Kreis.
-    baum.push(Stelle::neu("s0", Some(&format!("s{}", n - 1))));
+    let mut tree: Vec<Position> = Vec::with_capacity(n);
+    // s0 points to the last position → one single big cycle.
+    tree.push(Position::new("s0", Some(&format!("s{}", n - 1))));
     for i in 1..n {
-        baum.push(Stelle::neu(&format!("s{i}"), Some(&format!("s{}", i - 1))));
+        tree.push(Position::new(
+            &format!("s{i}"),
+            Some(&format!("s{}", i - 1)),
+        ));
     }
-    innerhalb(Duration::from_secs(5), || {
-        assert!(matches!(pruefe_baum(&baum), Err(Fehler::Kreis(_))));
+    within(Duration::from_secs(5), || {
+        assert!(matches!(validate_tree(&tree), Err(TreeError::Cycle(_))));
     });
 }
 
 #[test]
-fn sehr_breiter_baum_ist_schnell_geprueft() {
-    let mut baum = vec![Stelle::neu("chef", None)];
+fn very_wide_tree_is_checked_quickly() {
+    let mut tree = vec![Position::new("boss", None)];
     for i in 0..50_000 {
-        baum.push(Stelle::neu(&format!("m{i}"), Some("chef")));
+        tree.push(Position::new(&format!("m{i}"), Some("boss")));
     }
-    innerhalb(Duration::from_secs(5), || {
-        assert_eq!(pruefe_baum(&baum), Ok(()));
-        assert_eq!(anzahl_unterstellte(&baum, "chef"), 50_000);
-        assert_eq!(kinder(&baum, Some("chef")).len(), 50_000);
+    within(Duration::from_secs(5), || {
+        assert_eq!(validate_tree(&tree), Ok(()));
+        assert_eq!(count_below(&tree, "boss"), 50_000);
+        assert_eq!(children(&tree, Some("boss")).len(), 50_000);
     });
 }
 
 #[test]
-fn tief_verschachteltes_json_bringt_keinen_absturz() {
-    // serde_json begrenzt die Verschachtelung; es muss ein Fehler kommen statt
-    // eines Stapelüberlaufs.
-    let tief = format!("{}{}", "[".repeat(100_000), "]".repeat(100_000));
-    assert!(serde_json::from_str::<Vec<Stelle>>(&tief).is_err());
-    let tief_objekt = format!("{}1{}", r#"{"id":"#.repeat(10_000), "}".repeat(10_000));
-    assert!(serde_json::from_str::<Stelle>(&tief_objekt).is_err());
+fn deeply_nested_json_does_not_crash() {
+    // serde_json limits the nesting; an error must come instead of a
+    // stack overflow.
+    let deep = format!("{}{}", "[".repeat(100_000), "]".repeat(100_000));
+    assert!(serde_json::from_str::<Vec<Position>>(&deep).is_err());
+    let deep_object = format!("{}1{}", r#"{"id":"#.repeat(10_000), "}".repeat(10_000));
+    assert!(serde_json::from_str::<Position>(&deep_object).is_err());
 }
 
 #[test]
-fn json_mit_falschen_typen_wird_abgelehnt() {
-    for boese in [
+fn json_with_wrong_types_is_rejected() {
+    for hostile in [
         r#"{"id":1}"#,
         r#"{"id":null}"#,
-        r#"{"id":"a","sortierung":"zwei"}"#,
-        r#"{"id":"a","geleitet_von":5}"#,
-        r#"{"id":"a","sortierung":99999999999999}"#, // größer als i32
+        r#"{"id":"a","sort_order":"two"}"#,
+        r#"{"id":"a","led_by":5}"#,
+        r#"{"id":"a","sort_order":99999999999999}"#, // larger than i32
         r#"[]"#,
         r#""text""#,
     ] {
         assert!(
-            serde_json::from_str::<Stelle>(boese).is_err(),
-            "hätte abgelehnt werden müssen: {boese}"
+            serde_json::from_str::<Position>(hostile).is_err(),
+            "should have been rejected: {hostile}"
         );
     }
 }
 
 // ===========================================================================
-// 4. Baum: Zufallsprüfung („Property-Test“)
+// 4. Tree: random check ("property test")
 // ===========================================================================
 
 #[test]
-fn zufallsoperationen_koennen_den_baum_nie_kaputt_machen() {
-    // Viele Startwerte, jeweils tausende zufällige Änderungen – auch absichtlich
-    // unsinnige (unbekannte Stellen, Wurzel, Selbstleitung, Kreise).
-    for startwert in 1..=20u64 {
-        let mut z = Zufall(startwert.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let mut baum: Vec<Stelle> = Vec::new();
-        let mut zaehler = 0usize;
+fn random_operations_can_never_break_the_tree() {
+    // Many seeds, each with thousands of random changes – also nonsense on
+    // purpose (unknown positions, root, leading itself, cycles).
+    for seed in 1..=20u64 {
+        let mut r = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut tree: Vec<Position> = Vec::new();
+        let mut counter = 0usize;
 
         for _ in 0..1500 {
-            let vorher = baum.clone();
-            // Zufällige Kennung: meist eine vorhandene, manchmal eine seltsame.
-            let waehle = |z: &mut Zufall, baum: &[Stelle]| -> String {
-                match z.bis(10) {
-                    0 => WURZEL_ID.to_string(),
-                    1 => "gibt_es_nicht".to_string(),
-                    _ if baum.is_empty() => "gibt_es_nicht".to_string(),
-                    _ => baum[z.bis(baum.len())].id.clone(),
+            let before = tree.clone();
+            // Random ID: mostly an existing one, sometimes a strange one.
+            let pick = |r: &mut Random, tree: &[Position]| -> String {
+                match r.below(10) {
+                    0 => ROOT_ID.to_string(),
+                    1 => "does_not_exist".to_string(),
+                    _ if tree.is_empty() => "does_not_exist".to_string(),
+                    _ => tree[r.below(tree.len())].id.clone(),
                 }
             };
 
-            match z.bis(4) {
+            match r.below(4) {
                 0 => {
-                    // Einfügen
-                    zaehler += 1;
-                    let leitung = if z.bis(5) == 0 {
+                    // Insert
+                    counter += 1;
+                    let leader = if r.below(5) == 0 {
                         None
                     } else {
-                        Some(waehle(&mut z, &baum))
+                        Some(pick(&mut r, &tree))
                     };
-                    let neu_id = if z.bis(20) == 0 {
-                        waehle(&mut z, &baum)
+                    let new_id = if r.below(20) == 0 {
+                        pick(&mut r, &tree)
                     } else {
-                        format!("n{zaehler}")
+                        format!("n{counter}")
                     };
-                    let ergebnis = fuege_ein(&mut baum, Stelle::neu(&neu_id, leitung.as_deref()));
-                    if ergebnis.is_err() {
-                        assert_eq!(baum, vorher, "Fehler darf nichts verändern");
+                    let result = insert(&mut tree, Position::new(&new_id, leader.as_deref()));
+                    if result.is_err() {
+                        assert_eq!(tree, before, "an error must not change anything");
                     }
                 }
                 1 | 2 => {
-                    // Verschieben
-                    let id = waehle(&mut z, &baum);
-                    let leitung = if z.bis(5) == 0 {
+                    // Move
+                    let id = pick(&mut r, &tree);
+                    let leader = if r.below(5) == 0 {
                         None
                     } else {
-                        Some(waehle(&mut z, &baum))
+                        Some(pick(&mut r, &tree))
                     };
-                    match verschiebe(&mut baum, &id, leitung.as_deref()) {
+                    match move_position(&mut tree, &id, leader.as_deref()) {
                         Ok(()) => {
-                            let gewollt = leitung.filter(|l| l != WURZEL_ID);
-                            let ist = baum.iter().find(|s| s.id == id).unwrap();
-                            assert_eq!(ist.geleitet_von, gewollt);
+                            let wanted = leader.filter(|l| l != ROOT_ID);
+                            let actual = tree.iter().find(|p| p.id == id).unwrap();
+                            assert_eq!(actual.led_by, wanted);
                         }
-                        Err(_) => assert_eq!(baum, vorher, "Fehler darf nichts verändern"),
+                        Err(_) => assert_eq!(tree, before, "an error must not change anything"),
                     }
                 }
                 _ => {
-                    // Entfernen
-                    let id = waehle(&mut z, &baum);
-                    let anzahl = baum.len();
-                    match entferne_stelle(&mut baum, &id) {
-                        Ok(()) => assert_eq!(baum.len(), anzahl - 1),
-                        Err(_) => assert_eq!(baum, vorher),
+                    // Remove
+                    let id = pick(&mut r, &tree);
+                    let count = tree.len();
+                    match remove_position(&mut tree, &id) {
+                        Ok(()) => assert_eq!(tree.len(), count - 1),
+                        Err(_) => assert_eq!(tree, before),
                     }
                 }
             }
 
-            // Der Baum muss nach JEDER Operation gültig sein.
-            assert_eq!(pruefe_baum(&baum), Ok(()), "Startwert {startwert}");
-            // Die Wurzel taucht nie als Stelle auf.
-            assert!(baum.iter().all(|s| !s.id.eq_ignore_ascii_case(WURZEL_ID)));
+            // The tree must be valid after EVERY operation.
+            assert_eq!(validate_tree(&tree), Ok(()), "seed {seed}");
+            // The root never shows up as a position.
+            assert!(tree.iter().all(|p| !p.id.eq_ignore_ascii_case(ROOT_ID)));
         }
     }
 }
 
 #[test]
-fn verschieben_erzeugt_nie_einen_kreis_in_zufallsbaeumen() {
-    for startwert in 100..=130u64 {
-        let mut z = Zufall(startwert.wrapping_mul(0xD1B5_4A32_D192_ED03));
-        // Zufälliger gültiger Baum: Jede Stelle hängt an einer früheren oder an Jesus.
+fn moving_never_creates_a_cycle_in_random_trees() {
+    for seed in 100..=130u64 {
+        let mut r = Random(seed.wrapping_mul(0xD1B5_4A32_D192_ED03));
+        // Random valid tree: every position hangs on an earlier one or on Jesus.
         let n = 40;
-        let mut baum: Vec<Stelle> = Vec::new();
+        let mut tree: Vec<Position> = Vec::new();
         for i in 0..n {
-            let leitung = if i == 0 || z.bis(6) == 0 {
+            let leader = if i == 0 || r.below(6) == 0 {
                 None
             } else {
-                Some(format!("s{}", z.bis(i)))
+                Some(format!("s{}", r.below(i)))
             };
-            baum.push(Stelle::neu(&format!("s{i}"), leitung.as_deref()));
+            tree.push(Position::new(&format!("s{i}"), leader.as_deref()));
         }
-        assert_eq!(pruefe_baum(&baum), Ok(()));
+        assert_eq!(validate_tree(&tree), Ok(()));
 
         for _ in 0..500 {
-            let id = format!("s{}", z.bis(n));
-            let leitung = format!("s{}", z.bis(n));
-            let sagt_kreis = wuerde_kreis_erzeugen(&baum, &id, Some(&leitung));
-            let mut kopie = baum.clone();
-            let ergebnis = verschiebe(&mut kopie, &id, Some(&leitung));
-            // Die Vorab-Frage und die echte Operation müssen übereinstimmen …
-            assert_eq!(sagt_kreis, ergebnis.is_err());
-            // … und das Ergebnis ist immer ein gültiger Baum.
-            assert_eq!(pruefe_baum(&kopie), Ok(()));
-            if ergebnis.is_ok() {
-                baum = kopie;
+            let id = format!("s{}", r.below(n));
+            let leader = format!("s{}", r.below(n));
+            let says_cycle = would_create_cycle(&tree, &id, Some(&leader));
+            let mut copy = tree.clone();
+            let result = move_position(&mut copy, &id, Some(&leader));
+            // The question in advance and the real operation must agree …
+            assert_eq!(says_cycle, result.is_err());
+            // … and the result is always a valid tree.
+            assert_eq!(validate_tree(&copy), Ok(()));
+            if result.is_ok() {
+                tree = copy;
             }
         }
     }
 }
 
 // ===========================================================================
-// 5. Appwrite-Team-Rollen und der zentrale Änderungsweg
+// 5. Appwrite team roles and the central change path
 // ===========================================================================
 
 #[test]
-fn falsch_geschriebene_team_rollen_geben_keine_rechte() {
-    // Nur exakt „owner“ bzw. exakte Rechtenamen zählen. Alles andere ergibt
-    // höchstens das Leserecht, das jedes Mitglied ohnehin hat.
-    for boese in [
+fn misspelled_team_roles_give_no_permissions() {
+    // Only exactly "owner" or exact permission names count. Everything else gives
+    // at most the read permission that every member has anyway.
+    for hostile in [
         "Owner",
         "OWNER",
         " owner",
@@ -491,117 +496,116 @@ fn falsch_geschriebene_team_rollen_geben_keine_rechte() {
         "admin",
         "*",
         "",
-        "lesen*",
-        "Fotos_Bearbeiten",
-        "fotos-bearbeiten",
-        "struktur_bearbeiten ",
+        "read*",
+        "Edit_Photos",
+        "edit-photos",
+        "edit_structure ",
     ] {
-        let r = Rolle::aus_team_rollen(&[boese]);
-        assert_eq!(r.rechte, vec![Recht::Lesen], "{boese:?}");
+        let r = Role::from_team_roles(&[hostile]);
+        assert_eq!(r.permissions, vec![Permission::Read], "{hostile:?}");
     }
 }
 
 #[test]
-fn abteilungsrolle_schraenkt_nur_ein_und_gibt_nie_mehr() {
-    // Eine Abteilungsrolle allein gibt kein Schreibrecht – und zusammen mit
-    // owner schränkt sie den Admin auf die Abteilung ein.
-    let nur_abt = Rolle::aus_team_rollen(&["abt_kita"]);
-    assert_eq!(nur_abt.rechte, vec![Recht::Lesen]);
-    let admin_kita = Rolle::aus_team_rollen(&["owner", "abt_kita"]);
-    assert!(!pruefe(
-        Akteur::Nutzer(&admin_kita),
-        Aktion::StelleLoeschen,
-        Datenquelle::Manuell,
+fn department_role_only_limits_and_never_gives_more() {
+    // A department role alone gives no write permission – and together with
+    // owner it limits the admin to the department.
+    let only_dept = Role::from_team_roles(&["dept_kita"]);
+    assert_eq!(only_dept.permissions, vec![Permission::Read]);
+    let admin_kita = Role::from_team_roles(&["owner", "dept_kita"]);
+    assert!(!check(
+        Actor::User(&admin_kita),
+        Action::DeletePosition,
+        DataSource::Manual,
         Some("realschule")
     )
-    .ist_erlaubt());
+    .is_allowed());
 }
 
 #[test]
-fn zufaellige_aenderungen_halten_rechte_und_baum_ein() {
-    // Tausende zufällige Änderungen von zufälligen Rollen in beiden Modi:
-    // Wird eine übernommen, MUSS die Rechteprüfung sie erlauben; danach ist
-    // der Baum immer gültig. Wird sie abgelehnt, bleibt der Baum gleich.
-    let abteilungen = [None, Some("kita"), Some("realschule")];
-    for startwert in 1..=10u64 {
-        let mut z = Zufall(startwert.wrapping_mul(0x2545_F491_4F6C_DD1D));
-        let mut baum: Vec<Stelle> = vec![Stelle::neu("gf", None)];
-        let mut zaehler = 0usize;
+fn random_changes_keep_permissions_and_tree_rules() {
+    // Thousands of random changes from random roles in both modes:
+    // if one is taken over, the permission check MUST allow it; afterwards the
+    // tree is always valid. If it is rejected, the tree stays the same.
+    let departments = [None, Some("kita"), Some("realschule")];
+    for seed in 1..=10u64 {
+        let mut r = Random(seed.wrapping_mul(0x2545_F491_4F6C_DD1D));
+        let mut tree: Vec<Position> = vec![Position::new("gf", None)];
+        let mut counter = 0usize;
         for _ in 0..2000 {
-            let maske = z.bis(1 << ALLE_RECHTE.len()) as u32;
-            let scope = match z.bis(3) {
+            let mask = r.below(1 << ALL_PERMISSIONS.len()) as u32;
+            let scope = match r.below(3) {
                 0 => None,
                 1 => Some(vec!["kita".to_string()]),
                 _ => Some(vec!["realschule".to_string()]),
             };
-            let rolle = rolle_aus_maske(maske, scope);
-            let modus = MODI[z.bis(2)];
-            let akteur = if z.bis(10) == 0 {
-                Akteur::Schnittstelle
+            let role = role_from_mask(mask, scope);
+            let mode = MODES[r.below(2)];
+            let actor = if r.below(10) == 0 {
+                Actor::Interface
             } else {
-                Akteur::Nutzer(&rolle)
+                Actor::User(&role)
             };
-            let k = Kontext { akteur, modus };
-            let irgendeine = |z: &mut Zufall, baum: &[Stelle]| -> String {
-                if z.bis(8) == 0 {
-                    "gibt_es_nicht".into()
+            let context = Context { actor, mode };
+            let any = |r: &mut Random, tree: &[Position]| -> String {
+                if r.below(8) == 0 {
+                    "does_not_exist".into()
                 } else {
-                    baum[z.bis(baum.len())].id.clone()
+                    tree[r.below(tree.len())].id.clone()
                 }
             };
-            let abt = abteilungen[z.bis(3)].map(str::to_string);
-            let aenderung = match z.bis(4) {
+            let dept = departments[r.below(3)].map(str::to_string);
+            let change = match r.below(4) {
                 0 => {
-                    zaehler += 1;
-                    let mut s =
-                        Stelle::neu(&format!("n{zaehler}"), Some(&irgendeine(&mut z, &baum)));
-                    s.abteilung = abt;
-                    Aenderung::StelleAnlegen { stelle: s }
+                    counter += 1;
+                    let mut p = Position::new(&format!("n{counter}"), Some(&any(&mut r, &tree)));
+                    p.department = dept;
+                    Change::CreatePosition { position: p }
                 }
-                1 => Aenderung::StelleVerschieben {
-                    id: irgendeine(&mut z, &baum),
-                    neue_leitung: Some(irgendeine(&mut z, &baum)),
+                1 => Change::MovePosition {
+                    id: any(&mut r, &tree),
+                    new_leader: Some(any(&mut r, &tree)),
                 },
-                2 => Aenderung::StelleZuordnen {
-                    id: irgendeine(&mut z, &baum),
-                    abteilung: abt,
+                2 => Change::AssignDepartment {
+                    id: any(&mut r, &tree),
+                    department: dept,
                 },
-                _ => Aenderung::StelleEntfernen {
-                    id: irgendeine(&mut z, &baum),
+                _ => Change::RemovePosition {
+                    id: any(&mut r, &tree),
                 },
             };
-            let vorher = baum.clone();
-            match wende_an(&mut baum, &aenderung, k) {
+            let before = tree.clone();
+            match apply(&mut tree, &change, context) {
                 Ok(()) => {
-                    // Übernommen → die Rechteprüfung muss es erlaubt haben.
-                    let abt_vorher = |id: &str| {
-                        vorher
+                    // Taken over → the permission check must have allowed it.
+                    let dept_before = |id: &str| {
+                        before
                             .iter()
-                            .find(|s| s.id == id)
-                            .and_then(|s| s.abteilung.clone())
+                            .find(|p| p.id == id)
+                            .and_then(|p| p.department.clone())
                     };
-                    let geprueft = match &aenderung {
-                        Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
-                        Aenderung::StelleVerschieben { id, .. }
-                        | Aenderung::StelleInhalt { id, .. }
-                        | Aenderung::StellePerson { id, .. }
-                        | Aenderung::StelleEntfernen { id } => vec![abt_vorher(id)],
-                        Aenderung::StelleZuordnen { id, abteilung } => {
-                            vec![abt_vorher(id), abteilung.clone()]
+                    let checked = match &change {
+                        Change::CreatePosition { position } => vec![position.department.clone()],
+                        Change::MovePosition { id, .. }
+                        | Change::PositionContent { id, .. }
+                        | Change::PositionPerson { id, .. }
+                        | Change::RemovePosition { id } => vec![dept_before(id)],
+                        Change::AssignDepartment { id, department } => {
+                            vec![dept_before(id), department.clone()]
                         }
                     };
-                    for a in geprueft {
+                    for d in checked {
                         assert!(
-                            pruefe(akteur, aenderung.aktion(), modus, a.as_deref()).ist_erlaubt(),
-                            "ohne Recht übernommen: {aenderung:?}"
+                            check(actor, change.action(), mode, d.as_deref()).is_allowed(),
+                            "taken over without permission: {change:?}"
                         );
                     }
                 }
-                Err(_) => assert_eq!(baum, vorher, "Ablehnung darf nichts verändern"),
+                Err(_) => assert_eq!(tree, before, "a rejection must not change anything"),
             }
-            assert_eq!(pruefe_baum(&baum), Ok(()));
-            if baum.is_empty() {
-                baum.push(Stelle::neu("gf", None));
+            assert_eq!(validate_tree(&tree), Ok(()));
+            if tree.is_empty() {
+                tree.push(Position::new("gf", None));
             }
         }
     }

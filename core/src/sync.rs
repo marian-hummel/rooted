@@ -1,498 +1,484 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Offline-Abgleich: Änderungen mehrerer Geräte immer gleich zusammenführen.
+//! Offline sync: always merge the changes of several devices in the same way.
 //!
-//! Jedes Gerät schreibt seine Änderungen in einen „Ausgang“. Jede Änderung trägt einen
-//! [`Zeitstempel`] aus einer **hybriden logischen Uhr** ([`Uhr`]): Wanduhrzeit in
-//! Millisekunden plus Zähler plus Geräte-Kennung. Solche Zeitstempel sind vollständig
-//! geordnet, auch wenn Geräte-Uhren etwas falsch gehen, und spiegeln „was hat wer
-//! gesehen“ wider (eine Antwort ist immer später als das, worauf sie antwortet).
+//! Every device writes its changes into a "queue". Every change carries a
+//! [`Timestamp`] from a **hybrid logical clock** ([`Clock`]): wall clock time in
+//! milliseconds plus a counter plus the device ID. Such timestamps are fully
+//! ordered, even if device clocks are a bit wrong, and they reflect "who has seen
+//! what" (an answer is always later than what it answers).
 //!
-//! [`fuehre_zusammen`] sortiert alle Änderungen nach Zeitstempel und wendet sie über den
-//! einen Schreibweg [`crate::aenderung::wende_an`] an (Rechte + Baum-Regeln). Damit gilt:
-//! **Gleiche Änderungen ergeben immer denselben Baum – egal in welcher Reihenfolge die
-//! Geräte ihren Ausgang schicken.**
+//! [`merge`] sorts all changes by timestamp and applies them through the one
+//! write path [`crate::change::apply`] (permissions + tree rules). So:
+//! **The same changes always give the same tree – no matter in which order the
+//! devices send their queues.**
 //!
-//! Konfliktregeln (Umsetzungsplan 4.2):
+//! Conflict rules (implementation plan 4.2):
 //!
-//! | Fall | Ergebnis |
+//! | Case | Result |
 //! |---|---|
-//! | verschiedene Felder derselben Stelle | beide übernommen |
-//! | dasselbe Feld (Leitung bzw. Abteilung) | spätere gewinnt, frühere: `ueberholt` |
-//! | Stelle gelöscht, anderswo noch bearbeitet | Löschen gewinnt, Bearbeitung: `geloescht` |
-//! | Verschieben würde einen Kreis erzeugen | `abgelehnt` mit Code `kreis` |
-//! | synchronisierter Modus, Strukturänderung | `abgelehnt` mit Code `gesperrt_durch_synchronisation` |
-//! | Zeitstempel weit in der Zukunft | `zeit_in_der_zukunft` (sonst könnte ein Gerät mit falscher Uhr immer gewinnen) |
+//! | different fields of the same position | both taken over |
+//! | the same field (leader or department) | the later one wins, the earlier one: `outdated` |
+//! | position deleted, still edited elsewhere | delete wins, the edit: `deleted` |
+//! | moving would create a cycle | `rejected` with code `cycle` |
+//! | synced mode, structure change | `rejected` with code `locked_by_sync` |
+//! | timestamp far in the future | `time_in_future` (otherwise a device with a wrong clock could always win) |
 
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::aenderung::{wende_an, Ablehnung, Aenderung, Kontext};
-use crate::baum::{Fehler, Stelle};
+use crate::change::{apply, Change, Context, Rejection};
+use crate::tree::{Position, TreeError};
 
-/// Wie weit ein Zeitstempel der Server-Uhr vorauseilen darf (5 Minuten).
-pub const MAX_VORLAUF_MS: u64 = 5 * 60 * 1000;
+/// How far a timestamp may be ahead of the server clock (5 minutes).
+pub const MAX_AHEAD_MS: u64 = 5 * 60 * 1000;
 
-/// Zeitstempel der hybriden logischen Uhr. Die Reihenfolge der Felder bestimmt die
-/// Ordnung: erst Zeit, dann Zähler, dann Gerät (macht gleichzeitige Änderungen eindeutig).
+/// Timestamp of the hybrid logical clock. The order of the fields sets the
+/// ordering: first time, then counter, then device (makes changes at the same
+/// moment unique).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Zeitstempel {
+pub struct Timestamp {
     pub millis: u64,
-    pub zaehler: u32,
-    pub geraet: String,
+    pub counter: u32,
+    pub device: String,
 }
 
-/// Die hybride logische Uhr eines Geräts.
+/// The hybrid logical clock of a device.
 #[derive(Debug, Clone)]
-pub struct Uhr {
-    geraet: String,
+pub struct Clock {
+    device: String,
     millis: u64,
-    zaehler: u32,
+    counter: u32,
 }
 
-impl Uhr {
-    pub fn neu(geraet: &str) -> Self {
-        Uhr {
-            geraet: geraet.to_string(),
+impl Clock {
+    /// A new clock for the device with this ID.
+    pub fn new(device: &str) -> Self {
+        Clock {
+            device: device.to_string(),
             millis: 0,
-            zaehler: 0,
+            counter: 0,
         }
     }
 
-    /// Zeitstempel für eine neue, eigene Änderung. `wand_ms` ist die Uhrzeit des Geräts.
-    /// Geht die Wanduhr zurück, zählt der Zähler weiter – die Zeitstempel steigen immer.
-    pub fn jetzt(&mut self, wand_ms: u64) -> Zeitstempel {
-        if wand_ms > self.millis {
-            self.millis = wand_ms;
-            self.zaehler = 0;
+    /// Timestamp for a new change made on this device. `wall_ms` is the device time.
+    /// If the wall clock goes back, the counter goes on – timestamps always rise.
+    pub fn now(&mut self, wall_ms: u64) -> Timestamp {
+        if wall_ms > self.millis {
+            self.millis = wall_ms;
+            self.counter = 0;
         } else {
-            self.zaehler = self.zaehler.saturating_add(1);
+            self.counter = self.counter.saturating_add(1);
         }
-        self.stempel()
+        self.timestamp()
     }
 
-    /// Eine fremde Änderung wurde empfangen: Die eigene Uhr springt mindestens dahinter,
-    /// damit spätere eigene Änderungen auch später einsortiert werden.
-    pub fn empfange(&mut self, fremd: &Zeitstempel, wand_ms: u64) {
-        let neu = wand_ms.max(self.millis).max(fremd.millis);
-        self.zaehler = match (neu == self.millis, neu == fremd.millis) {
-            (true, true) => self.zaehler.max(fremd.zaehler).saturating_add(1),
-            (true, false) => self.zaehler.saturating_add(1),
-            (false, true) => fremd.zaehler.saturating_add(1),
+    /// A change from another device was received: this clock jumps at least behind
+    /// it, so that later changes of this device are also sorted in later.
+    pub fn receive(&mut self, other: &Timestamp, wall_ms: u64) {
+        let new = wall_ms.max(self.millis).max(other.millis);
+        self.counter = match (new == self.millis, new == other.millis) {
+            (true, true) => self.counter.max(other.counter).saturating_add(1),
+            (true, false) => self.counter.saturating_add(1),
+            (false, true) => other.counter.saturating_add(1),
             (false, false) => 0,
         };
-        self.millis = neu;
+        self.millis = new;
     }
 
-    fn stempel(&self) -> Zeitstempel {
-        Zeitstempel {
+    fn timestamp(&self) -> Timestamp {
+        Timestamp {
             millis: self.millis,
-            zaehler: self.zaehler,
-            geraet: self.geraet.clone(),
+            counter: self.counter,
+            device: self.device.clone(),
         }
     }
 }
 
-/// Eine Änderung aus dem Ausgang eines Geräts.
+/// One change from the queue of a device.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Eintrag {
-    pub zeit: Zeitstempel,
-    pub aenderung: Aenderung,
+pub struct Entry {
+    pub time: Timestamp,
+    pub change: Change,
 }
 
-/// Ein Eintrag mit dem Kontext (wer, welcher Modus), in dem er geprüft wird.
+/// An entry with the context (who, which mode) in which it is checked.
 #[derive(Debug, Clone)]
-pub struct Vorgang<'a> {
-    pub eintrag: Eintrag,
-    pub kontext: Kontext<'a>,
+pub struct Operation<'a> {
+    pub entry: Entry,
+    pub context: Context<'a>,
 }
 
-/// Warum ein Eintrag nicht (dauerhaft) übernommen wurde. Als JSON ein Code.
+/// Why an entry was not taken over (for good). In JSON this is a code.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(tag = "code", content = "wert", rename_all = "snake_case")]
-pub enum Konflikt {
-    /// Eine spätere Änderung desselben Felds hat gewonnen (deren Zeitstempel).
-    Ueberholt(Zeitstempel),
-    /// Die Stelle wurde gelöscht; Löschen gewinnt.
-    Geloescht,
-    /// Zeitstempel liegt zu weit in der Zukunft (falsche Geräte-Uhr oder Manipulation).
-    ZeitInDerZukunft,
-    /// Rechte oder Baum-Regeln verbieten die Änderung.
-    Abgelehnt(Ablehnung),
+#[serde(tag = "code", content = "value", rename_all = "snake_case")]
+pub enum Conflict {
+    /// A later change of the same field won (its timestamp).
+    Outdated(Timestamp),
+    /// The position was deleted; delete wins.
+    Deleted,
+    /// The timestamp is too far in the future (wrong device clock or tampering).
+    TimeInFuture,
+    /// Permissions or tree rules forbid the change.
+    Rejected(Rejection),
 }
 
-/// Ergebnis eines Abgleichs: der neue Baum und je Eintrag (nach Zeit sortiert, ohne
-/// doppelt gesendete) das Ergebnis. `Ok(())` = übernommen.
+/// Result of a sync: the new tree and, for each entry (sorted by time, without
+/// entries sent twice), the result. `Ok(())` = taken over.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Abgleich {
-    pub stellen: Vec<Stelle>,
-    pub ergebnisse: Vec<(Zeitstempel, Result<(), Konflikt>)>,
+pub struct Sync {
+    pub positions: Vec<Position>,
+    pub results: Vec<(Timestamp, Result<(), Conflict>)>,
 }
 
-/// Welches Feld einer Stelle eine Änderung schreibt (für „dasselbe Feld“).
+/// Which field of a position a change writes (for "the same field").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum Feld {
-    Leitung,
-    Abteilung,
-    /// Titel, Aufgaben, Symbole und Markierung zusammen (die spätere Bearbeitung gewinnt).
-    Inhalt,
-    /// Die Person einer Stelle (die spätere Bearbeitung gewinnt).
+enum Field {
+    Leader,
+    Department,
+    /// Title, tasks, symbols and marker together (the later edit wins).
+    Content,
+    /// The person of a position (the later edit wins).
     Person,
 }
 
-fn ziel(a: &Aenderung) -> (&str, Option<Feld>) {
-    match a {
-        Aenderung::StelleAnlegen { stelle } => (&stelle.id, None),
-        Aenderung::StelleVerschieben { id, .. } => (id, Some(Feld::Leitung)),
-        Aenderung::StelleZuordnen { id, .. } => (id, Some(Feld::Abteilung)),
-        Aenderung::StelleEntfernen { id } => (id, None),
-        Aenderung::StelleInhalt { id, .. } => (id, Some(Feld::Inhalt)),
-        Aenderung::StellePerson { id, .. } => (id, Some(Feld::Person)),
+fn target(c: &Change) -> (&str, Option<Field>) {
+    match c {
+        Change::CreatePosition { position } => (&position.id, None),
+        Change::MovePosition { id, .. } => (id, Some(Field::Leader)),
+        Change::AssignDepartment { id, .. } => (id, Some(Field::Department)),
+        Change::RemovePosition { id } => (id, None),
+        Change::PositionContent { id, .. } => (id, Some(Field::Content)),
+        Change::PositionPerson { id, .. } => (id, Some(Field::Person)),
     }
 }
 
-/// Führt alle Einträge in den Basis-Baum zusammen. `server_ms` ist die Uhrzeit des Servers.
-pub fn fuehre_zusammen(basis: &[Stelle], vorgaenge: &[Vorgang<'_>], server_ms: u64) -> Abgleich {
-    // 1. Nach Zeitstempel sortieren. Nur **genau gleiche** Vorgänge (gleicher Zeitstempel,
-    //    gleicher Inhalt, gleicher Kontext) gelten als doppelt gesendet und zählen einmal.
-    //    Verschiedene Änderungen mit gleichem Zeitstempel (z. B. zwei Browser-Tabs mit
-    //    derselben Geräte-Kennung) bleiben beide erhalten; ihre Reihenfolge ergibt sich aus
-    //    Inhalt und Kontext – so hängt nichts von der Eingangsreihenfolge ab.
-    let mut sortiert: Vec<(&Vorgang, String, String)> = vorgaenge
+/// Merges all entries into the base tree. `server_ms` is the time of the server.
+pub fn merge(base: &[Position], operations: &[Operation<'_>], server_ms: u64) -> Sync {
+    // 1. Sort by timestamp. Only **exactly equal** operations (same timestamp,
+    //    same content, same context) count as sent twice and count once.
+    //    Different changes with the same timestamp (for example two browser tabs
+    //    with the same device ID) both stay; their order comes from content and
+    //    context – so nothing depends on the order in which they arrived.
+    let mut sorted: Vec<(&Operation, String, String)> = operations
         .iter()
-        .map(|v| (v, json(&v.eintrag.aenderung), format!("{:?}", v.kontext)))
+        .map(|o| (o, json(&o.entry.change), format!("{:?}", o.context)))
         .collect();
-    sortiert.sort_by(|(a, a_inhalt, a_kontext), (b, b_inhalt, b_kontext)| {
-        (&a.eintrag.zeit, a_inhalt, a_kontext).cmp(&(&b.eintrag.zeit, b_inhalt, b_kontext))
+    sorted.sort_by(|(a, a_content, a_context), (b, b_content, b_context)| {
+        (&a.entry.time, a_content, a_context).cmp(&(&b.entry.time, b_content, b_context))
     });
-    sortiert.dedup_by(|b, a| a.0.eintrag.zeit == b.0.eintrag.zeit && a.1 == b.1 && a.2 == b.2);
+    sorted.dedup_by(|b, a| a.0.entry.time == b.0.entry.time && a.1 == b.1 && a.2 == b.2);
 
-    let mut stellen = basis.to_vec();
-    let mut ergebnisse: Vec<(Zeitstempel, Result<(), Konflikt>)> =
-        Vec::with_capacity(sortiert.len());
-    let mut geloescht: HashSet<String> = HashSet::new();
-    // Letzter übernommener Schreibvorgang je (Stelle, Feld): Index in `ergebnisse`.
-    let mut letzter: HashMap<(String, Feld), usize> = HashMap::new();
-    // Übernommene Bearbeitungen je Stelle (für „Löschen gewinnt“ rückwirkend).
-    let mut bearbeitungen: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut positions = base.to_vec();
+    let mut results: Vec<(Timestamp, Result<(), Conflict>)> = Vec::with_capacity(sorted.len());
+    let mut deleted: HashSet<String> = HashSet::new();
+    // Last write taken over per (position, field): index in `results`.
+    let mut last: HashMap<(String, Field), usize> = HashMap::new();
+    // Edits taken over per position (for "delete wins" after the fact).
+    let mut edits: HashMap<String, Vec<usize>> = HashMap::new();
 
-    for (v, _, _) in sortiert {
-        let zeit = v.eintrag.zeit.clone();
-        let aenderung = &v.eintrag.aenderung;
-        if zeit.millis > server_ms.saturating_add(MAX_VORLAUF_MS) {
-            ergebnisse.push((zeit, Err(Konflikt::ZeitInDerZukunft)));
+    for (o, _, _) in sorted {
+        let time = o.entry.time.clone();
+        let change = &o.entry.change;
+        if time.millis > server_ms.saturating_add(MAX_AHEAD_MS) {
+            results.push((time, Err(Conflict::TimeInFuture)));
             continue;
         }
-        let (id, feld) = ziel(aenderung);
-        let ergebnis = match wende_an(&mut stellen, aenderung, v.kontext) {
+        let (id, field) = target(change);
+        let result = match apply(&mut positions, change, o.context) {
             Ok(()) => Ok(()),
-            // Die Stelle fehlt, weil sie gelöscht wurde: Löschen gewinnt.
-            Err(Ablehnung::Ungueltig(Fehler::UnbekannteStelle(x))) if geloescht.contains(&x) => {
-                Err(Konflikt::Geloescht)
+            // The position is missing because it was deleted: delete wins.
+            Err(Rejection::Invalid(TreeError::UnknownPosition(x))) if deleted.contains(&x) => {
+                Err(Conflict::Deleted)
             }
-            Err(a) => Err(Konflikt::Abgelehnt(a)),
+            Err(r) => Err(Conflict::Rejected(r)),
         };
-        let index = ergebnisse.len();
-        if ergebnis.is_ok() {
-            match (aenderung, feld) {
-                (Aenderung::StelleEntfernen { .. }, _) => {
-                    geloescht.insert(id.to_string());
-                    // Frühere Bearbeitungen dieser Stelle sind mit dem Löschen hinfällig.
-                    for &i in bearbeitungen.get(id).into_iter().flatten() {
-                        ergebnisse[i].1 = Err(Konflikt::Geloescht);
+        let index = results.len();
+        if result.is_ok() {
+            match (change, field) {
+                (Change::RemovePosition { .. }, _) => {
+                    deleted.insert(id.to_string());
+                    // Earlier edits of this position no longer count once it is deleted.
+                    for &i in edits.get(id).into_iter().flatten() {
+                        results[i].1 = Err(Conflict::Deleted);
                     }
                 }
-                (_, Some(feld)) => {
-                    if let Some(vorher) = letzter.insert((id.to_string(), feld), index) {
-                        ergebnisse[vorher].1 = Err(Konflikt::Ueberholt(zeit.clone()));
+                (_, Some(field)) => {
+                    if let Some(before) = last.insert((id.to_string(), field), index) {
+                        results[before].1 = Err(Conflict::Outdated(time.clone()));
                     }
-                    bearbeitungen.entry(id.to_string()).or_default().push(index);
+                    edits.entry(id.to_string()).or_default().push(index);
                 }
                 _ => {}
             }
         }
-        ergebnisse.push((zeit, ergebnis));
+        results.push((time, result));
     }
-    Abgleich {
-        stellen,
-        ergebnisse,
-    }
+    Sync { positions, results }
 }
 
-fn json(a: &Aenderung) -> String {
-    serde_json::to_string(a).unwrap_or_default()
+fn json(c: &Change) -> String {
+    serde_json::to_string(c).unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rechte::{Akteur, Datenquelle, Rolle};
+    use crate::permissions::{Actor, DataSource, Role};
 
-    fn z(millis: u64, geraet: &str) -> Zeitstempel {
-        Zeitstempel {
+    fn t(millis: u64, device: &str) -> Timestamp {
+        Timestamp {
             millis,
-            zaehler: 0,
-            geraet: geraet.into(),
+            counter: 0,
+            device: device.into(),
         }
     }
 
-    fn basis() -> Vec<Stelle> {
-        let mut kl = Stelle::neu("kl", Some("sl"));
-        kl.abteilung = Some("kita".into());
+    fn base() -> Vec<Position> {
+        let mut kl = Position::new("kl", Some("sl"));
+        kl.department = Some("kita".into());
         vec![
-            Stelle::neu("sl", None),
+            Position::new("sl", None),
             kl,
-            Stelle::neu("er", Some("kl")),
-            Stelle::neu("gl", Some("sl")),
+            Position::new("er", Some("kl")),
+            Position::new("gl", Some("sl")),
         ]
     }
 
-    fn vorgang<'a>(
-        zeit: Zeitstempel,
-        aenderung: Aenderung,
-        rolle: &'a Rolle,
-        modus: Datenquelle,
-    ) -> Vorgang<'a> {
-        Vorgang {
-            eintrag: Eintrag { zeit, aenderung },
-            kontext: Kontext {
-                akteur: Akteur::Nutzer(rolle),
-                modus,
+    fn operation<'a>(
+        time: Timestamp,
+        change: Change,
+        role: &'a Role,
+        mode: DataSource,
+    ) -> Operation<'a> {
+        Operation {
+            entry: Entry { time, change },
+            context: Context {
+                actor: Actor::User(role),
+                mode,
             },
         }
     }
 
-    fn verschiebe(id: &str, nach: &str) -> Aenderung {
-        Aenderung::StelleVerschieben {
+    fn move_to(id: &str, to: &str) -> Change {
+        Change::MovePosition {
             id: id.into(),
-            neue_leitung: Some(nach.into()),
+            new_leader: Some(to.into()),
         }
     }
 
     #[test]
-    fn uhr_steigt_immer_auch_wenn_die_wanduhr_zurueckgeht() {
-        let mut uhr = Uhr::neu("a");
-        let t1 = uhr.jetzt(1000);
-        let t2 = uhr.jetzt(900); // Uhr wurde zurückgestellt
-        let t3 = uhr.jetzt(1000);
+    fn clock_always_rises_even_if_wall_clock_goes_back() {
+        let mut clock = Clock::new("a");
+        let t1 = clock.now(1000);
+        let t2 = clock.now(900); // the clock was set back
+        let t3 = clock.now(1000);
         assert!(t1 < t2 && t2 < t3);
-        assert_eq!((t2.millis, t2.zaehler), (1000, 1));
+        assert_eq!((t2.millis, t2.counter), (1000, 1));
     }
 
     #[test]
-    fn uhr_springt_hinter_empfangene_zeitstempel() {
-        let mut a = Uhr::neu("a");
-        let mut b = Uhr::neu("b");
-        let von_b = b.jetzt(5000); // b geht vor
-        a.empfange(&von_b, 1000);
-        let antwort = a.jetzt(1000);
+    fn clock_jumps_behind_received_timestamps() {
+        let mut a = Clock::new("a");
+        let mut b = Clock::new("b");
+        let from_b = b.now(5000); // b is ahead
+        a.receive(&from_b, 1000);
+        let answer = a.now(1000);
         assert!(
-            antwort > von_b,
-            "Antwort muss nach dem Gesehenen einsortiert werden"
+            answer > from_b,
+            "the answer must be sorted in after what was seen"
         );
     }
 
     #[test]
-    fn verschiedene_felder_bleiben_beide() {
-        let r = Rolle::admin();
-        let v = [
-            vorgang(z(1, "a"), verschiebe("er", "sl"), &r, Datenquelle::Manuell),
-            vorgang(
-                z(2, "b"),
-                Aenderung::StelleZuordnen {
+    fn different_fields_both_stay() {
+        let r = Role::admin();
+        let ops = [
+            operation(t(1, "a"), move_to("er", "sl"), &r, DataSource::Manual),
+            operation(
+                t(2, "b"),
+                Change::AssignDepartment {
                     id: "er".into(),
-                    abteilung: Some("kita".into()),
+                    department: Some("kita".into()),
                 },
                 &r,
-                Datenquelle::Manuell,
+                DataSource::Manual,
             ),
         ];
-        let e = fuehre_zusammen(&basis(), &v, 10);
-        assert!(
-            e.ergebnisse.iter().all(|(_, r)| r.is_ok()),
-            "{:?}",
-            e.ergebnisse
-        );
-        let er = e.stellen.iter().find(|s| s.id == "er").unwrap();
+        let s = merge(&base(), &ops, 10);
+        assert!(s.results.iter().all(|(_, r)| r.is_ok()), "{:?}", s.results);
+        let er = s.positions.iter().find(|p| p.id == "er").unwrap();
         assert_eq!(
-            (er.geleitet_von.as_deref(), er.abteilung.as_deref()),
+            (er.led_by.as_deref(), er.department.as_deref()),
             (Some("sl"), Some("kita"))
         );
     }
 
     #[test]
-    fn dasselbe_feld_spaetere_gewinnt() {
-        let r = Rolle::admin();
-        let v = [
-            vorgang(z(2, "b"), verschiebe("er", "gl"), &r, Datenquelle::Manuell),
-            vorgang(z(1, "a"), verschiebe("er", "sl"), &r, Datenquelle::Manuell),
+    fn same_field_later_one_wins() {
+        let r = Role::admin();
+        let ops = [
+            operation(t(2, "b"), move_to("er", "gl"), &r, DataSource::Manual),
+            operation(t(1, "a"), move_to("er", "sl"), &r, DataSource::Manual),
         ];
-        let e = fuehre_zusammen(&basis(), &v, 10);
+        let s = merge(&base(), &ops, 10);
         assert_eq!(
-            e.ergebnisse[0],
-            (z(1, "a"), Err(Konflikt::Ueberholt(z(2, "b"))))
+            s.results[0],
+            (t(1, "a"), Err(Conflict::Outdated(t(2, "b"))))
         );
-        assert_eq!(e.ergebnisse[1], (z(2, "b"), Ok(())));
+        assert_eq!(s.results[1], (t(2, "b"), Ok(())));
         assert_eq!(
-            e.stellen
+            s.positions
                 .iter()
-                .find(|s| s.id == "er")
+                .find(|p| p.id == "er")
                 .unwrap()
-                .geleitet_von
+                .led_by
                 .as_deref(),
             Some("gl")
         );
     }
 
     #[test]
-    fn loeschen_gewinnt_davor_und_danach() {
-        let r = Rolle::admin();
-        let v = [
-            vorgang(z(1, "a"), verschiebe("er", "gl"), &r, Datenquelle::Manuell),
-            vorgang(
-                z(2, "b"),
-                Aenderung::StelleEntfernen { id: "er".into() },
+    fn delete_wins_before_and_after() {
+        let r = Role::admin();
+        let ops = [
+            operation(t(1, "a"), move_to("er", "gl"), &r, DataSource::Manual),
+            operation(
+                t(2, "b"),
+                Change::RemovePosition { id: "er".into() },
                 &r,
-                Datenquelle::Manuell,
+                DataSource::Manual,
             ),
-            vorgang(
-                z(3, "a"),
-                Aenderung::StelleZuordnen {
+            operation(
+                t(3, "a"),
+                Change::AssignDepartment {
                     id: "er".into(),
-                    abteilung: None,
+                    department: None,
                 },
                 &r,
-                Datenquelle::Manuell,
+                DataSource::Manual,
             ),
         ];
-        let e = fuehre_zusammen(&basis(), &v, 10);
-        assert_eq!(e.ergebnisse[0].1, Err(Konflikt::Geloescht));
-        assert_eq!(e.ergebnisse[1].1, Ok(()));
-        assert_eq!(e.ergebnisse[2].1, Err(Konflikt::Geloescht));
-        assert!(e.stellen.iter().all(|s| s.id != "er"));
+        let s = merge(&base(), &ops, 10);
+        assert_eq!(s.results[0].1, Err(Conflict::Deleted));
+        assert_eq!(s.results[1].1, Ok(()));
+        assert_eq!(s.results[2].1, Err(Conflict::Deleted));
+        assert!(s.positions.iter().all(|p| p.id != "er"));
     }
 
     #[test]
-    fn kreis_und_synchronisierter_modus_werden_abgelehnt() {
-        let r = Rolle::admin();
-        let v = [
-            vorgang(z(1, "a"), verschiebe("sl", "er"), &r, Datenquelle::Manuell),
-            vorgang(
-                z(2, "a"),
-                verschiebe("gl", "kl"),
-                &r,
-                Datenquelle::Synchronisiert,
-            ),
+    fn cycle_and_synced_mode_are_rejected() {
+        let r = Role::admin();
+        let ops = [
+            operation(t(1, "a"), move_to("sl", "er"), &r, DataSource::Manual),
+            operation(t(2, "a"), move_to("gl", "kl"), &r, DataSource::Synced),
         ];
-        let e = fuehre_zusammen(&basis(), &v, 10);
+        let s = merge(&base(), &ops, 10);
         let json = serde_json::to_value(
-            e.ergebnisse
+            s.results
                 .iter()
                 .map(|(_, r)| r.clone().err())
                 .collect::<Vec<_>>(),
         )
         .unwrap();
-        assert_eq!(json[0]["code"], "abgelehnt");
-        assert_eq!(json[0]["wert"]["code"], "kreis");
-        assert_eq!(json[1]["wert"]["code"], "gesperrt_durch_synchronisation");
-        assert_eq!(e.stellen, basis());
+        assert_eq!(json[0]["code"], "rejected");
+        assert_eq!(json[0]["value"]["code"], "cycle");
+        assert_eq!(json[1]["value"]["code"], "locked_by_sync");
+        assert_eq!(s.positions, base());
     }
 
     #[test]
-    fn zeitstempel_aus_der_zukunft_gewinnt_nicht() {
-        let r = Rolle::admin();
-        let v = [
-            vorgang(
-                z(MAX_VORLAUF_MS + 11, "boese"),
-                verschiebe("er", "gl"),
+    fn timestamp_from_the_future_does_not_win() {
+        let r = Role::admin();
+        let ops = [
+            operation(
+                t(MAX_AHEAD_MS + 11, "hostile"),
+                move_to("er", "gl"),
                 &r,
-                Datenquelle::Manuell,
+                DataSource::Manual,
             ),
-            vorgang(z(5, "a"), verschiebe("er", "sl"), &r, Datenquelle::Manuell),
+            operation(t(5, "a"), move_to("er", "sl"), &r, DataSource::Manual),
         ];
-        let e = fuehre_zusammen(&basis(), &v, 10);
-        assert_eq!(e.ergebnisse[1].1, Err(Konflikt::ZeitInDerZukunft));
+        let s = merge(&base(), &ops, 10);
+        assert_eq!(s.results[1].1, Err(Conflict::TimeInFuture));
         assert_eq!(
-            e.stellen
+            s.positions
                 .iter()
-                .find(|s| s.id == "er")
+                .find(|p| p.id == "er")
                 .unwrap()
-                .geleitet_von
+                .led_by
                 .as_deref(),
             Some("sl")
         );
     }
 
     #[test]
-    fn doppelt_gesendetes_zaehlt_einmal() {
-        let r = Rolle::admin();
-        let neu = Aenderung::StelleAnlegen {
-            stelle: Stelle::neu("neu", Some("sl")),
+    fn sent_twice_counts_once() {
+        let r = Role::admin();
+        let new = Change::CreatePosition {
+            position: Position::new("new", Some("sl")),
         };
-        let v = [
-            vorgang(z(1, "a"), neu.clone(), &r, Datenquelle::Manuell),
-            vorgang(z(1, "a"), neu, &r, Datenquelle::Manuell),
+        let ops = [
+            operation(t(1, "a"), new.clone(), &r, DataSource::Manual),
+            operation(t(1, "a"), new, &r, DataSource::Manual),
         ];
-        let e = fuehre_zusammen(&basis(), &v, 10);
-        assert_eq!(e.ergebnisse, vec![(z(1, "a"), Ok(()))]);
+        let s = merge(&base(), &ops, 10);
+        assert_eq!(s.results, vec![(t(1, "a"), Ok(()))]);
     }
 
     #[test]
-    fn gleiche_zeit_verschiedene_aenderungen_bleiben_beide() {
-        // Hinweis aus dem Code-Review: zwei Tabs mit derselben Geräte-Kennung.
-        let r = Rolle::admin();
-        let a = Aenderung::StelleAnlegen {
-            stelle: Stelle::neu("tab1", Some("sl")),
+    fn same_time_different_changes_both_stay() {
+        // Note from the code review: two tabs with the same device ID.
+        let r = Role::admin();
+        let a = Change::CreatePosition {
+            position: Position::new("tab1", Some("sl")),
         };
-        let b = Aenderung::StelleAnlegen {
-            stelle: Stelle::neu("tab2", Some("sl")),
+        let b = Change::CreatePosition {
+            position: Position::new("tab2", Some("sl")),
         };
-        for v in [
+        for ops in [
             [
-                vorgang(z(1, "a"), a.clone(), &r, Datenquelle::Manuell),
-                vorgang(z(1, "a"), b.clone(), &r, Datenquelle::Manuell),
+                operation(t(1, "a"), a.clone(), &r, DataSource::Manual),
+                operation(t(1, "a"), b.clone(), &r, DataSource::Manual),
             ],
             [
-                vorgang(z(1, "a"), b.clone(), &r, Datenquelle::Manuell),
-                vorgang(z(1, "a"), a.clone(), &r, Datenquelle::Manuell),
+                operation(t(1, "a"), b.clone(), &r, DataSource::Manual),
+                operation(t(1, "a"), a.clone(), &r, DataSource::Manual),
             ],
         ] {
-            let e = fuehre_zusammen(&basis(), &v, 10);
-            assert_eq!(e.ergebnisse.len(), 2);
+            let s = merge(&base(), &ops, 10);
+            assert_eq!(s.results.len(), 2);
             assert!(
-                e.stellen.iter().any(|s| s.id == "tab1")
-                    && e.stellen.iter().any(|s| s.id == "tab2")
+                s.positions.iter().any(|p| p.id == "tab1")
+                    && s.positions.iter().any(|p| p.id == "tab2")
             );
         }
     }
 
     #[test]
-    fn gleicher_vorgang_mit_anderem_kontext_haengt_nicht_von_der_reihenfolge_ab() {
-        let admin = Rolle::admin();
-        let leser = Rolle::lesen();
-        let x = verschiebe("er", "gl");
-        let v1 = [
-            vorgang(z(1, "a"), x.clone(), &admin, Datenquelle::Manuell),
-            vorgang(z(1, "a"), x.clone(), &leser, Datenquelle::Manuell),
+    fn same_operation_with_other_context_does_not_depend_on_order() {
+        let admin = Role::admin();
+        let reader = Role::read();
+        let x = move_to("er", "gl");
+        let ops1 = [
+            operation(t(1, "a"), x.clone(), &admin, DataSource::Manual),
+            operation(t(1, "a"), x.clone(), &reader, DataSource::Manual),
         ];
-        let v2 = [v1[1].clone(), v1[0].clone()];
-        assert_eq!(
-            fuehre_zusammen(&basis(), &v1, 10),
-            fuehre_zusammen(&basis(), &v2, 10)
-        );
+        let ops2 = [ops1[1].clone(), ops1[0].clone()];
+        assert_eq!(merge(&base(), &ops1, 10), merge(&base(), &ops2, 10));
     }
 
     #[test]
-    fn eintrag_als_json() {
-        let e: Eintrag = serde_json::from_str(
-            r#"{"zeit":{"millis":1,"zaehler":0,"geraet":"tablet"},"aenderung":{"art":"stelle_entfernen","id":"er"}}"#,
+    fn entry_as_json() {
+        let e: Entry = serde_json::from_str(
+            r#"{"time":{"millis":1,"counter":0,"device":"tablet"},"change":{"type":"remove_position","id":"er"}}"#,
         )
         .unwrap();
-        assert_eq!(e.zeit, z(1, "tablet"));
-        assert!(serde_json::from_str::<Eintrag>(r#"{"zeit":{"millis":1,"zaehler":0,"geraet":"x","sieger":true},"aenderung":{"art":"stelle_entfernen","id":"er"}}"#).is_err());
+        assert_eq!(e.time, t(1, "tablet"));
+        assert!(serde_json::from_str::<Entry>(r#"{"time":{"millis":1,"counter":0,"device":"x","winner":true},"change":{"type":"remove_position","id":"er"}}"#).is_err());
     }
 }

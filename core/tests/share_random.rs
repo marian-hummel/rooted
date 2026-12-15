@@ -1,15 +1,15 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Zufallstests für öffentliche Freigabe-Links: Über viele zufällige Einrichtungen und
-// Link-Einstellungen hinweg darf NIE etwas im Ergebnis stehen, das nicht freigegeben ist.
-// Jeder Wert trägt eine eindeutige Markierung, damit man im JSON danach suchen kann.
+// Random tests for public share links: across many random organizations and link
+// settings, the result must NEVER contain anything that was not shared.
+// Every value carries a unique marker so that we can search for it in the JSON.
 
-use rooted_core::freigabe::*;
+use rooted_core::share::*;
 
-struct Zufall(u64);
-impl Zufall {
-    fn naechste(&mut self) -> u64 {
+struct Random(u64);
+impl Random {
+    fn next(&mut self) -> u64 {
         let mut x = self.0;
         x ^= x << 13;
         x ^= x >> 7;
@@ -17,165 +17,169 @@ impl Zufall {
         self.0 = x;
         x
     }
-    fn bis(&mut self, grenze: usize) -> usize {
-        (self.naechste() % grenze as u64) as usize
+    fn below(&mut self, limit: usize) -> usize {
+        (self.next() % limit as u64) as usize
     }
-    fn ja(&mut self) -> bool {
-        self.bis(2) == 0
+    fn yes(&mut self) -> bool {
+        self.below(2) == 0
     }
 }
 
-const ABTEILUNGEN: [&str; 3] = ["abtA", "abtB", "abtC"];
+const DEPARTMENTS: [&str; 3] = ["deptA", "deptB", "deptC"];
 
-fn zufallsdaten(z: &mut Zufall) -> Daten {
-    let n = 1 + z.bis(25);
-    let stellen = (0..n)
-        .map(|i| StelleDaten {
+fn random_data(r: &mut Random) -> Data {
+    let n = 1 + r.below(25);
+    let positions = (0..n)
+        .map(|i| PositionData {
             id: format!("st{i}"),
-            // Leitung zufällig, auch fehlerhaft (Kreise, unbekannte Kennungen).
-            geleitet_von: match z.bis(4) {
+            // Random leader, also broken ones (cycles, unknown IDs).
+            led_by: match r.below(4) {
                 0 => None,
-                1 => Some(format!("unbekannt{i}")),
-                _ => Some(format!("st{}", z.bis(n))),
+                1 => Some(format!("unknown{i}")),
+                _ => Some(format!("st{}", r.below(n))),
             },
-            abteilung_id: if z.bis(4) == 0 {
+            department_id: if r.below(4) == 0 {
                 None
             } else {
-                Some(ABTEILUNGEN[z.bis(3)].to_string())
+                Some(DEPARTMENTS[r.below(3)].to_string())
             },
-            titel_i18n: format!(r#"{{"de":"TITELDE{i}X","en":"TITELEN{i}X"}}"#),
-            sortierung: z.bis(5) as i64,
+            title_i18n: format!(r#"{{"de":"TITLEDE{i}X","en":"TITLEEN{i}X"}}"#),
+            sort_order: r.below(5) as i64,
         })
         .collect();
-    let m = z.bis(20);
-    let personen = (0..m)
-        .map(|i| PersonDaten {
+    let m = r.below(20);
+    let people = (0..m)
+        .map(|i| PersonData {
             id: format!("pe{i}"),
-            vorname: format!("VOR{i}X"),
-            nachname: format!("NACH{i}X"),
-            foto_datei: z.ja().then(|| format!("FOTO{i}X")),
-            aktiv: z.bis(5) != 0,
-            oeffentlich_erlaubt: z.ja(),
+            first_name: format!("FIRST{i}X"),
+            last_name: format!("LAST{i}X"),
+            photo_file: r.yes().then(|| format!("PHOTO{i}X")),
+            active: r.below(5) != 0,
+            public_allowed: r.yes(),
         })
         .collect();
-    let besetzungen = (0..z.bis(30))
+    let assignments = (0..r.below(30))
         .filter(|_| m > 0)
-        .map(|_| BesetzungDaten {
-            stelle_id: format!("st{}", z.bis(n)),
-            person_id: format!("pe{}", z.bis(m)),
+        .map(|_| AssignmentData {
+            position_id: format!("st{}", r.below(n)),
+            person_id: format!("pe{}", r.below(m)),
         })
         .collect();
-    let abteilungen = ABTEILUNGEN
+    let departments = DEPARTMENTS
         .iter()
-        .map(|a| AbteilungDaten {
-            id: a.to_string(),
-            name_i18n: format!(r#"{{"de":"NAME{a}X"}}"#),
-            farbe: None,
+        .map(|d| DepartmentData {
+            id: d.to_string(),
+            name_i18n: format!(r#"{{"de":"NAME{d}X"}}"#),
+            color: None,
         })
         .collect();
-    Daten {
-        stellen,
-        personen,
-        besetzungen,
-        abteilungen,
+    Data {
+        positions,
+        people,
+        assignments,
+        departments,
     }
 }
 
-fn zufallsfreigabe(z: &mut Zufall) -> Freigabe {
-    Freigabe {
-        abteilungen: z.ja().then(|| {
-            ABTEILUNGEN
+fn random_share(r: &mut Random) -> Share {
+    Share {
+        departments: r.yes().then(|| {
+            DEPARTMENTS
                 .iter()
-                .filter(|_| z.ja())
-                .map(|a| a.to_string())
+                .filter(|_| r.yes())
+                .map(|d| d.to_string())
                 .collect()
         }),
-        felder: Felder {
-            namen: [Namen::Voll, Namen::NurVorname, Namen::Aus][z.bis(3)],
-            positionen: z.ja(),
-            bilder: z.ja(),
-            abteilungsnamen: z.ja(),
-            unbesetzte_stellen: z.ja(),
+        fields: Fields {
+            names: [
+                NameDisplay::Full,
+                NameDisplay::FirstNameOnly,
+                NameDisplay::Hidden,
+            ][r.below(3)],
+            position_titles: r.yes(),
+            photos: r.yes(),
+            department_names: r.yes(),
+            empty_positions: r.yes(),
         },
-        sprachen: z.ja().then(|| vec!["de".to_string()]),
-        ablauf_unix: None,
-        widerrufen: false,
+        languages: r.yes().then(|| vec!["de".to_string()]),
+        expires_at_unix: None,
+        revoked: false,
     }
 }
 
 #[test]
-fn ausgeblendete_daten_verlassen_nie_den_server() {
-    for startwert in 1..=3000u64 {
-        let mut z = Zufall(startwert.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
-        let daten = zufallsdaten(&mut z);
-        let f = zufallsfreigabe(&mut z);
-        let ansicht = oeffentliche_ansicht(&f, &daten, 0).expect("Link ist gültig");
-        let json = serde_json::to_string(&ansicht).unwrap();
-        let fall = format!("Startwert {startwert}, Freigabe {f:?}");
+fn hidden_data_never_leaves_the_server() {
+    for seed in 1..=3000u64 {
+        let mut r = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+        let data = random_data(&mut r);
+        let s = random_share(&mut r);
+        let view = public_view(&s, &data, 0).expect("link is valid");
+        let json = serde_json::to_string(&view).unwrap();
+        let case = format!("seed {seed}, share {s:?}");
 
-        for (i, p) in daten.personen.iter().enumerate() {
-            let sichtbar = p.aktiv && p.oeffentlich_erlaubt;
-            let (vor, nach, foto) = (format!("VOR{i}X"), format!("NACH{i}X"), format!("FOTO{i}X"));
-            let vor_ok = sichtbar && f.felder.namen != Namen::Aus;
-            let nach_ok = sichtbar && f.felder.namen == Namen::Voll;
-            let foto_ok = sichtbar && f.felder.bilder;
+        for (i, p) in data.people.iter().enumerate() {
+            let visible = p.active && p.public_allowed;
+            let (first, last, photo) = (
+                format!("FIRST{i}X"),
+                format!("LAST{i}X"),
+                format!("PHOTO{i}X"),
+            );
+            let first_ok = visible && s.fields.names != NameDisplay::Hidden;
+            let last_ok = visible && s.fields.names == NameDisplay::Full;
+            let photo_ok = visible && s.fields.photos;
             assert!(
-                vor_ok || !json.contains(&vor),
-                "Vorname {vor} durchgerutscht – {fall}"
+                first_ok || !json.contains(&first),
+                "first name {first} slipped through – {case}"
             );
             assert!(
-                nach_ok || !json.contains(&nach),
-                "Nachname {nach} durchgerutscht – {fall}"
+                last_ok || !json.contains(&last),
+                "last name {last} slipped through – {case}"
             );
             assert!(
-                foto_ok || !json.contains(&foto),
-                "Foto {foto} durchgerutscht – {fall}"
+                photo_ok || !json.contains(&photo),
+                "photo {photo} slipped through – {case}"
             );
-            // Personen-Kennungen werden nie ausgeliefert.
-            assert!(!json.contains(&format!("\"pe{i}\"")), "{fall}");
+            // Person IDs are never delivered.
+            assert!(!json.contains(&format!("\"pe{i}\"")), "{case}");
         }
-        if !f.felder.positionen {
+        if !s.fields.position_titles {
             assert!(
-                !json.contains("TITEL"),
-                "Positionen durchgerutscht – {fall}"
-            );
-        }
-        if f.sprachen.is_some() {
-            assert!(
-                !json.contains("TITELEN"),
-                "nicht freigegebene Sprache – {fall}"
+                !json.contains("TITLE"),
+                "position titles slipped through – {case}"
             );
         }
-        if !f.felder.abteilungsnamen {
+        if s.languages.is_some() {
             assert!(
-                !json.contains("NAMEabt"),
-                "Abteilungsnamen durchgerutscht – {fall}"
+                !json.contains("TITLEEN"),
+                "language that was not shared – {case}"
+            );
+        }
+        if !s.fields.department_names {
+            assert!(
+                !json.contains("NAMEdept"),
+                "department names slipped through – {case}"
             );
         }
 
-        let ids: Vec<&str> = ansicht.stellen.iter().map(|s| s.id.as_str()).collect();
-        for s in &ansicht.stellen {
-            // Nur freigegebene Abteilungen.
-            if let Some(auswahl) = &f.abteilungen {
+        let ids: Vec<&str> = view.positions.iter().map(|p| p.id.as_str()).collect();
+        for p in &view.positions {
+            // Only shared departments.
+            if let Some(choice) = &s.departments {
                 assert!(
-                    s.abteilung_id.as_ref().is_some_and(|a| auswahl.contains(a)),
-                    "{fall}"
+                    p.department_id.as_ref().is_some_and(|d| choice.contains(d)),
+                    "{case}"
                 );
             }
-            // Leitung zeigt immer auf eine ausgelieferte Stelle (keine Hinweise auf Verborgenes).
-            if let Some(l) = &s.geleitet_von {
-                assert_ne!(l, &s.id, "Stelle leitet sich selbst – {fall}");
+            // The leader always points to a delivered position (no hints at hidden ones).
+            if let Some(l) = &p.led_by {
+                assert_ne!(l, &p.id, "position leads itself – {case}");
                 assert!(
                     ids.contains(&l.as_str()),
-                    "Leitung {l} zeigt auf Verborgenes – {fall}"
+                    "leader {l} points to something hidden – {case}"
                 );
             }
-            if !f.felder.unbesetzte_stellen {
-                assert!(
-                    !s.personen.is_empty(),
-                    "unbesetzte Stelle {} – {fall}",
-                    s.id
-                );
+            if !s.fields.empty_positions {
+                assert!(!p.people.is_empty(), "empty position {} – {case}", p.id);
             }
         }
     }

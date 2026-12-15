@@ -1,64 +1,64 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Erscheinungsbild: Farben prüfen, damit Texte lesbar bleiben (Barrierefreiheit).
+//! Appearance: check colors so that texts stay readable (accessibility).
 //!
-//! Grundlage sind die Formeln der WCAG 2.x (relative Leuchtdichte, Kontrastverhältnis).
-//! Geprüft werden die Farbpaare, die die App wirklich verwendet:
+//! The basis are the formulas of WCAG 2.x (relative luminance, contrast ratio).
+//! We check the color pairs the app really uses:
 //!
-//! | Paar                    | Mindestwert | WCAG-Regel                                   |
-//! |-------------------------|-------------|----------------------------------------------|
-//! | Text auf Hintergrund    | 4,5 : 1     | 1.4.3 Kontrast (normaler Text, Stufe AA)     |
-//! | Akzent auf Hintergrund  | 3 : 1       | 1.4.11 Kontrast von Bedienelementen (AA)     |
-//! | Weiße Schrift auf Akzent| 4,5 : 1     | 1.4.3 – Knöpfe der App sind weiß beschriftet |
+//! | Pair                     | Minimum | WCAG rule                                   |
+//! |--------------------------|---------|---------------------------------------------|
+//! | Text on background       | 4.5 : 1 | 1.4.3 Contrast (normal text, level AA)      |
+//! | Accent on background     | 3 : 1   | 1.4.11 Non-text contrast (AA)               |
+//! | White text on accent     | 4.5 : 1 | 1.4.3 – the app's buttons have white text   |
 //!
-//! Die Linien des Baums werden bewusst nicht geprüft: Die Zuordnung ist auch ohne sie
-//! durch die Anordnung erkennbar, und dezente Linien sind gewollt (Annahme, siehe
+//! The lines of the tree are not checked on purpose: you can see who belongs where
+//! from the layout even without them, and subtle lines are wanted (assumption, see
 //! docs/entstehung.md).
 //!
-//! Ergebnisse kommen als Codes (`{"code":"kontrast_zu_gering", …}`), damit die
-//! Oberfläche sie in jede Sprache übersetzen kann.
+//! Results come as codes (`{"code":"contrast_too_low", …}`) so that the app
+//! can translate them into any language.
 
 use serde::Serialize;
 
-/// Eine Farbe in 8-Bit-Kanälen.
+/// A color with 8-bit channels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Farbe {
+pub struct Color {
     pub r: u8,
     pub g: u8,
     pub b: u8,
 }
 
-impl Farbe {
-    /// Liest `#rgb` oder `#rrggbb` (Groß-/Kleinschreibung egal). Alles andere – auch
-    /// Farbnamen, Transparenz oder Leerzeichen – wird abgelehnt statt still ersetzt.
-    pub fn aus_hex(text: &str) -> Option<Farbe> {
+impl Color {
+    /// Reads `#rgb` or `#rrggbb` (upper or lower case). Everything else – also
+    /// color names, transparency or spaces – is rejected instead of silently replaced.
+    pub fn from_hex(text: &str) -> Option<Color> {
         let hex = text.strip_prefix('#')?;
         if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
         }
-        let kanal = |s: &str| u8::from_str_radix(s, 16).ok();
+        let channel = |s: &str| u8::from_str_radix(s, 16).ok();
         match hex.len() {
             3 => {
-                // #abc ist die Kurzform von #aabbcc.
-                let doppelt = |i: usize| kanal(&hex[i..i + 1].repeat(2));
-                Some(Farbe {
-                    r: doppelt(0)?,
-                    g: doppelt(1)?,
-                    b: doppelt(2)?,
+                // #abc is the short form of #aabbcc.
+                let doubled = |i: usize| channel(&hex[i..i + 1].repeat(2));
+                Some(Color {
+                    r: doubled(0)?,
+                    g: doubled(1)?,
+                    b: doubled(2)?,
                 })
             }
-            6 => Some(Farbe {
-                r: kanal(&hex[0..2])?,
-                g: kanal(&hex[2..4])?,
-                b: kanal(&hex[4..6])?,
+            6 => Some(Color {
+                r: channel(&hex[0..2])?,
+                g: channel(&hex[2..4])?,
+                b: channel(&hex[4..6])?,
             }),
             _ => None,
         }
     }
 
-    /// Relative Leuchtdichte nach WCAG (0 = Schwarz, 1 = Weiß).
-    pub fn leuchtdichte(self) -> f64 {
+    /// Relative luminance as defined by WCAG (0 = black, 1 = white).
+    pub fn luminance(self) -> f64 {
         let linear = |k: u8| {
             let c = f64::from(k) / 255.0;
             if c <= 0.04045 {
@@ -71,136 +71,142 @@ impl Farbe {
     }
 }
 
-/// Kontrastverhältnis zweier Farben (1,0 bis 21,0), unabhängig von der Reihenfolge.
-pub fn kontrast(a: Farbe, b: Farbe) -> f64 {
-    let (la, lb) = (a.leuchtdichte(), b.leuchtdichte());
-    let (hell, dunkel) = if la >= lb { (la, lb) } else { (lb, la) };
-    (hell + 0.05) / (dunkel + 0.05)
+/// Contrast ratio of two colors (1.0 to 21.0), no matter in which order.
+pub fn contrast(a: Color, b: Color) -> f64 {
+    let (la, lb) = (a.luminance(), b.luminance());
+    let (light, dark) = if la >= lb { (la, lb) } else { (lb, la) };
+    (light + 0.05) / (dark + 0.05)
 }
 
-/// Die Farben eines Erscheinungsbilds, wie die App sie speichert (Hex-Texte).
+/// The colors of an appearance, as the app stores them (hex texts).
 #[derive(Debug, Clone, Copy)]
-pub struct Farben<'a> {
+pub struct Colors<'a> {
     pub text: &'a str,
-    pub hintergrund: &'a str,
-    pub akzent: &'a str,
+    pub background: &'a str,
+    pub accent: &'a str,
 }
 
-/// Welche Farbe eines Paars gemeint ist.
+/// Which color of a pair is meant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Rolle {
+pub enum ColorRole {
     Text,
-    Hintergrund,
-    Akzent,
-    /// Die weiße Schrift auf Akzent-Knöpfen (fest in der App, siehe `globals.css`).
-    KnopfSchrift,
+    Background,
+    Accent,
+    /// The white text on accent buttons (fixed in the app, see `globals.css`).
+    ButtonText,
 }
 
-/// Ein Befund der Prüfung. Leere Liste = alles in Ordnung.
+/// One finding of the check. Empty list = everything is fine.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(tag = "code", content = "wert", rename_all = "snake_case")]
-pub enum Befund {
-    /// Die Farbangabe ist kein gültiges `#rgb`/`#rrggbb`.
-    UngueltigeFarbe(Rolle),
-    /// Der Kontrast eines Paars liegt unter dem Mindestwert.
-    KontrastZuGering {
-        vordergrund: Rolle,
-        hintergrund: Rolle,
-        /// Auf zwei Nachkommastellen abgerundet (abrunden, damit 4,499 nicht als 4,5 erscheint).
-        verhaeltnis: f64,
-        mindestens: f64,
+#[serde(tag = "code", content = "value", rename_all = "snake_case")]
+pub enum Finding {
+    /// The color is not a valid `#rgb`/`#rrggbb`.
+    InvalidColor(ColorRole),
+    /// The contrast of a pair is below the minimum.
+    ContrastTooLow {
+        foreground: ColorRole,
+        background: ColorRole,
+        /// Rounded down to two decimal places (down, so that 4.499 does not show as 4.5).
+        ratio: f64,
+        minimum: f64,
     },
 }
 
-/// Mindestkontrast für normalen Text (WCAG 1.4.3, Stufe AA).
+/// Minimum contrast for normal text (WCAG 1.4.3, level AA).
 pub const MIN_TEXT: f64 = 4.5;
-/// Mindestkontrast für Bedienelemente und Hervorhebungen (WCAG 1.4.11, Stufe AA).
-pub const MIN_AKZENT: f64 = 3.0;
+/// Minimum contrast for controls and highlights (WCAG 1.4.11, level AA).
+pub const MIN_ACCENT: f64 = 3.0;
 
-/// Schriftfarbe auf Akzent-Knöpfen in der App.
-const WEISS: Farbe = Farbe {
+/// Text color on accent buttons in the app.
+const WHITE: Color = Color {
     r: 255,
     g: 255,
     b: 255,
 };
 
-/// Prüft ein Erscheinungsbild. Ungültige Farben werden gemeldet; Paare mit einer
-/// ungültigen Farbe werden dann nicht zusätzlich bewertet.
-pub fn pruefe_farben(farben: &Farben) -> Vec<Befund> {
-    let mut befunde = Vec::new();
-    let mut lies = |text: &str, rolle: Rolle| {
-        let f = Farbe::aus_hex(text);
-        if f.is_none() {
-            befunde.push(Befund::UngueltigeFarbe(rolle));
+/// Checks an appearance. Invalid colors are reported; pairs with an invalid
+/// color are then not rated as well.
+pub fn check_colors(colors: &Colors) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let mut read = |text: &str, role: ColorRole| {
+        let c = Color::from_hex(text);
+        if c.is_none() {
+            findings.push(Finding::InvalidColor(role));
         }
-        f
+        c
     };
-    let text = lies(farben.text, Rolle::Text);
-    let hintergrund = lies(farben.hintergrund, Rolle::Hintergrund);
-    let akzent = lies(farben.akzent, Rolle::Akzent);
+    let text = read(colors.text, ColorRole::Text);
+    let background = read(colors.background, ColorRole::Background);
+    let accent = read(colors.accent, ColorRole::Accent);
 
-    let paare = [
-        (text, Rolle::Text, hintergrund, Rolle::Hintergrund, MIN_TEXT),
+    let pairs = [
         (
-            akzent,
-            Rolle::Akzent,
-            hintergrund,
-            Rolle::Hintergrund,
-            MIN_AKZENT,
+            text,
+            ColorRole::Text,
+            background,
+            ColorRole::Background,
+            MIN_TEXT,
         ),
         (
-            Some(WEISS),
-            Rolle::KnopfSchrift,
-            akzent,
-            Rolle::Akzent,
+            accent,
+            ColorRole::Accent,
+            background,
+            ColorRole::Background,
+            MIN_ACCENT,
+        ),
+        (
+            Some(WHITE),
+            ColorRole::ButtonText,
+            accent,
+            ColorRole::Accent,
             MIN_TEXT,
         ),
     ];
-    for (vorne, rolle, hinten, rolle_hinten, mindestens) in paare {
-        let (Some(vorne), Some(hinten)) = (vorne, hinten) else {
+    for (front, front_role, back, back_role, minimum) in pairs {
+        let (Some(front), Some(back)) = (front, back) else {
             continue;
         };
-        let verhaeltnis = kontrast(vorne, hinten);
-        if verhaeltnis < mindestens {
-            befunde.push(Befund::KontrastZuGering {
-                vordergrund: rolle,
-                hintergrund: rolle_hinten,
-                verhaeltnis: (verhaeltnis * 100.0).floor() / 100.0,
-                mindestens,
+        let ratio = contrast(front, back);
+        if ratio < minimum {
+            findings.push(Finding::ContrastTooLow {
+                foreground: front_role,
+                background: back_role,
+                ratio: (ratio * 100.0).floor() / 100.0,
+                minimum,
             });
         }
     }
-    befunde
+    findings
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn f(hex: &str) -> Farbe {
-        Farbe::aus_hex(hex).unwrap()
+    fn c(hex: &str) -> Color {
+        Color::from_hex(hex).unwrap()
     }
 
     #[test]
-    fn hex_wird_streng_gelesen() {
+    fn hex_is_read_strictly() {
         assert_eq!(
-            f("#fff"),
-            Farbe {
+            c("#fff"),
+            Color {
                 r: 255,
                 g: 255,
                 b: 255
             }
         );
         assert_eq!(
-            f("#4F46e5"),
-            Farbe {
+            c("#4F46e5"),
+            Color {
                 r: 0x4f,
                 g: 0x46,
                 b: 0xe5
             }
         );
-        for falsch in [
+        for wrong in [
             "",
             "#",
             "fff",
@@ -213,122 +219,118 @@ mod tests {
             "#+12345",
             "#ffffff80",
         ] {
-            assert_eq!(
-                Farbe::aus_hex(falsch),
-                None,
-                "{falsch:?} muss abgelehnt werden"
-            );
+            assert_eq!(Color::from_hex(wrong), None, "{wrong:?} must be rejected");
         }
     }
 
     #[test]
-    fn referenzwerte_der_wcag() {
-        assert!((kontrast(f("#000"), f("#fff")) - 21.0).abs() < 1e-9);
-        assert!((kontrast(f("#777"), f("#777")) - 1.0).abs() < 1e-9);
-        // Bekannter Grenzfall: #767676 auf Weiß ist knapp über 4,5 : 1, #777777 knapp darunter.
-        assert!(kontrast(f("#767676"), f("#fff")) >= 4.5);
-        assert!(kontrast(f("#777777"), f("#fff")) < 4.5);
-        // Reihenfolge egal.
+    fn wcag_reference_values() {
+        assert!((contrast(c("#000"), c("#fff")) - 21.0).abs() < 1e-9);
+        assert!((contrast(c("#777"), c("#777")) - 1.0).abs() < 1e-9);
+        // Known edge case: #767676 on white is just above 4.5 : 1, #777777 just below.
+        assert!(contrast(c("#767676"), c("#fff")) >= 4.5);
+        assert!(contrast(c("#777777"), c("#fff")) < 4.5);
+        // Order does not matter.
         assert_eq!(
-            kontrast(f("#123456"), f("#fafafa")),
-            kontrast(f("#fafafa"), f("#123456"))
+            contrast(c("#123456"), c("#fafafa")),
+            contrast(c("#fafafa"), c("#123456"))
         );
     }
 
     #[test]
-    fn vorlagen_der_app_bestehen() {
-        // Dieselben Werte wie VORLAGEN in anwendung/src/lib/einstellungen.js.
-        for (text, hintergrund, akzent) in [
+    fn app_presets_pass() {
+        // The same values as the color presets in the app settings (app/src/lib/).
+        for (text, background, accent) in [
             ("#000000", "#fafafa", "#4f46e5"),
             ("#14210f", "#f3f7f1", "#2e7d32"),
             ("#0b2233", "#eef5fa", "#0277bd"),
             ("#f3f4f6", "#111827", "#7b55ec"),
         ] {
-            let befunde = pruefe_farben(&Farben {
+            let findings = check_colors(&Colors {
                 text,
-                hintergrund,
-                akzent,
+                background,
+                accent,
             });
             assert!(
-                befunde.is_empty(),
-                "{text}/{hintergrund}/{akzent}: {befunde:?}"
+                findings.is_empty(),
+                "{text}/{background}/{accent}: {findings:?}"
             );
         }
     }
 
     #[test]
-    fn zu_geringer_kontrast_wird_gemeldet() {
-        let befunde = pruefe_farben(&Farben {
+    fn too_low_contrast_is_reported() {
+        let findings = check_colors(&Colors {
             text: "#aaaaaa",
-            hintergrund: "#ffffff",
-            akzent: "#eeeeee",
+            background: "#ffffff",
+            accent: "#eeeeee",
         });
-        assert_eq!(befunde.len(), 3); // Text, Akzent und weiße Knopfschrift
-        let Befund::KontrastZuGering {
-            vordergrund,
-            verhaeltnis,
-            mindestens,
+        assert_eq!(findings.len(), 3); // text, accent and white button text
+        let Finding::ContrastTooLow {
+            foreground,
+            ratio,
+            minimum,
             ..
-        } = &befunde[0]
+        } = &findings[0]
         else {
-            panic!("falscher Befund: {befunde:?}")
+            panic!("wrong finding: {findings:?}")
         };
-        assert_eq!((*vordergrund, *mindestens), (Rolle::Text, MIN_TEXT));
-        assert!(*verhaeltnis < MIN_TEXT);
+        assert_eq!((*foreground, *minimum), (ColorRole::Text, MIN_TEXT));
+        assert!(*ratio < MIN_TEXT);
     }
 
     #[test]
-    fn weisse_knopfschrift_auf_hellem_akzent_wird_gemeldet() {
-        // Fall aus dem Code-Review: #888888 erfüllt 3 : 1 zum weißen Hintergrund knapp,
-        // weiße Schrift darauf hat aber nur etwa 3,5 : 1.
-        let befunde = pruefe_farben(&Farben {
+    fn white_button_text_on_light_accent_is_reported() {
+        // Case from the code review: #888888 just meets 3 : 1 against the white
+        // background, but white text on it has only about 3.5 : 1.
+        let findings = check_colors(&Colors {
             text: "#000000",
-            hintergrund: "#ffffff",
-            akzent: "#888888",
+            background: "#ffffff",
+            accent: "#888888",
         });
         assert!(
-            befunde.iter().any(|b| matches!(
-                b,
-                Befund::KontrastZuGering {
-                    vordergrund: Rolle::KnopfSchrift,
-                    hintergrund: Rolle::Akzent,
+            findings.iter().any(|f| matches!(
+                f,
+                Finding::ContrastTooLow {
+                    foreground: ColorRole::ButtonText,
+                    background: ColorRole::Accent,
                     ..
                 }
             )),
-            "{befunde:?}"
+            "{findings:?}"
         );
     }
 
     #[test]
-    fn ungueltige_farbe_ohne_folgefehler() {
-        let befunde = pruefe_farben(&Farben {
-            text: "schwarz",
-            hintergrund: "#fff",
-            akzent: "#4f46e5",
+    fn invalid_color_without_follow_up_errors() {
+        let findings = check_colors(&Colors {
+            text: "black",
+            background: "#fff",
+            accent: "#4f46e5",
         });
-        assert_eq!(befunde, vec![Befund::UngueltigeFarbe(Rolle::Text)]);
-        let befunde = pruefe_farben(&Farben {
+        assert_eq!(findings, vec![Finding::InvalidColor(ColorRole::Text)]);
+        let findings = check_colors(&Colors {
             text: "#000",
-            hintergrund: "url(x)",
-            akzent: "#000",
+            background: "url(x)",
+            accent: "#000",
         });
-        assert_eq!(befunde, vec![Befund::UngueltigeFarbe(Rolle::Hintergrund)]);
+        assert_eq!(findings, vec![Finding::InvalidColor(ColorRole::Background)]);
     }
 
     #[test]
-    fn befund_als_code() {
-        let json = serde_json::to_value(Befund::UngueltigeFarbe(Rolle::Akzent)).unwrap();
+    fn finding_as_code() {
+        let json = serde_json::to_value(Finding::InvalidColor(ColorRole::Accent)).unwrap();
         assert_eq!(
             json,
-            serde_json::json!({"code": "ungueltige_farbe", "wert": "akzent"})
+            serde_json::json!({"code": "invalid_color", "value": "accent"})
         );
-        let json = serde_json::to_value(pruefe_farben(&Farben {
+        let json = serde_json::to_value(check_colors(&Colors {
             text: "#fff",
-            hintergrund: "#fff",
-            akzent: "#000",
+            background: "#fff",
+            accent: "#000",
         }))
         .unwrap();
-        assert_eq!(json[0]["code"], "kontrast_zu_gering");
-        assert_eq!(json[0]["wert"]["verhaeltnis"], 1.0);
+        assert_eq!(json[0]["code"], "contrast_too_low");
+        assert_eq!(json[0]["value"]["ratio"], 1.0);
     }
 }

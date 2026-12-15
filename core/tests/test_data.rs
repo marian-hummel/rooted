@@ -1,16 +1,16 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Prüft die erfundenen Testdaten (scripts/test-data/musterschule.json) gegen den
-// Kern. So fällt sofort auf, wenn das Testdaten-Skript einen ungültigen Baum erzeugt.
-// Neu erzeugen mit: bun scripts/testdaten_erzeugen.ts
+// Checks the made-up test data (scripts/test-data/musterschule.json) against the
+// core. So we notice at once if the test data script creates an invalid tree.
+// Create it again with the test data script in scripts/ (create-test-data.ts).
 
-use rooted_core::baum::{anzahl_unterstellte, kinder, pruefe_baum, tiefe, Stelle};
+use rooted_core::tree::{children, count_below, depth, validate_tree, Position};
 use serde::Deserialize;
 use std::collections::HashSet;
 
 #[derive(Deserialize)]
-struct Abteilung {
+struct Department {
     id: String,
 }
 #[derive(Deserialize)]
@@ -18,85 +18,81 @@ struct Person {
     id: String,
 }
 #[derive(Deserialize)]
-struct Besetzung {
-    stelle: String,
+struct Assignment {
+    position: String,
     person: String,
 }
 #[derive(Deserialize)]
-struct Testdaten {
-    abteilungen: Vec<Abteilung>,
-    stellen: Vec<Stelle>,
-    personen: Vec<Person>,
-    besetzungen: Vec<Besetzung>,
+struct TestData {
+    departments: Vec<Department>,
+    positions: Vec<Position>,
+    people: Vec<Person>,
+    assignments: Vec<Assignment>,
 }
 
-fn lade() -> Testdaten {
-    let pfad = concat!(
+fn load() -> TestData {
+    let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../scripts/test-data/musterschule.json"
     );
-    let text =
-        std::fs::read_to_string(pfad).expect("Testdaten fehlen: bun scripts/testdaten_erzeugen.ts");
-    serde_json::from_str(&text).expect("Testdaten nicht lesbar")
+    let text = std::fs::read_to_string(path)
+        .expect("test data missing: run the test data script in scripts/");
+    serde_json::from_str(&text).expect("test data cannot be read")
 }
 
 #[test]
-fn testbaum_ist_gueltig_und_hat_eine_sinnvolle_form() {
-    let t = lade();
-    assert_eq!(pruefe_baum(&t.stellen), Ok(()));
+fn test_tree_is_valid_and_has_a_sensible_shape() {
+    let t = load();
+    assert_eq!(validate_tree(&t.positions), Ok(()));
     assert!(
-        t.stellen.len() >= 40,
-        "genug Stellen für realistische Tests"
+        t.positions.len() >= 40,
+        "enough positions for realistic tests"
     );
-    // Genau eine oberste Stelle direkt unter Jesus.
-    let oben = kinder(&t.stellen, None);
-    assert_eq!(oben.len(), 1);
-    assert_eq!(oben[0].id, "gf");
-    // Mehrere Ebenen.
-    assert_eq!(tiefe(&t.stellen, "rs_lehrkraft_1"), Some(4));
-    // Die Geschäftsführung leitet alle anderen Stellen.
-    assert_eq!(anzahl_unterstellte(&t.stellen, "gf"), t.stellen.len() - 1);
+    // Exactly one top position directly under Jesus.
+    let top = children(&t.positions, None);
+    assert_eq!(top.len(), 1);
+    assert_eq!(top[0].id, "gf");
+    // Several levels.
+    assert_eq!(depth(&t.positions, "rs_lehrkraft_1"), Some(4));
+    // The managing director leads all other positions.
+    assert_eq!(count_below(&t.positions, "gf"), t.positions.len() - 1);
 }
 
 #[test]
-fn abteilungen_und_besetzungen_verweisen_auf_vorhandenes() {
-    let t = lade();
-    let abteilungen: HashSet<_> = t.abteilungen.iter().map(|a| a.id.as_str()).collect();
-    for s in &t.stellen {
-        if let Some(a) = &s.abteilung {
-            assert!(abteilungen.contains(a.as_str()), "Abteilung {a} unbekannt");
+fn departments_and_assignments_point_to_existing_rows() {
+    let t = load();
+    let departments: HashSet<_> = t.departments.iter().map(|d| d.id.as_str()).collect();
+    for p in &t.positions {
+        if let Some(d) = &p.department {
+            assert!(departments.contains(d.as_str()), "department {d} unknown");
         }
     }
-    let stellen: HashSet<_> = t.stellen.iter().map(|s| s.id.as_str()).collect();
-    let personen: HashSet<_> = t.personen.iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(
-        personen.len(),
-        t.personen.len(),
-        "Personenkennungen eindeutig"
-    );
-    for b in &t.besetzungen {
-        assert!(stellen.contains(b.stelle.as_str()));
-        assert!(personen.contains(b.person.as_str()));
+    let positions: HashSet<_> = t.positions.iter().map(|p| p.id.as_str()).collect();
+    let people: HashSet<_> = t.people.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(people.len(), t.people.len(), "person IDs are unique");
+    for a in &t.assignments {
+        assert!(positions.contains(a.position.as_str()));
+        assert!(people.contains(a.person.as_str()));
     }
 }
 
 #[test]
-fn testdaten_decken_die_sonderfaelle_ab() {
-    let t = lade();
-    // Mindestens eine unbesetzte Stelle.
-    let besetzt: HashSet<_> = t.besetzungen.iter().map(|b| b.stelle.as_str()).collect();
-    assert!(t.stellen.iter().any(|s| !besetzt.contains(s.id.as_str())));
-    // Mindestens eine Leitung über Abteilungsgrenzen hinweg.
-    let abteilung_von = |id: &str| {
-        t.stellen
+fn test_data_covers_the_special_cases() {
+    let t = load();
+    // At least one empty position.
+    let filled: HashSet<_> = t.assignments.iter().map(|a| a.position.as_str()).collect();
+    assert!(t.positions.iter().any(|p| !filled.contains(p.id.as_str())));
+    // At least one leader across department borders.
+    let department_of = |id: &str| {
+        t.positions
             .iter()
-            .find(|s| s.id == id)
-            .and_then(|s| s.abteilung.clone())
+            .find(|p| p.id == id)
+            .and_then(|p| p.department.clone())
     };
-    let ueber_grenzen = t.stellen.iter().any(|s| {
-        s.geleitet_von.as_deref().is_some_and(|l| {
-            abteilung_von(l) != s.abteilung && s.abteilung.is_some() && abteilung_von(l).is_some()
+    let across_borders = t.positions.iter().any(|p| {
+        p.led_by.as_deref().is_some_and(|l| {
+            department_of(l) != p.department && p.department.is_some() && department_of(l).is_some()
         })
     });
-    assert!(ueber_grenzen);
+    assert!(across_borders);
 }

@@ -1,610 +1,611 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Der umgekehrte Baum.
+//! The upside-down tree.
 //!
-//! Gedanke: Die **Wurzel ist immer Jesus**. Sie ist kein Datensatz, sondern fest
-//! eingebaut ([`WURZEL_ID`]) und kann weder gelöscht noch verschoben werden.
-//! Jede [`Stelle`] sagt, von welcher anderen Stelle sie **geleitet** wird
-//! (`geleitet_von`). Leitung steht im Bild *unter* den Geleiteten – fachlich ist
-//! das aber einfach die Eltern-Beziehung eines normalen Baums:
+//! Idea: the **root is always Jesus**. The root is not a data row. It is built in
+//! ([`ROOT_ID`]) and can never be deleted or moved.
+//! Every [`Position`] says which other position **leads** it (`led_by`).
+//! In the picture, the leader is drawn *below* the people they lead. In the data,
+//! this is simply the parent link of a normal tree:
 //!
-//! * `geleitet_von = None` (oder `Some("jesus")`) → direkt unter Jesus,
-//! * sonst → unter der genannten Stelle.
+//! * `led_by = None` (or `Some("jesus")`) → directly under Jesus,
+//! * otherwise → under the named position.
 
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-/// Feste Kennung der Wurzel. Keine echte Stelle darf diese Kennung haben
-/// (auch nicht in anderer Groß-/Kleinschreibung).
-pub const WURZEL_ID: &str = "jesus";
+/// Fixed ID of the root. No real position may have this ID
+/// (not even in different upper/lower case).
+pub const ROOT_ID: &str = "jesus";
 
-/// Längste erlaubte Kennung. Entspricht den Kennungen von Appwrite (max. 36 Zeichen).
-pub const MAX_ID_LAENGE: usize = 36;
+/// Longest allowed ID. Same as Appwrite IDs (at most 36 characters).
+pub const MAX_ID_LENGTH: usize = 36;
 
-/// Ist die Kennung zulässig? Gleiche Regeln wie bei Appwrite-Kennungen:
-/// 1 bis 36 Zeichen, nur Buchstaben/Ziffern (ASCII), Punkt, Bindestrich,
-/// Unterstrich, und der erste Buchstabe ist ein Buchstabe oder eine Ziffer.
-/// Das schließt Leerzeichen, Steuerzeichen, Anführungszeichen und ähnliche
-/// Zeichen aus, die in Abfragen, Links oder Protokollen Ärger machen könnten.
-pub fn ist_gueltige_id(id: &str) -> bool {
-    let mut zeichen = id.chars();
-    let erstes_ok = zeichen.next().is_some_and(|c| c.is_ascii_alphanumeric());
-    erstes_ok
-        && id.len() <= MAX_ID_LAENGE
+/// Is the ID allowed? Same rules as Appwrite IDs:
+/// 1 to 36 characters, only ASCII letters/digits, dot, hyphen and underscore,
+/// and the first character is a letter or a digit.
+/// This rules out spaces, control characters, quotes and similar characters
+/// that could cause trouble in queries, links or logs.
+pub fn is_valid_id(id: &str) -> bool {
+    let mut chars = id.chars();
+    let first_ok = chars.next().is_some_and(|c| c.is_ascii_alphanumeric());
+    first_ok
+        && id.len() <= MAX_ID_LENGTH
         && id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
 }
 
-/// Eine Karte im Organigramm (die Stelle, nicht die Person: so sind auch
-/// unbesetzte Stellen möglich).
+/// One card in the org chart (the position, not the person, so that
+/// empty positions are possible too).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Stelle {
+pub struct Position {
     pub id: String,
-    /// Kennung der Stelle, die diese Stelle leitet. `None` = direkt Jesus.
+    /// ID of the position that leads this one. `None` = directly under Jesus.
     #[serde(default)]
-    pub geleitet_von: Option<String>,
-    /// Abteilung (z. B. „realschule“); `None` = keiner Abteilung zugeordnet.
+    pub led_by: Option<String>,
+    /// Department (for example "realschule"); `None` = no department.
     #[serde(default)]
-    pub abteilung: Option<String>,
-    /// Reihenfolge unter gleichrangigen Stellen (kleiner = weiter links).
+    pub department: Option<String>,
+    /// Order among positions on the same level (smaller = further left).
     #[serde(default)]
-    pub sortierung: i32,
+    pub sort_order: i32,
 }
 
-impl Stelle {
-    /// Bequemer Konstruktor, vor allem für Tests und Testdaten.
-    pub fn neu(id: &str, geleitet_von: Option<&str>) -> Self {
-        Stelle {
+impl Position {
+    /// Short constructor, mainly for tests and test data.
+    pub fn new(id: &str, led_by: Option<&str>) -> Self {
+        Position {
             id: id.to_string(),
-            geleitet_von: geleitet_von.map(str::to_string),
-            abteilung: None,
-            sortierung: 0,
+            led_by: led_by.map(str::to_string),
+            department: None,
+            sort_order: 0,
         }
     }
 
-    /// Leitung ohne die Schreibweise „direkt unter Jesus“: `None` heißt immer
-    /// Wurzel, egal ob `None` oder `Some("jesus")` gespeichert wurde.
-    fn leitung(&self) -> Option<&str> {
-        normalisiere(self.geleitet_von.as_deref())
+    /// The leader, with "directly under Jesus" always written as `None`,
+    /// no matter if `None` or `Some("jesus")` was stored.
+    fn leader(&self) -> Option<&str> {
+        normalize(self.led_by.as_deref())
     }
 }
 
-fn normalisiere(leitung: Option<&str>) -> Option<&str> {
-    leitung.filter(|l| *l != WURZEL_ID)
+fn normalize(leader: Option<&str>) -> Option<&str> {
+    leader.filter(|l| *l != ROOT_ID)
 }
 
-/// Alles, was bei Baum-Änderungen schiefgehen kann. Als JSON ein Code (z. B.
-/// `{"code":"kreis","wert":"gf"}`), den die Oberfläche übersetzt.
+/// Everything that can go wrong when the tree changes. In JSON this is a code
+/// (for example `{"code":"cycle","value":"gf"}`) that the app translates.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(tag = "code", content = "wert", rename_all = "snake_case")]
-pub enum Fehler {
-    /// Eine Stelle hat keine (oder nur eine leere) Kennung.
-    LeereId,
-    /// Die Kennung „jesus“ ist der Wurzel vorbehalten.
-    ReservierteId,
-    /// Die Kennung hat eine unzulässige Form (siehe [`ist_gueltige_id`]).
-    UngueltigeId(String),
-    /// Zwei Stellen haben dieselbe Kennung.
-    DoppelteId(String),
-    /// Die genannte Stelle gibt es nicht.
-    UnbekannteStelle(String),
-    /// Die angegebene Leitung gibt es nicht.
-    UnbekannteLeitung { stelle: String, leitung: String },
-    /// Eine Stelle würde sich selbst leiten.
-    SelbstLeitung(String),
-    /// Die Änderung würde einen Kreis erzeugen (A leitet B leitet … leitet A).
-    Kreis(String),
-    /// Die Wurzel „Jesus“ darf nicht verändert werden.
-    WurzelUnveraenderlich,
-    /// Ein Textfeld einer Stelle ist unzulässig (zu lang, Steuerzeichen, ungültige Sprache …).
-    /// Der Wert nennt das Feld, z. B. `titel`.
-    UngueltigerInhalt(String),
+#[serde(tag = "code", content = "value", rename_all = "snake_case")]
+pub enum TreeError {
+    /// A position has no ID (or only an empty one).
+    EmptyId,
+    /// The ID "jesus" is reserved for the root.
+    ReservedId,
+    /// The ID has a form that is not allowed (see [`is_valid_id`]).
+    InvalidId(String),
+    /// Two positions have the same ID.
+    DuplicateId(String),
+    /// The named position does not exist.
+    UnknownPosition(String),
+    /// The given leader does not exist.
+    UnknownLeader { position: String, leader: String },
+    /// A position would lead itself.
+    SelfLeader(String),
+    /// The change would create a cycle (A leads B leads … leads A).
+    Cycle(String),
+    /// The root "Jesus" must not be changed.
+    RootImmutable,
+    /// A text field of a position is not allowed (too long, control characters,
+    /// invalid language …). The value names the field, for example `title`.
+    InvalidContent(String),
 }
 
-impl fmt::Display for Fehler {
+impl fmt::Display for TreeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Fehler::LeereId => write!(f, "Eine Stelle hat keine Kennung."),
-            Fehler::ReservierteId => {
-                write!(f, "Die Kennung „{WURZEL_ID}“ ist der Wurzel vorbehalten.")
+            TreeError::EmptyId => write!(f, "A position has no ID."),
+            TreeError::ReservedId => {
+                write!(f, "The ID \"{ROOT_ID}\" is reserved for the root.")
             }
-            Fehler::UngueltigeId(id) => write!(
+            TreeError::InvalidId(id) => write!(
                 f,
-                "Die Kennung „{id}“ ist ungültig (erlaubt: Buchstaben, Ziffern, Punkt, \
-                 Bindestrich, Unterstrich; höchstens {MAX_ID_LAENGE} Zeichen)."
+                "The ID \"{id}\" is not valid (allowed: letters, digits, dot, \
+                 hyphen, underscore; at most {MAX_ID_LENGTH} characters)."
             ),
-            Fehler::DoppelteId(id) => write!(f, "Die Kennung „{id}“ kommt mehrfach vor."),
-            Fehler::UnbekannteStelle(id) => write!(f, "Die Stelle „{id}“ gibt es nicht."),
-            Fehler::UnbekannteLeitung { stelle, leitung } => write!(
+            TreeError::DuplicateId(id) => write!(f, "The ID \"{id}\" is used more than once."),
+            TreeError::UnknownPosition(id) => write!(f, "The position \"{id}\" does not exist."),
+            TreeError::UnknownLeader { position, leader } => write!(
                 f,
-                "Die Leitung „{leitung}“ der Stelle „{stelle}“ gibt es nicht."
+                "The leader \"{leader}\" of the position \"{position}\" does not exist."
             ),
-            Fehler::SelbstLeitung(id) => {
-                write!(f, "Die Stelle „{id}“ kann sich nicht selbst leiten.")
+            TreeError::SelfLeader(id) => {
+                write!(f, "The position \"{id}\" cannot lead itself.")
             }
-            Fehler::Kreis(id) => write!(
-                f,
-                "Die Änderung würde einen Kreis erzeugen (betrifft „{id}“)."
-            ),
-            Fehler::WurzelUnveraenderlich => {
-                write!(f, "Die Wurzel „Jesus“ kann nicht verändert werden.")
+            TreeError::Cycle(id) => {
+                write!(f, "The change would create a cycle (affects \"{id}\").")
             }
-            Fehler::UngueltigerInhalt(feld) => {
-                write!(f, "Der Inhalt des Feldes „{feld}“ ist unzulässig.")
+            TreeError::RootImmutable => {
+                write!(f, "The root \"Jesus\" cannot be changed.")
+            }
+            TreeError::InvalidContent(field) => {
+                write!(f, "The content of the field \"{field}\" is not allowed.")
             }
         }
     }
 }
 
-impl std::error::Error for Fehler {}
+impl std::error::Error for TreeError {}
 
-/// Stelle → ihre Leitung (None = Wurzel). Hilfsstruktur für schnelle Suche.
-fn leitungs_karte(stellen: &[Stelle]) -> HashMap<&str, Option<&str>> {
-    stellen
+/// Position → its leader (None = root). Helper map for fast lookups.
+fn leader_map(positions: &[Position]) -> HashMap<&str, Option<&str>> {
+    positions
         .iter()
-        .map(|s| (s.id.as_str(), s.leitung()))
+        .map(|p| (p.id.as_str(), p.leader()))
         .collect()
 }
 
-/// Prüft einen kompletten Baum: Kennungen eindeutig und nicht reserviert,
-/// jede Leitung existiert, niemand leitet sich selbst, keine Kreise.
-/// Danach ist garantiert: Von jeder Stelle führt der Weg nach oben zu Jesus.
-pub fn pruefe_baum(stellen: &[Stelle]) -> Result<(), Fehler> {
-    let mut gesehen: HashSet<&str> = HashSet::new();
-    for s in stellen {
-        if s.id.trim().is_empty() {
-            return Err(Fehler::LeereId);
+/// Checks a whole tree: IDs are unique and not reserved, every leader exists,
+/// nobody leads themselves, no cycles.
+/// After that it is certain: from every position the way up leads to Jesus.
+pub fn validate_tree(positions: &[Position]) -> Result<(), TreeError> {
+    let mut seen: HashSet<&str> = HashSet::new();
+    for p in positions {
+        if p.id.trim().is_empty() {
+            return Err(TreeError::EmptyId);
         }
-        // Auch „Jesus“ oder „JESUS“ sind gesperrt, damit keine Stelle mit der
-        // Wurzel verwechselt werden kann.
-        if s.id.eq_ignore_ascii_case(WURZEL_ID) {
-            return Err(Fehler::ReservierteId);
+        // "Jesus" or "JESUS" are blocked too, so that no position can be
+        // mistaken for the root.
+        if p.id.eq_ignore_ascii_case(ROOT_ID) {
+            return Err(TreeError::ReservedId);
         }
-        if !ist_gueltige_id(&s.id) {
-            return Err(Fehler::UngueltigeId(s.id.clone()));
+        if !is_valid_id(&p.id) {
+            return Err(TreeError::InvalidId(p.id.clone()));
         }
-        if !gesehen.insert(s.id.as_str()) {
-            return Err(Fehler::DoppelteId(s.id.clone()));
+        if !seen.insert(p.id.as_str()) {
+            return Err(TreeError::DuplicateId(p.id.clone()));
         }
     }
-    for s in stellen {
-        if let Some(l) = s.leitung() {
-            if l == s.id {
-                return Err(Fehler::SelbstLeitung(s.id.clone()));
+    for p in positions {
+        if let Some(l) = p.leader() {
+            if l == p.id {
+                return Err(TreeError::SelfLeader(p.id.clone()));
             }
-            if !gesehen.contains(l) {
-                return Err(Fehler::UnbekannteLeitung {
-                    stelle: s.id.clone(),
-                    leitung: l.to_string(),
+            if !seen.contains(l) {
+                return Err(TreeError::UnknownLeader {
+                    position: p.id.clone(),
+                    leader: l.to_string(),
                 });
             }
         }
     }
-    // Kreise: Von jeder Stelle nach oben laufen und sich merken, welche Stellen
-    // schon als „führt sicher zu Jesus“ bekannt sind. Trifft ein Weg auf eine
-    // Stelle desselben Weges, ist es ein Kreis. Jede Stelle wird nur einmal
-    // besucht – die Laufzeit wächst also nur linear (wichtig gegen Überlastung
-    // durch absichtlich riesige oder tief verschachtelte Eingaben).
-    let karte = leitungs_karte(stellen);
-    let mut sicher: HashSet<&str> = HashSet::with_capacity(stellen.len());
-    for s in stellen {
-        let mut weg: HashSet<&str> = HashSet::new();
-        let mut aktuell = Some(s.id.as_str());
-        while let Some(a) = aktuell {
-            if sicher.contains(a) {
+    // Cycles: walk up from every position and remember which positions are
+    // already known to "lead safely to Jesus". If a walk meets a position of the
+    // same walk again, it is a cycle. Every position is visited only once, so the
+    // run time grows only linearly (important against overload from huge or
+    // deeply nested input made on purpose).
+    let map = leader_map(positions);
+    let mut safe: HashSet<&str> = HashSet::with_capacity(positions.len());
+    for p in positions {
+        let mut path: HashSet<&str> = HashSet::new();
+        let mut current = Some(p.id.as_str());
+        while let Some(c) = current {
+            if safe.contains(c) {
                 break;
             }
-            if !weg.insert(a) {
-                return Err(Fehler::Kreis(a.to_string()));
+            if !path.insert(c) {
+                return Err(TreeError::Cycle(c.to_string()));
             }
-            aktuell = karte.get(a).copied().flatten();
+            current = map.get(c).copied().flatten();
         }
-        sicher.extend(weg);
+        safe.extend(path);
     }
     Ok(())
 }
 
-/// Würde `id` mit der Leitung `neue_leitung` einen Kreis (oder Selbstleitung)
-/// erzeugen? Das ist der Fall, wenn `id` selbst auf dem Weg von `neue_leitung`
-/// nach oben liegt.
-pub fn wuerde_kreis_erzeugen(stellen: &[Stelle], id: &str, neue_leitung: Option<&str>) -> bool {
-    let karte = leitungs_karte(stellen);
-    let mut aktuell = normalisiere(neue_leitung);
-    let mut schritte = 0usize;
-    while let Some(a) = aktuell {
-        if a == id {
+/// Would `id` with the leader `new_leader` create a cycle (or lead itself)?
+/// That is the case if `id` itself lies on the way up from `new_leader`.
+pub fn would_create_cycle(positions: &[Position], id: &str, new_leader: Option<&str>) -> bool {
+    let map = leader_map(positions);
+    let mut current = normalize(new_leader);
+    let mut steps = 0usize;
+    while let Some(c) = current {
+        if c == id {
             return true;
         }
-        schritte += 1;
-        if schritte > stellen.len() {
-            // Der bestehende Baum ist bereits kaputt – sicherheitshalber ablehnen.
+        steps += 1;
+        if steps > positions.len() {
+            // The existing tree is already broken – reject to be safe.
             return true;
         }
-        aktuell = karte.get(a).copied().flatten();
+        current = map.get(c).copied().flatten();
     }
     false
 }
 
-/// Hängt die Stelle `id` unter eine neue Leitung (`None` = direkt unter Jesus).
-/// Bei einem Fehler bleibt der Baum unverändert.
-pub fn verschiebe(
-    stellen: &mut [Stelle],
+/// Puts the position `id` under a new leader (`None` = directly under Jesus).
+/// On an error the tree stays unchanged.
+pub fn move_position(
+    positions: &mut [Position],
     id: &str,
-    neue_leitung: Option<&str>,
-) -> Result<(), Fehler> {
-    if id == WURZEL_ID {
-        return Err(Fehler::WurzelUnveraenderlich);
+    new_leader: Option<&str>,
+) -> Result<(), TreeError> {
+    if id == ROOT_ID {
+        return Err(TreeError::RootImmutable);
     }
-    let neue_leitung = normalisiere(neue_leitung);
-    let pos = stellen
+    let new_leader = normalize(new_leader);
+    let index = positions
         .iter()
-        .position(|s| s.id == id)
-        .ok_or_else(|| Fehler::UnbekannteStelle(id.to_string()))?;
-    if let Some(l) = neue_leitung {
+        .position(|p| p.id == id)
+        .ok_or_else(|| TreeError::UnknownPosition(id.to_string()))?;
+    if let Some(l) = new_leader {
         if l == id {
-            return Err(Fehler::SelbstLeitung(id.to_string()));
+            return Err(TreeError::SelfLeader(id.to_string()));
         }
-        if !stellen.iter().any(|s| s.id == l) {
-            return Err(Fehler::UnbekannteLeitung {
-                stelle: id.to_string(),
-                leitung: l.to_string(),
+        if !positions.iter().any(|p| p.id == l) {
+            return Err(TreeError::UnknownLeader {
+                position: id.to_string(),
+                leader: l.to_string(),
             });
         }
-        if wuerde_kreis_erzeugen(stellen, id, Some(l)) {
-            return Err(Fehler::Kreis(id.to_string()));
+        if would_create_cycle(positions, id, Some(l)) {
+            return Err(TreeError::Cycle(id.to_string()));
         }
     }
-    stellen[pos].geleitet_von = neue_leitung.map(str::to_string);
+    positions[index].led_by = new_leader.map(str::to_string);
     Ok(())
 }
 
-/// Fügt eine neue Stelle ein, sofern der Baum danach gültig bleibt.
-/// Bei einem Fehler bleibt der Baum unverändert.
-pub fn fuege_ein(stellen: &mut Vec<Stelle>, neu: Stelle) -> Result<(), Fehler> {
-    stellen.push(neu);
-    if let Err(e) = pruefe_baum(stellen) {
-        stellen.pop();
+/// Inserts a new position if the tree stays valid afterwards.
+/// On an error the tree stays unchanged.
+pub fn insert(positions: &mut Vec<Position>, new: Position) -> Result<(), TreeError> {
+    positions.push(new);
+    if let Err(e) = validate_tree(positions) {
+        positions.pop();
         return Err(e);
     }
     Ok(())
 }
 
-/// Entfernt eine Stelle. Die direkt unterstellten Stellen rücken nach: Sie werden
-/// von der Leitung der entfernten Stelle übernommen. So entstehen nie „Waisen“.
-pub fn entferne_stelle(stellen: &mut Vec<Stelle>, id: &str) -> Result<(), Fehler> {
-    if id == WURZEL_ID {
-        return Err(Fehler::WurzelUnveraenderlich);
+/// Removes a position. The positions directly below it move up: the leader of the
+/// removed position takes them over. So there are never "orphans".
+pub fn remove_position(positions: &mut Vec<Position>, id: &str) -> Result<(), TreeError> {
+    if id == ROOT_ID {
+        return Err(TreeError::RootImmutable);
     }
-    let pos = stellen
+    let index = positions
         .iter()
-        .position(|s| s.id == id)
-        .ok_or_else(|| Fehler::UnbekannteStelle(id.to_string()))?;
-    let uebernimmt = stellen[pos].leitung().map(str::to_string);
-    for s in stellen.iter_mut() {
-        if s.leitung() == Some(id) {
-            s.geleitet_von = uebernimmt.clone();
+        .position(|p| p.id == id)
+        .ok_or_else(|| TreeError::UnknownPosition(id.to_string()))?;
+    let takes_over = positions[index].leader().map(str::to_string);
+    for p in positions.iter_mut() {
+        if p.leader() == Some(id) {
+            p.led_by = takes_over.clone();
         }
     }
-    stellen.remove(pos);
+    positions.remove(index);
     Ok(())
 }
 
-/// Direkt unterstellte Stellen (die von `leitung` geleitet werden), in
-/// Anzeigereihenfolge. `None` liefert die Stellen direkt unter Jesus.
-pub fn kinder<'a>(stellen: &'a [Stelle], leitung: Option<&str>) -> Vec<&'a Stelle> {
-    let leitung = normalisiere(leitung);
-    let mut liste: Vec<&Stelle> = stellen.iter().filter(|s| s.leitung() == leitung).collect();
-    liste.sort_by(|a, b| {
-        a.sortierung
-            .cmp(&b.sortierung)
+/// Positions directly below `leader` (led by it), in display order.
+/// `None` returns the positions directly under Jesus.
+pub fn children<'a>(positions: &'a [Position], leader: Option<&str>) -> Vec<&'a Position> {
+    let leader = normalize(leader);
+    let mut list: Vec<&Position> = positions.iter().filter(|p| p.leader() == leader).collect();
+    list.sort_by(|a, b| {
+        a.sort_order
+            .cmp(&b.sort_order)
             .then_with(|| a.id.cmp(&b.id))
     });
-    liste
+    list
 }
 
-/// Abstand zur Wurzel: Stellen direkt unter Jesus haben Tiefe 1.
-/// `None`, wenn es die Stelle nicht gibt oder der Baum einen Kreis enthält.
-pub fn tiefe(stellen: &[Stelle], id: &str) -> Option<usize> {
-    let karte = leitungs_karte(stellen);
-    if !karte.contains_key(id) {
+/// Distance to the root: positions directly under Jesus have depth 1.
+/// `None` if the position does not exist or the tree has a cycle.
+pub fn depth(positions: &[Position], id: &str) -> Option<usize> {
+    let map = leader_map(positions);
+    if !map.contains_key(id) {
         return None;
     }
-    let mut aktuell = id;
-    let mut tiefe = 1usize;
-    while let Some(Some(oben)) = karte.get(aktuell) {
-        tiefe += 1;
-        if tiefe > stellen.len() + 1 {
+    let mut current = id;
+    let mut depth = 1usize;
+    while let Some(Some(above)) = map.get(current) {
+        depth += 1;
+        if depth > positions.len() + 1 {
             return None;
         }
-        aktuell = oben;
+        current = above;
     }
-    Some(tiefe)
+    Some(depth)
 }
 
-/// Anzahl aller Stellen unterhalb von `id` (direkt und indirekt unterstellt).
-/// Nützlich für die Anzeige beim Einklappen einer Abteilung.
-pub fn anzahl_unterstellte(stellen: &[Stelle], id: &str) -> usize {
-    let mut unter_leitung: HashMap<&str, Vec<&str>> = HashMap::new();
-    for s in stellen {
-        if let Some(l) = s.leitung() {
-            unter_leitung.entry(l).or_default().push(s.id.as_str());
+/// Number of all positions below `id` (directly and indirectly).
+/// Useful for the display when a department is collapsed.
+pub fn count_below(positions: &[Position], id: &str) -> usize {
+    let mut led_by_leader: HashMap<&str, Vec<&str>> = HashMap::new();
+    for p in positions {
+        if let Some(l) = p.leader() {
+            led_by_leader.entry(l).or_default().push(p.id.as_str());
         }
     }
-    let mut besucht: HashSet<&str> = HashSet::new();
-    let mut offen = vec![id];
-    while let Some(aktuell) = offen.pop() {
-        for k in unter_leitung.get(aktuell).into_iter().flatten() {
-            if besucht.insert(k) {
-                offen.push(k);
+    let mut visited: HashSet<&str> = HashSet::new();
+    let mut open = vec![id];
+    while let Some(current) = open.pop() {
+        for child in led_by_leader.get(current).into_iter().flatten() {
+            if visited.insert(child) {
+                open.push(child);
             }
         }
     }
-    besucht.remove(id);
-    besucht.len()
+    visited.remove(id);
+    visited.len()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Beispielbaum (alles erfunden):
+    /// Sample tree (all made up):
     ///   jesus ← gf ← schulleitung ← lehrer_a, lehrer_b
     ///                ← kitaleitung  ← erzieherin
-    fn beispiel() -> Vec<Stelle> {
+    fn sample() -> Vec<Position> {
         vec![
-            Stelle::neu("gf", None),
-            Stelle::neu("schulleitung", Some("gf")),
-            Stelle::neu("kitaleitung", Some("gf")),
-            Stelle::neu("lehrer_a", Some("schulleitung")),
-            Stelle::neu("lehrer_b", Some("schulleitung")),
-            Stelle::neu("erzieherin", Some("kitaleitung")),
+            Position::new("gf", None),
+            Position::new("schulleitung", Some("gf")),
+            Position::new("kitaleitung", Some("gf")),
+            Position::new("lehrer_a", Some("schulleitung")),
+            Position::new("lehrer_b", Some("schulleitung")),
+            Position::new("erzieherin", Some("kitaleitung")),
         ]
     }
 
     #[test]
-    fn beispielbaum_ist_gueltig() {
-        assert_eq!(pruefe_baum(&beispiel()), Ok(()));
+    fn sample_tree_is_valid() {
+        assert_eq!(validate_tree(&sample()), Ok(()));
     }
 
     #[test]
-    fn leerer_baum_ist_gueltig() {
-        assert_eq!(pruefe_baum(&[]), Ok(()));
+    fn empty_tree_is_valid() {
+        assert_eq!(validate_tree(&[]), Ok(()));
     }
 
     #[test]
-    fn wurzel_id_ist_reserviert() {
-        let baum = vec![Stelle::neu("jesus", None)];
-        assert_eq!(pruefe_baum(&baum), Err(Fehler::ReservierteId));
+    fn root_id_is_reserved() {
+        let tree = vec![Position::new("jesus", None)];
+        assert_eq!(validate_tree(&tree), Err(TreeError::ReservedId));
     }
 
     #[test]
-    fn leere_id_wird_abgelehnt() {
+    fn empty_id_is_rejected() {
         assert_eq!(
-            pruefe_baum(&[Stelle::neu("  ", None)]),
-            Err(Fehler::LeereId)
+            validate_tree(&[Position::new("  ", None)]),
+            Err(TreeError::EmptyId)
         );
     }
 
     #[test]
-    fn doppelte_id_wird_abgelehnt() {
-        let baum = vec![Stelle::neu("a", None), Stelle::neu("a", None)];
-        assert_eq!(pruefe_baum(&baum), Err(Fehler::DoppelteId("a".into())));
+    fn duplicate_id_is_rejected() {
+        let tree = vec![Position::new("a", None), Position::new("a", None)];
+        assert_eq!(
+            validate_tree(&tree),
+            Err(TreeError::DuplicateId("a".into()))
+        );
     }
 
     #[test]
-    fn unbekannte_leitung_wird_abgelehnt() {
-        let baum = vec![Stelle::neu("a", Some("gibt_es_nicht"))];
+    fn unknown_leader_is_rejected() {
+        let tree = vec![Position::new("a", Some("does_not_exist"))];
         assert!(matches!(
-            pruefe_baum(&baum),
-            Err(Fehler::UnbekannteLeitung { .. })
+            validate_tree(&tree),
+            Err(TreeError::UnknownLeader { .. })
         ));
     }
 
     #[test]
-    fn selbstleitung_wird_abgelehnt() {
+    fn self_leader_is_rejected() {
         assert_eq!(
-            pruefe_baum(&[Stelle::neu("a", Some("a"))]),
-            Err(Fehler::SelbstLeitung("a".into()))
+            validate_tree(&[Position::new("a", Some("a"))]),
+            Err(TreeError::SelfLeader("a".into()))
         );
     }
 
     #[test]
-    fn kreis_wird_beim_pruefen_erkannt() {
-        let baum = vec![
-            Stelle::neu("a", Some("b")),
-            Stelle::neu("b", Some("c")),
-            Stelle::neu("c", Some("a")),
+    fn cycle_is_found_when_validating() {
+        let tree = vec![
+            Position::new("a", Some("b")),
+            Position::new("b", Some("c")),
+            Position::new("c", Some("a")),
         ];
-        assert!(matches!(pruefe_baum(&baum), Err(Fehler::Kreis(_))));
+        assert!(matches!(validate_tree(&tree), Err(TreeError::Cycle(_))));
     }
 
     #[test]
-    fn jesus_als_leitung_gilt_als_direkt_unter_wurzel() {
-        let baum = vec![Stelle::neu("a", Some("jesus"))];
-        assert_eq!(pruefe_baum(&baum), Ok(()));
-        assert_eq!(kinder(&baum, None).len(), 1);
-        assert_eq!(tiefe(&baum, "a"), Some(1));
+    fn jesus_as_leader_means_directly_under_root() {
+        let tree = vec![Position::new("a", Some("jesus"))];
+        assert_eq!(validate_tree(&tree), Ok(()));
+        assert_eq!(children(&tree, None).len(), 1);
+        assert_eq!(depth(&tree, "a"), Some(1));
     }
 
     #[test]
-    fn verschieben_funktioniert() {
-        let mut baum = beispiel();
-        verschiebe(&mut baum, "lehrer_a", Some("kitaleitung")).unwrap();
-        assert_eq!(pruefe_baum(&baum), Ok(()));
-        let unter_kita: Vec<_> = kinder(&baum, Some("kitaleitung"))
+    fn moving_works() {
+        let mut tree = sample();
+        move_position(&mut tree, "lehrer_a", Some("kitaleitung")).unwrap();
+        assert_eq!(validate_tree(&tree), Ok(()));
+        let under_kita: Vec<_> = children(&tree, Some("kitaleitung"))
             .iter()
-            .map(|s| s.id.as_str())
+            .map(|p| p.id.as_str())
             .collect();
-        assert_eq!(unter_kita, vec!["erzieherin", "lehrer_a"]);
+        assert_eq!(under_kita, vec!["erzieherin", "lehrer_a"]);
     }
 
     #[test]
-    fn verschieben_unter_jesus_funktioniert() {
-        let mut baum = beispiel();
-        verschiebe(&mut baum, "schulleitung", None).unwrap();
-        assert_eq!(tiefe(&baum, "schulleitung"), Some(1));
-        assert_eq!(tiefe(&baum, "lehrer_a"), Some(2));
+    fn moving_under_jesus_works() {
+        let mut tree = sample();
+        move_position(&mut tree, "schulleitung", None).unwrap();
+        assert_eq!(depth(&tree, "schulleitung"), Some(1));
+        assert_eq!(depth(&tree, "lehrer_a"), Some(2));
     }
 
     #[test]
-    fn verschieben_unter_eigene_unterstellte_wird_verhindert() {
-        // Kreis: Die Geschäftsführung unter die eigene Lehrkraft zu hängen.
-        let mut baum = beispiel();
-        let vorher = baum.clone();
+    fn moving_under_own_subordinate_is_prevented() {
+        // Cycle: putting the managing director under their own teacher.
+        let mut tree = sample();
+        let before = tree.clone();
         assert_eq!(
-            verschiebe(&mut baum, "gf", Some("lehrer_a")),
-            Err(Fehler::Kreis("gf".into()))
+            move_position(&mut tree, "gf", Some("lehrer_a")),
+            Err(TreeError::Cycle("gf".into()))
         );
-        assert_eq!(baum, vorher, "Baum muss unverändert bleiben");
+        assert_eq!(tree, before, "tree must stay unchanged");
     }
 
     #[test]
-    fn verschieben_unter_sich_selbst_wird_verhindert() {
-        let mut baum = beispiel();
+    fn moving_under_itself_is_prevented() {
+        let mut tree = sample();
         assert_eq!(
-            verschiebe(&mut baum, "gf", Some("gf")),
-            Err(Fehler::SelbstLeitung("gf".into()))
+            move_position(&mut tree, "gf", Some("gf")),
+            Err(TreeError::SelfLeader("gf".into()))
         );
     }
 
     #[test]
-    fn verschieben_unter_unbekannte_leitung_wird_verhindert() {
-        let mut baum = beispiel();
+    fn moving_under_unknown_leader_is_prevented() {
+        let mut tree = sample();
         assert!(matches!(
-            verschiebe(&mut baum, "gf", Some("x")),
-            Err(Fehler::UnbekannteLeitung { .. })
+            move_position(&mut tree, "gf", Some("x")),
+            Err(TreeError::UnknownLeader { .. })
         ));
     }
 
     #[test]
-    fn unbekannte_stelle_kann_nicht_verschoben_werden() {
-        let mut baum = beispiel();
+    fn unknown_position_cannot_be_moved() {
+        let mut tree = sample();
         assert_eq!(
-            verschiebe(&mut baum, "x", None),
-            Err(Fehler::UnbekannteStelle("x".into()))
+            move_position(&mut tree, "x", None),
+            Err(TreeError::UnknownPosition("x".into()))
         );
     }
 
     #[test]
-    fn wurzel_kann_nicht_verschoben_oder_geloescht_werden() {
-        let mut baum = beispiel();
+    fn root_cannot_be_moved_or_deleted() {
+        let mut tree = sample();
         assert_eq!(
-            verschiebe(&mut baum, WURZEL_ID, Some("gf")),
-            Err(Fehler::WurzelUnveraenderlich)
+            move_position(&mut tree, ROOT_ID, Some("gf")),
+            Err(TreeError::RootImmutable)
         );
         assert_eq!(
-            entferne_stelle(&mut baum, WURZEL_ID),
-            Err(Fehler::WurzelUnveraenderlich)
+            remove_position(&mut tree, ROOT_ID),
+            Err(TreeError::RootImmutable)
         );
     }
 
     #[test]
-    fn einfuegen_prueft_den_baum() {
-        let mut baum = beispiel();
-        assert_eq!(fuege_ein(&mut baum, Stelle::neu("neu", Some("gf"))), Ok(()));
-        assert_eq!(baum.len(), 7);
-        // Fehlerhaftes Einfügen lässt den Baum unverändert.
-        assert!(fuege_ein(&mut baum, Stelle::neu("neu", None)).is_err());
-        assert!(fuege_ein(&mut baum, Stelle::neu("jesus", None)).is_err());
-        assert!(fuege_ein(&mut baum, Stelle::neu("x", Some("nirgends"))).is_err());
-        assert_eq!(baum.len(), 7);
+    fn insert_checks_the_tree() {
+        let mut tree = sample();
+        assert_eq!(insert(&mut tree, Position::new("new", Some("gf"))), Ok(()));
+        assert_eq!(tree.len(), 7);
+        // A failed insert leaves the tree unchanged.
+        assert!(insert(&mut tree, Position::new("new", None)).is_err());
+        assert!(insert(&mut tree, Position::new("jesus", None)).is_err());
+        assert!(insert(&mut tree, Position::new("x", Some("nowhere"))).is_err());
+        assert_eq!(tree.len(), 7);
     }
 
     #[test]
-    fn entfernen_laesst_unterstellte_nachruecken() {
-        let mut baum = beispiel();
-        entferne_stelle(&mut baum, "schulleitung").unwrap();
-        assert_eq!(pruefe_baum(&baum), Ok(()));
-        // Die Lehrkräfte hängen nun direkt unter der Geschäftsführung.
-        assert_eq!(tiefe(&baum, "lehrer_a"), Some(2));
-        // Kitaleitung + beide Lehrkräfte (die Erzieherin bleibt unter der Kitaleitung).
-        assert_eq!(kinder(&baum, Some("gf")).len(), 3);
+    fn removing_moves_subordinates_up() {
+        let mut tree = sample();
+        remove_position(&mut tree, "schulleitung").unwrap();
+        assert_eq!(validate_tree(&tree), Ok(()));
+        // The teachers are now directly under the managing director.
+        assert_eq!(depth(&tree, "lehrer_a"), Some(2));
+        // Kita leader + both teachers (the educator stays under the kita leader).
+        assert_eq!(children(&tree, Some("gf")).len(), 3);
     }
 
     #[test]
-    fn entfernen_der_obersten_stelle_haengt_unterstellte_unter_jesus() {
-        let mut baum = beispiel();
-        entferne_stelle(&mut baum, "gf").unwrap();
-        assert_eq!(pruefe_baum(&baum), Ok(()));
-        assert_eq!(kinder(&baum, None).len(), 2);
+    fn removing_the_top_position_puts_subordinates_under_jesus() {
+        let mut tree = sample();
+        remove_position(&mut tree, "gf").unwrap();
+        assert_eq!(validate_tree(&tree), Ok(()));
+        assert_eq!(children(&tree, None).len(), 2);
     }
 
     #[test]
-    fn kinder_sind_nach_sortierung_geordnet() {
-        let mut baum = beispiel();
-        baum.iter_mut()
-            .find(|s| s.id == "kitaleitung")
+    fn children_are_ordered_by_sort_order() {
+        let mut tree = sample();
+        tree.iter_mut()
+            .find(|p| p.id == "kitaleitung")
             .unwrap()
-            .sortierung = -1;
-        let ids: Vec<_> = kinder(&baum, Some("gf"))
+            .sort_order = -1;
+        let ids: Vec<_> = children(&tree, Some("gf"))
             .iter()
-            .map(|s| s.id.clone())
+            .map(|p| p.id.clone())
             .collect();
         assert_eq!(ids, vec!["kitaleitung", "schulleitung"]);
     }
 
     #[test]
-    fn tiefe_wird_richtig_berechnet() {
-        let baum = beispiel();
-        assert_eq!(tiefe(&baum, "gf"), Some(1));
-        assert_eq!(tiefe(&baum, "schulleitung"), Some(2));
-        assert_eq!(tiefe(&baum, "lehrer_b"), Some(3));
-        assert_eq!(tiefe(&baum, "unbekannt"), None);
+    fn depth_is_computed_correctly() {
+        let tree = sample();
+        assert_eq!(depth(&tree, "gf"), Some(1));
+        assert_eq!(depth(&tree, "schulleitung"), Some(2));
+        assert_eq!(depth(&tree, "lehrer_b"), Some(3));
+        assert_eq!(depth(&tree, "unknown"), None);
     }
 
     #[test]
-    fn tiefe_bei_kreis_ist_none_statt_endlosschleife() {
-        let kaputt = vec![Stelle::neu("a", Some("b")), Stelle::neu("b", Some("a"))];
-        assert_eq!(tiefe(&kaputt, "a"), None);
+    fn depth_with_cycle_is_none_instead_of_endless_loop() {
+        let broken = vec![Position::new("a", Some("b")), Position::new("b", Some("a"))];
+        assert_eq!(depth(&broken, "a"), None);
     }
 
     #[test]
-    fn anzahl_unterstellte_zaehlt_alle_ebenen() {
-        let baum = beispiel();
-        assert_eq!(anzahl_unterstellte(&baum, "gf"), 5);
-        assert_eq!(anzahl_unterstellte(&baum, "schulleitung"), 2);
-        assert_eq!(anzahl_unterstellte(&baum, "lehrer_a"), 0);
+    fn count_below_counts_all_levels() {
+        let tree = sample();
+        assert_eq!(count_below(&tree, "gf"), 5);
+        assert_eq!(count_below(&tree, "schulleitung"), 2);
+        assert_eq!(count_below(&tree, "lehrer_a"), 0);
     }
 
     #[test]
-    fn anzahl_unterstellte_haengt_bei_kreis_nicht() {
-        let kaputt = vec![Stelle::neu("a", Some("b")), Stelle::neu("b", Some("a"))];
-        assert_eq!(anzahl_unterstellte(&kaputt, "a"), 1);
+    fn count_below_does_not_hang_on_cycle() {
+        let broken = vec![Position::new("a", Some("b")), Position::new("b", Some("a"))];
+        assert_eq!(count_below(&broken, "a"), 1);
     }
 
     #[test]
-    fn json_hin_und_zurueck() {
-        let s = Stelle {
+    fn json_round_trip() {
+        let p = Position {
             id: "x".into(),
-            geleitet_von: Some("gf".into()),
-            abteilung: Some("kita".into()),
-            sortierung: 3,
+            led_by: Some("gf".into()),
+            department: Some("kita".into()),
+            sort_order: 3,
         };
-        let text = serde_json::to_string(&s).unwrap();
-        assert_eq!(serde_json::from_str::<Stelle>(&text).unwrap(), s);
-        // Fehlende Felder sind erlaubt (kommen z. B. aus Importen).
-        let minimal: Stelle = serde_json::from_str(r#"{"id":"y"}"#).unwrap();
-        assert_eq!(minimal, Stelle::neu("y", None));
+        let text = serde_json::to_string(&p).unwrap();
+        assert_eq!(serde_json::from_str::<Position>(&text).unwrap(), p);
+        // Missing fields are allowed (they come from imports, for example).
+        let minimal: Position = serde_json::from_str(r#"{"id":"y"}"#).unwrap();
+        assert_eq!(minimal, Position::new("y", None));
     }
 
     #[test]
-    fn fehlermeldungen_sind_deutsch_und_verstaendlich() {
-        let text = Fehler::Kreis("gf".into()).to_string();
-        assert!(text.contains("Kreis") && text.contains("gf"));
+    fn error_messages_are_clear() {
+        let text = TreeError::Cycle("gf".into()).to_string();
+        assert!(text.contains("cycle") && text.contains("gf"));
     }
 
     #[test]
-    fn fehler_als_json_code() {
+    fn error_as_json_code() {
         assert_eq!(
-            serde_json::to_string(&Fehler::Kreis("gf".into())).unwrap(),
-            r#"{"code":"kreis","wert":"gf"}"#
+            serde_json::to_string(&TreeError::Cycle("gf".into())).unwrap(),
+            r#"{"code":"cycle","value":"gf"}"#
         );
         assert_eq!(
-            serde_json::to_string(&Fehler::WurzelUnveraenderlich).unwrap(),
-            r#"{"code":"wurzel_unveraenderlich"}"#
+            serde_json::to_string(&TreeError::RootImmutable).unwrap(),
+            r#"{"code":"root_immutable"}"#
         );
     }
 }

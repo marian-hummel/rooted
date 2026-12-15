@@ -1,16 +1,17 @@
-# rooted – gemeinsamer Rust-Kern. Lizenz: EUPL-1.2
-# Enthält die Fachregeln (Baum, Rechte …), die im Browser (WebAssembly) und auf dem
-# Server (Appwrite-Functions) identisch gelten müssen.
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+# The shared Rust core. It holds the business rules (tree, permissions …) that must be
+# exactly the same in the browser (WebAssembly) and on the server (Appwrite Functions).
 [package]
 name = "rooted-core"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.83"
 license = "EUPL-1.2"
-description = "Fachregeln von rooted: umgekehrter Organigramm-Baum mit Wurzel Jesus, Rechteprüfung"
+description = "Business rules of rooted: upside-down org chart tree with the root Jesus, permission checks"
 publish = false
 
 [dependencies]
-# Versionen exakt festgelegt (mindestens 14 Tage alt, siehe CLAUDE.md)
+# Exact versions (at least 14 days old, see CLAUDE.md)
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = "=1.0.154"
