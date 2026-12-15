@@ -1,32 +1,31 @@
 // rooted – Organigramm für christliche Einrichtungen
 // SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
-// ERZEUGT von scripts/kern_wasm_bauen.ts (wasm-bindgen) – nicht von Hand ändern.
+// ERZEUGT von scripts/build-core-wasm.ts (wasm-bindgen) – nicht von Hand ändern.
 
-/* @ts-self-types="./kern.d.ts" */
+/* @ts-self-types="./core.d.ts" */
 
 /**
- * Darf der Nutzer diese Aktion (z. B. `"stelle_anlegen"`)? Für das Ein- und Ausblenden von
- * Knöpfen. `abteilung` leer = keine bestimmte Abteilung. Antwort:
- * `{"erlaubt":true}` oder `{"erlaubt":false,"grund":{…}}`.
- * @param {string} team_rollen_json
- * @param {string} aktion
- * @param {string} datenquelle
- * @param {string} abteilung
+ * Applies changes to a copy of the positions. Answer:
+ * `{"positions":[…],"results":[{"ok":true},{"ok":false,"reason":{…}}]}`.
+ * @param {string} positions_json
+ * @param {string} changes_json
+ * @param {string} team_roles_json
+ * @param {string} data_source
  * @returns {string}
  */
-export function darf(team_rollen_json, aktion, datenquelle, abteilung) {
+export function apply(positions_json, changes_json, team_roles_json, data_source) {
     let deferred5_0;
     let deferred5_1;
     try {
         let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
         try {
-            ptr0 = passStringToWasm0(team_rollen_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            ptr0 = passStringToWasm0(positions_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len0 = WASM_VECTOR_LEN;
-            ptr1 = passStringToWasm0(aktion, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            ptr1 = passStringToWasm0(changes_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len1 = WASM_VECTOR_LEN;
-            ptr2 = passStringToWasm0(datenquelle, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            ptr2 = passStringToWasm0(team_roles_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len2 = WASM_VECTOR_LEN;
-            ptr3 = passStringToWasm0(abteilung, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            ptr3 = passStringToWasm0(data_source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len3 = WASM_VECTOR_LEN;
         } catch (e) {
             if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
@@ -35,7 +34,7 @@ export function darf(team_rollen_json, aktion, datenquelle, abteilung) {
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             throw e;
         }
-        const ret = wasm.darf(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        const ret = wasm.apply(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
         deferred5_0 = ret[0];
         deferred5_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -45,14 +44,54 @@ export function darf(team_rollen_json, aktion, datenquelle, abteilung) {
 }
 
 /**
- * Prüft die Farben eines Erscheinungsbilds (WCAG AA). Antwort: Liste der Befunde,
- * leer = alles gut lesbar.
- * @param {string} text
- * @param {string} hintergrund
- * @param {string} akzent
+ * May the user do this action (for example `"create_position"`)? Used to show or
+ * hide buttons. Empty `department` = no particular department. Answer:
+ * `{"allowed":true}` or `{"allowed":false,"reason":{…}}`.
+ * @param {string} team_roles_json
+ * @param {string} action
+ * @param {string} data_source
+ * @param {string} department
  * @returns {string}
  */
-export function pruefe_farben(text, hintergrund, akzent) {
+export function can(team_roles_json, action, data_source, department) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(team_roles_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(action, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(data_source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passStringToWasm0(department, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.can(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        deferred5_0 = ret[0];
+        deferred5_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * Checks the colors of an appearance (WCAG AA). Answer: list of findings,
+ * empty = everything is easy to read.
+ * @param {string} text
+ * @param {string} background
+ * @param {string} accent
+ * @returns {string}
+ */
+export function check_colors(text, background, accent) {
     let deferred4_0;
     let deferred4_1;
     try {
@@ -60,9 +99,9 @@ export function pruefe_farben(text, hintergrund, akzent) {
         try {
             ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len0 = WASM_VECTOR_LEN;
-            ptr1 = passStringToWasm0(hintergrund, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            ptr1 = passStringToWasm0(background, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len1 = WASM_VECTOR_LEN;
-            ptr2 = passStringToWasm0(akzent, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            ptr2 = passStringToWasm0(accent, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len2 = WASM_VECTOR_LEN;
         } catch (e) {
             if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
@@ -70,7 +109,7 @@ export function pruefe_farben(text, hintergrund, akzent) {
             if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
             throw e;
         }
-        const ret = wasm.pruefe_farben(ptr0, len0, ptr1, len1, ptr2, len2);
+        const ret = wasm.check_colors(ptr0, len0, ptr1, len1, ptr2, len2);
         deferred4_0 = ret[0];
         deferred4_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -80,7 +119,7 @@ export function pruefe_farben(text, hintergrund, akzent) {
 }
 
 /**
- * Version dieses Moduls (zur Kontrolle in der App).
+ * Version of this module (to check in the app).
  * @returns {string}
  */
 export function version() {
@@ -93,45 +132,6 @@ export function version() {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-    }
-}
-
-/**
- * Wendet Änderungen auf eine Kopie der Stellen an. Antwort:
- * `{"stellen":[…],"ergebnisse":[{"ok":true},{"ok":false,"grund":{…}}]}`.
- * @param {string} stellen_json
- * @param {string} aenderungen_json
- * @param {string} team_rollen_json
- * @param {string} datenquelle
- * @returns {string}
- */
-export function wende_an(stellen_json, aenderungen_json, team_rollen_json, datenquelle) {
-    let deferred5_0;
-    let deferred5_1;
-    try {
-        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
-        try {
-            ptr0 = passStringToWasm0(stellen_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            len0 = WASM_VECTOR_LEN;
-            ptr1 = passStringToWasm0(aenderungen_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            len1 = WASM_VECTOR_LEN;
-            ptr2 = passStringToWasm0(team_rollen_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            len2 = WASM_VECTOR_LEN;
-            ptr3 = passStringToWasm0(datenquelle, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            len3 = WASM_VECTOR_LEN;
-        } catch (e) {
-            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
-            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
-            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
-            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
-            throw e;
-        }
-        const ret = wasm.wende_an(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
-        deferred5_0 = ret[0];
-        deferred5_1 = ret[1];
-        return getStringFromWasm0(ret[0], ret[1]);
-    } finally {
-        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
     }
 }
 function __wbg_get_imports() {
@@ -148,7 +148,7 @@ function __wbg_get_imports() {
     };
     return {
         __proto__: null,
-        "./kern_bg.js": import0,
+        "./core_bg.js": import0,
     };
 }
 

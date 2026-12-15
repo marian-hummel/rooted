@@ -50,7 +50,7 @@ export function mitLizenzhinweis(js: string): string {
   const kopf =
     "// rooted – Organigramm für christliche Einrichtungen\n" +
     "// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)\n" +
-    "// ERZEUGT von scripts/kern_wasm_bauen.ts (wasm-bindgen) – nicht von Hand ändern.\n\n";
+    "// ERZEUGT von scripts/build-core-wasm.ts (wasm-bindgen) – nicht von Hand ändern.\n\n";
   return kopf + js;
 }
 
@@ -61,27 +61,27 @@ function baue() {
   // Ordnerpfade des eigenen Rechners nicht in die Datei schreiben (gleiches Ergebnis überall,
   // und keine lokalen Pfade in der veröffentlichten Datei).
   const env = { ...process.env, RUSTFLAGS: rustflags(process.env.CARGO_HOME || join(homedir(), ".cargo"), stamm) };
-  lauf("cargo", [`+${RUST_VERSION}`, "build", "--locked", "--release", "-p", "rooted-kern-wasm", "--target", "wasm32-unknown-unknown"], env);
+  lauf("cargo", [`+${RUST_VERSION}`, "build", "--locked", "--release", "-p", "rooted-core-wasm", "--target", "wasm32-unknown-unknown"], env);
 
-  const zwischen = join(stamm, "target", "kern-wasm-js");
+  const zwischen = join(stamm, "target", "core-wasm-js");
   rmSync(zwischen, { recursive: true, force: true });
   lauf("wasm-bindgen", [
     "--target", "web",
     // Ohne festen Pfad zur .wasm-Datei: die App gibt ihn beim Laden an (public/kern/).
     "--omit-default-module-path",
-    "--out-name", "kern",
+    "--out-name", "core",
     "--out-dir", zwischen,
-    join(stamm, "target", "wasm32-unknown-unknown", "release", "rooted_kern_wasm.wasm"),
+    join(stamm, "target", "wasm32-unknown-unknown", "release", "rooted_core_wasm.wasm"),
   ]);
 
-  const jsZiel = join(stamm, "anwendung", "src", "lib", "kern-wasm");
-  const wasmZiel = join(stamm, "anwendung", "public", "kern");
+  const jsZiel = join(stamm, "app", "src", "lib", "core-wasm");
+  const wasmZiel = join(stamm, "app", "public", "core");
   mkdirSync(jsZiel, { recursive: true });
   mkdirSync(wasmZiel, { recursive: true });
-  for (const datei of ["kern.js", "kern.d.ts"]) {
+  for (const datei of ["core.js", "core.d.ts"]) {
     writeFileSync(join(jsZiel, datei), mitLizenzhinweis(readFileSync(join(zwischen, datei), "utf8")));
   }
-  renameSync(join(zwischen, "kern_bg.wasm"), join(wasmZiel, "kern_bg.wasm"));
+  renameSync(join(zwischen, "core_bg.wasm"), join(wasmZiel, "core_bg.wasm"));
   console.log("Gebaut: anwendung/src/lib/kern-wasm/kern.js, kern.d.ts und anwendung/public/kern/kern_bg.wasm");
 }
 

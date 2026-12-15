@@ -1,42 +1,42 @@
 // rooted – Organigramm für christliche Einrichtungen
 // SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
-// ERZEUGT von scripts/kern_wasm_bauen.ts (wasm-bindgen) – nicht von Hand ändern.
+// ERZEUGT von scripts/build-core-wasm.ts (wasm-bindgen) – nicht von Hand ändern.
 
 /* tslint:disable */
 /* eslint-disable */
 
 /**
- * Darf der Nutzer diese Aktion (z. B. `"stelle_anlegen"`)? Für das Ein- und Ausblenden von
- * Knöpfen. `abteilung` leer = keine bestimmte Abteilung. Antwort:
- * `{"erlaubt":true}` oder `{"erlaubt":false,"grund":{…}}`.
+ * Applies changes to a copy of the positions. Answer:
+ * `{"positions":[…],"results":[{"ok":true},{"ok":false,"reason":{…}}]}`.
  */
-export function darf(team_rollen_json: string, aktion: string, datenquelle: string, abteilung: string): string;
+export function apply(positions_json: string, changes_json: string, team_roles_json: string, data_source: string): string;
 
 /**
- * Prüft die Farben eines Erscheinungsbilds (WCAG AA). Antwort: Liste der Befunde,
- * leer = alles gut lesbar.
+ * May the user do this action (for example `"create_position"`)? Used to show or
+ * hide buttons. Empty `department` = no particular department. Answer:
+ * `{"allowed":true}` or `{"allowed":false,"reason":{…}}`.
  */
-export function pruefe_farben(text: string, hintergrund: string, akzent: string): string;
+export function can(team_roles_json: string, action: string, data_source: string, department: string): string;
 
 /**
- * Version dieses Moduls (zur Kontrolle in der App).
+ * Checks the colors of an appearance (WCAG AA). Answer: list of findings,
+ * empty = everything is easy to read.
+ */
+export function check_colors(text: string, background: string, accent: string): string;
+
+/**
+ * Version of this module (to check in the app).
  */
 export function version(): string;
-
-/**
- * Wendet Änderungen auf eine Kopie der Stellen an. Antwort:
- * `{"stellen":[…],"ergebnisse":[{"ok":true},{"ok":false,"grund":{…}}]}`.
- */
-export function wende_an(stellen_json: string, aenderungen_json: string, team_rollen_json: string, datenquelle: string): string;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly darf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
-    readonly pruefe_farben: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly apply: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+    readonly can: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+    readonly check_colors: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly version: () => [number, number];
-    readonly wende_an: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
