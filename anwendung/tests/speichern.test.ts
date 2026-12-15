@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { berechneAenderungen } from "../src/lib/speichern";
-import { fuegeStelleEin, loescheStelle, aendereStelle } from "../src/lib/bearbeiten";
+import { fuegeStelleEin, loescheStelle, aendereStelle, setzePerson } from "../src/lib/bearbeiten";
 import type { Organigrammdaten } from "../src/lib/typen";
 
 const st = (id: string, geleitet_von: string | null, abteilung_id: string | null = null) =>
@@ -51,4 +51,32 @@ test("Neue Stelle mit Aufgaben bekommt eine Inhaltsänderung", () => {
   const d2 = aendereStelle(d1, id!, { aufgaben: "x", symbole: ["s"] }, "de");
   const r = berechneAenderungen(start, d2);
   assert.deepEqual(r.aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_inhalt"]);
+});
+
+test("Person: setzen, ändern, leeren; neue Stelle mit Person", () => {
+  const mit = setzePerson(start, "b", "Mia", "Muster");
+  assert.deepEqual(berechneAenderungen(start, mit).aenderungen, [{ art: "stelle_person", id: "b", vorname: "Mia", nachname: "Muster" }]);
+  // Gleicher Stand → nichts zu speichern.
+  assert.deepEqual(berechneAenderungen(mit, mit).aenderungen, []);
+  const anders = setzePerson(mit, "b", "Mia", "Beispiel");
+  assert.equal((berechneAenderungen(mit, anders).aenderungen[0] as any).nachname, "Beispiel");
+  const leer = setzePerson(mit, "b", "", "");
+  assert.deepEqual(berechneAenderungen(mit, leer).aenderungen, [{ art: "stelle_person", id: "b", vorname: "", nachname: "" }]);
+  const { daten, id } = fuegeStelleEin(start, { elternId: "c", sprache: "de", titel: "Neu" });
+  const neu = setzePerson(daten, id!, "Ali", "Test");
+  assert.deepEqual(berechneAenderungen(start, neu).aenderungen.map((x) => x.art), ["stelle_anlegen", "stelle_person"]);
+});
+
+test("Verschieben: neue Leitung, Zyklus wird verweigert", async () => {
+  const { verschiebeStelle, moeglicheLeitungen } = await import("../src/lib/bearbeiten");
+  const d = verschiebeStelle(start, "c", "a");
+  assert.equal(d.stellen.find((s) => s.$id === "c")!.geleitet_von, "a");
+  assert.deepEqual(berechneAenderungen(start, d).aenderungen, [{ art: "stelle_verschieben", id: "c", neue_leitung: "a" }]);
+  // a unter c (c ist Unterstellte von a) → verweigert, Daten unverändert
+  assert.equal(verschiebeStelle(start, "a", "c"), start);
+  assert.equal(verschiebeStelle(start, "b", "b"), start);
+  // Auswahl: nicht sie selbst, nicht ihre Unterstellten
+  assert.deepEqual(moeglicheLeitungen(start, "b", "de", "-").map((x) => x.id), ["a"]);
+  // direkt unter Jesus
+  assert.equal(verschiebeStelle(start, "c", null).stellen.find((s) => s.$id === "c")!.geleitet_von, null);
 });

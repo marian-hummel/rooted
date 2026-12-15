@@ -18,6 +18,10 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
    (oder in den Projekt-Einstellungen unter **Workflows** „Auto-add to project“ für dieses
    Repository einschalten, dann kommen neue Issues von selbst dazu).
 4. Ansicht **Board** wählen und nach **Milestone** gruppieren – so entsteht die Reihenfolge unten.
+5. Optional eine zweite Ansicht **Table**, gruppiert nach **Labels** (z. B. `sicherheit`, `offline`).
+
+Die Tafel selbst kann nur im Browser angelegt werden (die GitHub-Schnittstelle dieser Arbeitsumgebung
+erlaubt nur Issues, Meilensteine und Labels).
 
 ## Erledigt
 
@@ -62,8 +66,89 @@ Als Projekt-Tafel (Reiter „Projects“) einrichten, einmalig, ca. 2 Minuten:
 | 14 | [#18](https://github.com/marian-hummel/rooted/issues/18) Function `aufraeumen` | Löschfristen festlegen |
 | 15 | [#17](https://github.com/marian-hummel/rooted/issues/17) Website mit Astro | Zustimmung: `astro` |
 
-Danach: Betriebsanleitung (selbst hosten oder Cloud Frankfurt, Backups, Domains),
-Sicherheitsdurchgang, Veröffentlichung im VEBS-Code-Pool.
+Danach: Betriebsanleitung (#65), Sicherheitsdurchgang, Veröffentlichung im VEBS-Code-Pool.
+
+### C. Fehlende Funktionen für Version 1 (Meilensteine 2 und 4)
+
+| Issue | Inhalt | Abhängig von |
+|---|---|---|
+| [#40](https://github.com/marian-hummel/rooted/issues/40) | Personen/Stellen bearbeiten **und speichern** | #9, #10 |
+| [#41](https://github.com/marian-hummel/rooted/issues/41) | Verschieben per Ziehen und „Neue Leitung wählen“ (barrierefrei) | #40, #12 |
+| [#42](https://github.com/marian-hummel/rooted/issues/42) | Fotos hochladen – nur mit Einwilligung | #10 |
+| [#43](https://github.com/marian-hummel/rooted/issues/43) | Erscheinungsbild auf dem Server speichern | #10 |
+| [#44](https://github.com/marian-hummel/rooted/issues/44) | Mitglieder und Rechte in der App verwalten | #10 |
+| [#45](https://github.com/marian-hummel/rooted/issues/45) | Mehrsprachige Inhalte pflegen | #11 |
+| [#46](https://github.com/marian-hummel/rooted/issues/46) | Änderungsprotokoll für Admins | #9, #18 |
+| [#47](https://github.com/marian-hummel/rooted/issues/47) | Datenschutz-Paket (Auskunft, Export, Löschkonzept, Vorlagen) | – |
+| [#61](https://github.com/marian-hummel/rooted/issues/61) | Sicherheits-Header und Content-Security-Policy | – |
+| [#64](https://github.com/marian-hummel/rooted/issues/64) | Anmeldung härten (Zwei-Faktor für Admins) | #10 |
+
+### D. Local-First (Meilenstein 3, ergänzt #12 und #13)
+
+| Issue | Inhalt |
+|---|---|
+| [#36](https://github.com/marian-hummel/rooted/issues/36) | **Speicher-Schnittstelle**: ein Vertrag für IndexedDB (Browser) und SQLite (Apps) – Grundlage für alles Weitere |
+| [#37](https://github.com/marian-hummel/rooted/issues/37) | Abgleich sichtbar machen: Status, „Nicht übernommen“ |
+| [#38](https://github.com/marian-hummel/rooted/issues/38) | Lokale Daten schützen: Abmelden und Entzug der Mitgliedschaft löschen |
+| [#39](https://github.com/marian-hummel/rooted/issues/39) | Fotos und Schriften offline (Cache mit Grenze) |
+
+Leitlinie: **Appwrite bleibt die verbindliche Quelle** (Rechte, Regeln, Speicher); jedes Gerät
+hat eine vollständige lokale Kopie seiner Einrichtung und einen Ausgang. Es gibt genau einen
+Schreibweg (`Aenderung` → Function `aenderungen`), online wie offline.
+
+### E. Desktop und Mobil (Meilenstein 6)
+
+Empfehlung (wartet auf Entscheidung in [#26](https://github.com/marian-hummel/rooted/issues/26)):
+**erst installierbare Web-App (PWA), dann Tauri 2** für Windows, macOS, Linux, Android und iOS.
+Gründe: Der Rust-Kern läuft in Tauri **nativ** (dieselben Regeln wie auf dem Server), die
+React-Oberfläche wird weiterverwendet, die Apps sind sehr klein (System-WebView statt
+mitgeliefertem Browser), und Tauri verbietet standardmäßig alles, was nicht ausdrücklich
+freigegeben ist. Verglichen wurden außerdem Capacitor/Ionic (gut für Mobil, Desktop nur über
+Electron), React Native (Oberfläche müsste neu geschrieben werden) und Electron (groß, mehr
+Sicherheitsfallstricke). Vergleichstabelle im Issue.
+
+| Reihenfolge | Issue | Inhalt |
+|---|---|---|
+| 1 | [#26](https://github.com/marian-hummel/rooted/issues/26) | Entscheidung Tauri 2 (Zustimmung nötig) |
+| 2 | [#27](https://github.com/marian-hummel/rooted/issues/27) | Installierbare Web-App (PWA) |
+| 3 | [#33](https://github.com/marian-hummel/rooted/issues/33) | Touch- und Mobil-Oberfläche |
+| 4 | [#28](https://github.com/marian-hummel/rooted/issues/28) | Oberfläche für statischen Export (eine Code-Basis) |
+| 5 | [#29](https://github.com/marian-hummel/rooted/issues/29) | Tauri-Desktop-Grundgerüst mit strengen Sicherheitsregeln |
+| 6 | [#30](https://github.com/marian-hummel/rooted/issues/30) | Native Datenhaltung (SQLite) und Abgleich in Rust |
+| 7 | [#31](https://github.com/marian-hummel/rooted/issues/31) | Anmeldung in den Apps (System-Browser, Deep Link, Schlüsselbund) |
+| 8 | [#32](https://github.com/marian-hummel/rooted/issues/32) | Tauri-Mobil (Android, iOS) |
+| 9 | [#34](https://github.com/marian-hummel/rooted/issues/34) | Kompatibilitätsziele und Tests auf allen Engines |
+| 10 | [#35](https://github.com/marian-hummel/rooted/issues/35) | Signieren, verteilen, sicher aktualisieren |
+
+### F. Betrieb und Pflege (Meilenstein 7)
+
+[#65](https://github.com/marian-hummel/rooted/issues/65) Betriebsanleitung ·
+[#66](https://github.com/marian-hummel/rooted/issues/66) Backups mit Wiederherstellungstest ·
+[#67](https://github.com/marian-hummel/rooted/issues/67) Versionen und Releases ·
+[#68](https://github.com/marian-hummel/rooted/issues/68) Beobachten ohne Drittanbieter ·
+[#69](https://github.com/marian-hummel/rooted/issues/69) Leistungsbudget (1.000+ Personen) ·
+[#63](https://github.com/marian-hummel/rooted/issues/63) SBOM und Herkunftsnachweis
+
+### Q. Qualität und Sicherheit – laufend, parallel zu allen Phasen (Meilenstein Q)
+
+| Thema | Issues |
+|---|---|
+| **Tests** | [#48](https://github.com/marian-hummel/rooted/issues/48) Teststrategie · [#49](https://github.com/marian-hummel/rooted/issues/49) End-to-End inkl. Offline/Konflikt · [#50](https://github.com/marian-hummel/rooted/issues/50) Testabdeckung · [#51](https://github.com/marian-hummel/rooted/issues/51) Barrierefreiheit · [#52](https://github.com/marian-hummel/rooted/issues/52) Vertragstests Kern nativ/WASM/Function |
+| **Clean Code** | [#53](https://github.com/marian-hummel/rooted/issues/53) Formatierung/Linting (Biome) · [#54](https://github.com/marian-hummel/rooted/issues/54) Typprüfung mit JSDoc · [#56](https://github.com/marian-hummel/rooted/issues/56) ein Prüfbefehl lokal = CI · [#57](https://github.com/marian-hummel/rooted/issues/57) Dependabot mit 14 Tagen Wartezeit, Lizenzprüfung |
+| **Dokumentation** | [#55](https://github.com/marian-hummel/rooted/issues/55) Entscheidungsnotizen (ADR) · [#58](https://github.com/marian-hummel/rooted/issues/58) Handbuch für Nutzer, Admins, Entwickler · [#59](https://github.com/marian-hummel/rooted/issues/59) CONTRIBUTING, SECURITY, Vorlagen |
+| **Security by Design** | [#60](https://github.com/marian-hummel/rooted/issues/60) Bedrohungsmodell · [#61](https://github.com/marian-hummel/rooted/issues/61) CSP und Sicherheits-Header · [#62](https://github.com/marian-hummel/rooted/issues/62) CodeQL, Geheimnis-Scan, Workflows härten · [#64](https://github.com/marian-hummel/rooted/issues/64) Zwei-Faktor für Admins · [#38](https://github.com/marian-hummel/rooted/issues/38) lokale Daten schützen |
+
+**Vorschlag für die nächsten Schritte ohne neue Bibliothek:** #48, #55, #56, #59, #60, #61, #62
+(Einstellungen), #36, #27 – sie machen alles Spätere sicherer und leichter.
+
+### Später (nach Version 1)
+[#70](https://github.com/marian-hummel/rooted/issues/70) Druck/PDF-Export ·
+[#71](https://github.com/marian-hummel/rooted/issues/71) Historie
+
+### Labels
+`qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb` (neu) sowie
+`enhancement`, `documentation`, `accessibility` und `wartet auf Entscheidung` (braucht Zustimmung
+zu einer Bibliothek oder eine Entscheidung).
 
 ## Dauerhaft
 
@@ -71,3 +156,5 @@ Sicherheitsdurchgang, Veröffentlichung im VEBS-Code-Pool.
 - Bibliotheken nur nach Zustimmung, exakt festgelegt, mindestens 14 Tage alt.
 - Neue Fachregeln immer zuerst im Kern, mit Test – nie nur in der Oberfläche oder der Function.
 - Jede Änderung über einen Pull Request nach `main`; die automatische Prüfung muss grün sein.
+- Zu jeder Änderung gehören Tests; jeder gefundene Fehler bekommt zuerst einen Test.
+- Security by Design: Bei neuen Bausteinen zuerst das Bedrohungsmodell (#60) ergänzen.

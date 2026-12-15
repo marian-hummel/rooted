@@ -3,7 +3,8 @@
     "read(\"team:TEAM__PLATZHALTER\")"
   ],
   "aenderungen": [
-    "read(\"team:TEAM__PLATZHALTER\")"
+    "read(\"team:TEAM__PLATZHALTER/owner\")",
+    "read(\"team:TEAM__PLATZHALTER/nutzer_verwalten\")"
   ],
   "besetzungen": [
     "read(\"team:TEAM__PLATZHALTER\")"

@@ -7,7 +7,8 @@
 //   Verschieben   Ziehen (Maus/Finger) · Mausrad/Trackpad-Wischen · Pfeiltasten
 //   Zoomen        Strg/Cmd + Mausrad · Trackpad-Pinch · Zwei Finger spreizen ·
 //                 Doppelklick/Doppeltipp · Knöpfe + − · Tasten + − 0 (einpassen) 1 (100 %)
-//   Einklappen    Klick/Tipp auf eine Leitung klappt alles ihr Unterstellte ein/aus
+//   Einklappen    Klick/Tipp auf eine Leitung klappt alles ihr Unterstellte ein/aus;
+//                 die angeklickte Karte bleibt dabei an derselben Stelle im Bild
 //   Details       „i“-Knopf an der Karte (Aufgaben, Symbole, Markierung)
 //   Suche         Der Aufrufer bekommt über `steuerung` (ref) die Funktion zeigeKarte(id):
 //                 die Ansicht gleitet weich zu der Karte.
@@ -32,6 +33,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Baumstil } from "../lib/einstellungen";
 import type { Texte } from "../lib/texte";
 import type { Knoten, Steuerung } from "../lib/typen";
 import Baum from "./Baum";
@@ -66,6 +68,7 @@ const ziel = (e: Event | { target: EventTarget | null }, auswahl: string) =>
 interface Eigenschaften {
   wurzeln: Knoten[];
   wurzelText: string;
+  stil: Baumstil;
   texte: Texte;
   treffer: Set<string> | null;
   /** Leitungen, die wegen einer Suche aufgeklappt sein müssen. */
@@ -78,7 +81,7 @@ interface Eigenschaften {
   steuerung: Ref<Steuerung>;
 }
 
-export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufklappen, bearbeiten, gewaehlt, onKarte, onDetails, onPlus, steuerung }: Eigenschaften) {
+export default function Organigramm({ wurzeln, wurzelText, stil, texte, treffer, aufklappen, bearbeiten, gewaehlt, onKarte, onDetails, onPlus, steuerung }: Eigenschaften) {
   const rahmen = useRef<HTMLDivElement>(null); // der sichtbare Ausschnitt
   const flaeche = useRef<HTMLDivElement>(null); // die verschobene und skalierte Fläche
   const anzeige = useRef<HTMLButtonElement>(null); // Prozentanzeige
@@ -167,13 +170,47 @@ export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufkl
   );
 
   // ---- Ein-/Ausklappen ----
-  const umschalten = useCallback((id: string) => {
-    setZu((alt) => {
-      const neu = new Set(alt);
-      if (!neu.delete(id)) neu.add(id);
-      return neu;
-    });
-  }, []);
+  // Beim Ein-/Ausklappen ändert sich die Breite des Baums. Weil er zentriert ist,
+  // würde die angeklickte Karte dabei zur Seite rutschen und aus dem Blick geraten.
+  // Darum merken wir uns vorher, wo die Karte auf dem Bildschirm steht, und schieben
+  // die Ansicht nach dem Neuzeichnen so nach, dass sie genau dort stehen bleibt.
+  const anker = useRef<{ selektor: string; x: number; y: number } | null>(null);
+  const merkeAnker = useCallback(
+    (selektor: string) => {
+      if (!flaeche.current) return;
+      // Läuft gerade eine weiche Bewegung, erst an ihr Ziel setzen – sonst misst man Zwischenstände.
+      if (flaeche.current.classList.contains("fliegt")) anwenden(false);
+      const el = flaeche.current.querySelector(selektor);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      anker.current = { selektor, x: r.left, y: r.top };
+    },
+    [anwenden],
+  );
+  useLayoutEffect(() => {
+    const a = anker.current;
+    anker.current = null;
+    if (!a || !flaeche.current) return;
+    const el = flaeche.current.querySelector(a.selektor);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // Verschiebung in Bildschirm-Pixeln – genau die Einheit von ansicht.x/y.
+    ansicht.current.x -= r.left - a.x;
+    ansicht.current.y -= r.top - a.y;
+    anwenden(false);
+  }, [zu, anwenden]);
+
+  const umschalten = useCallback(
+    (id: string) => {
+      merkeAnker(`[data-id="${CSS.escape(id)}"]`);
+      setZu((alt) => {
+        const neu = new Set(alt);
+        if (!neu.delete(id)) neu.add(id);
+        return neu;
+      });
+    },
+    [merkeAnker],
+  );
   const oeffne = useCallback((ids: string[]) => setZu((alt) => (ids.some((i) => alt.has(i)) ? new Set([...alt].filter((i) => !ids.includes(i))) : alt)), []);
 
   const alle = useMemo(() => {
@@ -185,8 +222,15 @@ export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufkl
     wurzeln.forEach(durchlaufe);
     return karte;
   }, [wurzeln]);
-  const alleEin = () => setZu(new Set([...alle.values()].filter((k) => k.kinder.length > 0).map((k) => k.id)));
-  const alleAus = () => setZu(new Set());
+  // Alle ein-/ausklappen: Die Wurzel (Jesus) bleibt dabei an ihrem Platz.
+  const alleEin = () => {
+    merkeAnker(".wurzel-karte");
+    setZu(new Set([...alle.values()].filter((k) => k.kinder.length > 0).map((k) => k.id)));
+  };
+  const alleAus = () => {
+    merkeAnker(".wurzel-karte");
+    setZu(new Set());
+  };
 
   // Der Aufrufer (Suche, Bearbeiten) steuert die Ansicht über dieses Objekt.
   useImperativeHandle(steuerung, () => ({ zeigeKarte, oeffne }), [zeigeKarte, oeffne]);
@@ -370,6 +414,7 @@ export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufkl
           <Baum
             wurzeln={wurzeln}
             wurzelText={wurzelText}
+            stil={stil}
             zu={zu}
             treffer={treffer}
             gewaehlt={gewaehlt}

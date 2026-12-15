@@ -756,6 +756,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rooted-aufraeumen"
+version = "0.1.0"
+dependencies = [
+ "appwrite",
+ "openruntimes-types-for-rust",
+ "tokio",
+]
+
+[[package]]
 name = "rooted-kern"
 version = "0.1.0"
 dependencies = [
