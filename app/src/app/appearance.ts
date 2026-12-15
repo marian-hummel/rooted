@@ -8,13 +8,11 @@
 
 "use server";
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { cookies, headers } from "next/headers";
 import { fetchRows } from "../lib/appwrite";
 import { readConfig } from "../lib/config";
-import { type Core, loadCoreFromBytes } from "../lib/core";
 import { errorText } from "../lib/error-texts";
+import { serverCore } from "../lib/server-core";
 import { COOKIE_NAME, loadUser } from "../lib/session";
 import { readSettings, toServerText } from "../lib/settings";
 
@@ -25,12 +23,6 @@ export interface AppearanceResult {
   ok: boolean;
   /** Readable message (when refused) or a short code, otherwise empty. */
   message: string;
-}
-
-let core: Core | null = null;
-async function serverCore(): Promise<Core> {
-  core ??= loadCoreFromBytes(await readFile(join(process.cwd(), "public", "core", "core_bg.wasm")));
-  return core;
 }
 
 export async function saveAppearance(raw: string, language = "de"): Promise<AppearanceResult> {

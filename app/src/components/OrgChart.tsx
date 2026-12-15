@@ -7,7 +7,8 @@
 //   Pan          drag (mouse/finger) · mouse wheel/trackpad swipe · arrow keys
 //   Zoom         Ctrl/Cmd + mouse wheel · trackpad pinch · spread two fingers ·
 //                double click/double tap · buttons + − · keys + − 0 (fit) 1 (100 %)
-//   Collapse     click/tap on a leader collapses/expands everything below it
+//   Collapse     click/tap on a leader collapses/expands everything below it;
+//                the clicked card stays at the same place on the screen
 //   Details      "i" button on the card (tasks, symbols, marker)
 //   Search       the caller gets the function showCard(id) through `control` (ref):
 //                the view glides smoothly to the card.
@@ -31,6 +32,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { TreeStyle } from "../lib/settings";
 import type { Texts } from "../lib/texts";
 import type { CanvasControl, TreeNode } from "../lib/types";
 import Tree from "./Tree";
@@ -65,6 +67,7 @@ const targetMatches = (e: Event | { target: EventTarget | null }, selector: stri
 interface Props {
   roots: TreeNode[];
   rootLabel: string;
+  treeStyle: TreeStyle;
   texts: Texts;
   matches: Set<string> | null;
   /** Leaders that must be expanded because of a search. */
@@ -77,7 +80,7 @@ interface Props {
   control: Ref<CanvasControl>;
 }
 
-export default function OrgChart({ roots, rootLabel, texts, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, control }: Props) {
+export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, control }: Props) {
   const frame = useRef<HTMLDivElement>(null); // the visible section
   const surface = useRef<HTMLDivElement>(null); // the moved and scaled surface
   const percentDisplay = useRef<HTMLButtonElement>(null);
@@ -166,13 +169,46 @@ export default function OrgChart({ roots, rootLabel, texts, matches, toExpand, i
   );
 
   // ---- Collapse/expand ----
-  const toggle = useCallback((id: string) => {
-    setCollapsed((old) => {
-      const changed = new Set(old);
-      if (!changed.delete(id)) changed.add(id);
-      return changed;
-    });
-  }, []);
+  // Collapsing or expanding changes the width of the tree. Because the tree is centered, the
+  // clicked card would slide to the side and out of view. So we remember where the card is on
+  // the screen before, and after redrawing we move the view so that it stays exactly there.
+  const anchor = useRef<{ selector: string; x: number; y: number } | null>(null);
+  const rememberAnchor = useCallback(
+    (selector: string) => {
+      if (!surface.current) return;
+      // If a smooth movement is running, jump to its end first – otherwise we measure a step in between.
+      if (surface.current.classList.contains("flying")) applyViewport(false);
+      const el = surface.current.querySelector(selector);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      anchor.current = { selector, x: r.left, y: r.top };
+    },
+    [applyViewport],
+  );
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    if (!a || !surface.current) return;
+    const el = surface.current.querySelector(a.selector);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // Shift in screen pixels – exactly the unit of viewport.x/y.
+    viewport.current.x -= r.left - a.x;
+    viewport.current.y -= r.top - a.y;
+    applyViewport(false);
+  }, [collapsed, applyViewport]);
+
+  const toggle = useCallback(
+    (id: string) => {
+      rememberAnchor(`[data-id="${CSS.escape(id)}"]`);
+      setCollapsed((old) => {
+        const changed = new Set(old);
+        if (!changed.delete(id)) changed.add(id);
+        return changed;
+      });
+    },
+    [rememberAnchor],
+  );
   const expand = useCallback((ids: string[]) => setCollapsed((old) => (ids.some((i) => old.has(i)) ? new Set([...old].filter((i) => !ids.includes(i))) : old)), []);
 
   const nodesById = useMemo(() => {
@@ -184,8 +220,15 @@ export default function OrgChart({ roots, rootLabel, texts, matches, toExpand, i
     roots.forEach(visit);
     return map;
   }, [roots]);
-  const collapseAll = () => setCollapsed(new Set([...nodesById.values()].filter((node) => node.children.length > 0).map((node) => node.id)));
-  const expandAll = () => setCollapsed(new Set());
+  // Collapse/expand all: the root (Jesus) stays at its place.
+  const collapseAll = () => {
+    rememberAnchor(".root-card");
+    setCollapsed(new Set([...nodesById.values()].filter((node) => node.children.length > 0).map((node) => node.id)));
+  };
+  const expandAll = () => {
+    rememberAnchor(".root-card");
+    setCollapsed(new Set());
+  };
 
   // The caller (search, editing) controls the view through this object.
   useImperativeHandle(control, () => ({ showCard, expand }), [showCard, expand]);
@@ -369,6 +412,7 @@ export default function OrgChart({ roots, rootLabel, texts, matches, toExpand, i
           <Tree
             roots={roots}
             rootLabel={rootLabel}
+            treeStyle={treeStyle}
             collapsed={collapsed}
             matches={matches}
             selectedId={selectedId}

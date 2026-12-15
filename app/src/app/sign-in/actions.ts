@@ -9,7 +9,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { readConfig } from "../../lib/config";
-import { COOKIE_MAX_AGE, COOKIE_NAME, signIn as signInWithAppwrite, signOut as signOutOfAppwrite } from "../../lib/session";
+import { COOKIE_MAX_AGE, COOKIE_NAME, LEGACY_COOKIE_NAME, signIn as signInWithAppwrite, signOut as signOutOfAppwrite } from "../../lib/session";
 
 export interface SignInState {
   /** Message for the user (German UI text) or null. */
@@ -45,5 +45,7 @@ export async function signOut(): Promise<void> {
     }
   }
   cookieStore.delete(COOKIE_NAME);
+  // Also delete the cookie from before the English renaming, so no old session stays in the browser.
+  cookieStore.delete(LEGACY_COOKIE_NAME);
   redirect("/");
 }

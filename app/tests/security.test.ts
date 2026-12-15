@@ -4,7 +4,8 @@
 // Tests the security headers (issue #61).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildCsp, fixedHeaders, newNonce } from "../src/lib/security";
+import { fixedHeaders } from "../next.config";
+import { buildCsp, newNonce } from "../src/lib/security";
 
 /** Splits a CSP into { directive: values }. */
 function parse(csp: string): Record<string, string[]> {

@@ -1,7 +1,7 @@
 // rooted – org chart for Christian organizations
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Display settings: fonts, colors, logo, offered languages.
+// Display settings: fonts, colors, tree style, logo, offered languages.
 // They are stored on this device (localStorage); with the permission "edit appearance" the
 // fonts, colors and languages can also be saved for the whole organization
 // (column `appearance.theme_json`).
@@ -21,11 +21,16 @@ export interface Settings {
   title_font: FontId;
   name_font: FontId;
   colors: ColorSet;
+  /** Look of the org chart: "tree" (branches, leaves, roots) or "plain" (classic). */
+  tree_style: TreeStyle;
   /** Logo as a data: address (only PNG/JPG/WebP/SVG) or null. */
   logo: string | null;
   /** Offered languages; null = all languages of the organization. */
   languages: string[] | null;
 }
+
+export const TREE_STYLES = ["tree", "plain"] as const;
+export type TreeStyle = (typeof TREE_STYLES)[number];
 
 export interface ColorSet {
   accent: string;
@@ -59,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   title_font: "system",
   name_font: "system",
   colors: { accent: PRESETS.light.accent, background: PRESETS.light.background, lines: PRESETS.light.lines, text: PRESETS.light.text },
+  tree_style: "tree",
   logo: null,
   languages: null, // null = all languages of the organization
 };
@@ -86,6 +92,7 @@ export function readSettings(raw: string | null | undefined): Settings {
     title_font: font(e.title_font, DEFAULT_SETTINGS.title_font),
     name_font: font(e.name_font, DEFAULT_SETTINGS.name_font),
     colors: { accent: color("accent"), background: color("background"), lines: color("lines"), text: color("text") },
+    tree_style: TREE_STYLES.find((t) => t === e.tree_style) ?? DEFAULT_SETTINGS.tree_style,
     logo: typeof e.logo === "string" && e.logo.length <= MAX_LOGO_BYTES * 1.4 && LOGO.test(e.logo) ? e.logo : null,
     languages: Array.isArray(e.languages)
       ? e.languages.filter((s: unknown): s is string => typeof s === "string" && /^[a-z]{2,3}$/.test(s)).slice(0, 20)
@@ -104,6 +111,9 @@ export function toServerText(s: Settings): string {
 
 /** Old (German) font IDs → new IDs. Fonts that kept their ID are not listed. */
 const LEGACY_FONT_IDS: Record<string, string> = { rund: "rounded", schmal: "narrow", hand: "handwriting" };
+
+/** Old (German) tree style values → new values. */
+const LEGACY_TREE_STYLES: Record<string, string> = { baum: "tree", schlicht: "plain" };
 
 /**
  * Translates settings stored before the English renaming (German keys such as
@@ -124,6 +134,7 @@ export function fromLegacySettings(raw: string): string {
     title_font: font(old.schriftTitel),
     name_font: font(old.schriftNamen),
     colors: { accent: colors.akzent, background: colors.hintergrund, lines: colors.linien, text: colors.text },
+    tree_style: typeof old.baumstil === "string" && Object.hasOwn(LEGACY_TREE_STYLES, old.baumstil) ? LEGACY_TREE_STYLES[old.baumstil] : undefined,
     logo: old.logo,
     languages: old.sprachen,
   });

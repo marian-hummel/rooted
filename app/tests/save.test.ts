@@ -66,3 +66,17 @@ test("person: set, change, clear; new position with person", () => {
   const added = setPerson(data, id!, "Ali", "Test");
   assert.deepEqual(computeChanges(start, added).changes.map((x) => x.type), ["create_position", "position_person"]);
 });
+
+test("move: new leader, a cycle is refused", async () => {
+  const { movePosition, possibleLeaders } = await import("../src/lib/edit");
+  const d = movePosition(start, "c", "a");
+  assert.equal(d.positions.find((s) => s.$id === "c")!.led_by, "a");
+  assert.deepEqual(computeChanges(start, d).changes, [{ type: "move_position", id: "c", new_leader: "a" }]);
+  // a under c (c is below a) → refused, data unchanged
+  assert.equal(movePosition(start, "a", "c"), start);
+  assert.equal(movePosition(start, "b", "b"), start);
+  // Choice: not the position itself, not the positions below it
+  assert.deepEqual(possibleLeaders(start, "b", "de", "-").map((x) => x.id), ["a"]);
+  // directly under Jesus
+  assert.equal(movePosition(start, "c", null).positions.find((s) => s.$id === "c")!.led_by, null);
+});

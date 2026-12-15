@@ -29,6 +29,21 @@ export interface RequestHeaders {
 const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 
 /**
+ * Old (German) variable names before the English renaming (Dec 2026) → new names.
+ * If only the old name is set, the app refuses to start: otherwise a half-renamed live site
+ * would quietly fall back to the test settings (and, for example, show all names).
+ * If both are set, the new name is used (the hosted Site carries both for a short time).
+ */
+const LEGACY_VARIABLES: Record<string, string> = {
+  UMGEBUNG: "ROOTED_ENVIRONMENT",
+  ROOTED_EINRICHTUNG_ID: "ROOTED_ORGANIZATION_ID",
+  ROOTED_DATENBANK_ID: "ROOTED_DATABASE_ID",
+  ROOTED_LIVE_BESTAETIGT: "ROOTED_LIVE_CONFIRMED",
+  ROOTED_CACHE_SEKUNDEN: "ROOTED_CACHE_SECONDS",
+  ROOTED_BEARBEITEN_VORSCHAU: "ROOTED_EDIT_PREVIEW",
+};
+
+/**
  * Reads the settings. `headers` are the request headers: Appwrite Sites sends a
  * short-lived server key with every request (`x-appwrite-key`), which has only the
  * permissions allowed for the site. So no key has to be stored. Locally,
@@ -39,6 +54,12 @@ export function readConfig(
   environmentVariables: Record<string, string | undefined> = process.env,
 ): Config {
   const env = environmentVariables;
+
+  for (const [oldName, newName] of Object.entries(LEGACY_VARIABLES)) {
+    if (env[oldName] !== undefined && env[newName] === undefined) {
+      throw new ConfigError(`The old setting ${oldName} is still used. Please rename it to ${newName} (values in English, e.g. “yes” instead of “ja”).`);
+    }
+  }
 
   const environment = (env.ROOTED_ENVIRONMENT || "test").toLowerCase();
   if (environment !== "test" && environment !== "live") {

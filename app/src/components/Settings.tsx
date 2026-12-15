@@ -1,7 +1,7 @@
 // rooted – org chart for Christian organizations
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Settings at the top right: fonts, colors, logo and offered languages.
+// Settings at the top right: tree style, fonts, colors, logo and offered languages.
 // The display language is NOT chosen here; it follows the browser settings automatically.
 // Saved on this device; with permission also for the whole organization (see lib/settings.ts).
 
@@ -19,6 +19,7 @@ import {
   PRESETS,
   readSettings,
   type Settings as SettingsData,
+  type TreeStyle,
 } from "../lib/settings";
 import type { Texts } from "../lib/texts";
 
@@ -92,6 +93,16 @@ export default function Settings({ texts, settings, onChange, languages, languag
         <div className="settings-window" role="dialog" aria-label={texts.settings}>
           <button type="button" className="close-button" onClick={() => setIsOpen(false)} aria-label={texts.closeWindow}>×</button>
           <h2>{texts.settings}</h2>
+
+          <section>
+            <h3>{texts.treeStyle}</h3>
+            <label>
+              <select value={settings.tree_style} onChange={(e) => onChange({ ...settings, tree_style: e.target.value as TreeStyle })}>
+                <option value="tree">{texts.treeStyleTree}</option>
+                <option value="plain">{texts.treeStylePlain}</option>
+              </select>
+            </label>
+          </section>
 
           <section>
             <h3>{texts.fonts}</h3>

@@ -68,3 +68,37 @@ test("error messages never contain the key", () => {
     assert.ok(!String((e as Error).message).includes("SECRET-123"));
   }
 });
+
+test("an old (German) variable name without the new one stops the start and names the new variable", () => {
+  const pairs: [string, string][] = [
+    ["UMGEBUNG", "ROOTED_ENVIRONMENT"],
+    ["ROOTED_EINRICHTUNG_ID", "ROOTED_ORGANIZATION_ID"],
+    ["ROOTED_DATENBANK_ID", "ROOTED_DATABASE_ID"],
+    ["ROOTED_LIVE_BESTAETIGT", "ROOTED_LIVE_CONFIRMED"],
+    ["ROOTED_CACHE_SEKUNDEN", "ROOTED_CACHE_SECONDS"],
+    ["ROOTED_BEARBEITEN_VORSCHAU", "ROOTED_EDIT_PREVIEW"],
+  ];
+  for (const [oldName, newName] of pairs) {
+    const env: Record<string, string> = { ...base, APPWRITE_API_KEY: "k", [oldName]: "live" };
+    delete env[newName];
+    assert.throws(() => readConfig(headers(), env), (e: unknown) => e instanceof ConfigError && e.message.includes(newName), oldName);
+  }
+});
+
+test("a half-renamed live site never falls back to test mode", () => {
+  // Live with the old names only: must fail, not run as "test".
+  assert.throws(() => readConfig(headers(), { ...base, APPWRITE_API_KEY: "k", UMGEBUNG: "live", ROOTED_LIVE_BESTAETIGT: "ja" }), ConfigError);
+});
+
+test("if old and new variable names are both set, the new one is used", () => {
+  const c = readConfig(headers(), {
+    ...base, APPWRITE_API_KEY: "k",
+    UMGEBUNG: "test", ROOTED_ENVIRONMENT: "live", ROOTED_LIVE_BESTAETIGT: "ja", ROOTED_LIVE_CONFIRMED: "yes",
+    ROOTED_EINRICHTUNG_ID: "old", ROOTED_DATENBANK_ID: "old", ROOTED_DATABASE_ID: "rooted2",
+    ROOTED_CACHE_SEKUNDEN: "99", ROOTED_CACHE_SECONDS: "5",
+  });
+  assert.equal(c.environment, "live");
+  assert.equal(c.organizationId, "musterschule");
+  assert.equal(c.database, "rooted2");
+  assert.equal(c.cacheSeconds, 5);
+});

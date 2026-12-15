@@ -131,6 +131,9 @@ test("settings: invalid or malicious values fall back to the default", () => {
     colors: { accent: "red; background:url(//x)", background: "#12345", lines: "#GGGGGG", text: "expression(1)" },
     logo: "https://foreign.example/logo.png", languages: ["de", "../../etc", 5, "en"],
   }));
+  assert.equal(evil.tree_style, "tree", "an unknown style falls back to the default");
+  assert.equal(readSettings(JSON.stringify({ tree_style: "plain" })).tree_style, "plain");
+  assert.equal(readSettings(JSON.stringify({ tree_style: "<script>" })).tree_style, "tree");
   assert.equal(evil.title_font, "system");
   assert.equal(evil.name_font, "system");
   assert.deepEqual(evil.colors, DEFAULT_SETTINGS.colors);
@@ -246,6 +249,9 @@ test("stored settings: the new key wins, nothing stored gives null", () => {
 test("legacy settings: unchanged font IDs stay, broken text is passed on unchanged", () => {
   assert.equal(readSettings(fromLegacySettings('{"schriftTitel":"serif","schriftNamen":"schmal"}')).name_font, "narrow");
   assert.equal(readSettings(fromLegacySettings('{"schriftTitel":"serif"}')).title_font, "serif");
+  assert.equal(readSettings(fromLegacySettings('{"baumstil":"schlicht"}')).tree_style, "plain", "old tree style is translated");
+  assert.equal(readSettings(fromLegacySettings('{"baumstil":"baum"}')).tree_style, "tree");
+  assert.equal(readSettings(fromLegacySettings('{"baumstil":"toString"}')).tree_style, "tree");
   assert.equal(fromLegacySettings("broken"), "broken");
   assert.deepEqual(readSettings(fromLegacySettings("[]")), DEFAULT_SETTINGS);
 });

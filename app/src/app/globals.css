@@ -232,18 +232,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Connecting lines (mirrored version of a normal tree) */
 .tree li::before, .tree li::after {
   content: ""; position: absolute; bottom: 0; width: 50%; height: var(--link-length);
-  border-bottom: 2px solid var(--line);
+  border-bottom: var(--line-width, 2px) solid var(--line);
 }
 .tree li::before { right: 50%; }
-.tree li::after { left: 50%; border-left: 2px solid var(--line); }
+.tree li::after { left: 50%; border-left: var(--line-width, 2px) solid var(--line); }
 .tree li:only-child::before, .tree li:only-child::after { display: none; }
 .tree li:only-child { padding-bottom: var(--link-length); }
 .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
-.tree li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 0 8px 0; }
+.tree li:last-child::before { border-right: var(--line-width, 2px) solid var(--line); border-radius: 0 0 8px 0; }
 .tree li:first-child::after { border-radius: 0 0 0 8px; }
 .tree ul ul::before {
   content: ""; position: absolute; bottom: 0; left: 50%; height: var(--link-length);
-  border-left: 2px solid var(--line);
+  border-left: var(--line-width, 2px) solid var(--line);
 }
 /* The root has nothing below it */
 .tree > li.root { padding-bottom: 0; }
@@ -251,13 +251,68 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Line from the top positions to the root */
 .tree > li.root > ul { padding-bottom: var(--link-length); }
 .tree > li.root > ul::before {
-  content: ""; position: absolute; bottom: 0; left: 50%; height: var(--link-length); border-left: 2px solid var(--line);
+  content: ""; position: absolute; bottom: 0; left: 50%; height: var(--link-length); border-left: var(--line-width, 2px) solid var(--line);
 }
 
-.root-card {
-  position: relative; padding: .6rem 2rem; border-radius: 999px; background: #3b2a1a; color: #fff; font-family: var(--font-title);
-  font-weight: 700; font-size: 1.1rem; letter-spacing: .02em;
+/* The root: round emblem (cross and open tomb) with the name below it.
+   Style "plain": classic serif font with a golden line. Style "tree": script font (see below).
+   Only system fonts, nothing is loaded from elsewhere. */
+.root-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.root-emblem {
+  display: block; width: 96px; height: 96px; border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--canvas-bg), 0 6px 22px rgba(59, 42, 26, .35);
 }
+.root-name {
+  position: relative; padding: 0 .9rem .55rem;
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Times New Roman", serif;
+  font-size: 1.75rem; font-weight: 600; letter-spacing: .14em; line-height: 1.1; color: var(--text);
+}
+/* thin golden line with a diamond below the name */
+.root-name::after {
+  content: ""; position: absolute; left: 15%; right: 15%; bottom: 2px; height: 1.5px;
+  background: linear-gradient(90deg, transparent, #c9a227 25%, #c9a227 75%, transparent);
+}
+.root-name::before {
+  content: ""; position: absolute; left: 50%; bottom: -1px; width: 7px; height: 7px;
+  background: #c9a227; transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---------- Tree style: branches, leaves, roots and Bible verse ----------
+   Only drawn with CSS/SVG, everything is in the project. Style "plain" uses none of this. */
+.tree .leaf { display: none; }
+.tree.style-tree {
+  --branch: #7a5638; --leaf-color: #5a9a4a; --leaf-color-2: #3f7d3a;
+  --line: var(--branch); --line-width: 3px;
+}
+.style-tree .leaf { display: block; position: absolute; left: 50%; bottom: -1px; width: 0; height: 0; pointer-events: none; }
+/* Two leaves per connection: one to the left, one to the right, a little apart. */
+.style-tree .leaf::before, .style-tree .leaf::after {
+  content: ""; position: absolute; width: 24px; height: 12px; background: var(--leaf-color);
+  border-radius: 0 100% 0 100%; transform-origin: 0 100%;
+}
+.style-tree .leaf::before { left: 1px; bottom: 8px; transform: rotate(-34deg); }
+.style-tree .leaf::after { right: -1px; bottom: 16px; background: var(--leaf-color-2); transform: scaleX(-1) rotate(-34deg); }
+.style-tree li:nth-child(even) > .leaf::before { background: var(--leaf-color-2); }
+.style-tree li:nth-child(even) > .leaf::after { background: var(--leaf-color); }
+/* Groups: no leaf on the single cards, the frame is enough */
+.style-tree ul.leaf-group .leaf { display: none; }
+.style-tree ul.leaf-group { border-style: solid; border-color: color-mix(in srgb, var(--ring, #6b7280) 55%, var(--branch)); }
+
+/* The root: name, below it the roots, below them the Bible verse */
+.style-tree li.root > .root-card { padding: 0 1rem; gap: .1rem; }
+.style-tree .root-emblem { width: 80px; height: 80px; }
+.style-tree .root-name {
+  padding: 0 .5rem; color: var(--branch); letter-spacing: 0;
+  font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", "Apple Chancery", "URW Chancery L", "Z003", cursive;
+  font-style: italic; font-weight: 600; font-size: 5rem; line-height: 1.1;
+}
+.style-tree .root-name::before, .style-tree .root-name::after { display: none; }
+.style-tree li.root > .roots-drawing { order: 3; display: block; width: 30rem; height: auto; color: var(--branch); margin-top: -.2rem;
+  -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.style-tree li.root > .root-verse { order: 4; margin: .3rem 0 0; max-width: 24rem; text-align: center; }
+.style-tree .root-verse blockquote { margin: 0; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.3rem; line-height: 1.45; }
+.style-tree .root-verse figcaption { margin-top: .4rem; font-size: .95rem; color: var(--muted); letter-spacing: .04em; }
+.style-plain .roots-drawing, .style-plain .root-verse { display: none; }
 
 /* ---------- Groups of staff without positions below them ---------- */
 /* Frame in the department color (the value --ring is set by the page). */
@@ -380,3 +435,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sign-in-form input { padding: .5rem; border: 1px solid #9ca3af; border-radius: 6px; font: inherit; }
 .sign-in-form button { padding: .55rem; border-radius: 6px; border: 0; background: #1f2937; color: #fff; font: inherit; cursor: pointer; }
 .account { padding: .45rem .8rem; border-radius: 999px; font: inherit; font-size: .85rem; text-decoration: none; color: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+
+/* Change log (issue #46) */
+.change-log-table { border-collapse: collapse; width: 100%; max-width: 60rem; font-size: .9rem; }
+.change-log-table th, .change-log-table td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }

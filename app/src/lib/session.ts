@@ -10,6 +10,8 @@
 import type { Fetcher, FetchConfig } from "./appwrite";
 
 export const COOKIE_NAME = "rooted_session";
+/** Name of the cookie before the English renaming (Dec 2026); only deleted on sign-out. */
+export const LEGACY_COOKIE_NAME = "rooted_sitzung";
 /** Lifetime of the cookie in seconds (7 days); Appwrite also limits the session itself. */
 export const COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 

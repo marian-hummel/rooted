@@ -121,3 +121,45 @@ export function deletePosition(data: OrgChartData, id: string): OrgChartData {
     assignments: data.assignments.filter((a) => a.position_id !== id),
   };
 }
+
+/** All positions below `id` (without `id` itself). Protects against cycles in broken data. */
+function descendants(data: OrgChartData, id: string): Set<string> {
+  const found = new Set<string>();
+  const open = [id];
+  while (open.length) {
+    const current = open.pop() as string;
+    for (const s of data.positions) {
+      if (s.led_by === current && !found.has(s.$id) && s.$id !== id) {
+        found.add(s.$id);
+        open.push(s.$id);
+      }
+    }
+  }
+  return found;
+}
+
+/** Positions that `id` may be moved under (not itself, not the positions below it). */
+export function possibleLeaders(data: OrgChartData, id: string, language: string, untitled: string): { id: string; name: string }[] {
+  const blocked = descendants(data, id);
+  blocked.add(id);
+  return data.positions
+    .filter((s) => !blocked.has(s.$id))
+    .map((s) => {
+      const t = readI18n(s.title_i18n);
+      return { id: s.$id, name: (t[language] ?? t.de ?? Object.values(t)[0] ?? untitled).slice(0, LIMITS.title) };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Moves a position under another leader (null = directly under Jesus). Cycles are refused. */
+export function movePosition(data: OrgChartData, id: string, newLeader: string | null): OrgChartData {
+  const position = data.positions.find((s) => s.$id === id);
+  if (!position || (position.led_by ?? null) === newLeader) return data;
+  if (newLeader !== null) {
+    if (newLeader === id || descendants(data, id).has(newLeader) || !data.positions.some((s) => s.$id === newLeader)) return data;
+  }
+  // The moved position goes to the end of its new siblings.
+  const siblings = data.positions.filter((s) => (s.led_by ?? null) === newLeader && s.$id !== id);
+  const sort_order = siblings.reduce((max, s) => Math.max(max, typeof s.sort_order === "number" ? s.sort_order : 0), -1) + 1;
+  return { ...data, positions: data.positions.map((s) => (s.$id === id ? { ...s, led_by: newLeader, sort_order } : s)) };
+}

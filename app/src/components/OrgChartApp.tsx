@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveAppearance } from "../app/appearance";
 import { saveChanges } from "../app/save";
 import { loadCore } from "../lib/core";
-import { deletePosition, editPosition, insertPosition, setPerson } from "../lib/edit";
+import { deletePosition, editPosition, insertPosition, movePosition, possibleLeaders, setPerson } from "../lib/edit";
 import { errorText } from "../lib/error-texts";
 import { computeChanges } from "../lib/save";
 import { allNodes, ancestors, parentMap, search } from "../lib/search";
@@ -70,17 +70,20 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
   // core (the same as on the server, which decides for real when saving).
   const [canEditStructure, setCanEditStructure] = useState(false);
   const [canEditAppearance, setCanEditAppearance] = useState(false);
+  const [canSeeChangeLog, setCanSeeChangeLog] = useState(false);
   const rolesKey = user ? user.roles.join("|") : "";
   useEffect(() => {
-    if (!user) { setCanEditStructure(false); setCanEditAppearance(false); return; }
+    if (!user) { setCanEditStructure(false); setCanEditAppearance(false); setCanSeeChangeLog(false); return; }
     let isCurrent = true;
     loadCore().then((core) => {
       const structure = core.can(user.roles, "create_position");
       const appearance = core.can(user.roles, "edit_appearance");
+      const changeLog = core.can(user.roles, "manage_users");
       if (!isCurrent) return;
       setCanEditStructure("allowed" in structure && structure.allowed);
       setCanEditAppearance("allowed" in appearance && appearance.allowed);
-    }, () => isCurrent && (setCanEditStructure(false), setCanEditAppearance(false)));
+      setCanSeeChangeLog("allowed" in changeLog && changeLog.allowed);
+    }, () => isCurrent && (setCanEditStructure(false), setCanEditAppearance(false), setCanSeeChangeLog(false)));
     return () => { isCurrent = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolesKey, !!user]);
@@ -213,6 +216,7 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
       <OrgChart
         roots={tree.roots}
         rootLabel={rootLabel}
+        treeStyle={settings.tree_style}
         texts={texts}
         matches={matches}
         toExpand={toExpand}
@@ -241,7 +245,7 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
           onJump={jumpToMatch}
         />
         <div className="top-right">
-          <Account texts={texts} name={user ? user.name || "·" : null} />
+          <Account texts={texts} name={user ? user.name || "·" : null} isAdmin={canSeeChangeLog} />
           <Settings texts={texts} settings={settings} onChange={changeSettings} languages={active} language={language} browserLanguages={browserLanguages} onSaveForEveryone={user && canEditAppearance ? saveForEveryone : undefined} />
         </div>
       </div>
@@ -265,6 +269,8 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
           departments={tree.departments}
           markers={tree.markers}
           symbols={symbolList}
+          leaders={possibleLeaders(data, selectedNode.id, language, texts.untitledPosition)}
+          onLeader={(leader) => setData((old) => movePosition(old, selectedNode.id, leader))}
           onChange={(edit) => setData((old) => editPosition(old, selectedNode.id, edit, language))}
           onPerson={(firstName, lastName) => setData((old) => setPerson(old, selectedNode.id, firstName, lastName))}
           onDelete={() => { setData((old) => deletePosition(old, selectedNode.id)); setSelectedId(null); }}

@@ -62,13 +62,15 @@ interface EditorProps {
   departments: DepartmentView[];
   markers: MarkerView[];
   symbols: SymbolView[];
+  leaders: { id: string; name: string }[];
+  onLeader: (newLeader: string | null) => void;
   onChange: (edit: PositionEdit) => void;
   onPerson: (firstName: string, lastName: string) => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
-export function PositionEditor({ texts, position, node, departments, markers, symbols, onChange, onPerson, onDelete, onClose }: EditorProps) {
+export function PositionEditor({ texts, position, node, departments, markers, symbols, leaders, onLeader, onChange, onPerson, onDelete, onClose }: EditorProps) {
   const first = node.people[0];
   const [title, setTitle] = useState(node.title);
   const [firstName, setFirstName] = useState(first?.firstName ?? "");
@@ -101,6 +103,13 @@ export function PositionEditor({ texts, position, node, departments, markers, sy
         </label>
       </div>
       <p className="small">{texts.vacantHint}</p>
+
+      <label>{texts.fieldLeader}
+        <select value={position.led_by ?? ""} onChange={(e) => onLeader(e.target.value || null)}>
+          <option value="">{texts.directlyUnderJesus}</option>
+          {leaders.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </label>
 
       <label>{texts.fieldDepartment}
         <select value={position.department_id ?? ""} onChange={(e) => onChange({ departmentId: e.target.value })}>

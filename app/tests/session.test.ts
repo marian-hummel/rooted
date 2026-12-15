@@ -2,14 +2,24 @@
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import type { Fetcher } from "../src/lib/appwrite";
-import { COOKIE_NAME, loadUser, signIn, signOut } from "../src/lib/session";
+import { COOKIE_NAME, LEGACY_COOKIE_NAME, loadUser, signIn, signOut } from "../src/lib/session";
 
 const config = { endpoint: "https://a.example/v1", project: "p1", apiKey: "SECRET", database: "rooted", organizationId: "musterschule" };
 const response = (status: number, data: unknown = {}) => new Response(JSON.stringify(data), { status });
 
 test("the session cookie has the agreed name", () => {
   assert.equal(COOKIE_NAME, "rooted_session");
+});
+
+test("signing out also deletes the old session cookie from before the renaming", () => {
+  assert.equal(LEGACY_COOKIE_NAME, "rooted_sitzung");
+  // The server action needs Next.js to run, so we check its source: both cookies are deleted.
+  const action = readFileSync(new URL("../src/app/sign-in/actions.ts", import.meta.url), "utf8");
+  const signOutBody = action.slice(action.indexOf("export async function signOut"));
+  assert.ok(signOutBody.includes("cookieStore.delete(COOKIE_NAME)"));
+  assert.ok(signOutBody.includes("cookieStore.delete(LEGACY_COOKIE_NAME)"));
 });
 
 test("sign-in returns the secret, null for a wrong password", async () => {
