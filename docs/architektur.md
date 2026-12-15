@@ -134,6 +134,7 @@ Fachregeln. So lässt sich der Kern vollständig ohne Appwrite testen.
 | `berechtigungen` | Welche Appwrite-Berechtigungen jede neue Zeile/Datei bekommt | `zeilenrechte`, `dateirechte`, `Tabelle`, `Bucket` |
 | `erscheinungsbild` | Farben prüfen: Kontrast nach WCAG AA (Text 4,5 : 1, Akzent 3 : 1, weiße Knopfschrift 4,5 : 1) | `pruefe_farben`, `kontrast`, `Farbe::aus_hex` |
 | `freigabe` | Was ein öffentlicher Link zeigen darf: nur freigegebene Felder, Namen/Fotos nur mit Einwilligung | `oeffentliche_ansicht`, `Freigabe`, `Felder` |
+| `anzeige` | Was die App anzeigt: nur angezeigte Felder, Namen nur mit Einwilligung, Baum in der gewählten Sprache, geprüfte Farben und Symbolpfade, Schutz vor Kreisen und zu tiefen Bäumen (#119) | `reduziere`, `baue_baum`, `aktive_sprachen`, `bestimme_sprache`, `EINGEBAUTE_FORMEN` |
 | `abgleich` | Offline-Abgleich: hybride logische Uhr, Konfliktregeln, Ergebnis unabhängig von der Reihenfolge | `Uhr`, `Zeitstempel`, `fuehre_zusammen`, `Konflikt` |
 | `codes` | Liste aller Codes für die Übersetzung in der App (`cargo run -p rooted-kern --example fehlercodes`) | `alle` |
 

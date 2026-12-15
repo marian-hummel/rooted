@@ -1,5 +1,20 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (37) – Anzeige-Aufbereitung und Einwilligungsfilter im Rust-Kern (Issue #119)
+- **Was:** Neues Kern-Modul `kern/src/anzeige.rs`. Es enthält den Einwilligungsfilter und die Datensparsamkeit (`reduziere`),
+  den Aufbau des Baums für die Anzeige (`baue_baum`), die Sprachwahl (`aktive_sprachen`, `bestimme_sprache`) und die
+  Prüfung von Farben und eigenen Symbolpfaden mit den eingebauten Symbol-Formen. Bisher lag das in TypeScript
+  (`anwendung/src/lib/baumdaten.ts`, `lib/symbole.ts`).
+- **So arbeitet die App jetzt:** Der Server filtert mit dem Kern und schickt den ersten fertigen Baum mit, die Seite kommt also
+  weiter fertig an. Im Browser lädt die App den Kern (WebAssembly) und baut den Baum damit neu, wenn sich Sprache oder Entwurf
+  ändern. Der Bearbeiten-Knopf erscheint erst, wenn der Kern geladen ist.
+- **Warum:** Grundsatz „Logik in Rust“ (36); die Einwilligungsregel steht nur noch an einer Stelle.
+- **Kleine Unterschiede:** Abteilungen und Stellen werden ohne Rücksicht auf Umlaute sortiert („Ärzte“ bei „A“). Fehlt ein
+  Text in Wunsch- und Standardsprache, gilt der alphabetisch erste Sprachcode. Doppelte Stellen-Zeilen zählen einmal.
+- **Größe:** Der Kern im Browser wächst von rund 280 auf 420 KB (übertragen gepackt von rund 96 auf 142 KB). Er wird nur
+  einmal geladen.
+- **Tests:** 13 neue Rust-Tests, ein neuer WebAssembly-Test; die bisherigen App-Tests prüfen jetzt den Kern.
+
 ## 15.12.2026 (36) – Grundsatz „Logik in Rust, Aussehen in Next.js“ und „Fertiges vor Eigenbau“
 - **Was:** Neuer Grundsatz in der `CLAUDE.md`: Alle Fachlogik gehört in den Rust-Kern, Next.js macht nur das
   Aussehen. Vor jedem Eigenbau wird geprüft, ob Appwrite oder eine bekannte Bibliothek es fertig kann.

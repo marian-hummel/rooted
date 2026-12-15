@@ -700,3 +700,17 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Oberflächen-Bausteine | Vorschlag React Aria Components (Apache-2.0) für Dialoge, Listen, Menüs (#122); React Flow (MIT) für die Organigramm-Fläche prüfen (#123) | Barrierefreiheit fertig und geprüft, ohne fremdes Aussehen (eigene Farbvorlagen bleiben). Einbau erst nach Zustimmung. |
 | Bibliotheksregel | „Fertiges vor Eigenbau“ ergänzt die Regel „so wenig Bibliotheken wie möglich“; Zustimmung je Bibliothek bleibt | Annahme: „nutze es“ meint die Richtung, nicht den Verzicht auf die Prüfung einzelner Pakete. |
 
+## 15.12.2026 – #119 Anzeige-Aufbereitung im Rust-Kern (Prompt: „passt“ – Zustimmung zur Reihenfolge #119 → #120 → #121 und zu React Aria Components)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Ort | Neues Modul `kern/src/anzeige.rs`, über `kern-wasm` für Server und Browser | Eine Einwilligungsregel für Next.js-Server, Browser und spätere Apps. |
+| Ablauf | Server: `reduziere` und erster `baue_baum`; Browser: Kern laden, Baum bei Änderungen neu bauen; bis dahin gilt der Baum vom Server | Die Seite kommt weiter fertig an (SSR); im Browser wirken Sprache und Entwurf sofort. Kein Warten auf den Kern beim ersten Bild. |
+| Bearbeiten | Knopf erst mit geladenem Kern | Sonst erschienen Änderungen nicht im Baum. |
+| Schnittstelle | JSON-Texte wie bisher; Ablehnung `{"fehler":…}` wird in `lib/kern.ts` zu `KernFehler` | Keine weitere Bibliothek; Server zeigt bei Fehlern einen Hinweis, der Browser behält den letzten Baum. |
+| Eingabegrenze | 16 MB für die Anzeige-Funktionen (sonst 2 MB) | Auf dem Server kommen alle Felder aller Zeilen an, auch bei 1.000+ Personen (#69). |
+| Symbol-Formen | Die eingebauten Formen liegen jetzt im Kern (`EINGEBAUTE_FORMEN`) | Pfad-Prüfung und Ersatz gehören zusammen; so liefert der Kern fertige Pfade, die Komponenten bleiben unverändert. |
+| Sortierung | Eigener Vergleich ohne Umlaute und Groß-/Kleinschreibung | `localeCompare` gibt es in Rust nicht; eine Bibliothek dafür wäre zu viel. |
+| Rest in TypeScript | `leseI18n` bleibt bis #120 (wird beim Bearbeiten gebraucht) | Ein Issue nach dem anderen. |
+| Größe | Kern 420 KB statt 280 KB (übertragen gepackt 142 statt 96 KB) | Vertretbar, wird einmal geladen; Messung mit großen Einrichtungen in #69. |
+

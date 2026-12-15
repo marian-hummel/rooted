@@ -145,13 +145,13 @@ Sicherheitsfallstricke). Vergleichstabelle im Issue.
 
 | Issue | Warum |
 |---|---|
-| [#119](https://github.com/marian-hummel/rooted/issues/119) Anzeige-Aufbereitung und Einwilligungsfilter in den Kern | Datenschutz-Regel gehört an eine Stelle |
+| [#119](https://github.com/marian-hummel/rooted/issues/119) Anzeige-Aufbereitung und Einwilligungsfilter in den Kern | ✅ erledigt (15.12.2026) |
 | [#120](https://github.com/marian-hummel/rooted/issues/120) Bearbeiten und Änderungsliste im Kern | Grundlage für Offline (#13) und Bearbeiten (#40) |
 | [#121](https://github.com/marian-hummel/rooted/issues/121) Suche und Einstellungen prüfen im Kern | klein, gleiche Regeln für Apps |
 | [#122](https://github.com/marian-hummel/rooted/issues/122) Komponentenbibliothek auswählen | wartet auf Entscheidung (Vorschlag React Aria Components) |
 | [#123](https://github.com/marian-hummel/rooted/issues/123) React Flow für die Organigramm-Fläche prüfen | wartet auf Entscheidung |
 
-Reihenfolge innerhalb von G wird vor dem Start mit der Auftraggeberin abgestimmt.
+Reihenfolge am 15.12.2026 mit der Auftraggeberin abgestimmt: #119 → #120 → #121; daneben #122 (React Aria Components zugestimmt), danach #123.
 
 ### Später (nach Version 1)
 [#70](https://github.com/marian-hummel/rooted/issues/70) Druck/PDF-Export ·

@@ -123,6 +123,7 @@ kern/                  Rust: alle Fachregeln (läuft später im Browser und in A
   src/berechtigungen.rs  welche Appwrite-Berechtigungen jede Zeile/Datei bekommt
   src/erscheinungsbild.rs Farben prüfen (Kontrast nach WCAG AA)
   src/freigabe.rs        was ein öffentlicher Link zeigen darf (Datenschutz)
+  src/anzeige.rs         was die App anzeigt: Einwilligung, Baum, Sprache, Farben, Symbole
   src/abgleich.rs        Offline-Abgleich: hybride logische Uhr und Konfliktregeln
   src/codes.rs           Liste aller Codes, die die App übersetzen muss
   tests/                 Sicherheits-, Zufalls-, Testdaten- und Konfigurationstests
@@ -457,6 +458,10 @@ die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählte
 Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
 vom eigenen Server geladen, nicht von externen Diensten. Der Rust-Kern läuft im Browser als
 WebAssembly; die Datei kommt ebenfalls vom eigenen Server und rechnet nur auf dem Gerät.
+Auch die Organigramm-Ansicht schickt nur die angezeigten Felder an den Browser (keine E-Mail-Adressen,
+Zeitstempel oder Rechte) und Namen nur von Personen mit „Öffentliche Anzeige erlaubt“. Diese Regel
+steht an einer einzigen Stelle im Rust-Kern (`kern/src/anzeige.rs`); nur die Testumgebung mit
+erfundenen Daten zeigt alle Namen.
 
 Jede gespeicherte Strukturänderung wird in der Tabelle `aenderungen` protokolliert (was, welche
 Stelle, wann, durch welche Nutzer-Kennung). Name und E-Mail-Adresse werden dort **nicht**
@@ -543,7 +548,7 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Grundsatz „Logik in Rust, Aussehen in Next.js“; Mitmach-Dateien, Entscheidungsnotizen; Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Anzeige-Aufbereitung und Einwilligung im Rust-Kern (#119); Grundsatz „Logik in Rust, Aussehen in Next.js“; Mitmach-Dateien, Entscheidungsnotizen; Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Mitmachen
 Siehe [CONTRIBUTING.md](CONTRIBUTING.md) (Fehler melden, Änderungen vorschlagen), [SECURITY.md](SECURITY.md)
