@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (2) – TablesDB des Testprojekts gelöscht
+- **Auf Wunsch des Auftraggebers:** Schema gegen den Live-Stand geprüft (identisch mit
+  `appwrite.config.json`), dann die TablesDB `rooted` im Testprojekt gelöscht, damit dort eine
+  PostgreSQL angelegt werden kann. Nur erfundene Testdaten betroffen; Wiederherstellung steht in
+  `docs/datenbank-postgresql.md`.
+
 ## 15.12.2026 – PostgreSQL: Stand geprüft und richtiggestellt
 - **Geprüft:** Die rohe Managed PostgreSQL von Appwrite Cloud ist für das Testprojekt gesperrt
   (Gratis-Tarif, alle 12 Varianten `enabled: false`, ab 10 $/Monat). Es wurde nichts gebucht.

@@ -24,6 +24,23 @@ das konkret heißt, was heute geht und was nicht.
   databases require a Pro plan or higher“. Es liegt am **Tarif**, nicht an der Zahl der Datenbanken
   je Projekt: Die vorhandene TablesDB zu löschen hilft nicht und wird nicht empfohlen.
 
+## TablesDB des Testprojekts gelöscht (15.12.2026, Auftrag des Auftraggebers)
+
+Zum Ausprobieren einer PostgreSQL-Datenbank wurde die TablesDB `rooted` im **Testprojekt** gelöscht
+(nur erfundene Daten). Das Projekt hat danach keine Datenbank; die App und die Function `aenderungen`
+liefern bis zur Wiederherstellung Fehler (die Website selbst lädt weiter).
+
+**Gesichert:** Das Schema steht vollständig in `appwrite.config.json` – am 15.12.2026 vor dem Löschen
+Spalte für Spalte und Index für Index mit dem Live-Stand verglichen (10 Tabellen, keine Abweichung).
+Die Testdaten erzeugen `scripts/testdaten_erzeugen.ts` und `scripts/testdaten_hochladen.ts` neu.
+Nutzer und Teams (`musterschule`, `fes`) liegen nicht in der Datenbank und blieben erhalten.
+
+**Wiederherstellen der TablesDB** (falls PostgreSQL doch nicht weiterverfolgt wird):
+1. Datenbank mit der Kennung `rooted` vom Typ TablesDB anlegen.
+2. Tabellen nach `appwrite.config.json` anlegen (`appwrite push tables`, oder über den Appwrite-MCP).
+3. Zeilenrechte und Testdaten: `UMGEBUNG=test bun scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>`
+   (Ablauf wie in der README, Abschnitt „Installation“).
+
 ## Empfohlener Betrieb mit PostgreSQL (kostenlos, selbst gehostet)
 
 Wer rooted für eine Einrichtung betreibt, hostet Appwrite selbst (Docker Compose). Die Datenbank
