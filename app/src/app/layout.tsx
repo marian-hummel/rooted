@@ -3,6 +3,7 @@
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import ServiceWorker from "../components/ServiceWorker";
 import "./globals.css";
 
 // Every page is created per request, so that it carries the nonce of the Content Security
@@ -11,6 +12,9 @@ export const dynamic = "force-dynamic";
 
 // Title and description are shown to users (German UI text).
 export const metadata: Metadata = {
+  applicationName: "rooted",
+  appleWebApp: { capable: true, title: "rooted" },
+  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
   title: "rooted – Organigramm",
   description: "Organigramm für christliche Einrichtungen: verwurzelt in Jesus, Leitung dient.",
   robots: { index: false, follow: false }, // test environment: keep out of search engines
@@ -19,7 +23,10 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="de">
-      <body>{children}</body>
+      <body>
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

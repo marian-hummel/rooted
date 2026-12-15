@@ -17,3 +17,6 @@ next-env.d.ts
 dist/
 target/
 pkg/
+
+# Service worker built from app/src/sw/sw.ts (do not edit, do not commit)
+app/public/sw.js

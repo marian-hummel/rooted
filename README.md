@@ -448,6 +448,9 @@ These settings are used in the test project and are recommended for every organi
 - Still open (issue #64): two-factor sign-in for admins in the app.
 
 ## How to use it
+- **Install as an app:** in the browser (Chrome, Edge, Safari) choose "Add to home screen" or
+  "Install app". On the iPhone: share icon → "Add to Home Screen". Without internet the app so far
+  only starts up to a notice page; for privacy, data of the organization is not cached.
 - **Move/zoom:** drag, mouse wheel/trackpad, Ctrl + mouse wheel, two-finger pinch, buttons at the
   bottom center.
 - **Tap a leader:** folds all people below them in or out; the "i" opens tasks and symbols.
@@ -576,7 +579,7 @@ The AI review uses the action `anthropics/claude-code-action` (MIT, pinned to th
 v1.0.97) and the Anthropic API (a service, no code in the project); it also only runs on GitHub.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (contributing files, decision notes; whole project
+Actively developed. Last updated: 15 Dec 2026 (installable web app; contributing files, decision notes; whole project
 renamed into English – code, folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
 clean code conventions; merged from `main` and `dev`: sign-in hardened; Appwrite builds only `main`
 and `dev`; security headers and CSP with nonce; one check command for local work and CI; AI review

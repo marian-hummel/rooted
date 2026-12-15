@@ -909,3 +909,11 @@ German names. Their changes were applied to the English files by meaning, not co
 | `docs/datenbank-postgresql.md` | Moved to `docs/postgresql-database.md` and translated | File names in English, `kebab-case` (docs/conventions.md) |
 
 > Decisions in detail: see [`docs/decisions/`](decisions/) (template and overview there).
+
+## 15 Dec 2026 – Installable web app (#27, step 1)
+| Question | Decision | Reason |
+|---|---|---|
+| Service worker in which language? | TypeScript, built with `bun build` into `public/sw.js` (not committed) | Project rule "only TypeScript"; no new package needed |
+| What is cached? | Only `/_next/static`, `/core/`, the offline page | HTML contains data of the organization; privacy before comfort |
+| Decision logic | Pure function `chooseStrategy` (testable) | The worker itself cannot be checked without a browser |
+| Signing out | The cache is deleted together with the local data | Shared devices |

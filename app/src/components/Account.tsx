@@ -14,6 +14,8 @@ export async function deleteLocalData(): Promise<void> {
   try {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    // Also remove the files cached by the service worker (issue #27).
+    await Promise.all(((await window.caches?.keys?.()) ?? []).map((name) => window.caches.delete(name)));
     const databases = (await window.indexedDB?.databases?.()) ?? [];
     await Promise.all(databases.map((d) => (d.name ? new Promise((done) => { const r = window.indexedDB.deleteDatabase(d.name as string); r.onsuccess = r.onerror = r.onblocked = () => done(null); }) : null)));
   } catch {

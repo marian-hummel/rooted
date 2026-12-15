@@ -2,7 +2,7 @@
 
 ## 15 Dec 2026 (30) – Changes from `main` and `dev` brought over to the English names
 - **What:** While the renaming (29) was in progress, other work landed on `main` and `dev` with the
-  old German names (entries "main, 28" to "main, 35" below, and the older entries 9a, 15a, 22a, 22b,
+  old German names (entries "main, 28" to "main, 36" below, and the older entries 9a, 15a, 22a, 22b,
   24a, 25a). All of it is now applied to the English files: change log page `/change-log`,
   choosing a new lead, tree style with root emblem, fixed headers back in `next.config.ts`, README
   widgets (`scripts/readme-widgets.ts`, `docs/widgets/test-status.svg`, `test-share.svg`,
@@ -51,6 +51,16 @@
 - **Why:** Some names are shared between app, Function and database; renaming them carelessly
   would break the app. Doing it now is cheapest, because only made-up test data exists.
 - No code changed yet. README links the plan.
+
+## 15 Dec 2026 (main, 36) – Installable web app (PWA), step 1 (#27, part of #13)
+- **What:** rooted can be installed like an app on phone, tablet and desktop (manifest, icons,
+  `/offline.html`). A service worker (`app/src/sw/`, TypeScript, built into `public/sw.js`) caches
+  program code (`/_next/static`) and the Rust core (`/core/`); without network the offline page
+  appears. Signing out also empties this cache. (Brought over from `main` to the English names:
+  `src/sw/strategy.ts` with `chooseStrategy`, component `ServiceWorker.tsx`.)
+- **Why:** basis for working offline (#13) and for installing (#27).
+- **Privacy:** HTML pages and data of the organization are never cached (only public files).
+  Editing without network (local data, queue) is still missing and stays open in #13.
 
 ## 15 Dec 2026 (main, 35) – Storage full again (402): Appwrite now builds only `main` and `dev`
 - **Bug:** Both addresses answered with 402 "This project has reached its resource limit". Several
