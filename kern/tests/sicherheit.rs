@@ -584,6 +584,7 @@ fn zufaellige_aenderungen_halten_rechte_und_baum_ein() {
                         Aenderung::StelleAnlegen { stelle } => vec![stelle.abteilung.clone()],
                         Aenderung::StelleVerschieben { id, .. }
                         | Aenderung::StelleInhalt { id, .. }
+                        | Aenderung::StellePerson { id, .. }
                         | Aenderung::StelleEntfernen { id } => vec![abt_vorher(id)],
                         Aenderung::StelleZuordnen { id, abteilung } => {
                             vec![abt_vorher(id), abteilung.clone()]

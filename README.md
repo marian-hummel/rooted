@@ -265,7 +265,7 @@ database is always used. Credentials never belong in the project.
   device.
 - **Edit (bottom left):** only visible with permission (signed in, with a fitting role). "Save"
   stores structure changes (add, move, department, remove) as well as titles, tasks, symbols and
-  markers on the server. People stay a draft in the browser for now.
+  markers and the person (first and last name) on the server.
 - **Permissions:** are given through Appwrite teams – one organization is one team, each
   permission is a team role (see `docs/architektur.md`, section 6).
 
@@ -292,7 +292,8 @@ At the moment (development stage) only **made-up test data** is used.
   without signing in. The auth rules (password length, session length) are set in the Appwrite
   console. The cookie counts as technically necessary (no consent needed).
 - So far, the **structure** (add, move, department, remove) and the **content** of positions
-  (title, tasks, symbols, marker) are saved. People stay a draft (issue #40, part 2).
+  (title, tasks, symbols, marker) are saved, plus the **person** of each position (one person per
+  position; photos, consent and more assignments will follow).
 - The Function `aenderungen` runs in the Appwrite test project (Git connection to `main`). What has
   been checked: it starts and turns away non-members. A successful write with a real user session
   has not been tried yet (the development environment cannot reach Appwrite directly).
@@ -352,7 +353,7 @@ The automatic checks on GitHub use `actions/checkout` (MIT) and Bun 1.4.4 from t
 package `bun` (MIT); both only run on GitHub, not in the app.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (plan for renaming into English; project language
+Actively developed. Last updated: 15 Dec 2026 (saving people and position content; plan for renaming into English; project language
 switched to English; README translated; license section with disclaimer and invitation to
 contribute).
 

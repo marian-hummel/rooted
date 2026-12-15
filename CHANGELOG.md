@@ -24,6 +24,17 @@
   organizations to contribute code, tests, security checks and stability reports.
 - From this entry on, the changelog is written in English.
 
+## 15.12.2026 (27) – Personen an Stellen speichern (#40, Teil 2)
+- **Neu:** „Speichern“ übernimmt auch Vor- und Nachname der Person einer Stelle. Neue Änderungsart
+  `stelle_person` im Rust-Kern (Recht „Person ändern“, Längen- und Zeichenprüfung). Beide Namen leer
+  macht die Stelle unbesetzt.
+- Die Function legt Person und Besetzung an, ändert den Namen oder löscht beides – in derselben
+  Transaktion wie Struktur, Inhalte und Protokoll.
+- **Behoben (Fund beim Planen):** Wird eine Stelle entfernt, verschwinden jetzt auch ihre Besetzungen
+  und Personen, die sonst nirgends eingesetzt sind (vorher blieben Waisen-Zeilen zurück).
+- **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
+- Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
+
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
