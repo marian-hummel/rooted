@@ -60,8 +60,7 @@ pub fn read_request(text: &str) -> Result<Request, RequestError> {
     if text.len() > MAX_REQUEST_BYTES {
         return Err(RequestError::RequestTooLarge);
     }
-    let request: Request =
-        serde_json::from_str(text).map_err(|_| RequestError::InvalidRequest)?;
+    let request: Request = serde_json::from_str(text).map_err(|_| RequestError::InvalidRequest)?;
     if !is_valid_id(&request.organization_id) {
         return Err(RequestError::InvalidRequest);
     }
@@ -116,10 +115,18 @@ pub fn data_source(data: &HashMap<String, Value>) -> DataSource {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PositionWrite {
     /// New row with complete data.
-    Create { id: String, data: Value },
+    Create {
+        id: String,
+        data: Value,
+    },
     /// Only the changed columns.
-    Update { id: String, data: Value },
-    Delete { id: String },
+    Update {
+        id: String,
+        data: Value,
+    },
+    Delete {
+        id: String,
+    },
 }
 
 /// Compares the positions before and after the changes and plans the writes:
@@ -315,8 +322,7 @@ pub fn plan_people(
     let existing: HashSet<&str> = after.iter().map(|p| p.id.as_str()).collect();
     let mut current: Vec<AssignmentRow> = assignments.to_vec();
     let mut taken_people = person_ids.clone();
-    let mut taken_assignments: HashSet<String> =
-        assignments.iter().map(|a| a.id.clone()).collect();
+    let mut taken_assignments: HashSet<String> = assignments.iter().map(|a| a.id.clone()).collect();
     let mut plan: Vec<PeopleWrite> = Vec::new();
     // People who lost their assignment; a list (not a set) keeps the order of the writes.
     let mut orphaned: Vec<String> = Vec::new();
@@ -672,10 +678,8 @@ mod tests {
             &ids,
         );
         assert_eq!(plan.len(), 3);
-        assert!(
-            matches!(&plan[0], PeopleWrite::CreatePerson { id, data }
-            if id == "p_a" && data["first_name"] == "Mia")
-        );
+        assert!(matches!(&plan[0], PeopleWrite::CreatePerson { id, data }
+            if id == "p_a" && data["first_name"] == "Mia"));
         assert!(
             matches!(&plan[1], PeopleWrite::CreateAssignment { id, data }
             if id == "b_a" && data["person_id"] == "p_a")
@@ -754,11 +758,7 @@ mod tests {
                 marker: Some("m".into()),
             },
         ];
-        let results = vec![
-            Ok(()),
-            Ok(()),
-            Err(Rejection::Invalid(TreeError::EmptyId)),
-        ];
+        let results = vec![Ok(()), Ok(()), Err(Rejection::Invalid(TreeError::EmptyId))];
         let plan = plan_content(&after, &changes, &results);
         assert_eq!(plan.len(), 1, "unknown and rejected ones are dropped");
         match &plan[0] {

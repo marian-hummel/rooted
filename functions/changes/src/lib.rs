@@ -1,85 +1,94 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-//! Appwrite-Function `aenderungen` – der **eine** Schreibweg für die Struktur.
+//! Appwrite Function `changes` – the **one** write path for the structure.
 //!
-//! Die App schickt eine Liste von Änderungen (`POST`, JSON, siehe [`logik::Anfrage`]).
-//! Die Function
-//! 1. erkennt den Aufrufer an `x-appwrite-user-id` (setzt Appwrite selbst, nicht fälschbar),
-//! 2. liest seine Team-Rollen in der Einrichtung → `Rolle::aus_team_rollen`,
-//! 3. lädt Datenquelle und Stellen der Einrichtung,
-//! 4. prüft und wendet die Änderungen mit dem Rust-Kern an (dieselben Regeln wie im Browser),
-//! 5. schreibt alle geänderten Zeilen und das Protokoll in **einer** Transaktion.
+//! The app sends a list of changes (`POST`, JSON, see [`logic::Request`]).
+//! The Function
+//! 1. knows the caller from `x-appwrite-user-id` (set by Appwrite itself, cannot be faked),
+//! 2. reads the caller's team roles in the organization → `Role::from_team_roles`,
+//! 3. loads the data source and the positions of the organization,
+//! 4. checks and applies the changes with the Rust core (the same rules as in the browser),
+//! 5. writes all changed rows and the log in **one** transaction.
 //!
-//! Gleichzeitige Anfragen: Jede Transaktion schreibt auch die Zeile der Einrichtung.
-//! Ändert eine zweite Anfrage dieselbe Einrichtung dazwischen, meldet Appwrite beim
-//! Abschluss einen Konflikt; dann wird alles neu geladen und noch einmal geprüft
-//! (höchstens [`VERSUCHE`] Mal). So entstehen auch bei gleichzeitigen Änderungen keine
-//! Kreise im Baum.
+//! Requests at the same time: every transaction also writes the organization row.
+//! If a second request changes the same organization in between, Appwrite reports a
+//! conflict when committing; then everything is loaded again and checked again
+//! (at most [`ATTEMPTS`] times). So even changes at the same time never create
+//! cycles in the tree.
 //!
-//! Konfiguration nur über Umgebungsvariablen (siehe `.env.example`):
-//! `ROOTED_DATENBANK_ID` (Standard `rooted`). Endpunkt, Projekt und Schlüssel setzt
-//! Appwrite selbst (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`,
-//! Kopfzeile `x-appwrite-key` mit den Rechten aus `appwrite.config.json`).
+//! Configuration only through environment variables (see `.env.example`):
+//! `ROOTED_DATABASE_ID` (default `rooted`). Appwrite sets endpoint, project and key itself
+//! (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`,
+//! header `x-appwrite-key` with the scopes from `appwrite.config.json`).
 
-pub mod einrichtung;
-pub mod logik;
+pub mod logic;
+pub mod organization;
 
 use appwrite::error::AppwriteError;
 use appwrite::query::Query;
 use appwrite::services::tables_db::TablesDB;
 use appwrite::services::teams::Teams;
 use appwrite::Client;
-use logik::{Anfrage, PersonenSchreiben, Schreiben};
+use logic::{PeopleWrite, PositionWrite, Request};
 use openruntimes::{Context, Response};
-use rooted_core::aenderung::{wende_alle_an, Anfragefehler, Kontext};
-use rooted_core::baum::Stelle;
-use rooted_core::berechtigungen::{zeilenrechte, Tabelle};
-use rooted_core::rechte::{Akteur, Rolle};
+use rooted_core::access::{row_permissions, Table};
+use rooted_core::change::{self, apply_all, RequestError};
+use rooted_core::permissions::{Actor, Role};
+use rooted_core::tree::Position;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 
-/// Wie oft bei einem Konflikt (gleichzeitige Änderung) neu versucht wird.
-const VERSUCHE: usize = 3;
-/// Höchstzahl der Vorgänge je Transaktion im kleinsten Appwrite-Tarif.
-const MAX_VORGAENGE: usize = 100;
-/// Seitengröße beim Laden der Stellen.
-const SEITE: u32 = 500;
+/// How often to retry after a conflict (a change at the same time).
+const ATTEMPTS: usize = 3;
+/// Maximum number of operations per transaction in the smallest Appwrite plan.
+const MAX_OPERATIONS: usize = 100;
+/// Page size when loading positions.
+const PAGE_SIZE: u32 = 500;
+/// Seconds until Appwrite drops an unfinished transaction by itself.
+const TRANSACTION_TTL_SECONDS: i64 = 60;
+/// At most this many people and assignments per position are loaded (protection against overload).
+const MAX_PEOPLE_PER_POSITION: usize = 10;
+/// Database ID if `ROOTED_DATABASE_ID` is not set.
+const DEFAULT_DATABASE_ID: &str = "rooted";
+/// Extra path for creating an organization (see `organization.rs`).
+const CREATE_ORGANIZATION_PATH: &str = "/create-organization";
 
-/// Einstieg, den die Appwrite-Laufzeit für Rust aufruft.
+/// Entry point that the Appwrite runtime for Rust calls.
 pub fn main(context: Context) -> Response {
-    let laufzeit = match tokio::runtime::Builder::new_current_thread()
+    let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     {
-        Ok(l) => l,
+        Ok(r) => r,
         Err(e) => {
-            context.error(format!("Laufzeit nicht gestartet: {e}"));
-            return fehler(&context, Anfragefehler::Serverfehler);
+            context.error(format!("Could not start runtime: {e}"));
+            return error(&context, RequestError::ServerError);
         }
     };
-    // Zweiter Weg: Einrichtung anlegen (nur Label „betreiber“, siehe einrichtung.rs).
-    if context.req.path.trim_end_matches('/') == "/einrichtung-anlegen" {
-        return match laufzeit.block_on(einrichtung::bearbeite(&context)) {
-            Ok(a) => context.res.json(a, None, None),
-            Err(f) => {
-                let (koerper, status) = f.antwort();
-                context.res.json(koerper, Some(status), None)
+    // Second path: create an organization (only label "operator", see organization.rs).
+    if context.req.path.trim_end_matches('/') == CREATE_ORGANIZATION_PATH {
+        return match runtime.block_on(organization::handle(&context)) {
+            Ok(answer) => context.res.json(answer, None, None),
+            Err(e) => {
+                let (body, status) = e.response();
+                context.res.json(body, Some(status), None)
             }
         };
     }
-    match laufzeit.block_on(bearbeite(&context)) {
-        Ok(antwort) => context.res.json(antwort, None, None),
-        Err(f) => fehler(&context, f),
+    match runtime.block_on(handle(&context)) {
+        Ok(answer) => context.res.json(answer, None, None),
+        Err(e) => error(&context, e),
     }
 }
 
-fn fehler(context: &Context, f: Anfragefehler) -> Response {
-    let (koerper, status) = logik::fehlerantwort(f);
-    context.res.json(koerper, Some(status), None)
+fn error(context: &Context, e: RequestError) -> Response {
+    let (body, status) = logic::error_response(e);
+    context.res.json(body, Some(status), None)
 }
 
-/// Kopfzeile ohne Rücksicht auf Groß-/Kleinschreibung.
-fn kopf<'a>(context: &'a Context, name: &str) -> Option<&'a str> {
+/// Request header, ignoring upper and lower case.
+fn header<'a>(context: &'a Context, name: &str) -> Option<&'a str> {
     context
         .req
         .headers
@@ -89,361 +98,342 @@ fn kopf<'a>(context: &'a Context, name: &str) -> Option<&'a str> {
         .filter(|v| !v.is_empty())
 }
 
-/// Protokolliert einen Appwrite-Fehler (ohne Inhalte der Anfrage) und meldet
-/// der App nur „Serverfehler“.
-fn server<'a>(context: &'a Context, schritt: &str) -> impl Fn(AppwriteError) -> Anfragefehler + 'a {
-    let schritt = schritt.to_string();
+/// Logs an Appwrite error (without the content of the request) and only reports
+/// "server error" to the app.
+fn server<'a>(context: &'a Context, step: &str) -> impl Fn(AppwriteError) -> RequestError + 'a {
+    let step = step.to_string();
     move |e| {
-        context.error(format!(
-            "{schritt}: {} ({})",
-            e.get_message(),
-            e.status_code()
-        ));
-        Anfragefehler::Serverfehler
+        context.error(format!("{step}: {} ({})", e.get_message(), e.status_code()));
+        RequestError::ServerError
     }
 }
 
-async fn bearbeite(context: &Context) -> Result<Value, Anfragefehler> {
+async fn handle(context: &Context) -> Result<Value, RequestError> {
     if !context.req.method.eq_ignore_ascii_case("POST") {
-        return Err(Anfragefehler::AnfrageUngueltig);
+        return Err(RequestError::InvalidRequest);
     }
-    let nutzer = kopf(context, "x-appwrite-user-id").ok_or(Anfragefehler::NichtAngemeldet)?;
-    let anfrage = logik::lies_anfrage(&context.req.body_text())?;
+    let user = header(context, "x-appwrite-user-id").ok_or(RequestError::NotSignedIn)?;
+    let request = logic::read_request(&context.req.body_text())?;
 
-    let schluessel = kopf(context, "x-appwrite-key").ok_or_else(|| {
-        context.error("Kein Function-Schlüssel (x-appwrite-key) – Scopes prüfen.");
-        Anfragefehler::Serverfehler
+    let key = header(context, "x-appwrite-key").ok_or_else(|| {
+        context.error("No Function key (x-appwrite-key) – check the scopes.");
+        RequestError::ServerError
     })?;
-    let umgebung = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
-    let (Some(endpunkt), Some(projekt)) = (
-        umgebung("APPWRITE_FUNCTION_API_ENDPOINT"),
-        umgebung("APPWRITE_FUNCTION_PROJECT_ID"),
+    let env = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
+    let (Some(endpoint), Some(project)) = (
+        env("APPWRITE_FUNCTION_API_ENDPOINT"),
+        env("APPWRITE_FUNCTION_PROJECT_ID"),
     ) else {
-        context.error("Endpunkt oder Projekt fehlt in der Umgebung.");
-        return Err(Anfragefehler::Serverfehler);
+        context.error("Endpoint or project is missing in the environment.");
+        return Err(RequestError::ServerError);
     };
-    let datenbank = umgebung("ROOTED_DATENBANK_ID").unwrap_or_else(|| "rooted".into());
+    let database = env("ROOTED_DATABASE_ID").unwrap_or_else(|| DEFAULT_DATABASE_ID.into());
     let client = Client::new()
-        .set_endpoint(endpunkt)
-        .set_project(projekt)
-        .set_key(schluessel);
+        .set_endpoint(endpoint)
+        .set_project(project)
+        .set_key(key);
 
-    let rolle = rolle_im_team(context, &client, &anfrage.einrichtung_id, nutzer).await?;
+    let role = role_in_team(context, &client, &request.organization_id, user).await?;
 
-    for versuch in 1..=VERSUCHE {
-        match einmal(context, &client, &datenbank, &anfrage, &rolle, nutzer).await {
-            Err(Durchlauf::Konflikt) if versuch < VERSUCHE => {
-                context.log(format!("Konflikt, Versuch {versuch} – lade neu."));
+    for attempt in 1..=ATTEMPTS {
+        match run_once(context, &client, &database, &request, &role, user).await {
+            Err(Attempt::Conflict) if attempt < ATTEMPTS => {
+                context.log(format!("Conflict, attempt {attempt} – loading again."));
             }
-            Err(Durchlauf::Konflikt) => return Err(Anfragefehler::Serverfehler),
-            Err(Durchlauf::Fehler(f)) => return Err(f),
-            Ok(antwort) => return Ok(antwort),
+            Err(Attempt::Conflict) => return Err(RequestError::ServerError),
+            Err(Attempt::Failed(e)) => return Err(e),
+            Ok(answer) => return Ok(answer),
         }
     }
-    Err(Anfragefehler::Serverfehler)
+    Err(RequestError::ServerError)
 }
 
-/// Rolle des Nutzers aus seiner **bestätigten** Mitgliedschaft im Team der Einrichtung.
-async fn rolle_im_team(
+/// Role of the user from their **confirmed** membership in the organization's team.
+async fn role_in_team(
     context: &Context,
     client: &Client,
     team: &str,
-    nutzer: &str,
-) -> Result<Rolle, Anfragefehler> {
+    user: &str,
+) -> Result<Role, RequestError> {
     let teams = Teams::new(client);
-    let liste = teams
+    let list = teams
         .list_memberships(
             team,
-            Some(vec![Query::equal("userId", nutzer).to_string()]),
+            Some(vec![Query::equal("userId", user).to_string()]),
             None,
             None,
         )
         .await
         .map_err(|e| {
             if e.status_code() == 404 {
-                Anfragefehler::EinrichtungUnbekannt
+                RequestError::UnknownOrganization
             } else {
-                server(context, "Mitgliedschaft lesen")(e)
+                server(context, "Read membership")(e)
             }
         })?;
-    let mitgliedschaft = liste
+    let membership = list
         .memberships
         .iter()
-        .find(|m| m.user_id == nutzer && m.team_id == team && m.confirm)
-        .ok_or(Anfragefehler::KeinMitglied)?;
-    Ok(Rolle::aus_team_rollen(&mitgliedschaft.roles))
+        .find(|m| m.user_id == user && m.team_id == team && m.confirm)
+        .ok_or(RequestError::NotAMember)?;
+    Ok(Role::from_team_roles(&membership.roles))
 }
 
-enum Durchlauf {
-    /// Jemand anderes hat gleichzeitig geändert → neu laden und erneut prüfen.
-    Konflikt,
-    Fehler(Anfragefehler),
+/// Why one attempt did not finish.
+enum Attempt {
+    /// Someone else changed something at the same time → load again and check again.
+    Conflict,
+    Failed(RequestError),
 }
 
-impl From<Anfragefehler> for Durchlauf {
-    fn from(f: Anfragefehler) -> Self {
-        Durchlauf::Fehler(f)
+impl From<RequestError> for Attempt {
+    fn from(e: RequestError) -> Self {
+        Attempt::Failed(e)
     }
 }
 
-/// Ein Durchlauf: laden, prüfen, in einer Transaktion schreiben.
-async fn einmal(
+/// One attempt: load, check, write in one transaction.
+async fn run_once(
     context: &Context,
     client: &Client,
     db: &str,
-    anfrage: &Anfrage,
-    rolle: &Rolle,
-    nutzer: &str,
-) -> Result<Value, Durchlauf> {
-    let tabellen = TablesDB::new(client);
-    let einrichtung_id = anfrage.einrichtung_id.as_str();
-    let einrichtung = tabellen
-        .get_row(db, Tabelle::Einrichtungen.id(), einrichtung_id, None, None)
+    request: &Request,
+    role: &Role,
+    user: &str,
+) -> Result<Value, Attempt> {
+    let tables = TablesDB::new(client);
+    let organization_id = request.organization_id.as_str();
+    let organization = tables
+        .get_row(db, Table::Organizations.id(), organization_id, None, None)
         .await
         .map_err(|e| {
             if e.status_code() == 404 {
-                Anfragefehler::EinrichtungUnbekannt
+                RequestError::UnknownOrganization
             } else {
-                server(context, "Einrichtung lesen")(e)
+                server(context, "Read organization")(e)
             }
         })?;
-    let modus = logik::datenquelle(&einrichtung.data);
-    let vorher = lade_stellen(context, &tabellen, db, einrichtung_id).await?;
+    let mode = logic::data_source(&organization.data);
+    let before = load_positions(context, &tables, db, organization_id).await?;
 
-    let mut nachher = vorher.clone();
-    let kontext = Kontext {
-        akteur: Akteur::Nutzer(rolle),
-        modus,
+    let mut after = before.clone();
+    let change_context = change::Context {
+        actor: Actor::User(role),
+        mode,
     };
-    let ergebnisse = wende_alle_an(&mut nachher, &anfrage.aenderungen, kontext);
-    let mut plan = logik::plane(einrichtung_id, &vorher, &nachher, &anfrage.titel);
-    plan.extend(logik::plane_inhalt(
-        &nachher,
-        &anfrage.aenderungen,
-        &ergebnisse,
-    ));
-    // Personen und Besetzungen nur laden, wenn sie gebraucht werden (Person gesetzt oder Stelle entfernt).
-    let personen_plan =
-        if logik::braucht_besetzungen(&vorher, &nachher, &anfrage.aenderungen, &ergebnisse) {
-            let (besetzungen, personen_ids) =
-                lade_besetzungen(context, &tabellen, db, einrichtung_id).await?;
-            logik::plane_personen(
-                einrichtung_id,
-                &vorher,
-                &nachher,
-                &anfrage.aenderungen,
-                &ergebnisse,
-                &besetzungen,
-                &personen_ids,
-            )
-        } else {
-            Vec::new()
-        };
-    if plan.is_empty() && personen_plan.is_empty() {
-        return Ok(logik::antwort(&ergebnisse));
+    let results = apply_all(&mut after, &request.changes, change_context);
+    let mut plan = logic::plan_positions(organization_id, &before, &after, &request.titles);
+    plan.extend(logic::plan_content(&after, &request.changes, &results));
+    // Load people and assignments only when needed (person set or position removed).
+    let people_plan = if logic::needs_assignments(&before, &after, &request.changes, &results) {
+        let (assignments, person_ids) =
+            load_assignments(context, &tables, db, organization_id).await?;
+        logic::plan_people(
+            organization_id,
+            &before,
+            &after,
+            &request.changes,
+            &results,
+            &assignments,
+            &person_ids,
+        )
+    } else {
+        Vec::new()
+    };
+    if plan.is_empty() && people_plan.is_empty() {
+        return Ok(logic::response(&results));
     }
-    let protokolle: Vec<Value> = anfrage
-        .aenderungen
+    let log_rows: Vec<Value> = request
+        .changes
         .iter()
-        .zip(&ergebnisse)
-        .filter(|(_, e)| e.is_ok())
-        .map(|(a, _)| logik::protokoll(einrichtung_id, nutzer, a))
+        .zip(&results)
+        .filter(|(_, r)| r.is_ok())
+        .map(|(c, _)| logic::log_row(organization_id, user, c))
         .collect();
-    // +1 für die Einrichtungszeile (Schutz vor gleichzeitigen Änderungen).
-    if plan.len() + personen_plan.len() + protokolle.len() + 1 > MAX_VORGAENGE {
-        return Err(Anfragefehler::AnfrageZuGross.into());
+    // +1 for the organization row (protection against changes at the same time).
+    if plan.len() + people_plan.len() + log_rows.len() + 1 > MAX_OPERATIONS {
+        return Err(RequestError::RequestTooLarge.into());
     }
 
-    let rechte_stelle = zeilenrechte(Tabelle::Stellen, einrichtung_id)
-        .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
-    let rechte_person = zeilenrechte(Tabelle::Personen, einrichtung_id)
-        .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
-    let rechte_besetzung = zeilenrechte(Tabelle::Besetzungen, einrichtung_id)
-        .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
-    let rechte_protokoll = zeilenrechte(Tabelle::Aenderungen, einrichtung_id)
-        .map_err(|_| Anfragefehler::AnfrageUngueltig)?;
-    let datenquelle_alt = einrichtung
+    let permissions_for =
+        |table| row_permissions(table, organization_id).map_err(|_| RequestError::InvalidRequest);
+    let position_permissions = permissions_for(Table::Positions)?;
+    let person_permissions = permissions_for(Table::People)?;
+    let assignment_permissions = permissions_for(Table::Assignments)?;
+    let log_permissions = permissions_for(Table::ChangeLog)?;
+    let old_data_source = organization
         .data
-        .get("datenquelle")
+        .get("data_source")
         .cloned()
-        .unwrap_or(json!("manuell"));
+        .unwrap_or(json!("manual"));
 
-    let tx = tabellen
-        .create_transaction(Some(60))
+    let tx = tables
+        .create_transaction(Some(TRANSACTION_TTL_SECONDS))
         .await
-        .map_err(server(context, "Transaktion anlegen"))?;
+        .map_err(server(context, "Create transaction"))?;
     let t = Some(tx.id.as_str());
-    let stellen = Tabelle::Stellen.id();
-    // Jeder Vorgang wird nur vorgemerkt; geschrieben wird erst beim Abschluss – alles oder nichts.
-    let ergebnis = async {
-        for s in &plan {
-            match s {
-                Schreiben::Anlegen { id, daten } => {
-                    let r = Some(rechte_stelle.clone());
-                    tabellen
-                        .create_row(db, stellen, id, daten.clone(), r, t)
+    let positions = Table::Positions.id();
+    // Each operation is only staged; it is written on commit – all or nothing.
+    let result = async {
+        for w in &plan {
+            match w {
+                PositionWrite::Create { id, data } => {
+                    let p = Some(position_permissions.clone());
+                    tables
+                        .create_row(db, positions, id, data.clone(), p, t)
                         .await?;
                 }
-                Schreiben::Aendern { id, daten } => {
-                    tabellen
-                        .update_row(db, stellen, id, Some(daten.clone()), None, t)
+                PositionWrite::Update { id, data } => {
+                    tables
+                        .update_row(db, positions, id, Some(data.clone()), None, t)
                         .await?;
                 }
-                Schreiben::Loeschen { id } => tabellen.delete_row(db, stellen, id, t).await?,
+                PositionWrite::Delete { id } => tables.delete_row(db, positions, id, t).await?,
             }
         }
-        let (personen, besetzungen) = (Tabelle::Personen.id(), Tabelle::Besetzungen.id());
-        for v in &personen_plan {
-            match v {
-                PersonenSchreiben::PersonAnlegen { id, daten } => {
-                    let r = Some(rechte_person.clone());
-                    tabellen
-                        .create_row(db, personen, id, daten.clone(), r, t)
+        let (people, assignments) = (Table::People.id(), Table::Assignments.id());
+        for w in &people_plan {
+            match w {
+                PeopleWrite::CreatePerson { id, data } => {
+                    let p = Some(person_permissions.clone());
+                    tables
+                        .create_row(db, people, id, data.clone(), p, t)
                         .await?;
                 }
-                PersonenSchreiben::PersonAendern { id, daten } => {
-                    tabellen
-                        .update_row(db, personen, id, Some(daten.clone()), None, t)
+                PeopleWrite::UpdatePerson { id, data } => {
+                    tables
+                        .update_row(db, people, id, Some(data.clone()), None, t)
                         .await?;
                 }
-                PersonenSchreiben::PersonLoeschen { id } => {
-                    tabellen.delete_row(db, personen, id, t).await?
-                }
-                PersonenSchreiben::BesetzungAnlegen { id, daten } => {
-                    let r = Some(rechte_besetzung.clone());
-                    tabellen
-                        .create_row(db, besetzungen, id, daten.clone(), r, t)
+                PeopleWrite::DeletePerson { id } => tables.delete_row(db, people, id, t).await?,
+                PeopleWrite::CreateAssignment { id, data } => {
+                    let p = Some(assignment_permissions.clone());
+                    tables
+                        .create_row(db, assignments, id, data.clone(), p, t)
                         .await?;
                 }
-                PersonenSchreiben::BesetzungLoeschen { id } => {
-                    tabellen.delete_row(db, besetzungen, id, t).await?
+                PeopleWrite::DeleteAssignment { id } => {
+                    tables.delete_row(db, assignments, id, t).await?
                 }
             }
         }
-        for p in protokolle {
-            let r = Some(rechte_protokoll.clone());
-            tabellen
-                .create_row(db, Tabelle::Aenderungen.id(), "unique()", p, r, t)
+        for row in log_rows {
+            let p = Some(log_permissions.clone());
+            tables
+                .create_row(db, Table::ChangeLog.id(), "unique()", row, p, t)
                 .await?;
         }
-        // Die Einrichtungszeile mit unverändertem Wert „berühren“: Jede Strukturänderung
-        // betrifft so dieselbe Zeile, und Appwrite erkennt gleichzeitige Änderungen.
-        let d = Some(json!({ "datenquelle": datenquelle_alt }));
-        tabellen
-            .update_row(db, Tabelle::Einrichtungen.id(), einrichtung_id, d, None, t)
+        // "Touch" the organization row with an unchanged value: every structure change
+        // then writes the same row, and Appwrite notices changes at the same time.
+        let d = Some(json!({ "data_source": old_data_source }));
+        tables
+            .update_row(db, Table::Organizations.id(), organization_id, d, None, t)
             .await?;
-        tabellen.update_transaction(&tx.id, Some(true), None).await
+        tables.update_transaction(&tx.id, Some(true), None).await
     }
     .await;
-    match ergebnis {
-        Ok(_) => Ok(logik::antwort(&ergebnisse)),
+    match result {
+        Ok(_) => Ok(logic::response(&results)),
         Err(e) => {
-            // Aufräumen; scheitert das, läuft die Transaktion nach 60 s von selbst ab.
-            let _ = tabellen.update_transaction(&tx.id, None, Some(true)).await;
+            // Clean up; if that fails, the transaction ends by itself after its time limit.
+            let _ = tables.update_transaction(&tx.id, None, Some(true)).await;
             if e.status_code() == 409 {
-                Err(Durchlauf::Konflikt)
+                Err(Attempt::Conflict)
             } else {
-                Err(server(context, "Schreiben")(e).into())
+                Err(server(context, "Write")(e).into())
             }
         }
     }
 }
 
-/// Alle Stellen der Einrichtung, seitenweise (stabile Reihenfolge über `$id`).
-async fn lade_stellen(
+/// All positions of the organization, page by page (stable order by `$id`).
+async fn load_positions(
     context: &Context,
-    tabellen: &TablesDB,
+    tables: &TablesDB,
     db: &str,
-    einrichtung_id: &str,
-) -> Result<Vec<Stelle>, Anfragefehler> {
-    let mut stellen = Vec::new();
-    let mut nach: Option<String> = None;
+    organization_id: &str,
+) -> Result<Vec<Position>, RequestError> {
+    let mut positions = Vec::new();
+    let mut after_id: Option<String> = None;
     loop {
-        let mut abfragen = vec![
-            Query::equal("einrichtung_id", einrichtung_id).to_string(),
+        let mut queries = vec![
+            Query::equal("organization_id", organization_id).to_string(),
             Query::order_asc("$id").to_string(),
-            Query::limit(SEITE).to_string(),
+            Query::limit(PAGE_SIZE).to_string(),
         ];
-        if let Some(id) = &nach {
-            abfragen.push(Query::cursor_after(id.clone()).to_string());
+        if let Some(id) = &after_id {
+            queries.push(Query::cursor_after(id.clone()).to_string());
         }
-        let seite = tabellen
+        let page = tables
             .list_rows(
                 db,
-                Tabelle::Stellen.id(),
-                Some(abfragen),
+                Table::Positions.id(),
+                Some(queries),
                 None,
                 Some(false),
                 None,
             )
             .await
-            .map_err(server(context, "Stellen lesen"))?;
-        let anzahl = seite.rows.len();
-        for z in &seite.rows {
-            stellen.push(logik::stelle_aus_zeile(&z.id, &z.data));
+            .map_err(server(context, "Read positions"))?;
+        let count = page.rows.len();
+        for r in &page.rows {
+            positions.push(logic::position_from_row(&r.id, &r.data));
         }
-        if stellen.len() > logik::MAX_STELLEN {
-            context.error("Zu viele Stellen in der Einrichtung.");
-            return Err(Anfragefehler::Serverfehler);
+        if positions.len() > logic::MAX_POSITIONS {
+            context.error("Too many positions in the organization.");
+            return Err(RequestError::ServerError);
         }
-        if anzahl < SEITE as usize {
-            return Ok(stellen);
+        if count < PAGE_SIZE as usize {
+            return Ok(positions);
         }
-        nach = seite.rows.last().map(|z| z.id.clone());
+        after_id = page.rows.last().map(|r| r.id.clone());
     }
 }
 
-/// Alle Besetzungen der Einrichtung und die Kennungen ihrer Personen (seitenweise gelesen).
-async fn lade_besetzungen(
+/// All assignments of the organization and the IDs of its people (read page by page).
+async fn load_assignments(
     context: &Context,
-    tabellen: &TablesDB,
+    tables: &TablesDB,
     db: &str,
-    einrichtung_id: &str,
-) -> Result<
-    (
-        Vec<logik::BesetzungsZeile>,
-        std::collections::HashSet<String>,
-    ),
-    Anfragefehler,
-> {
-    let mut besetzungen = Vec::new();
-    let mut personen = std::collections::HashSet::new();
-    let mut nach: Option<String> = None;
-    // Personen: nur die Kennungen (für neue, freie Kennungen), Besetzungen: vollständig.
-    for tabelle in [Tabelle::Besetzungen, Tabelle::Personen] {
-        nach.take();
+    organization_id: &str,
+) -> Result<(Vec<logic::AssignmentRow>, HashSet<String>), RequestError> {
+    let limit = logic::MAX_POSITIONS * MAX_PEOPLE_PER_POSITION;
+    let mut assignments = Vec::new();
+    let mut people = HashSet::new();
+    let mut after_id: Option<String> = None;
+    // People: only the IDs (to find new, free IDs); assignments: complete.
+    for table in [Table::Assignments, Table::People] {
+        after_id.take();
         loop {
-            let mut abfragen = vec![
-                Query::equal("einrichtung_id", einrichtung_id).to_string(),
+            let mut queries = vec![
+                Query::equal("organization_id", organization_id).to_string(),
                 Query::order_asc("$id").to_string(),
-                Query::limit(SEITE).to_string(),
+                Query::limit(PAGE_SIZE).to_string(),
             ];
-            if let Some(id) = &nach {
-                abfragen.push(Query::cursor_after(id.clone()).to_string());
+            if let Some(id) = &after_id {
+                queries.push(Query::cursor_after(id.clone()).to_string());
             }
-            let seite = tabellen
-                .list_rows(db, tabelle.id(), Some(abfragen), None, Some(false), None)
+            let page = tables
+                .list_rows(db, table.id(), Some(queries), None, Some(false), None)
                 .await
-                .map_err(server(context, "Besetzungen lesen"))?;
-            let anzahl = seite.rows.len();
-            for z in &seite.rows {
-                if tabelle == Tabelle::Besetzungen {
-                    besetzungen.push(logik::besetzung_aus_zeile(&z.id, &z.data));
+                .map_err(server(context, "Read assignments"))?;
+            let count = page.rows.len();
+            for r in &page.rows {
+                if table == Table::Assignments {
+                    assignments.push(logic::assignment_from_row(&r.id, &r.data));
                 } else {
-                    personen.insert(z.id.clone());
+                    people.insert(r.id.clone());
                 }
             }
-            if besetzungen.len() > logik::MAX_STELLEN * 10
-                || personen.len() > logik::MAX_STELLEN * 10
-            {
-                context.error("Zu viele Personen in der Einrichtung.");
-                return Err(Anfragefehler::Serverfehler);
+            if assignments.len() > limit || people.len() > limit {
+                context.error("Too many people in the organization.");
+                return Err(RequestError::ServerError);
             }
-            if anzahl < SEITE as usize {
+            if count < PAGE_SIZE as usize {
                 break;
             }
-            nach = seite.rows.last().map(|z| z.id.clone());
+            after_id = page.rows.last().map(|r| r.id.clone());
         }
     }
-    Ok((besetzungen, personen))
+    Ok((assignments, people))
 }
