@@ -5,7 +5,7 @@
 //   teststand.svg   – Anzahl Tests je Bereich und Zahl der automatischen Prüfschritte
 //   testanteil.svg  – Anteil Testcode am Code je Bereich (KEINE Zeilenabdeckung, siehe unten)
 //   commits.svg     – Commit-Heatmap der letzten 53 Wochen (aus der Git-Geschichte)
-//   fortschritt.svg – Roadmap-Fortschritt und Releases
+//   fortschritt.svg – Roadmap-Fortschritt (aus GitHub-Meilensteinen) und Releases
 //
 // Warum SVG-Dateien im Projekt und kein Dienst wie shields.io? GitHub führt in der README kein
 // JavaScript aus, und rooted lädt nichts von fremden Servern nach (CLAUDE.md). Die Grafiken
@@ -114,21 +114,30 @@ for (const t of commitTage) proTag.set(t, (proTag.get(t) ?? 0) + 1);
 const heute = commitTage.slice().sort().at(-1) ?? "1970-01-01"; // Datum des letzten Commits
 
 // --- Roadmap ---------------------------------------------------------------
-// Zeilen der Form „| 7 | [#10](…) Titel | …“ in den Abschnitten A und B. Abschnitt A ist ganz
-// erledigt (Überschrift „✅ erledigt“); in B zeigt ein „✅“ in der Zeile den Erfolg an.
-const roadmap = lies("docs/roadmap.md");
+// Die Roadmap liegt auf GitHub (Issues, Meilensteine, Projekt-Tafel), nicht im Projekt.
+// Gezählt werden die Issues mit Meilenstein; eine Phase gilt als abgeschlossen, wenn ihr
+// Meilenstein Issues hat und keines mehr offen ist. Ohne Zugriff auf GitHub (kein `gh`,
+// kein Netz) bleibt das Roadmap-Widget unverändert, die anderen werden trotzdem erzeugt.
 let roadmapGesamt = 0;
 let roadmapErledigt = 0;
-let inA = false;
-for (const z of roadmap.split("\n")) {
-  if (/^###\s+A\./.test(z)) inA = /✅/.test(z);
-  else if (/^#{2,3}\s/.test(z)) inA = false;
-  if (/^\|\s*\d+\s*\|\s*\[#\d+\]/.test(z)) {
-    roadmapGesamt++;
-    if (inA || z.includes("✅")) roadmapErledigt++;
+let phasenErledigt = 0;
+let roadmapVerfuegbar = false;
+try {
+  const remote = git("remote", "get-url", "origin").trim();
+  const repo = /github\.com[:/]([^/]+\/[^/.\s]+)/.exec(remote)?.[1];
+  if (!repo) throw new Error("kein GitHub-Repository");
+  const ms = JSON.parse(
+    execFileSync("gh", ["api", "--paginate", "--slurp", `repos/${repo}/milestones?state=all&per_page=100`], { encoding: "utf8" }),
+  ) as { open_issues: number; closed_issues: number }[][];
+  for (const m of ms.flat()) {
+    roadmapGesamt += m.open_issues + m.closed_issues;
+    roadmapErledigt += m.closed_issues;
+    if (m.closed_issues > 0 && m.open_issues === 0) phasenErledigt++;
   }
+  roadmapVerfuegbar = roadmapGesamt > 0;
+} catch {
+  console.log("Hinweis: GitHub nicht erreichbar, fortschritt.svg bleibt unverändert.");
 }
-const phasenErledigt = (roadmap.split("## Erledigt")[1]?.split("##")[0].match(/^\|\s*\d+[a-z]?\s/gm) ?? []).length;
 
 // --- Releases ---------------------------------------------------------------
 // Release-Texte liegen unter docs/releases/vX.Y.Z.md (siehe CHANGELOG).
@@ -381,7 +390,7 @@ ${segmente}  <text x="20" y="144" class="klein leise">Letzte Version</text>
     b,
     190,
     "Roadmap und Releases",
-    "Gezählt aus docs/roadmap.md und docs/releases/",
+    "Gezählt aus den GitHub-Meilensteinen und docs/releases/",
     `${roadmapErledigt} von ${roadmapGesamt} Roadmap-Schritten erledigt, ${phasenErledigt} Phasen abgeschlossen. Versionen: ${versionen.join(", ") || "keine"}.`,
     inhalt,
   );
@@ -395,7 +404,7 @@ const ergebnis: Record<string, string> = {
   "teststand.svg": teststand(),
   "testanteil.svg": testanteil(),
   "commits.svg": commits(),
-  "fortschritt.svg": fortschritt(),
+  ...(roadmapVerfuegbar ? { "fortschritt.svg": fortschritt() } : {}),
 };
 
 const nurPruefen = process.argv.includes("--pruefen");

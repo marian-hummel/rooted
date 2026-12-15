@@ -31,7 +31,7 @@
 > |---|---|
 > | [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md) | Was rooted können soll (Fachkonzept) |
 > | [`docs/architektur.md`](docs/architektur.md) | Wie es gebaut ist; welche Appwrite-Funktionen genutzt werden und warum; Rezepte zum Erweitern |
-> | [`docs/roadmap.md`](docs/roadmap.md) | Wie es weitergeht, offene Entscheidungen |
+> | [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones) | Wie es weitergeht: Issues, Meilensteine und Projekt-Tafel (nicht im Projekt selbst) |
 > | [`docs/entstehung.md`](docs/entstehung.md) | Aufträge (Prompts) und Entscheidungen – zum Nachbauen mit KI |
 
 ## Auf einen Blick
@@ -108,11 +108,11 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 | **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
 | **Kern im Browser** (`kern-wasm/`, WebAssembly): dieselben Regeln in der App – Änderungen vorab prüfen, Rechte für Knöpfe, Kontrastwarnung in den Einstellungen | fertig (5 Rust- und 6 App-Tests); genutzt bisher für die Kontrastwarnung |
-| Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
+| Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](https://github.com/marian-hummel/rooted/milestones) |
 
 | **Anwendung** (`anwendung/`, Next.js): Organigramm lesen, Suche, Einstellungen, Entwurf-Bearbeiten | als Vorschau online (Testdaten) |
-| Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](docs/roadmap.md) |
-| Desktop- und Mobil-Apps (Vorschlag: installierbare Web-App, dann Tauri 2) | zur Entscheidung, siehe [Roadmap](docs/roadmap.md) Abschnitt E |
+| Functions (Rust), Anmeldung, Offline-Abgleich, öffentliche Links, Website (Astro) | geplant, siehe [Roadmap](https://github.com/marian-hummel/rooted/milestones) |
+| Desktop- und Mobil-Apps (Vorschlag: installierbare Web-App, dann Tauri 2) | zur Entscheidung, siehe [Roadmap](https://github.com/marian-hummel/rooted/milestones), Meilenstein 6 |
 
 ## Aufbau des Projekts
 ```

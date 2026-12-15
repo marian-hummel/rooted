@@ -451,7 +451,7 @@ Erkenntnisse beim Umbau:
 
 Entscheidungen:
 - **Roadmap = GitHub-Issues + Meilensteine**, wie bisher. Die Projekt-Tafel („Projects“) lässt
-  sich aus dieser Arbeitsumgebung nicht anlegen; die Anleitung dafür steht in `roadmap.md`.
+  sich aus dieser Arbeitsumgebung nicht anlegen (siehe 15.12.2026: Roadmap nur noch auf GitHub).
 - **Desktop und Mobil – Empfehlung, noch nicht umgesetzt:** erst installierbare Web-App (PWA),
   dann **Tauri 2**. Ausschlaggebend: Der Rust-Kern läuft dort nativ (gleiche Regeln wie auf dem
   Server, ohne WebAssembly-Umweg), die React-Oberfläche bleibt, die Apps sind klein, das
@@ -485,7 +485,7 @@ Entscheidungen:
 - **Annahme:** Kleinigkeiten (Tippfehler, eine Zeile Doku) und ausdrücklich „sofort“
   gewünschte Änderungen brauchen kein Issue, damit der Ablauf nicht unnötig schwer wird.
 - **Annahme:** Die vorgeschlagene Reihenfolge wird erst nach Zustimmung umgesetzt; Issues werden
-  nie eigenmächtig geschlossen. `docs/roadmap.md` bleibt die mitgepflegte Übersicht.
+  nie eigenmächtig geschlossen. (Später abgelöst, siehe 15.12.2026.)
 
 ## 14.12.2026 – README-Widgets (Prompt: „baue in das readme file coole interaktive widgets ein, wie z.B. den teststand oder die testabdeckung oder eine commit oder release heatmap. überlege, was du reinpasst...“)
 
@@ -609,3 +609,16 @@ weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
 
 Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `main` und `dev` wird nie gelöscht.
 
+## 15.12.2026 – Roadmap nur noch auf GitHub (Prompt, sinngemäß)
+
+> Die Roadmap soll nicht als .md-Datei im Projekt liegen, sondern bei GitHub unter Projects, wo man
+> Issues zuweisen kann; gern auch ein Kanban-Board. Sie soll nur dort sichtbar sein, nicht im Projekt.
+> Ich will das Beste aus GitHub, Appwrite und der Entwicklung nutzen. Gib das an den Haupt-Chat
+> weiter. Fällt eine Sicherheitslücke auf, soll sie als Issue ganz oben stehen und sofort umgesetzt werden.
+
+Entscheidungen:
+- `docs/roadmap.md` entfällt. Maßgeblich sind Issues, Meilensteine (Phasen) und die Projekt-Tafel.
+- Regel dazu in `CLAUDE.md` („Roadmap liegt auf GitHub“), damit jede Sitzung sie kennt.
+- Das README-Fortschritts-Widget zählt jetzt aus den GitHub-Meilensteinen (`gh api`), nicht mehr aus Markdown.
+- Annahme: Die Tafel selbst muss im Browser angelegt werden; die Schnittstelle dieser Umgebung
+  erlaubt nur Issues, Meilensteine und Labels.

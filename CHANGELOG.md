@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (34) – Roadmap nur noch auf GitHub
+- **Geändert:** `docs/roadmap.md` ist entfernt. Die Roadmap besteht aus GitHub-Issues, Meilensteinen und
+  einer Projekt-Tafel; Verweise in README und Doku zeigen auf die GitHub-Meilensteine.
+- **Geändert:** `CLAUDE.md` enthält die neue Regel (Sicherheitslücken als Issue ganz nach oben und sofort umsetzen).
+- **Geändert:** `scripts/readme_widgets.ts` zählt den Fortschritt aus den GitHub-Meilensteinen; der
+  Workflow „README-Grafiken“ bekommt dafür `GH_TOKEN`. Ohne GitHub-Zugriff bleibt dieses Widget unverändert.
+- **Warum:** Dort lässt sich die Reihenfolge dynamisch ändern, und die Roadmap gehört nicht ins geteilte Projekt.
+- **Offen:** Die Tafel („Projects“) legt der Auftraggeber im Browser an (nicht per Schnittstelle möglich).
+
 ## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
 - **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
   „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);

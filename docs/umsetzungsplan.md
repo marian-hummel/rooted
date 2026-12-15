@@ -2,7 +2,7 @@
 
 > Stand: 14.12.2026 · Status: **Version 3** – Fachkonzept abgestimmt; technische Umsetzung
 > auf Appwrite-Funktionen umgestellt (siehe [`architektur.md`](architektur.md)), nächste
-> Schritte in [`roadmap.md`](roadmap.md). Offene Fragen in Abschnitt 13 · Lizenz: EUPL 1.2
+> Schritte in der [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones). Offene Fragen in Abschnitt 13 · Lizenz: EUPL 1.2
 
 Dieses Dokument beschreibt, wie die Organigramm-Software gebaut wird. Es ist bewusst so
 geschrieben, dass auch Nicht-Entwickler den Aufbau nachvollziehen können.
@@ -379,7 +379,7 @@ Ordner entstehen erst, wenn es Inhalt für sie gibt – keine leeren Platzhalter
 
 ## 12. Umsetzung in kleinen, ausprobierbaren Schritten
 
-Die Phasen mit Stand und nächsten Schritten stehen in [`roadmap.md`](roadmap.md).
+Die Phasen mit Stand und nächsten Schritten stehen in der [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones).
 
 ### 12.1 Voraussichtlich nötige Bibliotheken (zur Zustimmung, noch nicht eingebaut)
 

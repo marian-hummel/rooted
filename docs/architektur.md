@@ -3,7 +3,7 @@
 > Stand: 14.12.2026 · Lizenz: EUPL 1.2
 > Für wen: alle, die rooted verstehen, anpassen oder weiterentwickeln wollen – auch mit KI.
 > Das *Was* (Fachkonzept) steht in [`umsetzungsplan.md`](umsetzungsplan.md), das *Wie geht es
-> weiter* in [`roadmap.md`](roadmap.md). Dieses Dokument erklärt das *Wie ist es gebaut*.
+> weiter* in der [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones). Dieses Dokument erklärt das *Wie ist es gebaut*.
 
 ## 1. Leitgedanke: Appwrite macht alles, was es kann – Rust nur die Fachregeln
 
