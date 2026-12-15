@@ -4,7 +4,8 @@
 // Prüft die Sicherheits-Header (Issue #61).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baueCsp, festeHeader, neueNonce } from "../src/lib/sicherheit";
+import { baueCsp, neueNonce } from "../src/lib/sicherheit";
+import { festeHeader } from "../next.config";
 
 /** Zerlegt eine CSP in { Direktive: Werte }. */
 function zerlege(csp: string): Record<string, string[]> {

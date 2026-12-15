@@ -140,6 +140,11 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
 
 ### Arbeitsweise
+- **So wenig Rückfragen wie möglich (Auftraggeber, 15.12.2026):** Setze um, was die Plattform
+  voranbringt, ohne nachzufragen. Das gilt ausdrücklich für Commit, Push und den **Pull Request
+  nach `main` am Ende jeder Arbeit** – nie mehr danach fragen, einfach anlegen und den Link nennen.
+  Gilt nicht für das Zusammenführen in `main` (entscheidet der Auftraggeber), neue Bibliotheken,
+  Live-Daten und Änderungen über den Umfang im Steckbrief hinaus.
 - **Appwrite-Operationen ohne Rückfrage (Auftraggeber, 15.12.2026):** Alle Appwrite-Aktionen
   (Datenbank, Tabellen, Dateispeicher, Functions, Sites usw.) im Testprojekt dürfen ohne
   Einwilligung ausgeführt werden, auch schreibend/löschend – es ist eine Testumgebung. Technisch
