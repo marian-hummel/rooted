@@ -342,10 +342,12 @@ Installationsbefehl `bun install --frozen-lockfile`, Build-Befehl `bun --bun run
 Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
 (Hinweisband „Testumgebung“).
 
-**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Pushes auf andere Zweige erzeugen
-in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht enthalten,
-schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
-aktuellen Stand von `main` in den Zweig übernehmen.
+**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Appwrite baut **nur die Zweige `main`
+und `dev`** automatisch (Site-Einstellung „Branches“, seit 15.12.2026), und nur wenn sich etwas
+unter `anwendung/` ändert. Arbeitszweige (`claude/*`) erzeugen keine Deployments mehr. Grund: Jede
+Version belegt rund 160 MB, der Gratis-Tarif hat 2 GB, und viele parallele Arbeitszweige hatten
+den Speicher gefüllt (Antwort 402 „resource limit“ auf beiden Adressen). Zum Testen eines
+Arbeitszweigs schiebt man ihn auf `dev` (siehe CLAUDE.md, „Zwei Live-Adressen“).
 
 ### Prüfung nach jedem Update (Live-Check)
 Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse geprüft (Start, Anmeldung,
