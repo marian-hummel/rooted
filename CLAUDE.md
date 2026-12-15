@@ -140,6 +140,14 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
 
 ### Arbeitsweise
+- **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
+  letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
+  Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
+  (`git push origin HEAD:dev`) → warten, bis das Deployment fertig ist → mit
+  `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/live_pruefen.ts` live testen.
+  Nach dem Merge auf `main` ebenso mit `https://rooted.appwrite.network`. Der GitHub-Workflow
+  „Live-Prüfung“ macht dasselbe bei jedem Push auf `dev` und `main` und legt bei Fehlern ein Issue an.
+  Klappt etwas nicht wie erwartet, ein Issue anlegen.
 - Gibt es docs/steckbrief.md (Startgespräch), halte dich an den dort
   vereinbarten Umfang. Geht ein Wunsch darüber hinaus, sag es mir, bevor du
   baust, und frag den Agenten lotse, falls vorhanden.

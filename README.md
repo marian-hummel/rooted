@@ -188,7 +188,17 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
 4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
 
 ## Entwickeln und Testen
-Alle Befehle im Projektordner ausführen:
+Alle Befehle im Projektordner ausführen.
+
+**Ein Befehl für alles (#56):** Dieselben Prüfungen wie die CI auf GitHub. Ist er grün, wird es
+die CI auch.
+
+```bash
+bun scripts/pruefen.ts
+```
+Mit `--schnell` ohne die langsamen Bauten mit Rust 1.83 und WebAssembly; mit `--teil=kern` oder
+`--teil=anwendung` nur ein Teil. Für den vollen Lauf braucht es Rust 1.83 mit dem Ziel
+`wasm32-unknown-unknown` und `wasm-bindgen-cli` 0.2.130. Die einzelnen Schritte:
 
 ```bash
 cargo test
@@ -291,6 +301,11 @@ Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter 
 - **Appwrite-Konfiguration:** Kern und `appwrite.config.json` kennen dieselben Tabellen und
   Buckets; alle Tabellen nutzen nur Zeilenrechte; keine gefährlichen Dateitypen (SVG, HTML);
   Virenscan und Verschlüsselung an; Projekt-ID endet immer auf `-test`.
+- **Sicherheits-Header (#61):** Jede Seite bekommt eine Content-Security-Policy mit Einmal-Nummer
+  (`anwendung/src/proxy.ts`): Skripte nur vom eigenen Server mit dieser Nummer, kein `eval`,
+  keine Einbettung in fremde Seiten, der Browser spricht nur mit dem eigenen Server. Dazu
+  `nosniff`, `Referrer-Policy: no-referrer`, HSTS und eine strenge `Permissions-Policy`
+  (`anwendung/src/lib/sicherheit.ts`, Test `anwendung/tests/sicherheit.test.ts`).
 - **Projekt:** Keine `.env`/Schlüsseldateien, keine Geheimnisse im Quelltext, kein Nachladen
   von fremden Servern, `.env.example` nur mit Platzhaltern und Testumgebung als Standard.
 
@@ -332,6 +347,19 @@ in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht 
 schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
 aktuellen Stand von `main` in den Zweig übernehmen.
 
+### Prüfung nach jedem Update (Live-Check)
+Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse geprüft (Start, Anmeldung,
+`/status`, Umgebung „test“):
+```bash
+ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/live_pruefen.ts   # Dev-Stand
+ROOTED_SITE_URL=https://rooted.appwrite.network bun scripts/live_pruefen.ts       # nur main
+```
+Das Skript wartet bis zu 4 Minuten auf das Deployment. **Automatisch:** Der GitHub-Workflow „Live-Prüfung“ (`.github/workflows/live-pruefen.yml`) macht das bei jedem Push auf `dev` (Dev-Adresse) und `main` (Hauptadresse) selbst: Er wartet, bis Appwrite den Stand gebaut hat, prüft die Site und legt bei einem Fehler ein Issue an. Die Adressen lassen sich mit den Repository-Variablen `ROOTED_SITE_URL` (main) und `ROOTED_DEV_URL` (dev) ändern; sonst gelten die Standardadressen im Workflow. In Appwrite hängt `rooted-dev.appwrite.network` am Zweig `dev`, `rooted.appwrite.network` am Zweig `main`. Es ruft nur öffentliche Seiten ab.
+Zeigt die Dev-Adresse „This page is empty, activate a deployment“, gibt es für `dev` kein fertiges
+Deployment mehr (z. B. gelöscht). Abhilfe: aktuellen Stand erneut auf `dev` schieben
+(`git push origin HEAD:dev`) und den Bau in Appwrite abwarten.
+Beim Betrieb der KI-Hilfe muss der Host der Site im Netzwerk der Umgebung freigegeben sein.
+
 ### Function `aenderungen` einrichten (Testprojekt)
 Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
@@ -344,6 +372,24 @@ Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 3. Alternativ von Hand: `bun scripts/function_packen.ts aenderungen` und den Ordner
    `dist/funktionen/aenderungen/` hochladen.
 Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
+
+### Function `aufraeumen` (Speicher frei halten)
+Jeder Push erzeugt in Appwrite ein neues Deployment (eine Version der Site belegt rund 160 MB).
+Ist der Speicher des Tarifs voll, sperrt Appwrite den API-Zugang des ganzen Projekts
+(„plan limit for Storage … API access to this project is suspended“). Darum hält die Function
+`aufraeumen` bei **jeder Site und jeder Function** des Projekts nur die **5 neuesten
+Deployments** und löscht ältere automatisch. Immer erhalten bleiben: das **aktive** Deployment,
+**laufende Bauten** und je Zweig **`main` und `dev` der neueste fertige Stand** – so zeigen
+`rooted.appwrite.network` und `rooted-dev.appwrite.network` immer eine Version zum Testen. Sie läuft alle 60 Minuten (der kostenlose Tarif erlaubt nur Intervalle,
+keine Cron-Ausdrücke), braucht nur die Rechte `sites.read`, `sites.write`, `functions.read`,
+`functions.write` und sendet keine Daten an fremde Dienste. Die Zahl 5 steht als `BEHALTEN`, die geschützten Zweige als
+`GESCHUETZTE_ZWEIGE` in `funktionen/aufraeumen/src/logik.rs`.
+
+Einrichtung per Git-Anbindung (wie `aenderungen`): Laufzeit **Rust 1.83**, Einstiegspunkt
+`src/lib.rs`, Ausführen: niemand, Zeitplan „Intervall 60 Minuten“, Branch `main`, nur aus `main`
+bauen, Root-Ordner leer, Scopes wie oben. **Build-Befehl:**
+`sed -e 's#^name = "rooted-aufraeumen"#name = "handler"#' funktionen/aufraeumen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aufraeumen/src src && rm -rf anwendung kern-wasm kern docs scripts dist target appwrite funktionen Cargo.lock`
+Alternativ von Hand: `bun scripts/function_packen.ts aufraeumen` und `dist/funktionen/aufraeumen/` hochladen.
 
 ### Einrichtung anlegen (`/einrichtung-anlegen`)
 Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
@@ -427,6 +473,8 @@ Aktuell (Entwicklungsstand) werden ausschließlich **erfundene Testdaten** verwe
   deshalb nur bei Personen mit „Öffentliche Anzeige erlaubt“; die übrigen Karten zeigen nur die Position.
 - Angemeldete Nutzer könnten Dateien in die Speicher-Buckets hochladen, auch ohne sie einer Person
   zuzuordnen. Das Aufräumen solcher Dateien kommt mit der Function `aufraeumen`.
+- Farben der Einrichtung werden als `style`-Attribut gesetzt; die Content-Security-Policy erlaubt
+  deshalb Inline-Stile (`style-src 'unsafe-inline'`). Skripte bleiben streng gesperrt.
 
 ## Verwendete Bibliotheken
 <details>

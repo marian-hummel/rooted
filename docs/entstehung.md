@@ -524,3 +524,88 @@ Entscheidungen:
 | Fremde PRs | Review nur für PRs im eigenen Repository, nie `pull_request_target` | Fremder Code darf den API-Schlüssel nie sehen |
 | Annahme | Das Secret `ANTHROPIC_API_KEY` und der Zweigschutz werden von der Auftraggeberin in GitHub gesetzt | Zugangsdaten gehören nie ins Projekt; Einstellungen am Repository sind nicht Teil des Codes |
 
+
+## 14.12.2026 – Auto-Deploy und Live-Prüfung (Prompt, sinngemäß)
+
+> Irgendwie wird nicht mehr automatisch die neueste Version in Appwrite aktiviert. Stelle es so ein, dass das immer passiert. Prüfe bei jedem Update praktisch über die Site-URL, ob alles funktioniert. Wenn etwas nicht klappt wie erwartet, erstelle ein Issue.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Aktivierung | Bleibt bei „nur `main` wird automatisch live“ (Rückfrage beantwortet) | Appwrite Sites aktiviert nur Pushes auf den Produktionszweig. Jeden Zweig live zu schalten hieße, ungeprüften Code sofort öffentlich zu machen (umgehbar wäre auch die Sammelprüfung). Die Domain folgt dem aktiven Deployment, das stimmte. |
+| Live-Prüfung | `scripts/live_pruefen.ts`, Adresse nur aus Umgebungsvariable/Argument | Keine einrichtungsspezifische Adresse im Code; prüft nur öffentliche Seiten und dass die Umgebung „test“ ist. |
+| Netzwerk | Host der Site in der Cloud-Umgebung freigegeben | Ohne Freigabe konnte die Prüfung nicht laufen (Issue #78). |
+
+## 14.12.2026 – Zwei Adressen: dev und main (Prompt, sinngemäß)
+
+> rooted-dev.appwrite.network (letzter Dev-Stand), rooted.appwrite.network (nur main). Hier kannst du live testen, ob alles funktioniert. Implementiere, dass das immer so gemacht wird.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Dev-Stand | Fester Zweig `dev`; Domain-Regel in Appwrite an `dev` gebunden | Eine Appwrite-Domain kann nur einen Zweig verfolgen; wechselnde Arbeitszweige ließen sich nicht binden. Antwort der Auftraggeberin. |
+| Ablauf | Arbeitszweig → `dev` schieben → live testen → Merge auf `main` → Hauptadresse testen | Fehler zeigen sich auf dem Dev-Stand, nicht auf der Hauptadresse. |
+| Automatik | Workflow „Live-Prüfung“ für `dev` und `main`, Issue bei Fehler | Die Prüfung soll nicht vom Gedächtnis abhängen. |
+
+## 15.12.2026 – Dev-Adresse leer (Prompt: „irgendwie klappt das testen von der dev branch noch nicht in appwrite“)
+
+| Thema | Befund / Entscheidung | Begründung |
+|---|---|---|
+| Ursache | Domainregel `rooted-dev…` zeigte auf ein gelöschtes Deployment; `dev` wurde seit 14.12. nicht mehr gepusht | Eine an einen Zweig gebundene Domain springt nur beim nächsten fertigen Deployment dieses Zweigs um. Ohne Push bleibt sie leer. |
+| Behebung | `main` in `dev` zusammengeführt und auf `dev` geschoben (kein Eingriff an der Domainregel) | Ein Push löst das Deployment aus; die Regel folgt von selbst. So bleibt der dokumentierte Ablauf der einzige Weg. |
+| Konflikte | Beide Seiten behalten (Doku zu Live-Prüfung und zu den Features von `main`) | Nichts von beiden Zweigen sollte verloren gehen. |
+| Aufräumen | Function `aufraeumen` muss Deployments schützen, auf die eine Domainregel zeigt | Sonst löscht sie den Dev-Stand, weil er nie „aktiv“ ist (nur `main` wird aktiviert). |
+
+## 15.12.2026 – Function `aufraeumen`: Deployments begrenzen
+- **Prompt (wörtlich):** „Ein Problem ist: This organization has reached its plan limit for Storage. API
+  access to this project is suspended. … Um das zu vermeiden muss irgendwie automatisch bei Sites immer
+  alles gelöscht werden außer die letzten 3-4 Deployments. Setze das um.“
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wie automatisch? | Rust-Function mit Intervall 60 Minuten | Appwrites `deploymentRetention` kennt nur Tage, keine Anzahl; eigene Logik nur in Rust (CLAUDE.md); kein Geheimnis nötig (kurzlebiger Function-Schlüssel) |
+| Wie viele behalten? | 3 (`BEHALTEN`) | Auftrag „3–4“; 3, weil der Speicher knapp ist |
+| Nur Sites? | Sites **und** Functions | Auch Function-Bauten belegen Speicher (aenderungen 12 × 6 MB, aufraeumen 16 fehlgeschlagene) |
+| Was nie löschen? | Aktives Deployment, laufende Bauten | Sonst wäre die Website weg bzw. ein Bau bräche ab; dadurch kurzzeitig mehr als 3 möglich |
+| Warum lief der erste Versuch nie? | Code nicht auf `main`, kein Build-Befehl | Build-Befehl wie bei `aenderungen`, Paket heißt beim Bauen `handler`; nur `main` baut |
+| Annahme | Gelöschte Deployments geben ihren Build-Speicher frei; die Anzeige von Appwrite kann verzögert sein | Laut Liste lagen nur ~0,4 GB vor, die Anzeige zeigte zeitweise 2,8 GB |
+
+## 15.12.2026 – Aufräumen ohne die Test-Adressen zu leeren (Prompt, wörtlich)
+
+> schaue, dass das nicht gemacht wird. es soll immer die letzten 5 deploys nur behalten, damit der
+> storage nicht voll läuft und sonst alles aufräumen und trotzdem dev und main branch immer online
+> stellen, damit sie getestet werden kann.
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wie viele behalten? | 5 (`BEHALTEN`) | Vorgabe des Auftraggebers; ersetzt die 3 von vorher |
+| Wie `dev`/`main` schützen? | Je Zweig das neueste Deployment mit Status „ready“ | Die Domainregel folgt dem neuesten fertigen Stand des Zweigs; ein fehlgeschlagener Bau ersetzt ihn nicht. Kein zusätzlicher Scope nötig (der Zweig steht am Deployment). |
+| Warum nicht über die Domainregeln? | Zweigname statt Regel-Abfrage | Bräuchte den zusätzlichen Scope `rules.read`; der Zweigname reicht und ist leicht testbar. |
+| Feste Zweignamen im Code? | Ja, `main` und `dev` | Teil des dokumentierten Ablaufs (CLAUDE.md), nicht einrichtungsspezifisch. |
+
+## 15.12.2026 – Sicherheits-Header und CSP (#61)
+Auftrag (sinngemäß): „Arbeite Vollgas in Richtung Fertigstellung, alle Issues abarbeiten.“ #61 zuerst,
+weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wo setzen? | CSP mit Nonce in `src/proxy.ts` (Next.js 16), feste Header in `next.config.ts` | Die Nonce muss je Anfrage neu sein; feste Header gelten auch für statische Dateien |
+| Statische Seiten? | Alle dynamisch (`force-dynamic`) | Vorgefertigte Seiten hätten keine Nonce; die Seiten sind klein, SSR ist ohnehin Standard |
+| Inline-Stile | Erlaubt (`style-src 'unsafe-inline'`) | Abteilungs- und Markierungsfarben kommen als `style`-Attribut. Stile führen keinen Code aus; ein Umbau auf Klassen hätte jede Farbe als CSS-Regel erzeugen müssen |
+| WebAssembly | `'wasm-unsafe-eval'` | Nur Übersetzen von Wasm (Rust-Kern), kein `eval()` für JavaScript |
+| connect-src | Nur `'self'` | Alle Appwrite-Aufrufe laufen serverseitig; der Browser braucht keine fremde Adresse |
+| Entwicklung | `'unsafe-eval'` und kein HSTS/https-Zwang nur bei `next dev` | React-Entwicklungsmodus braucht `eval`; localhost hat kein https |
+
+## 15.12.2026 – Ein Prüfbefehl (#56)
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Sprache | TypeScript mit Bun (`scripts/pruefen.ts`), nur `node:`-Module | Projektregel; keine Bibliothek |
+| CI | Werkzeuge installiert die CI selbst, die Prüfungen laufen über das Skript | Installation ist Sache der Umgebung; die Prüfliste gibt es nur einmal |
+| Langsame Schritte | `--schnell` lässt Rust-1.83- und WebAssembly-Bauten aus | Lokal fehlen diese Werkzeuge oft; die CI prüft sie immer |
+| Befehle | Als Listen ohne Shell gestartet | Keine Probleme mit Leerzeichen oder Platzhaltern |
+
+## 15.12.2026 – Aufräumen: Wunsch bestätigt
+> falls es weiterhin zu problemen kommt, soll es so umgsetzt werden bei den aufräumarbeiten, dass einfach
+> immer die letzte Version von der Main branch und die letzte Version von der dev branch behalten wird
+
+Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `main` und `dev` wird nie gelöscht.
+

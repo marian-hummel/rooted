@@ -1,0 +1,20 @@
+# rooted – Appwrite-Function „aufraeumen“: hält bei jeder Site nur die neuesten Deployments. Lizenz: EUPL-1.2
+# Läuft zeitgesteuert (Cron) und löscht ältere Deployments. Keine neue Bibliothek: dieselben
+# Pakete und Versionen wie die Function „aenderungen“ (Zustimmung 14.12.2026).
+[package]
+name = "rooted-aufraeumen"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+# Die Rust-Laufzeit von Appwrite erwartet eine Bibliothek namens „handler“ mit `pub fn main`.
+name = "handler"
+path = "src/lib.rs"
+
+[dependencies]
+openruntimes = { version = "=1.0.3", package = "openruntimes-types-for-rust" }
+appwrite = "=0.20.0"
+tokio = { version = "=1.53.3", features = ["rt"] }
