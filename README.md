@@ -1,5 +1,28 @@
 # rooted – an org chart for Christian organizations
 
+[![Check](https://github.com/marian-hummel/rooted/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/check.yml)
+[![README pictures](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
+
+<!--
+  LIVE WIDGETS FROM THIRD PARTIES – only turn them on when the repository is PUBLIC.
+  shields.io and star-history.com cannot read private repositories (they would show errors).
+  To turn them on, remove the comment marks. If another organization takes over rooted, replace
+  "marian-hummel/rooted" with your own repository. See the note in the section "Privacy".
+
+[![Last commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
+[![Commits per month](https://img.shields.io/github/commit-activity/m/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/graphs/commit-activity)
+[![Release](https://img.shields.io/github/v/release/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/releases)
+[![Open issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
+[![Stars](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+
+<a href="https://star-history.com/#marian-hummel/rooted&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date&theme=dark">
+    <img alt="History of GitHub stars" src="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date" width="600">
+  </picture>
+</a>
+-->
+
 > **Status: in development.** The core rules (tree, permissions, changes) are finished and tested.
 > The database layout is ready in the format of the Appwrite command line tool. The user interface,
 > server functions and website are still being built.
@@ -17,6 +40,61 @@
 > (naming, structure, clean code without overdoing it, glossary). Texts in the app stay available
 > in German and English.
 
+## At a glance
+These pictures are created from the project itself (`bun scripts/readme-widgets.ts`, more in the
+section "Development and testing") – nothing is loaded from outside services. The bars grow and
+the heatmap fades in once the page has loaded.
+
+<table>
+  <tr>
+    <td><img src="docs/widgets/test-status.svg" alt="Test status: number of tests per part" width="100%"></td>
+    <td><img src="docs/widgets/test-share.svg" alt="Share of test code in the code, per part" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/widgets/commits.svg" alt="Commit heatmap of the last 53 weeks" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/widgets/progress.svg" alt="Progress of the roadmap and versions" width="100%"></td>
+  </tr>
+</table>
+
+> **How to read the numbers:** "Test status" counts the test functions in the source code; whether
+> they *pass* is shown by the automatic checks in the tab "Actions" on GitHub. The "test share" is
+> **not test coverage**: it only says how much test code there is next to the other code, not
+> which lines of code a test really runs. Real line coverage would need an extra tool (for example
+> `cargo-llvm-cov`) and is waiting for approval. The heatmap is still almost empty, because the Git
+> history of the project starts on a single day.
+
+### How the parts fit together
+GitHub draws this diagram itself (Mermaid) – you can click and zoom the boxes there. Dashed lines
+show what is still planned.
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (Next.js app)"]
+    UI["Org chart, search,<br/>settings"]
+    WASM["Rust core as<br/>WebAssembly"]
+    IDB[("Offline storage<br/>IndexedDB")]
+  end
+  subgraph Appwrite["Appwrite (test project, Frankfurt)"]
+    AUTH["Sign-in and<br/>teams = permissions"]
+    DB[("Database<br/>tables")]
+    FILES[("File storage")]
+    FN["Function changes<br/>(Rust + core)"]
+  end
+  UI --> WASM
+  UI -- "read" --> DB
+  UI -- "sign in" --> AUTH
+  UI -- "save" --> FN
+  FN -- "check permissions,<br/>one transaction" --> DB
+  FN -. "membership" .-> AUTH
+  UI -.-> IDB
+  IDB -. "sync (planned)" .-> FN
+  UI -.-> FILES
+  WEB["Website (Astro)<br/>planned"]:::planned
+  classDef planned stroke-dasharray: 5 5;
+```
+
 ## What does the app do, and who is it for?
 An org chart for Christian schools, kindergartens and organizations, built as an upside-down tree:
 the root is Jesus, and leaders sit *below* the people they serve (servant leadership).
@@ -33,10 +111,11 @@ languages. The org chart can be shared publicly, and you choose what is shown.
 | **Database and storage** (`appwrite.config.json`, Appwrite CLI format) | finished and checked; matches the tables in the Appwrite test project "rooted" exactly |
 | **Test data** (`scripts/create-test-data.ts`): a made-up sample school with 45 positions | finished |
 | **Automatic checks** (`.github/workflows/check.yml`) on every push | finished |
-| **App** (`app/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure | online (test data) |
+| **App** (`app/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure, choosing a new lead, change log for admins | online (test data) |
 | **Function `changes`** (`functions/changes/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/create-organization`, only for the label `operator`) | finished, 13 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
 | **Core in the browser** (`core-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings | finished (5 Rust and 6 app tests); so far used for the contrast warning |
 | Offline sync, public links, website (Astro) | planned, see [roadmap](docs/roadmap.md) |
+| Desktop and mobile apps (proposal: installable web app, then Tauri 2) | waiting for a decision, see [roadmap](docs/roadmap.md), section E |
 
 ## How the project is organized
 ```
@@ -59,8 +138,8 @@ app/                   Next.js app in TypeScript (runs with Bun; built by Appwri
   src/lib/types.ts       shared data types (table rows, tree nodes, filters)
 appwrite.config.json   tables and storage buckets for Appwrite
 appwrite/migrations/   scripts that change the database step by step (tested on the test project first)
-scripts/               create and upload test data, package Functions, build the core as WebAssembly; checks for schema and project rules (all TypeScript)
-docs/                  plan, architecture, roadmap, history, conventions (clean code), design template
+scripts/               create and upload test data, package Functions, build the core as WebAssembly, create the README pictures; checks for schema and project rules (all TypeScript)
+docs/                  plan, architecture, roadmap, history, conventions (clean code), design template; widgets/ = pictures of the README (generated)
 ```
 
 ## Requirements
@@ -78,8 +157,10 @@ For development and testing:
 
 For running it later: an Appwrite project in a current version (self-hosted, or Appwrite Cloud in
 the Frankfurt region). The database engine under Appwrite is **PostgreSQL** (for self-hosted
-Appwrite: `_APP_DB_ADAPTER=postgresql`, the default; not MariaDB or MongoDB). The tables are meant
-to be created with the Appwrite CLI (still waiting for approval, see roadmap).
+Appwrite: `_APP_DB_ADAPTER=postgresql`, the default; not MariaDB or MongoDB). The test project in
+Appwrite Cloud still uses TablesDB, because the raw Managed PostgreSQL needs a paid plan there.
+Details: [`docs/postgresql-database.md`](docs/postgresql-database.md). The tables are meant to be
+created with the Appwrite CLI (still waiting for approval, see roadmap).
 
 ## Installation
 Planned steps (will be completed with the next steps of the roadmap):
@@ -93,14 +174,14 @@ Planned steps (will be completed with the next steps of the roadmap):
    ```
    To really write, also set `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and
    `APPWRITE_API_KEY` (the key **of the test project**, with the permissions `rows.read` and
-   `rows.write`) and add `--wirklich --projekt=<ID of the test project>`. The script stops if
+   `rows.write`) and add `--write --project=<ID of the test project>`. The script stops if
    `ROOTED_ENVIRONMENT` is not explicitly `test`, if the confirmed project ID does not match, if the address
    does not use https, if the data contains email addresses, or if the target project already
    contains organizations other than the made-up ones (then it is probably not a test project).
    The row permissions come from the Rust core (`scripts/row-permissions.json`); the team of an
    organization has the same ID as the organization.
    A test project from before 14 Dec 2026 is brought up to date with migration 002 (same
-   safeguards; without `--wirklich` it is only a dry run; the key also needs `tables.*`,
+   safeguards; without `--write` it is only a dry run; the key also needs `tables.*`,
    `columns.*` and `teams.*`):
    ```bash
    ROOTED_ENVIRONMENT=test bun appwrite/migrations/002-target-schema.ts --step=expand
@@ -206,9 +287,21 @@ cargo fmt
 ```
 Formats the Rust code in one consistent style.
 
+```bash
+bun scripts/readme-widgets.ts
+```
+Creates the pictures at the top of the README again (`docs/widgets/*.svg`): it counts tests and
+lines of code and reads the Git history and the roadmap. With `--check` it writes nothing and only
+reports whether something is out of date. The file `.github/workflows/widgets.yml` does this every
+day; if something changed, it creates a branch `automation/widgets` (then take it over with a pull
+request).
+
 All these checks also run automatically on every push to GitHub (tab "Actions").
 
 ### What the security tests protect
+<details>
+<summary>Open the list (permissions, tree, overload, random testing …)</summary>
+
 - **Permissions:** For *all* 512 permission combinations × all actions × both data source modes ×
   departments, the tests check: whoever may not read may not change anything; in synced mode no
   user (not even an admin) may change the structure by hand; department borders are never
@@ -231,12 +324,35 @@ All these checks also run automatically on every push to GitHub (tab "Actions").
   may load) with a one-time number, a "nonce" (`app/src/proxy.ts`): scripts only from our own
   server with this number, no `eval`, no embedding in other sites, the browser only talks to our
   own server. Plus `nosniff`, `Referrer-Policy: no-referrer`, HSTS and a strict
-  `Permissions-Policy` (`app/src/lib/security.ts`, test `app/tests/security.test.ts`).
+  `Permissions-Policy` (`app/next.config.ts` and `app/src/lib/security.ts`, test
+  `app/tests/security.test.ts`). `next.config.ts` must not import anything from `src/`, because
+  Appwrite Sites starts the server without that folder (a project rule test checks this).
 - **Project:** No `.env` or key files, no secrets in the source code, nothing loaded from other
   servers, `.env.example` only with placeholders and the test environment as the default.
 
+</details>
+
 These tests do **not** replace the security review before a release (see CLAUDE.md). They only
 make sure the basic rules keep holding.
+
+### Automatic checks on GitHub (approval and AI review)
+On every push and pull request, `.github/workflows/check.yml` runs: Rust tests, `clippy`,
+formatting, up-to-date test data/error codes/WebAssembly, schema and project rules, type check, app
+tests, building the app, and a search for known security holes in the app packages (`bun audit`).
+The last job, **"Approval"**, only passes if all other jobs passed.
+
+In addition, `.github/workflows/review.yml` comments on every pull request with an **AI review**
+(Claude). It checks the pull request against the rules in `CLAUDE.md` and against Appwrite details
+(permissions, scopes, keeping test and live apart). It does not change any code. It runs on GitHub
+and needs no Appwrite credit. Set up once: in GitHub under *Settings → Secrets and variables →
+Actions*, create the secret `ANTHROPIC_API_KEY`; without the secret, the review is skipped. It does
+not run for drafts or for pull requests from forks (copies of the repository by other people).
+
+**Set up once in GitHub (branch protection):** *Settings → Branches → Branch protection rule* for
+`main`: turn on "Require a pull request before merging" and "Require status checks to pass before
+merging", and choose the check **Approval** there. Only then is it true that only checked code
+reaches `main` – and only `main` is put live by Appwrite. (Appwrite does not wait for GitHub checks
+by itself; so branch protection is the lock.)
 
 ## Publishing (Appwrite Sites, auto deploy)
 The app runs as an Appwrite Site (Next.js, server-side rendering) and is built from GitHub and
@@ -247,10 +363,12 @@ Next.js, adapter SSR, root directory `app`, runtime **Bun 1.4**, install command
 `ROOTED_DATABASE_ID`. Appwrite's site statistics are turned off. Right now the page only shows
 made-up test data (banner "Testumgebung" = test environment).
 
-**Important:** Only what lands on `main` goes live. Pushes to other branches only create preview
-deployments in Appwrite. Branches that do not contain the folder `app/` fail there with
-"No files found … at the configured root directory" – in that case, first merge the current state
-of `main` into the branch.
+**Important:** Only what lands on `main` goes live. Appwrite builds **only the branches `main` and
+`dev`** automatically (Site setting "Branches", since 15 Dec 2026), and only when something changes
+in `app/`. Work branches (`claude/*`) no longer create deployments. Why: every version takes about
+160 MB, the free plan has 2 GB, and many work branches at the same time had filled the storage
+(answer 402 "resource limit" on both addresses). To test a work branch, push it to `dev` (see
+CLAUDE.md, "Zwei Live-Adressen" = two live addresses).
 
 ### Check after every update (live check)
 After every publication, the Site is checked through its public address (start page, sign-in,
@@ -314,6 +432,20 @@ Or by hand: `bun scripts/package-function.ts cleanup` and upload `dist/functions
 ## Configuration
 Only through environment variables, see `.env.example`. Without an explicit live setting, the test
 database is always used. Credentials never belong in the project.
+Since 15 Dec 2026 the variables have English names (for example `ROOTED_ENVIRONMENT` instead of
+`UMGEBUNG`). If you run an older installation, switch it as described in
+[`docs/renaming-plan.md`](docs/renaming-plan.md) (section "Environment variables").
+
+### Harden sign-in (Appwrite settings)
+These settings are used in the test project and are recommended for every organization
+(Appwrite console → Auth → Security or Settings):
+- Block common passwords (dictionary check); passwords must not contain the name, email or user ID.
+- Password history: the last 5 passwords cannot be used again.
+- Session length 7 days (like the app's cookie), at most 5 sessions per user; changing the password
+  ends all sessions.
+- Only "email and password" (plus invitations) stays on; anonymous, phone, magic URL and email code
+  are off, because the app does not use them (fewer ways to attack).
+- Still open (issue #64): two-factor sign-in for admins in the app.
 
 ## How to use it
 - **Move/zoom:** drag, mouse wheel/trackpad, Ctrl + mouse wheel, two-finger pinch, buttons at the
@@ -321,7 +453,8 @@ database is always used. Credentials never belong in the project.
 - **Tap a leader:** folds all people below them in or out; the "i" opens tasks and symbols.
 - **Search (top center):** type, or press `/` or Ctrl+K; filters through the icon on the right;
   Enter jumps to the result.
-- **Settings (top right):** fonts, colors, logo, offered languages. With the permission
+- **Settings (top right):** look of the org chart (*like a tree* with branches, leaves, roots and
+  the Bible verse Revelation 22:16 – or *plain*), fonts, colors, logo, offered languages. With the permission
   "edit appearance", "Save for everyone" stores fonts, colors and languages for the whole
   organization (the logo stays on the device). If colors are hard to read (too little contrast
   according to WCAG AA), a note appears below the colors. The display language follows the
@@ -330,9 +463,11 @@ database is always used. Credentials never belong in the project.
 - **Sign in / sign out (top right):** email and password. The organization creates accounts in
   Appwrite and adds them to its team. When you sign out, the app deletes the local data on this
   device.
+- **Change log (top right, admins only):** a list of the latest changes with the user ID (no name).
 - **Edit (bottom left):** only visible with permission (signed in, with a fitting role). "Save"
-  stores structure changes (add, move, department, remove) as well as titles, tasks, symbols and
-  markers and the person (first and last name) on the server.
+  stores structure changes (add, move, department, remove) as well as titles, tasks, symbols,
+  markers, the lead and the person (first and last name) on the server. You choose the lead in the
+  edit window in the field "Lead" (dragging the card will follow).
 - **Permissions:** are given through Appwrite teams – one organization is one team, each
   permission is a team role (see `docs/architecture.md`, section 6).
 
@@ -341,8 +476,11 @@ Planned: All data (names, positions, optional photos) is stored on an Appwrite s
 organization itself (or Appwrite Cloud in Frankfurt with a data processing agreement). Photos and
 files are stored encrypted there and checked for viruses. Members of an organization do not see
 the email addresses of other members (Appwrite setting "membership privacy"). For offline work,
-the data is also stored in the browser of the device. **No data is sent to external AI services or
-to servers in the USA.** In synced mode, the organization's HR software sends the data to rooted
+the data is also stored in the browser of the device. The **app** sends no data to external AI
+services or to servers in the USA. Only the **AI review on GitHub** (see "Development and testing")
+sends the code of each pull request to the Anthropic API (USA); the project only contains made-up
+test data. If you do not want this, delete `.github/workflows/review.yml` – the approval check
+works without AI. In synced mode, the organization's HR software sends the data to rooted
 through the SCIM interface. Public links only show the chosen fields, and names/photos only of
 people who agreed to be shown publicly. Fonts are loaded from your own server, not from external
 services. The Rust core runs in the browser as WebAssembly; that file also comes from your own
@@ -350,7 +488,15 @@ server and only calculates on the device.
 
 Every saved structure change is logged in the table `change_log` (what, which position, when, by
 which user ID). Name and email address are **not** stored there. The Function `changes` runs on
-the same Appwrite server and sends no data to third parties.
+the same Appwrite server and sends no data to third parties. Only admins (owners or the
+permission "manage users") can read this table and the page "Change log" (`/change-log`).
+
+**Outside services in the README (display only, no data of the app):** the status badge "Check"
+comes from GitHub itself. The live badges that are commented out (shields.io, star-history.com) stay
+off while the repository is private. If they are turned on, GitHub fetches the pictures from these
+services and only passes on the public repository name, no user data (GitHub loads the pictures
+through its own proxy, so the IP address of readers does not reach the services). The app itself
+loads nothing from other servers.
 
 At the moment (development stage) only **made-up test data** is used.
 
@@ -384,6 +530,9 @@ At the moment (development stage) only **made-up test data** is used.
   inline styles (`style-src 'unsafe-inline'`). Scripts stay strictly blocked.
 
 ## Libraries used
+<details>
+<summary>Open the tables (Rust core and Function, app)</summary>
+
 | Library | Version | Used for | License |
 |---|---|---|---|
 | serde | 1.0.228 | reading and writing data (JSON) | MIT or Apache-2.0 |
@@ -410,6 +559,8 @@ TypeScript 6.0.3 was chosen on purpose instead of the newer 7.x: version 6 is th
 written in JavaScript, brings no further packages and is supported by Next.js directly.
 TypeScript 7 (rewritten in Go) downloads a separate program package for each operating system.
 
+</details>
+
 All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
 old. For the Function, older versions were chosen on purpose that still build with Rust 1.83
 (newer appwrite and tokio versions need Rust 1.85 or 1.88). More libraries (Appwrite CLI, Appwrite
@@ -421,15 +572,21 @@ project as `wasm-bindgen`); it only runs while building, not in the app.
 
 The automatic checks on GitHub use `actions/checkout` (MIT) and Bun 1.4.4 from the official npm
 package `bun` (MIT); both only run on GitHub, not in the app.
+The AI review uses the action `anthropics/claude-code-action` (MIT, pinned to the commit of
+v1.0.97) and the Anthropic API (a service, no code in the project); it also only runs on GitHub.
 
 ## Maintenance status
 Actively developed. Last updated: 15 Dec 2026 (whole project renamed into English – code,
-folders, Appwrite tables, Functions `changes` and `cleanup`, migration 003; clean code conventions;
-saving people and position content; plan for renaming into English; project language
-switched to English; README translated; license section with disclaimer and invitation to
-contribute; merged from `dev`: one check command for local work and CI, security headers and CSP
-with nonce, Function `cleanup` that keeps 5 deployments per Site/Function with `dev` and `main`
-always online, live check after every update, two live addresses for `dev` and `main`).
+folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
+clean code conventions; merged from `main` and `dev`: sign-in hardened; Appwrite builds only `main`
+and `dev`; security headers and CSP with nonce; one check command for local work and CI; AI review
+and approval check on GitHub; README widgets and GitHub status badges; Function `cleanup` keeps
+5 deployments, `main`/`dev` always stay online; change log for admins; choose a new lead; tree
+style with the root "Jesus" and a Bible verse; saving people and position content; PostgreSQL as
+the database engine, state checked in `docs/postgresql-database.md`; Function path
+`/create-organization`; sign-in, saving the structure; target schema; everything in TypeScript,
+runs only with Bun; live check after every update, two live addresses for `dev` and `main`;
+license section with disclaimer and invitation to contribute).
 
 ## License
 rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).

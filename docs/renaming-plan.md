@@ -175,11 +175,26 @@ Function and app at the same time.*
   | `APPWRITE_API_SCHLUESSEL` | `APPWRITE_API_KEY` |
   | `ROOTED_EINRICHTUNG_ID` | `ROOTED_ORGANIZATION_ID` |
   | `ROOTED_DATENBANK_ID` | `ROOTED_DATABASE_ID` |
+  | `ROOTED_LIVE_BESTAETIGT=ja` | `ROOTED_LIVE_CONFIRMED=yes` |
+  | `ROOTED_CACHE_SEKUNDEN` | `ROOTED_CACHE_SECONDS` |
+  | `ROOTED_BEARBEITEN_VORSCHAU=ja` | `ROOTED_EDIT_PREVIEW=yes` |
   | `APPWRITE_ENDPOINT` | stays |
+
+  Note the values too: `ja` (German for "yes") becomes `yes`.
 
   Safety rule: if the new variable is missing, the code still falls back to the **test**
   database – never to live. Change the variables in the Appwrite console (Site and Function)
   when merging.
+
+  **Switching a hosted Site (or Function) to the new names:**
+  1. In the Appwrite console, add the new variables **next to** the old ones (same values; `ja`
+     becomes `yes`).
+  2. Deploy the new version and check it (live check).
+  3. Only then remove the old variables.
+
+  The app refuses to start if only an old name is set and the new one is missing. This is on
+  purpose: a forgotten variable must show up at once, and must never switch the app silently to
+  other settings.
 - **Command line options of the scripts:** `--wirklich` → `--write`, `--projekt=` →
   `--project=`, `--schritt=` → `--step=`.
 

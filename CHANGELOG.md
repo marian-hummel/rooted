@@ -1,5 +1,18 @@
 # Changelog
 
+## 15 Dec 2026 (30) – Changes from `main` and `dev` brought over to the English names
+- **What:** While the renaming (29) was in progress, other work landed on `main` and `dev` with the
+  old German names (entries "main, 28" to "main, 35" below, and the older entries 9a, 15a, 22a, 22b,
+  24a, 25a). All of it is now applied to the English files: change log page `/change-log`,
+  choosing a new lead, tree style with root emblem, fixed headers back in `next.config.ts`, README
+  widgets (`scripts/readme-widgets.ts`, `docs/widgets/test-status.svg`, `test-share.svg`,
+  `progress.svg`, `commits.svg`), the jobs `dependencies` and `approval` in `check.yml`, and the
+  AI review.
+- **Docs:** `docs/datenbank-postgresql.md` is now `docs/postgresql-database.md` (in English). The
+  roadmap has the sections C–F, Q and "Later". `docs/renaming-plan.md` lists all renamed environment
+  variables and explains how to switch a hosted Site to the new names.
+- **Why:** nothing from the parallel work should get lost, and no new German names should come back.
+
 ## 15 Dec 2026 (29) – Everything renamed into English; clean code conventions
 - **Decision (client):** "setze alles um" – carry out all five phases of the renaming plan now, land
   it on `main` once checked, and write everything cleanly in English with accepted conventions from
@@ -39,6 +52,25 @@
   would break the app. Doing it now is cheapest, because only made-up test data exists.
 - No code changed yet. README links the plan.
 
+## 15 Dec 2026 (main, 35) – Storage full again (402): Appwrite now builds only `main` and `dev`
+- **Bug:** Both addresses answered with 402 "This project has reached its resource limit". Several
+  sessions had pushed many work branches at the same time; every Site version takes about 160 MB,
+  and the free plan has 2 GB. The Function `cleanup` could not help any more: when the storage is
+  full, Appwrite also blocks its API calls.
+- **Also:** `main` had taken over the CSP change (32) without the fix (34) and would have crashed on
+  start (502).
+- **Fixed (in Appwrite, test project):** `main` was set back for a while to the last working version
+  (`b76193d`); 12 old and broken Site versions were deleted by hand; the Site now builds only the
+  branches `main` and `dev` automatically (setting "Branches").
+- **Fixed (in the code):** this branch brings the fix (34) to `main`.
+
+## 15 Dec 2026 (main, 34) – Fix: the dev address crashed after (32)
+- **Bug:** `rooted-dev` answered with 502 ("runtime crashed"). `next.config.ts` imported the headers
+  from `src/lib/security.ts`, but Appwrite Sites starts the server only with `.next` and
+  `next.config.ts`, without `src/`. This did not show up locally.
+- **Fixed:** The fixed headers are back directly in `next.config.ts` (`fixedHeaders`). A new test
+  forbids local imports in `next.config.ts`.
+
 ## 15 Dec 2026 (branch dev, 33) – One check command for local work and CI (#56)
 - **New:** `bun scripts/check.ts` runs all checks of the CI (automatic checks on GitHub), with the
   options `--fast` and `--part=core|app`. The CI (`.github/workflows/check.yml`) calls the same
@@ -69,6 +101,30 @@
 - **Bug 2:** `scripts/tests/check-live.test.ts` used `bun:test`; the app's type check does not know
   these types (CI job "app" red). Switched to `node:test` like the other script tests.
 
+## 15 Dec 2026 (main, 31) – Forgotten changes taken over, and the rule "pull request at the end"
+- **Problem:** Several work branches (`claude/*`) were pushed but never brought to `main` with a
+  pull request. So their changes were not in the project (rule "ideas first as an issue", AI review,
+  roadmap, README widgets, root emblem, folding in and out without jumping).
+- **Taken over (in this pull request):** `intelligent-ramanujan-c3p6w7`, `focused-euler-u7mqdg`,
+  `zealous-hamilton-0v1hgt`, `zealous-mayer-uuyx0t`. Numbers that appeared twice in the CHANGELOG got
+  an "a".
+- **New in `CLAUDE.md`:** A change is only finished when a pull request to `main` exists; at the start
+  of a session, the AI checks for branches that were left behind.
+- **On purpose not touched:** `serene-carson-vsstxy` (live check, clean-up Function, security
+  headers; session still running), `funny-mccarthy-ojtxfc` and `quirky-heisenberg-bh9xjq` (older
+  versions of the clean-up Function, replaced by `serene-carson`), `eloquent-noether-ib0gl2`
+  (renaming the project into English – waiting for a decision; merged since, see entry (29) at the
+  top).
+
+## 15 Dec 2026 (main, 31a) – Sign-in hardened (#64, first part)
+- **Test project (Appwrite):** passwords are checked against a dictionary and against personal data,
+  password history (5), session length 7 days, at most 5 sessions, changing the password ends all
+  sessions; sign-in as anonymous, by phone, by magic URL and by email code is turned off (only
+  email/password and invitations stay).
+- **Why:** fewer ways to attack and better passwords, without changing the code.
+- **Still open:** two-factor sign-in for admins (needs a user interface), matching settings for
+  self-hosting.
+
 ## 15 Dec 2026 (branch dev, 30) – Clean-up: keep 5 deployments, `main` and `dev` always stay online
 - **Task from the client:**
 
@@ -84,6 +140,31 @@
 - **Why:** Only `main` is activated in Appwrite; the dev state is never "active" and would have been
   deleted after five pushes to work branches – the dev address would have been empty again.
 
+## 15 Dec 2026 (main, 30) – Tree style taken over, with root emblem and steady folding
+- The tree style itself (root "Jesus" with roots drawing and Bible verse, setting "Look of the org
+  chart") is described in entry (22a) of 14 Dec 2026; this entry brought it to `main`, now in
+  TypeScript.
+- **Taken over from the branch `claude/amazing-cannon-nyzpei` (it never reached `main`):**
+  - **Folding in and out without jumping:** the card you clicked (for "fold all in/out": the root)
+    stays at the same place in the picture, instead of sliding away because the width of the
+    centered tree changes.
+  - **Root emblem:** a round sign (cross on the hill, open grave, rising sun) above the name – pure
+    vector graphics, nothing is loaded from outside. In the style "plain" with a serif name and a
+    golden line, in the style "tree" with the handwriting name.
+- Verse and reference are in `lib/texts.ts` (`rootVerse`, `rootVerseReference`) and can be changed
+  there.
+- Tests: check of the new setting in `app/tests/search-edit.test.ts`.
+
+## 15 Dec 2026 (main, 30a) – Change log for admins (#46)
+- **New:** The page `/change-log` shows the latest 100 changes (time, type, object, user ID,
+  source). The link "Change log" only appears for admins (owner or permission "manage users").
+- **Security:** Read access to the table `change_log` is now limited to owners and user managers
+  (before: all members). The page reads with the user's session, not with the server key; the Rust
+  core also checks the permission. Only a user ID is shown.
+- **Note for the test project:** log rows that already exist keep their old (wider) read
+  permissions; new rows get the narrower ones.
+- Tests: core (read permission), app (strict reading, session instead of key).
+
 ## 15 Dec 2026 (branch dev, 29) – Keep storage free: limit deployments per Site and Function (first 3)
 - **Reason:** Appwrite reported "plan limit for Storage … API access to this project is suspended".
   Every push creates a deployment (the Site is about 160 MB); storage use was at 2.8 GB for a while.
@@ -98,6 +179,15 @@
   builds the new Function.
 - **Libraries:** none new (the same as for `changes`).
 
+## 15 Dec 2026 (main, 29) – Choose a new lead (#41, first part)
+- **New:** The edit window has the field "Lead": choose the direct superior, or "Directly under
+  Jesus". You cannot choose the position itself or anyone below it (no loop); the Rust core checks
+  this again when saving.
+- **Why:** an accessible alternative to dragging (keyboard, screen reader, touch). "Save" sends
+  `move_position`, which already existed.
+- **Not yet:** moving by dragging the card (stays open in #41).
+- Tests: moving, loop protection, choice list, list of changes.
+
 ## 15 Dec 2026 (branch dev, 28) – Dev address fixed: `dev` brought up to `main`
 - **Bug:** `https://rooted-dev.appwrite.network` only showed "This page is empty, activate a
   deployment". The domain rule in Appwrite points to a deployment of the branch `dev` that had been
@@ -111,6 +201,13 @@
   `main`) keeps only the active deployment and the 3 newest ones. The dev deployment is never
   "active" and would be deleted again after three pushes to other branches. Before the merge, it
   must spare deployments that a domain rule points to. (Solved in entry "branch dev, 30".)
+
+## 15 Dec 2026 (main, 28) – Unknown user ID is not a server error
+- **Fixed:** If someone calls `/create-organization` with a user ID that does not exist in the
+  project (for example from the console), the Function now answers with 403 `not_an_operator`
+  instead of 500. Found while testing in the test project.
+- **Note:** A short 402 "storage limit of the plan" in the test project was a delayed count; old,
+  inactive deployments were deleted to be safe (issue #86).
 
 ## 15 Dec 2026 (27) – Project language: English; license explained
 - **Decision (client):** From now on, everything in rooted is written in English – code, comments,
@@ -137,6 +234,24 @@
   and so do people who are not assigned anywhere else (before, orphaned rows were left behind).
 - **Known:** a position has exactly one person; further assignments stay untouched, but cannot be edited.
 - Tests: core (permissions, limits), Function (planning including clean-up), app (difference).
+
+## 15 Dec 2026 (main, 2) – TablesDB of the test project deleted and restored
+- **At the client's request:** the schema was compared with the live state of the test project
+  (identical to `appwrite.config.json`), and the TablesDB `rooted` in the test project was deleted
+  to create a PostgreSQL database. This fails in the free plan (Pro needed).
+- **Restored:** the database and all 10 tables as in `appwrite.config.json`; the FES organization,
+  departments, symbols and markers are back. Positions, people, assignments and the organization
+  `musterschule` must be loaded again with `scripts/upload-test-data.ts` (a key is needed).
+- Details and a pitfall (one database per project): `docs/postgresql-database.md`.
+
+## 15 Dec 2026 (main) – PostgreSQL: state checked and corrected
+- **Checked:** the raw Managed PostgreSQL of Appwrite Cloud is locked for the test project (free
+  plan, all 12 variants `enabled: false`, from 10 $ per month). Nothing was booked.
+- **New:** `docs/postgresql-database.md` (then `docs/datenbank-postgresql.md`) – the difference
+  between TablesDB and Managed PostgreSQL, the setting `_APP_DB_ADAPTER=postgresql` for running
+  rooted, and the work needed for a later switch to raw PostgreSQL.
+- **Why:** the earlier note sounded as if everything already ran on PostgreSQL. But the test project
+  still uses TablesDB; this is now said openly in README, CLAUDE.md, architecture and history.
 
 ## 14 Dec 2026 (26) – PostgreSQL chosen as the database engine
 - **Decision (client):** Under Appwrite, PostgreSQL is used as a rule (compatibility), unless a
@@ -170,6 +285,34 @@
 - **Not yet:** the logo stays on the device (it does not fit into the column; file storage follows,
   #42).
 - Tests: round trip of the saved text, permission question in the core.
+
+## 14 Dec 2026 (25a) – Status badges from GitHub, live widgets prepared
+- **New:** the top of the README shows the status badges "Check" and "README pictures" (from GitHub
+  itself; they update by themselves on every run, no third-party service).
+- **Prepared, but commented out:** shields.io (last commit, commits per month, release, issues,
+  stars) and star-history.com (history of stars). **Why off:** the repository is private; these
+  services cannot read it and would only show error pictures. Turn them on as soon as it is public
+  (note at the top of the README). Note about outside services added to the privacy section.
+
+## 14 Dec 2026 (24a) – Interactive pictures ("widgets") in the README
+- **New:** section "At a glance" in the README with four pictures: **test status** (tests per part),
+  **test share of the code**, **commit heatmap** (53 weeks, from the Git history) and **roadmap and
+  releases** (progress from `docs/roadmap.md`, versions from `docs/releases/`). Plus a **Mermaid
+  diagram** of the building blocks (GitHub draws it itself) and sections that can be **folded in**
+  for the security tests and the library lists.
+- **How:** `scripts/readme-widgets.ts` (then `scripts/readme_widgets.ts`) creates SVG files in
+  `docs/widgets/`. The movement (growing bars, heatmap fading in) is CSS inside the SVG and is
+  turned off by the system setting "reduce motion". Every picture has a title and a description
+  for screen readers; the colors reach the contrast of WCAG AA.
+- **Why made by ourselves:** GitHub runs no JavaScript in the README, and ready-made services (for
+  example shields.io, heatmap services) would load things from other servers – CLAUDE.md forbids
+  that. Also, every organization that takes over rooted sees its own numbers.
+- **On purpose not "test coverage":** real line coverage needs an extra tool (`cargo-llvm-cov`) –
+  that waits for approval. So the widget is called "test share" and says so openly.
+- **Keeping it current:** `.github/workflows/widgets.yml` runs every day, but never writes to `main`;
+  it creates the branch `automation/widgets` and a pull request.
+- Fixed along the way: in the library list, one table row was outside the table.
+- Tests: `scripts/tests/readme-widgets.test.ts` (3 new).
 
 ## 14 Dec 2026 (branch dev, 2) – Two live addresses: dev and main
 - **New:** `rooted-dev.appwrite.network` shows the latest state of the branch `dev`,
@@ -219,6 +362,36 @@
   runtime.
 - **Not saved yet:** titles, tasks, symbols, people (the Function only knows the structure).
 - Tests: `app/tests/save.test.ts` (3 new).
+
+## 14 Dec 2026 (22a) – Tree style: Jesus as the root, with roots and a Bible verse
+- **New:** The org chart can look like a real tree: the root "Jesus" is written in flowing
+  handwriting (a system font, nothing is loaded from outside), below it a drawing of roots and the
+  verse Revelation 22:16 (Luther 1912 and KJV – both in the public domain). The lines to leaders
+  are brown branches, and two small leaves sit on every connection.
+- **New:** the setting "Look of the org chart" (settings, top right): *Like a tree* (default) or
+  *Plain* (as before: lines, the root as a dark capsule, no verse). Saved on the device like the
+  other settings; invalid values fall back to the default.
+- **Why:** the name "rooted" should become visible; the tree style is only looks (CSS/SVG) and
+  changes no data and no permissions.
+- Verse and reference are in `lib/texts.ts` (`rootVerse`, `rootVerseReference`) and can be changed
+  there.
+- Tests: check of the new setting in `app/tests/search-edit.test.ts`.
+
+## 14 Dec 2026 (22b) – AI review and approval check on GitHub
+- **New:** `.github/workflows/review.yml` – on every pull request (not drafts, not forks) Claude
+  comments on the pull request, checked against `CLAUDE.md` and Appwrite details (permissions,
+  scopes, test/live, maintenance). It changes no code. Why: the review should also run when the
+  Appwrite credit is used up. It needs the GitHub secret `ANTHROPIC_API_KEY`; without the secret it
+  is skipped.
+- **New:** the job `dependencies` (`bun audit --audit-level=high`) and the summary check
+  **`approval`** in `check.yml` (then `pruefen.yml`). `approval` only passes if all checks pass; it
+  is set in GitHub as the required check for `main` (branch protection, by hand, see README). Why:
+  Appwrite publishes every push to `main`; the lock must sit before that.
+- **New:** `scripts/tests/workflows.test.ts` (2 tests): `approval` covers every check job; the review
+  has a fixed version, no key in plain text, and only runs for our own pull requests.
+- **Privacy:** during the review, the code of the pull requests goes to the Anthropic API (USA);
+  noted in the README.
+- **Changed:** a new push stops older check runs of the same branch (`concurrency`).
 
 ## 14 Dec 2026 (21) – Sign-in with email and password (#10, first part)
 - **New:** Page `/sign-in` and a "Sign in"/"Sign out" button at the top right. Sign-in runs through
@@ -352,6 +525,23 @@
 - **Still open:** setting it up in the test project and saving from the app (follows with #11 and
   #10).
 
+## 14 Dec 2026 (15a) – Roadmap extended: quality, security, local-first, desktop and mobile
+- **New on GitHub:** 46 issues (#26–#71), milestones "6 – Desktop und Mobil", "7 – Betrieb und
+  Pflege", "Q – Qualität und Sicherheit (laufend)", "Später (nach Version 1)" and the labels
+  `qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb` (the names on
+  GitHub are German; English meaning in `docs/roadmap.md`).
+- **Content:** tests (test strategy, end-to-end incl. offline/conflict, coverage, accessibility,
+  contract tests core native/WASM/Function), clean code (linting, type check, one check command,
+  Dependabot with 14 days waiting time), documentation (ADR, handbook, CONTRIBUTING/SECURITY),
+  security by design (threat model, CSP, CodeQL, two-factor sign-in, protecting local data, SBOM),
+  local-first (storage interface, visible sync, photos offline), missing features for version 1
+  and operation (guide, backups, releases, performance).
+- **Desktop and mobile:** recommendation "first an installable web app, then Tauri 2" as the
+  decision issue #26 – **not approved yet**, no library added.
+- `docs/roadmap.md` extended with the sections C–F, Q and "Later"; the library list in the
+  implementation plan extended with the proposed tools. Why: the client asked for best practices
+  and desktop/mobile support for real offline work.
+
 ## 14 Dec 2026 (14) – Calmer search bar with a glass look
 - **Changed:** the search bar no longer has a colorful, turning rainbow border. Instead: milky,
   see-through glass with blur behind it, a fine light edge, a soft shadow. In focus only a gentle
@@ -384,6 +574,14 @@
   at least 4.5 : 1. Why: a light accent used to pass, although the button text was hard to read.
 - **Changed:** color template "Evening" in the app: accent `#7b55ec` instead of `#a78bfa` (white
   button text was only 2.7 : 1 before, now 4.8 : 1; still above 3 : 1 against the dark background).
+
+## 14 Dec 2026 (9a) – Way of working: ideas first as a GitHub issue
+- **New in `CLAUDE.md`:** every feature wish, every idea and every bug is first created as a GitHub
+  issue with a fixed structure (why, what exactly, done when, depends on, notes). Before every
+  work step, all open issues are checked and an order is proposed with reasons (security/bugs →
+  dependencies → benefit/effort → bundling → roadmap phase); work starts only after approval.
+  Why: ideas do not get lost, the order is easy to follow, and other organizations can see what is
+  planned.
 
 ## 14 Dec 2026 (8) – Contrast check in the core (issue #4)
 - **New: `core::appearance`** checks the colors of an appearance against WCAG AA: text on background at least 4.5 : 1, accent on background at least 3 : 1. Invalid color values are reported instead of being replaced silently. Results as codes (`contrast_too_low`, `invalid_color`) for translation. Why: accessibility – organizations should not be able to set unreadable colors.

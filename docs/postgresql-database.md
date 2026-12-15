@@ -1,79 +1,82 @@
-# Datenbank: PostgreSQL unter Appwrite
+# Database: PostgreSQL under Appwrite
 
-Lizenz: EUPL 1.2 · Stand: 15.12.2026
+License: EUPL 1.2 · Last updated: 15 Dec 2026
 
-## Vorgabe
+## The rule
 
-Der Auftraggeber will als Datenbank **PostgreSQL** (Kompatibilität). Dieses Dokument hält fest, was
-das konkret heißt, was heute geht und was nicht.
+The client wants **PostgreSQL** as the database, because it works well with many other tools
+(compatibility). This document explains what that means in practice, what works today and what
+does not.
 
-## Zwei Dinge, die man auseinanderhalten muss
+## Two things you must keep apart
 
-| Begriff | Was es ist | Läuft auf PostgreSQL? |
+| Term | What it is | Runs on PostgreSQL? |
 |---|---|---|
-| **TablesDB** | Die Datenschicht von Appwrite (Tabellen, Zeilenrechte, Realtime, SDK). Darunter arbeitet eine Engine. | Bei **selbst gehostetem** Appwrite ja (`_APP_DB_ADAPTER=postgresql`, Standard); wählbar sind auch MariaDB und MongoDB – die nehmen wir **nicht**. In Appwrite Cloud wählt Appwrite die Engine selbst. |
-| **Managed PostgreSQL** | Eine rohe PostgreSQL-Datenbank von Appwrite Cloud, direkt per SQL erreichbar, ohne Appwrite-Schicht (keine Zeilenrechte, kein Realtime). | Ja, ist PostgreSQL. **Nur in Bezahltarifen** (ab 10 $/Monat). |
+| **TablesDB** | The data layer of Appwrite (tables, row permissions, Realtime, SDK). An "engine" (the actual database program) works underneath it. | With **self-hosted** Appwrite: yes (`_APP_DB_ADAPTER=postgresql`, the default). You can also choose MariaDB or MongoDB – we do **not** use them. In Appwrite Cloud, Appwrite chooses the engine itself. |
+| **Managed PostgreSQL** | A raw PostgreSQL database from Appwrite Cloud. You reach it directly with SQL, without the Appwrite layer (no row permissions, no Realtime). | Yes, it is PostgreSQL. **Only in paid plans** (from 10 $ per month). |
 
-## Stand im Testprojekt (geprüft am 15.12.2026)
+## State of the test project (checked on 15 Dec 2026)
 
-- Das Appwrite-Testprojekt „rooted“ (Appwrite Cloud, Frankfurt) hängt an einer Organisation im
-  Gratis-Tarif. Alle 12 Varianten der Managed PostgreSQL sind für diese Organisation **gesperrt**.
-  Das Testprojekt nutzt deshalb weiter TablesDB mit den Tabellen aus `appwrite.config.json`.
-- Die Daten dort sind ausschließlich erfundene Testdaten.
-- Anlegen versucht am 15.12.2026: Appwrite lehnt ab mit `billing_plan_not_allowed` – „Dedicated
-  databases require a Pro plan or higher“. Es liegt am **Tarif**, nicht an der Zahl der Datenbanken
-  je Projekt: Die vorhandene TablesDB zu löschen hilft nicht und wird nicht empfohlen.
+- The Appwrite test project "rooted" (Appwrite Cloud, Frankfurt) belongs to an organization on the
+  free plan. All 12 variants of Managed PostgreSQL are **locked** for this organization. So the
+  test project keeps using TablesDB with the tables from `appwrite.config.json`.
+- The data there is only made-up test data.
+- Tried to create one on 15 Dec 2026: Appwrite refuses with `billing_plan_not_allowed` –
+  "Dedicated databases require a Pro plan or higher". The reason is the **plan**, not the number of
+  databases per project. Deleting the existing TablesDB does not help and is not recommended.
 
-## TablesDB des Testprojekts: gelöscht und wiederhergestellt (15.12.2026)
+## TablesDB of the test project: deleted and restored (15 Dec 2026)
 
-Zum Ausprobieren einer PostgreSQL wurde die TablesDB `rooted` im **Testprojekt** gelöscht (nur
-erfundene Daten). Anlegen einer PostgreSQL scheiterte am Tarif (siehe oben). Danach wurde die TablesDB
-wiederhergestellt:
+To try out PostgreSQL, the TablesDB `rooted` in the **test project** was deleted (made-up data
+only). Creating a PostgreSQL database then failed because of the plan (see above). After that, the
+TablesDB was restored:
 
-- Datenbank `rooted` (Typ TablesDB) mit allen 10 Tabellen, Spalten und Indizes nach
-  `appwrite.config.json` – am Ergebnis sind die Größenangaben (`bytesUsed`) wie vorher.
-- Hinweis: Der Gratis-Tarif erlaubt nur **eine** Datenbank je Projekt. Eine zusätzlich in der Konsole
-  angelegte (leere) Datenbank blockiert die Neuanlage mit der Kennung `rooted`.
-- Daten: Von den erfundenen FES-Testdaten sind Einrichtung, Abteilungen, Symbole und Markierungen
-  wieder drin. **Stellen, Personen und Besetzungen fehlen noch**, ebenso die Einrichtung
-  `musterschule`. Nachladen (Schlüssel des Testprojekts nötig, Rechte `rows.read`, `rows.write`):
-  `UMGEBUNG=test bun scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>` (Upsert, schon
-  vorhandene Zeilen werden ersetzt).
-- Nutzer und Teams (`musterschule`, `fes`) lagen nie in der Datenbank und blieben erhalten.
+- Database `rooted` (type TablesDB) with all 10 tables, columns and indexes as in
+  `appwrite.config.json` – the sizes (`bytesUsed`) of the result are the same as before.
+- Note: the free plan allows only **one** database per project. An extra (empty) database created
+  in the console blocks creating a new one with the ID `rooted`.
+- Data: of the made-up FES test data, the organization, departments, symbols and markers are back.
+  **Positions, people and assignments are still missing**, and so is the organization
+  `musterschule`. To load them again (needs a key of the test project with the permissions
+  `rows.read` and `rows.write`):
+  `ROOTED_ENVIRONMENT=test bun scripts/upload-test-data.ts --write --project=<ID>` (upsert: rows
+  that already exist are replaced).
+- Users and teams (`musterschule`, `fes`) were never stored in the database and were kept.
 
-**Wiederherstellen von Grund auf** (falls nötig): Datenbank mit Kennung `rooted` vom Typ TablesDB
-anlegen, Tabellen nach `appwrite.config.json` anlegen (`appwrite push tables` oder Appwrite-MCP), dann
-die Testdaten wie oben hochladen.
+**Restore from scratch** (if needed): create a database with the ID `rooted` of type TablesDB,
+create the tables as in `appwrite.config.json` (`appwrite push tables` or the Appwrite MCP), then
+upload the test data as above.
 
-## Empfohlener Betrieb mit PostgreSQL (kostenlos, selbst gehostet)
+## Recommended setup with PostgreSQL (free, self-hosted)
 
-Wer rooted für eine Einrichtung betreibt, hostet Appwrite selbst (Docker Compose). Die Datenbank
-darunter ist dann **PostgreSQL**:
+Whoever runs rooted for an organization hosts Appwrite themselves (Docker Compose). The database
+underneath is then **PostgreSQL**:
 
-1. Appwrite nach der offiziellen Anleitung installieren (https://appwrite.io/docs/advanced/self-hosting).
-2. In der `.env` von Appwrite sicherstellen:
+1. Install Appwrite following the official guide (https://appwrite.io/docs/advanced/self-hosting).
+2. Make sure the `.env` file of Appwrite contains:
    ```
    _APP_DB_ADAPTER=postgresql
    _APP_DB_HOST=postgresql
    _APP_DB_PORT=5432
    ```
-   (Das ist der Standard neuerer Appwrite-Versionen. **Nicht** auf `mariadb` oder `mongodb` stellen.
-   Die Engine lässt sich nach der Installation nicht mehr einfach wechseln – gleich richtig wählen.)
-3. Tabellen anlegen wie in der README beschrieben (`appwrite.config.json`). Code und Schema bleiben
-   gleich, da die TablesDB-Schnittstelle bei jeder Engine dieselbe ist.
-4. Zugangsdaten der Datenbank (`_APP_DB_PASS` usw.) nur auf dem Server, nie im Projekt.
+   (This is the default in newer Appwrite versions. Do **not** set it to `mariadb` or `mongodb`.
+   The engine cannot easily be changed after installation – choose the right one from the start.)
+3. Create the tables as described in the README (`appwrite.config.json`). Code and schema stay the
+   same, because the TablesDB interface is the same for every engine.
+4. Keep the database credentials (`_APP_DB_PASS` and so on) only on the server, never in the
+   project.
 
-## Warum nicht direkt die rohe PostgreSQL?
+## Why not use raw PostgreSQL directly?
 
-Für rooted sind Zeilenrechte je Team, Anmeldung, Realtime und der Offline-Abgleich auf TablesDB
-gebaut. Bei roher PostgreSQL müssten Rechte, Lesezugriff und Abgleich komplett selbst gebaut werden
-(Rust-Function mit SQL-Treiber, Rechteprüfung im eigenen Code, kein Realtime) – deutlich mehr
-sicherheitskritischer Eigenbau, und der Umstieg verlangt einen Bezahltarif bei Appwrite Cloud.
+In rooted, row permissions per team, sign-in, Realtime and the offline sync are built on TablesDB.
+With raw PostgreSQL, permissions, reading and syncing would all have to be built by ourselves (a Rust
+Function with an SQL driver, permission checks in our own code, no Realtime). That is a lot more
+security-critical code of our own, and the switch needs a paid plan in Appwrite Cloud.
 
-## Wenn doch die rohe PostgreSQL gewollt ist (Vorschlag für später)
+## If raw PostgreSQL is wanted after all (proposal for later)
 
-Voraussetzung: Bezahltarif bei Appwrite Cloud **oder** selbst gehostete Appwrite-Instanz mit eigener
-PostgreSQL. Aufwand: Zugriff nur noch serverseitig (Rust-Function mit SQL-Treiber, Next.js-Server),
-Rechteprüfung aus dem Kern (`kern/`) in jeder Abfrage, Schema als Migrationsskripte in SQL
-(`appwrite/migrationen/`), Wegfall von Realtime. Das wäre ein eigenes, größeres Vorhaben (neue
-Bibliothek für den SQL-Zugriff nötig, siehe Bibliotheksregeln) und kommt erst auf ausdrücklichen Wunsch.
+Requirement: a paid plan in Appwrite Cloud **or** a self-hosted Appwrite with its own PostgreSQL.
+Work needed: access only on the server (Rust Function with an SQL driver, Next.js server),
+permission checks from the core (`core/`) in every query, the schema as migration scripts in SQL
+(`appwrite/migrations/`), and no more Realtime. That would be a separate, bigger project (it needs
+a new library for SQL access, see the library rules) and only happens if it is explicitly asked for.

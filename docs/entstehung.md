@@ -526,7 +526,7 @@ as issues and fix them too..."
 
 | Topic | Decision | Reason |
 |---|---|---|
-| Database engine | **PostgreSQL** as the engine under Appwrite (`_APP_DB_ADAPTER=postgresql`); access still through TablesDB. Not the raw "Managed PostgreSQL". | The client (14 Dec 2026, prompt in meaning: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“ – English: "As a rule I want Postgres as the database, because the compatibility is so good. If nothing in performance, security or similar speaks against it, use only Postgres in Appwrite. Do it, don't ask."). According to the Appwrite documentation, the raw Managed PostgreSQL has no Appwrite layer (row permissions, Realtime, SDK) – this is the documented reason for using TablesDB on PostgreSQL instead. Nothing changes in the schema. |
+| Database engine | **PostgreSQL** as the engine under Appwrite (`_APP_DB_ADAPTER=postgresql`); access still through TablesDB. Not the raw "Managed PostgreSQL". | The client (14 Dec 2026, prompt in meaning: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“ – English: "As a rule I want Postgres as the database, because the compatibility is so good. If nothing in performance, security or similar speaks against it, use only Postgres in Appwrite. Do it, don't ask."). According to the Appwrite documentation, the raw Managed PostgreSQL has no Appwrite layer (row permissions, Realtime, SDK) – this is the documented reason for using TablesDB on PostgreSQL instead. Nothing changes in the schema. Addendum 15 Dec 2026: the raw Managed PostgreSQL is locked in the test project (free plan) and costs from 10 $ per month; so the test project stays on TablesDB, and running rooted for real happens self-hosted on PostgreSQL. All details in `docs/postgresql-database.md`. |
 | Way of working | Until the first releases: free hand in the Appwrite **test project**, no questions; findings are created as issues and fixed | The client; there is only test data. Before the first release the architecture will be secured again. Live access stays ruled out. |
 | Function deployment | Git connection to `main` with a build command that builds a self-contained package | The MCP access cannot upload files; the repo is private. The runtime requires the package `handler` and does not accept its own `[workspace]`. |
 | Saving | The app compares the draft → list of changes → server action → Function (with the user's session) | The Function stays the one way to write; the app does not trust the browser (the organization is set on the server). |
@@ -542,6 +542,135 @@ as issues and fix them too..."
 | GitHub releases | This session may not create releases (403); the text is in `docs/releases/` | A limit of this kind of session, not worked around |
 | #40 Save content | New change type `position_content` (title/tasks as complete language maps, symbols, marker); limits in the core (`limits`) | One check for browser and server; maps are replaced as a whole, so the offline sync stays clear |
 | #40 Save people | Change type `position_person` (first/last name, one person per position); the Function creates, changes or deletes the person + assignment; removed positions also clean up their assignments | The smallest step that covers the edit window; the IDs `p_<position>`/`b_<position>` are predictable and never collide |
+| #41 Moving | First the choice field "Lead" (accessible), dragging later | Keyboard/screen reader first; loop protection in the app and in the core |
+
+## 14 Dec 2026 – Tree style (prompt: „… das ganze Organigramm vom Stil her etwas einem Baum ähnlich, die Wurzel Jesus in einem schönen Schriftzug und die Bibelstelle darunter … einstellbar: wirklich wie ein Baum oder ganz normal“)
+
+English: "… the whole org chart a bit like a tree in style, the root Jesus in beautiful lettering
+and the Bible verse below it … adjustable: really like a tree, or quite normal"
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Switch | Setting `tree_style` = `tree` (default) or `plain` (then `baumstil` = `baum`/`schlicht`), saved on the device, checked strictly | The wish: adjustable; the same mechanism as colors/fonts |
+| How | Only CSS and a small SVG (`RootsDrawing` in `Tree.tsx`); class `style-tree` or `style-plain` on the tree | No build extra, no library, nothing from other servers |
+| Lettering | System fonts in a handwriting order (Segoe Script, Snell Roundhand, Brush Script, Chancery, `cursive`) | Load no outside font; the organization's own font will come later from its own file storage |
+| Bible verse | Revelation 22:16: „Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.“ (Luther 1912; in English the KJV: "I am the root and the offspring of David, and the bright and morning star.") | The clearest verse for "Jesus is the root"; both translations are in the public domain (the Luther Bible 2017 is not) |
+| Leaves | Two CSS leaves per connection (`.leaf`), left out in groups of staff | Groups already have a frame; otherwise it gets restless |
+| Assumption | Verse/reference are in `lib/texts.ts`, not yet adjustable per organization | Move them into the organization's data only when needed |
+| Root emblem | Round emblem (cross, open grave, sun) above the name, in both styles | An earlier wish ("root emblem Jesus") was only on a work branch and never in `main`; merged with the tree style |
+| Folding in/out | The clicked card stays in place in the picture (remember an anchor before redrawing, then move the view) | An earlier wish ("user position when folding in/out"), which also never reached `main` |
+
+## 14 Dec 2026 – Ideas first as an issue (prompt, verbatim)
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als
+> sinnvolles Issue in Github angelegt wird. Dann soll immer geprüft werden welche Issues und
+> Feature Requests offen sind und sinnvollerweise in welcher Reihenfolge umgesetzt werden sollten.
+
+English: "Change CLAUDE.md so that every new feature wish or idea is first created as a sensible
+issue on GitHub. Then it should always be checked which issues and feature requests are open and
+in which order they should sensibly be built."
+
+Decisions:
+- A new section „Ideen und Wünsche: erst Issue, dann bauen“ (ideas and wishes: issue first, then
+  build) in `CLAUDE.md` with a fixed issue structure, so that issues are understandable and
+  checkable for non-developers too.
+- Measures for the order: security/privacy/bugs first, then dependencies, then benefit compared
+  with effort, bundling, fit with the roadmap phase.
+- **Assumption:** small things (typos, one line of docs) and changes that are explicitly wanted
+  "right away" need no issue, so that the process does not get too heavy.
+- **Assumption:** the proposed order is only built after approval; issues are never closed without
+  asking. `docs/roadmap.md` stays the overview that is kept up to date.
+
+## 14 Dec 2026 – AI review and approval check (prompt: „ich will das appwrite review von claude machen lassen für jeden PR … mir ist es ganz egal wie du es machst, wegen mir kannst du auch in github selbst das machen … ich will einfach, dass prs automatisch geprüft werden direkt, auch wenn die credits bei appwrite aus sind … baue in github außerdem sonst noch wichtige tests die immer passen müssen, damit deployed werden kann“)
+
+English: "I want to have the Appwrite review done by Claude for every PR … I really don't care how
+you do it, as far as I'm concerned you can also do it in GitHub itself … I just want PRs to be
+checked automatically right away, even when the credits at Appwrite are used up … also build other
+important tests in GitHub that must always pass before something can be deployed"
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Where the review runs | GitHub Actions instead of Appwrite | Independent of the Appwrite credit; the Appwrite plugin for Claude Code is a toolbox (SDK knowledge, MCP, deploy commands), not a PR checker, and only works locally |
+| Tool | `anthropics/claude-code-action`, pinned to the commit of v1.0.97 | Official action; fixed version according to the library rule (a version that is on purpose a bit older) |
+| Appwrite knowledge | As a checklist in the prompt (permissions, scopes, test/live, migrations) | Using the plugin inside the action is not documented; the rules are in `CLAUDE.md` anyway |
+| Role of the review | Comments only, **not** blocking | AI judgments can be wrong and the service can be down; only fixed, repeatable checks should block |
+| Lock before deploy | Summary check `approval` (then `freigabe`) + branch protection on `main` | Appwrite deploys every push to `main` and does not wait for GitHub; only branch protection stops unchecked code |
+| New required check | `bun audit --audit-level=high` | Known holes in app packages should never go live; Rust/format/type/build checks existed already |
+| Pull requests from others | Review only for pull requests in our own repository, never `pull_request_target` | Outside code must never see the API key |
+| Assumption | The secret `ANTHROPIC_API_KEY` and branch protection are set in GitHub by the client | Credentials never belong in the project; repository settings are not part of the code |
+
+## 14 Dec 2026 – Roadmap with best practices, desktop and mobile (prompt, verbatim)
+
+> erstelle in github die rooted roadmap. Erstelel dazu noch weitere features und wichtige sachen,
+> damit best-practises umgesetzt werden.
+> * Tests * Clean Code * gute Dokumentation * Security by Design
+> * Local-First (offline usable) but with Appwrite as BaaS
+> * ich will doch gerne Desktop und Mobile support dazu haben damit das offline first richtig
+>   rauskommen kann. Dafür bitte Tauri implementieren bzw. nochmal abwägen, was am besten passt,
+>   aber es soll lightweight, sicher und schnell sein und unglaublich gut funktionen (kompatibel
+>   sein). Auch React Native oder so wäre denkbar, wenn das einfach so geht oder ionic oder was
+>   es da alles gibt...
+> * was du noch für wichtig hältst in diesem ganzen Kontext
+
+English: "Create the rooted roadmap on GitHub. Also create more features and important things for
+it, so that best practices are followed.
+* Tests * Clean code * good documentation * Security by design
+* Local-first (usable offline) but with Appwrite as BaaS (backend as a service)
+* I would like to have desktop and mobile support too, so that offline-first really comes out well.
+  For this, please implement Tauri or weigh again what fits best, but it should be lightweight,
+  secure and fast and work incredibly well (be compatible). React Native or similar would also be
+  possible, if that simply works, or Ionic or whatever else there is...
+* whatever else you think is important in this whole context"
+
+Decisions:
+- **Roadmap = GitHub issues + milestones**, as before. The project board ("Projects") cannot be
+  created from this work environment; the steps for it are in `roadmap.md`.
+- **Desktop and mobile – recommendation, not built yet:** first an installable web app (PWA), then
+  **Tauri 2**. What decided it: the Rust core runs natively there (the same rules as on the server,
+  without the WebAssembly detour), the React user interface stays, the apps are small, and the
+  security model forbids everything by default. Weighed and rejected: Capacitor/Ionic (desktop only
+  through Electron), React Native (rewrite the user interface, the core only through a bridge),
+  Electron (large, more pitfalls), only a PWA (Safari/iOS can delete local data). Because CLAUDE.md
+  allows technology changes and new libraries only with approval, this is a decision issue (#26),
+  not a rebuild.
+- **Effect on the architecture:** Next.js SSR does not run inside a Tauri app. So there are two
+  preparing issues without a library: a storage interface (#36, IndexedDB in the browser, SQLite in
+  the apps) and a static export of the user interface (#28). Appwrite stays the source that counts;
+  there stays one way to write, through the Function `changes`.
+- **Also considered important:** protecting local data (signing out and removing a membership delete
+  it, #38), accessibility according to BITV (the German accessibility rules, #51), a privacy package
+  for organizations (#47), backups with a restore test (#66), a performance budget for large
+  organizations (#69), a confidential way to report security holes (#59).
+- **Assumptions:** supported systems as proposed in #34 (among them Safari from 17, WebKitGTK from
+  2.44); the costs for signing certificates/an Apple account are not clear yet (#35).
+
+## 14 Dec 2026 – README widgets (prompt: „baue in das readme file coole interaktive widgets ein, wie z.B. den teststand oder die testabdeckung oder eine commit oder release heatmap. überlege, was du reinpasst...“)
+
+English: "build cool interactive widgets into the README file, for example the test status or the
+test coverage or a commit or release heatmap. Think about what fits in..."
+
+| Topic | Decision | Reason |
+|---|---|---|
+| What "interactive" can mean | A GitHub README runs no JavaScript. What works: CSS animations and tooltips in SVG pictures, Mermaid diagrams, `<details>` sections that fold in | Say honestly what works; "clickable" widgets would only exist on the planned website |
+| How they are made | Our own Bun script `scripts/readme-widgets.ts` (then `readme_widgets.ts`) writes SVGs to `docs/widgets/`, no service like shields.io | CLAUDE.md: load nothing from other servers; no new library |
+| Content | Test status, test share, commit heatmap, roadmap progress with releases, Mermaid diagram of the building blocks | Everything can be derived from the project itself; fits organizations that take over rooted |
+| Test coverage | Not called "coverage" but "test share" (test code compared with other code) | Real coverage needs `cargo-llvm-cov` or similar – new tools only after approval. **Open:** ask for approval |
+| Result "passed" | Not shown; only counted | Only a test run knows whether tests pass; the Actions badge is there for that |
+| Updating | Daily workflow, pull request instead of writing to `main` | Project rule "every change through a pull request" |
+| Same output every time | "Today" = date of the last commit, no time of day in the files | Otherwise there would be pointless changes every day |
+| Accessibility | Title/description in every SVG, alternative texts, contrast ≥ WCAG AA, `prefers-reduced-motion` | Users are not developers; pictures must not shut anyone out |
+| Assumption | Card color fixed dark green instead of depending on light/dark | An SVG inside `<img>` does not know GitHub's color scheme; a fixed card is readable in both |
+
+## 14 Dec 2026 – Live widgets (prompt: „ich will die widgets als richtige widgets wie in anderen projekten wo man die star-history sieht … das sich automatisch aktualisiert und keine png files“)
+
+English: "I want the widgets as real widgets like in other projects where you see the star history
+… that update automatically, and no PNG files"
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Third-party services | shields.io and star-history.com prepared, but commented out | The client wants such widgets (so the question required by CLAUDE.md is answered); they cannot read the **private** repository |
+| Active right away | GitHub's own workflow badges (`…/badge.svg`) | They update themselves, no third party, and work in the private repo for people with access |
+| Our own SVG pictures | Stay (they are SVG, not PNG) | They show test numbers and test share, which no service knows |
+| Open | Turn them on when published in the code pool; replace the repository name then if needed | An organization-specific name must not stay built in |
 
 ## 15 Dec 2026 – Project language English, license and liability (prompt, verbatim)
 > „setze ab jetzt in rooted alles so um, dass es auf englisch ist, also dass es so gecoded wird,
@@ -680,7 +809,7 @@ English: "Work full speed towards finishing, work through all issues."
 
 | Question | Decision | Reason |
 |---|---|---|
-| Where to set them? | CSP with nonce in `app/src/proxy.ts` (Next.js 16), fixed headers at first in `next.config.ts` (later moved to `app/src/lib/security.ts`, see CHANGELOG) | The nonce must be new for every request; fixed headers also apply to static files |
+| Where to set them? | CSP with nonce in `app/src/proxy.ts` (Next.js 16), fixed headers in `next.config.ts` (for a short time moved to `app/src/lib/security.ts`; moved back on 15 Dec 2026, because Appwrite Sites starts the server without `src/`, see CHANGELOG) | The nonce must be new for every request; fixed headers also apply to static files |
 | Static pages? | All dynamic (`force-dynamic`) | Pre-built pages would have no nonce; the pages are small, and SSR is the default anyway |
 | Inline styles | Allowed (`style-src 'unsafe-inline'`) | Department and marker colors come as a `style` attribute. Styles do not run code; switching to classes would have meant creating a CSS rule for every color |
 | WebAssembly | `'wasm-unsafe-eval'` | Only for compiling Wasm (the Rust core), no `eval()` for JavaScript |
@@ -706,6 +835,33 @@ the main branch and the last version of the dev branch"
 
 Already done this way (`PROTECTED_BRANCHES`): the newest finished version of `main` and `dev` is
 never deleted.
+
+## 15 Dec 2026 – Change log and sign-in hardening (#46, #64)
+
+| Topic | Decision | Reason |
+|---|---|---|
+| #46 Change log | Page `/change-log`; read access to the table narrowed to owners + user managers; the page reads with the user's session | Uses as little data as possible (only the user ID) and is protected twice: core + row permissions |
+| #64 Harden sign-in (part 1) | Only settings in the test project through MCP, not in the code; only email/password + invitations | Free hand in the test project; for production as a recommendation in the README |
+
+Lesson (15 Dec 2026): `next.config.ts` must stand on its own. Appwrite Sites starts the Next.js
+server only with the built `.next` folder and the configuration file; an import from `src/` made it
+crash (502). The project rule test now forbids this.
+
+## 15 Dec 2026 – Storage full because of work branches (402)
+The client's wish (verbatim): „falls es weiterhin zu problemen kommt, soll es so umgesetzt werden
+bei den aufräumarbeiten, dass einfach immer die letzte Version von der Main branch und die letzte
+Version von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. darauf
+zugegriffen werden kann“
+
+English: "if there are still problems, the clean-up should simply always keep the last version of
+the main branch and the last version of the dev branch, so that they can still be reached through
+rooted. and rooted-dev."
+
+| Question | Decision | Reason |
+|---|---|---|
+| Which branches does Appwrite build? | Only `main` and `dev` (`providerBranches`) | Work branches need no address of their own: testing happens through `dev`. Saves storage and build time. |
+| Why not just clean up more often? | When the storage is full, Appwrite also blocks the Function's API | Prevent instead of cleaning up; the Function stays as a second safeguard |
+| Broken `main` version | Set back by hand to the last working one | A pull request with the fix follows; until then the main address keeps working |
 
 ## 15 Dec 2026 – Carry out the renaming, clean code (prompt, verbatim)
 > „Ja, setze alles um und schau, dass die Änderungen in der Main branch landen, wenn sie geprüft
@@ -740,3 +896,14 @@ How it was done and why:
   "Besetzung"), because existing rows already use it; changing it would change stored data for
   no benefit.
 
+
+## 15 Dec 2026 – Bringing parallel work over to the English names
+While the renaming was in progress, other sessions kept working on `main` and `dev` with the old
+German names. Their changes were applied to the English files by meaning, not copied line by line.
+
+| Question | Decision | Reason |
+|---|---|---|
+| CHANGELOG numbers | Entries from `main` are marked "main, N" (like "branch dev, N"), each number kept | The numbers on `main`, `dev` and this branch overlap; the label keeps every entry findable without renumbering history |
+| Entries that appeared twice | Kept once; a later entry that only re-applied an earlier change points to it | "Every entry, no duplicates" |
+| Old environment variables | Not read any more; documented in `docs/renaming-plan.md` with a switch-over guide | One name per thing; a forgotten old name must show up at once, not be used silently |
+| `docs/datenbank-postgresql.md` | Moved to `docs/postgresql-database.md` and translated | File names in English, `kebab-case` (docs/conventions.md) |

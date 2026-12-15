@@ -1,6 +1,6 @@
 # Roadmap – what comes next
 
-> Last updated: 14 Dec 2026 · License: EUPL 1.2
+> Last updated: 15 Dec 2026 · License: EUPL 1.2
 > Every step is a GitHub issue (feature request) and ends with something you can
 > **try out** or check. New libraries only after approval (CLAUDE.md).
 > After every larger phase: security review (agent *sicherheits-pruefer*, or task C).
@@ -18,6 +18,10 @@ To set up a project board (tab "Projects") – once, about 2 minutes:
    issues (or, in the project settings under **Workflows**, turn on "Auto-add to project" for this
    repository; then new issues are added by themselves).
 4. Choose the view **Board** and group by **Milestone** – this gives the order shown below.
+5. Optional: a second view **Table**, grouped by **Labels** (for example `sicherheit`, `offline`).
+
+The board itself can only be created in the browser (the GitHub access of this work environment
+only allows issues, milestones and labels).
 
 ## Done
 
@@ -62,8 +66,92 @@ To set up a project board (tab "Projects") – once, about 2 minutes:
 | 14 | [#18](https://github.com/marian-hummel/rooted/issues/18) Function `cleanup` | Decide the deletion periods |
 | 15 | [#17](https://github.com/marian-hummel/rooted/issues/17) Website with Astro | Approval: `astro` |
 
-After that: operating guide (self-hosting or Cloud Frankfurt, backups, domains),
-security review, publication in the VEBS code pool.
+After that: operating guide (#65), security review, publication in the VEBS code pool.
+
+### C. Missing features for version 1 (milestones 2 and 4)
+
+| Issue | Content | Depends on |
+|---|---|---|
+| [#40](https://github.com/marian-hummel/rooted/issues/40) | Edit **and save** people and positions | #9, #10 |
+| [#41](https://github.com/marian-hummel/rooted/issues/41) | Move by dragging, and "choose a new lead" (accessible) | #40, #12 |
+| [#42](https://github.com/marian-hummel/rooted/issues/42) | Upload photos – only with consent | #10 |
+| [#43](https://github.com/marian-hummel/rooted/issues/43) | Save the appearance on the server | #10 |
+| [#44](https://github.com/marian-hummel/rooted/issues/44) | Manage members and permissions in the app | #10 |
+| [#45](https://github.com/marian-hummel/rooted/issues/45) | Maintain content in several languages | #11 |
+| [#46](https://github.com/marian-hummel/rooted/issues/46) | Change log for admins | #9, #18 |
+| [#47](https://github.com/marian-hummel/rooted/issues/47) | Privacy package (access requests, export, deletion concept, templates) | – |
+| [#61](https://github.com/marian-hummel/rooted/issues/61) | Security headers and Content Security Policy | – |
+| [#64](https://github.com/marian-hummel/rooted/issues/64) | Harden sign-in (two-factor sign-in for admins) | #10 |
+
+### D. Local-first (milestone 3, adds to #12 and #13)
+
+"Local-first" means: the data lives on the device first, so you can work without internet.
+
+| Issue | Content |
+|---|---|
+| [#36](https://github.com/marian-hummel/rooted/issues/36) | **Storage interface**: one contract for IndexedDB (browser) and SQLite (apps) – the basis for everything else |
+| [#37](https://github.com/marian-hummel/rooted/issues/37) | Make the sync visible: status, "not applied" |
+| [#38](https://github.com/marian-hummel/rooted/issues/38) | Protect local data: delete it when signing out and when a membership is removed |
+| [#39](https://github.com/marian-hummel/rooted/issues/39) | Photos and fonts offline (cache with a limit) |
+
+Guideline: **Appwrite stays the source that counts** (permissions, rules, storage); every device
+has a complete local copy of its organization and an outbox. There is exactly one way to write
+(`Change` → Function `changes`), online and offline.
+
+### E. Desktop and mobile (milestone 6)
+
+Recommendation (waiting for a decision in [#26](https://github.com/marian-hummel/rooted/issues/26)):
+**first an installable web app (PWA), then Tauri 2** for Windows, macOS, Linux, Android and iOS.
+Reasons: in Tauri the Rust core runs **natively** (the same rules as on the server), the React
+user interface is reused, the apps are very small (they use the system's web view instead of
+shipping their own browser), and by default Tauri forbids everything that is not explicitly
+allowed. Also compared: Capacitor/Ionic (good for mobile, desktop only through Electron), React
+Native (the user interface would have to be rewritten) and Electron (large, more security
+pitfalls). Comparison table in the issue.
+
+| Order | Issue | Content |
+|---|---|---|
+| 1 | [#26](https://github.com/marian-hummel/rooted/issues/26) | Decision on Tauri 2 (approval needed) |
+| 2 | [#27](https://github.com/marian-hummel/rooted/issues/27) | Installable web app (PWA) |
+| 3 | [#33](https://github.com/marian-hummel/rooted/issues/33) | Touch and mobile user interface |
+| 4 | [#28](https://github.com/marian-hummel/rooted/issues/28) | User interface for a static export (one code base) |
+| 5 | [#29](https://github.com/marian-hummel/rooted/issues/29) | Tauri desktop basic framework with strict security rules |
+| 6 | [#30](https://github.com/marian-hummel/rooted/issues/30) | Native data storage (SQLite) and sync in Rust |
+| 7 | [#31](https://github.com/marian-hummel/rooted/issues/31) | Sign-in in the apps (system browser, deep link, keychain) |
+| 8 | [#32](https://github.com/marian-hummel/rooted/issues/32) | Tauri mobile (Android, iOS) |
+| 9 | [#34](https://github.com/marian-hummel/rooted/issues/34) | Compatibility targets and tests on all browser engines |
+| 10 | [#35](https://github.com/marian-hummel/rooted/issues/35) | Sign, distribute and update safely |
+
+### F. Operation and maintenance (milestone 7)
+
+[#65](https://github.com/marian-hummel/rooted/issues/65) Operating guide ·
+[#66](https://github.com/marian-hummel/rooted/issues/66) Backups with a restore test ·
+[#67](https://github.com/marian-hummel/rooted/issues/67) Versions and releases ·
+[#68](https://github.com/marian-hummel/rooted/issues/68) Monitoring without third parties ·
+[#69](https://github.com/marian-hummel/rooted/issues/69) Performance budget (1,000+ people) ·
+[#63](https://github.com/marian-hummel/rooted/issues/63) SBOM (list of all parts of the software) and proof of origin
+
+### Q. Quality and security – ongoing, alongside all phases (milestone Q)
+
+| Topic | Issues |
+|---|---|
+| **Tests** | [#48](https://github.com/marian-hummel/rooted/issues/48) Test strategy · [#49](https://github.com/marian-hummel/rooted/issues/49) End-to-end incl. offline/conflict · [#50](https://github.com/marian-hummel/rooted/issues/50) Test coverage · [#51](https://github.com/marian-hummel/rooted/issues/51) Accessibility · [#52](https://github.com/marian-hummel/rooted/issues/52) Contract tests core native/WASM/Function |
+| **Clean code** | [#53](https://github.com/marian-hummel/rooted/issues/53) Formatting/linting (Biome) · [#54](https://github.com/marian-hummel/rooted/issues/54) Type check (planned with JSDoc; now done with TypeScript) · [#56](https://github.com/marian-hummel/rooted/issues/56) One check command, local = CI · [#57](https://github.com/marian-hummel/rooted/issues/57) Dependabot with 14 days waiting time, license check |
+| **Documentation** | [#55](https://github.com/marian-hummel/rooted/issues/55) Decision notes (ADR) · [#58](https://github.com/marian-hummel/rooted/issues/58) Handbook for users, admins, developers · [#59](https://github.com/marian-hummel/rooted/issues/59) CONTRIBUTING, SECURITY, templates |
+| **Security by design** | [#60](https://github.com/marian-hummel/rooted/issues/60) Threat model · [#61](https://github.com/marian-hummel/rooted/issues/61) CSP and security headers · [#62](https://github.com/marian-hummel/rooted/issues/62) CodeQL, secret scan, harden workflows · [#64](https://github.com/marian-hummel/rooted/issues/64) Two-factor sign-in for admins · [#38](https://github.com/marian-hummel/rooted/issues/38) Protect local data |
+
+**Proposal for the next steps without a new library:** #48, #55, #56, #59, #60, #61, #62
+(settings), #36, #27 – they make everything later safer and easier.
+
+### Later (after version 1)
+[#70](https://github.com/marian-hummel/rooted/issues/70) Print/PDF export ·
+[#71](https://github.com/marian-hummel/rooted/issues/71) History
+
+### Labels
+The labels on GitHub keep their German names: `qualität` (quality), `sicherheit` (security),
+`datenschutz` (privacy), `offline`, `desktop/mobil` (desktop/mobile), `betrieb` (operation) (new),
+as well as `enhancement`, `documentation`, `accessibility` and `wartet auf Entscheidung` (waiting
+for a decision: needs approval of a library or a decision).
 
 ## Always
 
@@ -72,3 +160,5 @@ security review, publication in the VEBS code pool.
 - New business rules always go into the core first, with a test – never only into the user
   interface or the Function.
 - Every change goes through a pull request to `main`; the automatic check must be green.
+- Every change comes with tests; every bug that is found gets a test first.
+- Security by design: for new building blocks, first extend the threat model (#60).

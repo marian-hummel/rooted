@@ -55,7 +55,7 @@ So here is the decision for **every** feature:
 | **TablesDB relationships** | ❌ on purpose not | "Remove and move the ones below up" fits none of the delete rules; flat rows are easier for offline work |
 | **TablesDB full-text index** | ❌ not for now | Search runs offline in the browser through the core; the data of one organization fits in memory |
 | **Database engine under Appwrite** | ✅ **PostgreSQL** (`_APP_DB_ADAPTER=postgresql`, the default for self-hosted Appwrite; do not use MariaDB/MongoDB) | Rule from the client: PostgreSQL, because it works well with many tools. TablesDB runs on it unchanged; the app notices no difference. |
-| **Managed PostgreSQL (raw engine, without the Appwrite layer)** | ❌ on purpose not | It has no row permissions per team, no Appwrite SDK, no Realtime and no link to Auth – exactly what we use Appwrite for. We would need our own security-critical permission code. Only needed if, for example, SQL reports are wanted later. |
+| **Managed PostgreSQL (raw engine, without the Appwrite layer)** | ❌ not for now (locked in the free plan; how to switch: see [`postgresql-database.md`](postgresql-database.md)) | It has no row permissions per team, no Appwrite SDK, no Realtime and no link to Auth – exactly what we use Appwrite for. We would need our own security-critical permission code. Only needed if, for example, SQL reports are wanted later. |
 | **DocumentsDB, VectorsDB, MySQL** | ❌ not needed | One database is enough (CLAUDE.md: as few moving parts as possible) |
 | **Storage** buckets with size/file endings/virus scan/encryption | ✅ use | Photos, logo, fonts |
 | **Storage** preview/conversion | ✅ use | Photos in the right size as WebP |
