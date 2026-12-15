@@ -342,10 +342,12 @@ Installationsbefehl `bun install --frozen-lockfile`, Build-Befehl `bun --bun run
 Die Site-Statistik von Appwrite ist ausgeschaltet. Aktuell zeigt die Seite nur erfundene Testdaten
 (Hinweisband „Testumgebung“).
 
-**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Pushes auf andere Zweige erzeugen
-in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht enthalten,
-schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
-aktuellen Stand von `main` in den Zweig übernehmen.
+**Wichtig:** Live geschaltet wird nur, was auf `main` landet. Appwrite baut **nur die Zweige `main`
+und `dev`** automatisch (Site-Einstellung „Branches“, seit 15.12.2026), und nur wenn sich etwas
+unter `anwendung/` ändert. Arbeitszweige (`claude/*`) erzeugen keine Deployments mehr. Grund: Jede
+Version belegt rund 160 MB, der Gratis-Tarif hat 2 GB, und viele parallele Arbeitszweige hatten
+den Speicher gefüllt (Antwort 402 „resource limit“ auf beiden Adressen). Zum Testen eines
+Arbeitszweigs schiebt man ihn auf `dev` (siehe CLAUDE.md, „Zwei Live-Adressen“).
 
 ### Prüfung nach jedem Update (Live-Check)
 Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse geprüft (Start, Anmeldung,
@@ -541,7 +543,7 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Anmeldung gehärtet; Appwrite baut nur `main` und `dev`; Sicherheits-Header und CSP mit Nonce; ein Prüfbefehl für lokal und CI; Function aufraeumen: 5 Deployments, `main`/`dev` bleiben online; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

@@ -1,5 +1,24 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
+- **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
+  Sitzungen hatten parallel viele Arbeitszweige gepusht; jede Site-Version belegt rund 160 MB, der
+  Gratis-Tarif hat 2 GB. Die Function `aufraeumen` konnte nicht mehr helfen: Bei vollem Speicher sperrt
+  Appwrite auch ihre API-Aufrufe.
+- **Außerdem:** `main` hatte die CSP-Änderung (32) ohne die Korrektur (34) übernommen und wäre beim Start
+  abgestürzt (502).
+- **Behoben (in Appwrite, Testprojekt):** `main` vorübergehend auf die letzte funktionierende Version
+  (`b76193d`) gestellt; 12 alte und fehlerhafte Site-Versionen von Hand gelöscht; die Site baut
+  automatisch nur noch die Zweige `main` und `dev` (Einstellung „Branches“).
+- **Behoben (im Code):** Dieser Zweig bringt die Korrektur (34) nach `main`.
+
+## 15.12.2026 (34) – Korrektur: Dev-Adresse stürzte nach (32) ab
+- **Fehler:** `rooted-dev` antwortete mit 502 („runtime crashed“). `next.config.ts` importierte die
+  Header aus `src/lib/sicherheit.ts`; Appwrite Sites startet den Server aber nur mit `.next` und
+  `next.config.ts`, ohne `src/`. Lokal fiel das nicht auf.
+- **Behoben:** Die festen Header stehen wieder direkt in `next.config.ts` (`festeHeader`). Ein neuer
+  Test verbietet lokale Importe in `next.config.ts`.
+
 ## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
 - **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
   Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
