@@ -101,6 +101,19 @@
 - **Bug 2:** `scripts/tests/check-live.test.ts` used `bun:test`; the app's type check does not know
   these types (CI job "app" red). Switched to `node:test` like the other script tests.
 
+## 15 Dec 2026 (main, 32) – Contributing files and decision notes (#59, #55)
+- **New:** `CONTRIBUTING.md`, `SECURITY.md` (a private way to report security holes), issue forms
+  (bug, wish) and a pull request template with a checklist; `docs/decisions/` with a template and
+  six notes (Appwrite, Rust core, list of changes, Bun/TypeScript, team roles, desktop/mobile).
+- **Why:** Other schools and kindergartens should be able to join in and understand the reasons
+  behind the design.
+- **Note for the operator:** Turn on "Private vulnerability reporting" in the GitHub settings.
+- **When bringing it over to the English names:** all files translated; `docs/entscheidungen/`
+  moved to `docs/decisions/` with English file names; issue forms renamed to `bug.yml` and
+  `feature-request.yml`. Their visible texts stay German (issues are written in German for the
+  client). They now use the existing labels `bug` and `enhancement`, because the labels `fehler` and
+  `idee` do not exist in the repository.
+
 ## 15 Dec 2026 (main, 31) – Forgotten changes taken over, and the rule "pull request at the end"
 - **Problem:** Several work branches (`claude/*`) were pushed but never brought to `main` with a
   pull request. So their changes were not in the project (rule "ideas first as an issue", AI review,

@@ -1,37 +1,42 @@
-# Mitmachen bei rooted
+# Contributing to rooted
 
-Schön, dass du mithelfen möchtest! rooted ist ein Organigramm für christliche Einrichtungen
-(Schulen, Kitas) und wird im Code-Pool geteilt. Du musst kein Entwickler sein: Auch Fehlermeldungen,
-Wünsche und Verbesserungen an der Dokumentation helfen.
+Thank you for wanting to help! rooted is an org chart (organization chart) for Christian
+organizations (schools, kindergartens). It is shared in a public code pool. You do not need to be a
+developer: bug reports, wishes and better documentation help, too.
 
-## Fehler melden oder etwas wünschen
-Lege ein **Issue** an (Vorlagen sind vorbereitet). Beschreibe in einfachen Worten, was du erwartest
-und was passiert ist. **Keine echten Personendaten, Passwörter oder internen Adressen** in Issues,
-Screenshots oder Beispielen – nimm erfundene Daten (siehe `scripts/testdaten/`).
+## Report a bug or ask for something
+Open an **issue** (a ticket on GitHub; forms are ready). Say in simple words what you expected and
+what happened. **No real personal data, passwords or internal addresses** in issues, screenshots or
+examples. Use made-up data instead (see `scripts/test-data/`).
 
-**Sicherheitslücken** bitte nicht als öffentliches Issue, sondern vertraulich (siehe `SECURITY.md`).
+Please do **not** report **security holes** as a public issue. Report them privately (see `SECURITY.md`).
 
-## Etwas ändern
-1. Kleine Schritte, die man einzeln ausprobieren kann – ein Issue, ein Pull Request.
-2. Arbeite nur mit der **Testdatenbank** (erfundene Daten). Zugangsdaten gehören nie ins Projekt:
-   Konfiguration nur über Umgebungsvariablen (`.env.example`), `.env` bleibt außerhalb von Git.
-3. **Tests und Prüfungen** laufen mit einem Befehl: `bun scripts/pruefen.ts` (dasselbe wie in der CI).
-4. **Dokumentation im selben Schritt:** `README.md` (inkl. Pflegestatus-Datum), `CHANGELOG.md`
-   (Datum, was, warum) und – bei Entscheidungen – `docs/entstehung.md` bzw. `docs/entscheidungen/`.
-5. **Lizenzhinweis** in jede neue Quelldatei (Kopfzeile `SPDX-License-Identifier: EUPL-1.2`).
-6. **Neue Bibliotheken** nur nach Absprache: Name genau prüfen (Verwechslungsgefahr), Lizenz
-   EUPL-kompatibel, Version exakt festlegen, nichts von fremden Servern nachladen.
-7. Fachregeln (Rechte, Baum-Regeln) stehen **nur im Rust-Kern** (`kern/`) – App und Function nutzen
-   denselben Code. Neue Änderungsart = neue Variante in `Aenderung`; der Compiler zeigt dann alle Stellen.
-8. Rechte werden auf dem Server bei **jedem** Aufruf geprüft, Eingaben begrenzt, Ausgaben maskiert.
+## Change something
+1. Small steps that can be tried out one by one: one issue, one pull request.
+2. Work only with the **test database** (made-up data). Credentials never go into the project:
+   settings only through environment variables (`.env.example`); `.env` stays out of Git.
+3. **Tests and checks** run with one command: `bun scripts/check.ts` (the same as in the CI, the
+   automatic checks on GitHub).
+4. **Documentation in the same step:** `README.md` (including the date in "Maintenance status"),
+   `CHANGELOG.md` (date, what, why) and, for decisions, `docs/entstehung.md` or `docs/decisions/`.
+5. Put the **license header** into every new source file (line `SPDX-License-Identifier: EUPL-1.2`).
+6. **New libraries** only after agreement: check the name closely (there are fakes with almost the
+   same name), the license must work with the EUPL, pin the exact version, load nothing from other
+   servers.
+7. Business rules (permissions, tree rules) live **only in the Rust core** (`core/`). App and
+   Function use the same code. A new kind of change = a new variant in `Change`; the compiler then
+   shows every place that needs work.
+8. The server checks permissions on **every** call, limits inputs and escapes outputs.
 
-## Pull Request
-Beschreibe kurz, was sich ändert und warum, und hake die Liste der Vorlage ab. Zusammengeführt wird
-erst, wenn alle Prüfungen grün sind.
+Names, style and the glossary: see `docs/conventions.md`.
 
-## Verhalten
-Wir gehen respektvoll und freundlich miteinander um – gerade weil hier Einrichtungen mit
-unterschiedlichem Vorwissen zusammenarbeiten.
+## Pull request
+Say briefly what changes and why, and tick the checklist of the template. A pull request is merged
+only when all checks are green.
 
-## Lizenz
-Mit deinem Beitrag stimmst du zu, dass er unter der **EUPL 1.2** (siehe `LICENSE`) veröffentlicht wird.
+## Behavior
+We treat each other with respect and kindness, especially because organizations with different
+levels of knowledge work together here.
+
+## License
+By contributing, you agree that your contribution is published under the **EUPL 1.2** (see `LICENSE`).

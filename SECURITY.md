@@ -1,25 +1,25 @@
-# Sicherheit
+# Security
 
-## Sicherheitslücke melden
-Bitte **nicht** als öffentliches Issue. Nutze auf GitHub den Reiter **Security → Report a vulnerability**
-(„Private vulnerability reporting“), sodass nur die Betreuenden die Meldung sehen. Wenn das nicht geht:
-schreibe an die Ansprechperson aus der `README.md` (Abschnitt „Ansprechpartner“) und nenne darin
-**keine** Einzelheiten, bevor ein sicherer Weg vereinbart ist.
+## Report a security hole
+Please do **not** open a public issue. On GitHub, use the tab **Security → Report a vulnerability**
+("Private vulnerability reporting"), so only the maintainers see the report. If that does not work:
+write to the contact person from `README.md` (section "Contact"). Do **not** give any details there
+until a safe way has been agreed.
 
-Hilfreich sind: was du gefunden hast, wie man es nachstellt, was passieren könnte. **Keine echten
-Personendaten** in der Meldung.
+Helpful: what you found, how to reproduce it, what could happen. **No real personal data** in the
+report.
 
-## Was wir zusagen
-- Antwort auf eine Meldung in der Regel innerhalb von **7 Tagen**.
-- Wir prüfen, beheben die Lücke und nennen dich (auf Wunsch) im `CHANGELOG.md`.
-- Bitte gib uns angemessen Zeit für eine Korrektur, bevor du die Lücke öffentlich machst.
+## What we promise
+- We usually answer a report within **7 days**.
+- We check and fix the hole and name you in `CHANGELOG.md` (if you want).
+- Please give us fair time for a fix before you make the hole public.
 
-## Unterstützte Versionen
-Das Projekt ist in früher Entwicklung (Version 0.x). Fehlerkorrekturen gibt es nur für den
-**aktuellen Stand von `main`**.
+## Supported versions
+The project is in early development (version 0.x). Fixes are made only for the **current state of
+`main`**.
 
-## Was bereits eingebaut ist
-Rechte werden serverseitig geprüft (Rust-Kern), Eingaben begrenzt, Zeilenrechte in Appwrite je Einrichtung,
-Sicherheits-Header mit Content-Security-Policy, keine Fremdserver beim Laden der Seite, Tests gegen
-feindliche Eingaben (`kern/tests/sicherheit.rs`). Einzelheiten stehen in der `README.md` und in
-`docs/architektur.md`.
+## What is already built in
+The server checks permissions (Rust core), inputs are limited, Appwrite row permissions (rules for
+who may read or change a row) per organization, security headers with a Content Security Policy, no
+other servers when the page loads, tests against hostile inputs (`core/tests/security.rs`). Details
+are in `README.md` and in `docs/architecture.md`.

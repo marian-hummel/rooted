@@ -139,7 +139,7 @@ app/                   Next.js app in TypeScript (runs with Bun; built by Appwri
 appwrite.config.json   tables and storage buckets for Appwrite
 appwrite/migrations/   scripts that change the database step by step (tested on the test project first)
 scripts/               create and upload test data, package Functions, build the core as WebAssembly, create the README pictures; checks for schema and project rules (all TypeScript)
-docs/                  plan, architecture, roadmap, history, conventions (clean code), design template; widgets/ = pictures of the README (generated)
+docs/                  plan, architecture, roadmap, history, conventions (clean code), design template; decisions/ = decision notes; widgets/ = pictures of the README (generated)
 ```
 
 ## Requirements
@@ -576,8 +576,8 @@ The AI review uses the action `anthropics/claude-code-action` (MIT, pinned to th
 v1.0.97) and the Anthropic API (a service, no code in the project); it also only runs on GitHub.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (whole project renamed into English – code,
-folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
+Actively developed. Last updated: 15 Dec 2026 (contributing files, decision notes; whole project
+renamed into English – code, folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
 clean code conventions; merged from `main` and `dev`: sign-in hardened; Appwrite builds only `main`
 and `dev`; security headers and CSP with nonce; one check command for local work and CI; AI review
 and approval check on GitHub; README widgets and GitHub status badges; Function `cleanup` keeps
@@ -587,6 +587,10 @@ the database engine, state checked in `docs/postgresql-database.md`; Function pa
 `/create-organization`; sign-in, saving the structure; target schema; everything in TypeScript,
 runs only with Bun; live check after every update, two live addresses for `dev` and `main`;
 license section with disclaimer and invitation to contribute).
+
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes), [SECURITY.md](SECURITY.md)
+(report security holes privately) and the decision notes in [docs/decisions/](docs/decisions/).
 
 ## License
 rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).

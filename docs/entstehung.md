@@ -907,3 +907,5 @@ German names. Their changes were applied to the English files by meaning, not co
 | Entries that appeared twice | Kept once; a later entry that only re-applied an earlier change points to it | "Every entry, no duplicates" |
 | Old environment variables | Not read any more; documented in `docs/renaming-plan.md` with a switch-over guide | One name per thing; a forgotten old name must show up at once, not be used silently |
 | `docs/datenbank-postgresql.md` | Moved to `docs/postgresql-database.md` and translated | File names in English, `kebab-case` (docs/conventions.md) |
+
+> Decisions in detail: see [`docs/decisions/`](decisions/) (template and overview there).

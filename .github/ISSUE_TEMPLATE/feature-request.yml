@@ -1,23 +1,26 @@
+# Issue form "wish or idea". The visible texts stay German on purpose:
+# issues are written in German for the client (see CLAUDE.md).
+# "enhancement" is a label that exists in the repository.
 name: Wunsch oder Idee
 description: Eine neue Funktion oder Verbesserung vorschlagen.
-labels: ["idee"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: "**Bitte keine echten Personendaten oder internen Adressen** eintragen."
   - type: textarea
-    id: warum
+    id: why
     attributes:
       label: Worum geht es, und warum ist es nützlich?
       description: Für wen (Einrichtung, Lehrkräfte, Eltern) bringt es etwas?
     validations:
       required: true
   - type: textarea
-    id: was
+    id: what
     attributes:
       label: Was genau soll möglich sein?
   - type: textarea
-    id: fertig
+    id: done_when
     attributes:
       label: Fertig, wenn …
       description: Prüfbare Kriterien, die man ausprobieren kann.
