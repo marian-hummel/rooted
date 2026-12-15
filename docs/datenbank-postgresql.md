@@ -20,6 +20,9 @@ das konkret heißt, was heute geht und was nicht.
   Gratis-Tarif. Alle 12 Varianten der Managed PostgreSQL sind für diese Organisation **gesperrt**.
   Das Testprojekt nutzt deshalb weiter TablesDB mit den Tabellen aus `appwrite.config.json`.
 - Die Daten dort sind ausschließlich erfundene Testdaten.
+- Anlegen versucht am 15.12.2026: Appwrite lehnt ab mit `billing_plan_not_allowed` – „Dedicated
+  databases require a Pro plan or higher“. Es liegt am **Tarif**, nicht an der Zahl der Datenbanken
+  je Projekt: Die vorhandene TablesDB zu löschen hilft nicht und wird nicht empfohlen.
 
 ## Empfohlener Betrieb mit PostgreSQL (kostenlos, selbst gehostet)
 
