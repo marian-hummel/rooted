@@ -408,3 +408,6 @@ translates the stored data; the app and scripts must use the new names.
 | User label of operators | `betreiber` | `operator` (expand adds it, contract removes `betreiber`) |
 | Answer of `GET /status` (read by `scripts/check-live.ts`) | `{"ok","anwendung","umgebung"}` | `{"ok","app","environment"}` |
 | Sign-in page (checked by `scripts/check-live.ts`) | `/anmelden` | `/sign-in` |
+| Change log page | `/protokoll` | `/change-log` |
+| Device settings in browser storage | key `rooted:einstellungen`; field `baumstil` with `baum` / `schlicht` | key `rooted:settings`; field `tree_style` with `tree` / `plain` (the app translates an old entry once) |
+| Session cookie | `rooted_sitzung` | `rooted_session` (sign-out also deletes the old cookie) |
