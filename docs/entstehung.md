@@ -421,3 +421,33 @@ Erkenntnisse beim Umbau:
 | #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+
+## 14.12.2026 – Auto-Deploy und Live-Prüfung (Prompt, sinngemäß)
+
+> Irgendwie wird nicht mehr automatisch die neueste Version in Appwrite aktiviert. Stelle es so ein, dass das immer passiert. Prüfe bei jedem Update praktisch über die Site-URL, ob alles funktioniert. Wenn etwas nicht klappt wie erwartet, erstelle ein Issue.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Aktivierung | Bleibt bei „nur `main` wird automatisch live“ (Rückfrage beantwortet) | Appwrite Sites aktiviert nur Pushes auf den Produktionszweig. Jeden Zweig live zu schalten hieße, ungeprüften Code sofort öffentlich zu machen (umgehbar wäre auch die Sammelprüfung). Die Domain folgt dem aktiven Deployment, das stimmte. |
+| Live-Prüfung | `scripts/live_pruefen.ts`, Adresse nur aus Umgebungsvariable/Argument | Keine einrichtungsspezifische Adresse im Code; prüft nur öffentliche Seiten und dass die Umgebung „test“ ist. |
+| Netzwerk | Host der Site in der Cloud-Umgebung freigegeben | Ohne Freigabe konnte die Prüfung nicht laufen (Issue #78). |
+
+## 14.12.2026 – Zwei Adressen: dev und main (Prompt, sinngemäß)
+
+> rooted-dev.appwrite.network (letzter Dev-Stand), rooted.appwrite.network (nur main). Hier kannst du live testen, ob alles funktioniert. Implementiere, dass das immer so gemacht wird.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Dev-Stand | Fester Zweig `dev`; Domain-Regel in Appwrite an `dev` gebunden | Eine Appwrite-Domain kann nur einen Zweig verfolgen; wechselnde Arbeitszweige ließen sich nicht binden. Antwort der Auftraggeberin. |
+| Ablauf | Arbeitszweig → `dev` schieben → live testen → Merge auf `main` → Hauptadresse testen | Fehler zeigen sich auf dem Dev-Stand, nicht auf der Hauptadresse. |
+| Automatik | Workflow „Live-Prüfung“ für `dev` und `main`, Issue bei Fehler | Die Prüfung soll nicht vom Gedächtnis abhängen. |
+
+## 15.12.2026 – Dev-Adresse leer (Prompt: „irgendwie klappt das testen von der dev branch noch nicht in appwrite“)
+
+| Thema | Befund / Entscheidung | Begründung |
+|---|---|---|
+| Ursache | Domainregel `rooted-dev…` zeigte auf ein gelöschtes Deployment; `dev` wurde seit 14.12. nicht mehr gepusht | Eine an einen Zweig gebundene Domain springt nur beim nächsten fertigen Deployment dieses Zweigs um. Ohne Push bleibt sie leer. |
+| Behebung | `main` in `dev` zusammengeführt und auf `dev` geschoben (kein Eingriff an der Domainregel) | Ein Push löst das Deployment aus; die Regel folgt von selbst. So bleibt der dokumentierte Ablauf der einzige Weg. |
+| Konflikte | Beide Seiten behalten (Doku zu Live-Prüfung und zu den Features von `main`) | Nichts von beiden Zweigen sollte verloren gehen. |
+| Aufräumen | Function `aufraeumen` muss Deployments schützen, auf die eine Domainregel zeigt | Sonst löscht sie den Dev-Stand, weil er nie „aktiv“ ist (nur `main` wird aktiviert). |
+

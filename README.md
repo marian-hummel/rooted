@@ -216,6 +216,19 @@ in Appwrite nur Vorschau-Deployments. Zweige, die den Ordner `anwendung/` nicht 
 schlagen dort mit „No files found … at the configured root directory“ fehl – dann zuerst den
 aktuellen Stand von `main` in den Zweig übernehmen.
 
+### Prüfung nach jedem Update (Live-Check)
+Nach jeder Veröffentlichung wird die Site über ihre öffentliche Adresse geprüft (Start, Anmeldung,
+`/status`, Umgebung „test“):
+```bash
+ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/live_pruefen.ts   # Dev-Stand
+ROOTED_SITE_URL=https://rooted.appwrite.network bun scripts/live_pruefen.ts       # nur main
+```
+Das Skript wartet bis zu 4 Minuten auf das Deployment. **Automatisch:** Der GitHub-Workflow „Live-Prüfung“ (`.github/workflows/live-pruefen.yml`) macht das bei jedem Push auf `dev` (Dev-Adresse) und `main` (Hauptadresse) selbst: Er wartet, bis Appwrite den Stand gebaut hat, prüft die Site und legt bei einem Fehler ein Issue an. Die Adressen lassen sich mit den Repository-Variablen `ROOTED_SITE_URL` (main) und `ROOTED_DEV_URL` (dev) ändern; sonst gelten die Standardadressen im Workflow. In Appwrite hängt `rooted-dev.appwrite.network` am Zweig `dev`, `rooted.appwrite.network` am Zweig `main`. Es ruft nur öffentliche Seiten ab.
+Zeigt die Dev-Adresse „This page is empty, activate a deployment“, gibt es für `dev` kein fertiges
+Deployment mehr (z. B. gelöscht). Abhilfe: aktuellen Stand erneut auf `dev` schieben
+(`git push origin HEAD:dev`) und den Bau in Appwrite abwarten.
+Beim Betrieb der KI-Hilfe muss der Host der Site im Netzwerk der Umgebung freigegeben sein.
+
 ### Function `aenderungen` einrichten (Testprojekt)
 Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
 1. In der Appwrite-Konsole die Function `aenderungen` anlegen (Laufzeit **Rust 1.83**, Einstiegspunkt
@@ -339,7 +352,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (PostgreSQL als Datenbank-Engine festgelegt; Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Dev-Adresse repariert, `dev` auf Stand von `main`; zwei Live-Adressen dev/main mit Live-Prüfung; PostgreSQL als Datenbank-Engine festgelegt; Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

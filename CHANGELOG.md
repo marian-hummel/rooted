@@ -1,5 +1,19 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (27) – Dev-Adresse repariert: `dev` auf Stand von `main`
+- **Fehler:** `https://rooted-dev.appwrite.network` zeigte nur „This page is empty, activate a deployment“.
+  Die Domainregel in Appwrite verweist auf ein Deployment des Zweigs `dev`, das gelöscht wurde
+  (Speicher des Tarifs war voll, Deployments wurden entfernt). Seit 14.12. abends wurde `dev` nicht
+  mehr gepusht, also entstand kein neues Deployment, dem die Regel hätte folgen können.
+- **Außerdem:** `dev` hing 3 Merges hinter `main` und enthielt einen nicht aufgelösten Merge-Konflikt
+  im README. Die Live-Prüfung (Workflow, Skript, Test) lag nur auf `dev`, nicht auf `main`.
+- **Behoben:** `main` und `dev` zusammengeführt (Konflikte in README, CHANGELOG, `docs/entstehung.md`
+  aufgelöst, beide Seiten behalten) und auf `dev` geschoben → Appwrite baut neu, die Domain folgt.
+- **Hinweis:** Die geplante Function `aufraeumen` (Zweig `claude/quirky-heisenberg-bh9xjq`, noch nicht
+  auf `main`) behält nur das aktive und die 3 neuesten Deployments. Das Dev-Deployment ist nie
+  „aktiv“ und würde nach drei Pushes auf andere Zweige wieder gelöscht. Vor dem Merge muss sie
+  Deployments verschonen, auf die eine Domainregel zeigt.
+
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
@@ -43,6 +57,25 @@
   sich später abspalten. Preis: Die Function `aenderungen` braucht dafür die zusätzlichen Scopes
   `users.read` und `teams.write`; geprüft wird im Code (Label bzw. Teamrolle).
 - **Release-Texte** liegen unter `docs/releases/` (GitHub-Releases kann diese Sitzung nicht anlegen).
+
+## 14.12.2026 (Zweig dev, 2) – Zwei Live-Adressen: dev und main
+- **Neu:** `rooted-dev.appwrite.network` zeigt den letzten Stand des Zweigs `dev`,
+  `rooted.appwrite.network` nur `main` (Appwrite-Domainregeln je an einen Zweig gebunden – eine Domain
+  kann nur einen Zweig verfolgen, deshalb der feste Zweig `dev`). Die Live-Prüfung läuft für beide
+  (Workflow bei Push auf `dev` und `main`; Skript mit Adresse). Warum: Änderungen erst auf dem
+  Dev-Stand praktisch testen, bevor sie nach `main` kommen.
+
+## 14.12.2026 (Zweig dev, 1) – Auto-Deploy geprüft, Live-Prüfung nach jedem Update
+- **Geprüft:** Das neueste Deployment von `main` ist in Appwrite aktiv, die Domain der Site folgt ihm.
+  Deployments von Entwicklungszweigen bleiben Vorschau (`activate: false`) – das ist Appwrites
+  Verhalten und gewollt: Live ist, was nach Prüfung auf `main` landet. Auftraggeberin hat am
+  14.12.2026 bestätigt, dass es dabei bleibt (Issue #78).
+- **Neu:** `scripts/live_pruefen.ts` ruft nach einem Update Start, Anmeldung und `/status` der Site
+  ab und prüft, dass die Umgebung „test“ ist. Mit kleinem Test (`scripts/tests/live_pruefen.test.ts`).
+  Warum: Nach jedem Update soll praktisch bestätigt sein, dass die Seite wirklich funktioniert.
+- **Neu:** Workflow „Live-Prüfung“ prüft bei jedem Push auf `main` automatisch praktisch über die URL (nach Tests und Sicherheitsprüfungen, die schon vorher laufen); bei Fehler entsteht ein Issue.
+- **Regel:** In `CLAUDE.md` steht, dass nach jedem Update die Live-Prüfung läuft und bei Abweichung
+  ein Issue angelegt wird.
 
 ## 14.12.2026 (22) – Speichern der Struktur über die Function (#10, Teil 2) und Git-Deployment
 - **Neu:** Angemeldete Nutzer mit Recht sehen im Bearbeiten-Modus den Knopf „Speichern“. Die App
