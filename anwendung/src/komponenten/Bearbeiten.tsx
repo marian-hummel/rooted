@@ -62,13 +62,15 @@ interface EditorEigenschaften {
   abteilungen: AbteilungAnzeige[];
   markierungen: MarkierungAnzeige[];
   symbole: SymbolAnzeige[];
+  leitungen: { id: string; name: string }[];
+  onLeitung: (neueLeitung: string | null) => void;
   onAendern: (aenderung: Stellenaenderung) => void;
   onPerson: (vorname: string, nachname: string) => void;
   onLoeschen: () => void;
   onSchliessen: () => void;
 }
 
-export function StellenEditor({ texte, stelle, knoten, abteilungen, markierungen, symbole, onAendern, onPerson, onLoeschen, onSchliessen }: EditorEigenschaften) {
+export function StellenEditor({ texte, stelle, knoten, abteilungen, markierungen, symbole, leitungen, onLeitung, onAendern, onPerson, onLoeschen, onSchliessen }: EditorEigenschaften) {
   const erste = knoten.personen[0];
   const [titel, setTitel] = useState(knoten.titel);
   const [vorname, setVorname] = useState(erste?.vorname ?? "");
@@ -101,6 +103,13 @@ export function StellenEditor({ texte, stelle, knoten, abteilungen, markierungen
         </label>
       </div>
       <p className="klein">{texte.anwesendHinweis}</p>
+
+      <label>{texte.feldLeitung}
+        <select value={stelle.geleitet_von ?? ""} onChange={(e) => onLeitung(e.target.value || null)}>
+          <option value="">{texte.direktJesus}</option>
+          {leitungen.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </label>
 
       <label>{texte.feldAbteilung}
         <select value={stelle.abteilung_id ?? ""} onChange={(e) => onAendern({ abteilungId: e.target.value })}>

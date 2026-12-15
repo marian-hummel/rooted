@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { aktiveSprachen, baueBaum, sichereFarbe, waehleText } from "../lib/baumdaten";
-import { aendereStelle, fuegeStelleEin, loescheStelle, setzePerson } from "../lib/bearbeiten";
+import { aendereStelle, fuegeStelleEin, loescheStelle, moeglicheLeitungen, setzePerson, verschiebeStelle } from "../lib/bearbeiten";
 import { type Einstellungen as EinstellungenDaten, SPEICHER_NAME, STANDARD, alsServerText, alsStil, leseEinstellungen, waehleBrowserSprache } from "../lib/einstellungen";
 import { alleKnoten, elternKarte, suche, vorfahren } from "../lib/suche";
 import { symbolPfad } from "../lib/symbole";
@@ -262,6 +262,8 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
           abteilungen={baum.abteilungen}
           markierungen={baum.markierungen}
           symbole={symbolListe}
+          leitungen={moeglicheLeitungen(daten, gewaehlt.id, sprache, texte.stelleOhneTitel)}
+          onLeitung={(l) => setDaten((alt) => verschiebeStelle(alt, gewaehlt.id, l))}
           onAendern={(a) => setDaten((alt) => aendereStelle(alt, gewaehlt.id, a, sprache))}
           onPerson={(v, n) => setDaten((alt) => setzePerson(alt, gewaehlt.id, v, n))}
           onLoeschen={() => { setDaten((alt) => loescheStelle(alt, gewaehlt.id)); setAuswahl(null); }}

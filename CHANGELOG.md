@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
+- **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
+  „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);
+  der Rust-Kern prüft das beim Speichern noch einmal.
+- **Warum:** Barrierefreie Alternative zum Ziehen (Tastatur, Screenreader, Touch). „Speichern“ sendet
+  `stelle_verschieben`, das es bereits gab.
+- **Noch nicht:** Verschieben durch Ziehen der Karte (bleibt in #41 offen).
+- Tests: Verschieben, Kreisschutz, Auswahlliste, Änderungsliste.
+
 ## 15.12.2026 (28) – Unbekannte Nutzerkennung ist kein Serverfehler
 - **Behoben:** Ruft jemand `/einrichtung-anlegen` mit einer Kennung auf, die es im Projekt nicht gibt
   (z. B. aus der Konsole), antwortet die Function jetzt mit 403 `kein_betreiber` statt 500.
