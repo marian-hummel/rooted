@@ -147,6 +147,13 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Wenn du Annahmen triffst, dokumentiere sie ausdrücklich.
 - Weise mich aktiv hin, wenn etwas der Teilbarkeit oder dem Datenschutz
   entgegensteht.
+- **Änderungen müssen in `main` ankommen (verpflichtend).** Eine Änderung ist erst fertig,
+  wenn es dafür einen Pull Request nach `main` gibt. Lege ihn am Ende jeder Arbeit selbst an
+  (Vorlage der Repository-Beschreibung beachten) und nenne mir den Link. Nur auf einen
+  Arbeitszweig zu pushen reicht nicht – so sind früher Änderungen liegen geblieben. Das
+  Zusammenführen in `main` entscheide ich; prüfe vorher, dass der Zweig auf dem aktuellen
+  `main` aufbaut und die Prüfungen grün sind. Zu Beginn jeder Sitzung kurz prüfen, ob noch
+  Zweige mit Commits existieren, die nicht in `main` sind, und mich darauf hinweisen.
 
 ### Ideen und Wünsche: erst Issue, dann bauen (verpflichtend)
 Jeder neue Feature-Wunsch, jede Idee und jeder gefundene Fehler wird **zuerst als

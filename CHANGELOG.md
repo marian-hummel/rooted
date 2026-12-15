@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (29) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
+- **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
+  Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
+  README-Grafiken, Wurzel-Emblem, Ein-/Ausklappen ohne Verrutschen).
+- **Nachgetragen (dieser Pull Request):** `intelligent-ramanujan-c3p6w7`, `focused-euler-u7mqdg`,
+  `zealous-hamilton-0v1hgt`, `zealous-mayer-uuyx0t`. Doppelte Nummern im CHANGELOG haben ein „a“ bekommen.
+- **Neu in der CLAUDE.md:** Eine Änderung ist erst fertig, wenn ein Pull Request nach `main` existiert; zu Beginn
+  einer Sitzung wird auf liegengebliebene Zweige geprüft.
+- **Bewusst nicht angefasst:** `serene-carson-vsstxy` (Live-Prüfung, Aufräum-Function, Sicherheits-Header; Sitzung läuft noch),
+  `funny-mccarthy-ojtxfc` und `quirky-heisenberg-bh9xjq` (ältere Fassungen der Aufräum-Function, von `serene-carson` ersetzt),
+  `eloquent-noether-ib0gl2` (Umbenennung des Projekts ins Englische – wartet auf Entscheidung).
+
 ## 15.12.2026 (28) – Unbekannte Nutzerkennung ist kein Serverfehler
 - **Behoben:** Ruft jemand `/einrichtung-anlegen` mit einer Kennung auf, die es im Projekt nicht gibt
   (z. B. aus der Konsole), antwortet die Function jetzt mit 403 `kein_betreiber` statt 500.
@@ -48,7 +60,7 @@
   Sitzung des Nutzers, nicht mit dem Server-Schlüssel. Gelesene Werte werden streng geprüft.
 - **Noch nicht:** Das Logo bleibt auf dem Gerät (passt nicht in die Spalte; Dateispeicher folgt, #42).
 - Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
-## 14.12.2026 (25) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+## 14.12.2026 (25a) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
 - **Neu:** Kopf der README mit den Statusanzeigen „Prüfen“ und „README-Grafiken“ (von GitHub selbst,
   aktualisieren sich bei jedem Lauf von allein, kein Drittdienst).
 - **Vorbereitet, aber auskommentiert:** shields.io (letzter Commit, Commits/Monat, Release, Issues, Sterne)
@@ -56,7 +68,7 @@
   können es nicht lesen und würden nur Fehlerbilder zeigen. Einschalten, sobald es öffentlich ist
   (Hinweis im README-Kopf). Eintrag zu externen Diensten im Datenschutzhinweis ergänzt.
 
-## 14.12.2026 (24) – Interaktive Grafiken („Widgets“) in der README
+## 14.12.2026 (24a) – Interaktive Grafiken („Widgets“) in der README
 - **Neu:** Abschnitt „Auf einen Blick“ in der README mit vier Grafiken: **Teststand** (Tests je
   Bereich), **Testanteil am Code**, **Commit-Heatmap** (53 Wochen, aus der Git-Geschichte) und
   **Roadmap und Releases** (Fortschritt aus `docs/roadmap.md`, Versionen aus `docs/releases/`).
@@ -103,7 +115,7 @@
   eigenständige `Cargo.toml` zusammen; das Paket muss für die Rust-Laufzeit `handler` heißen.
 - **Noch nicht gespeichert:** Titel, Aufgaben, Symbole, Personen (die Function kennt nur Struktur).
 - Tests: `anwendung/tests/speichern.test.ts` (3 neue).
-## 14.12.2026 (22) – KI-Review und Freigabeprüfung auf GitHub
+## 14.12.2026 (22a) – KI-Review und Freigabeprüfung auf GitHub
 - **Neu:** `.github/workflows/review.yml` – bei jedem Pull Request (nicht Entwurf, nicht Fork) kommentiert
   Claude den PR gegen `CLAUDE.md` und Appwrite-Besonderheiten (Rechte, Scopes, Test/Live, Pflege). Es ändert
   nichts am Code. Warum: Das Review soll auch laufen, wenn das Appwrite-Guthaben aufgebraucht ist.
@@ -240,7 +252,7 @@
 - `appwrite.config.json`: Eintrag `functions` mit Laufzeit, Scopes (`rows.read`, `rows.write`,
   `teams.read`) und Ausführrecht für angemeldete Nutzer.
 - **Noch offen:** Einrichten im Testprojekt und Speichern aus der App (folgt mit #11 und #10).
-## 14.12.2026 (15) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
+## 14.12.2026 (15a) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
 - **Neu auf GitHub:** 46 Issues (#26–#71), Meilensteine „6 – Desktop und Mobil“, „7 – Betrieb und
   Pflege“, „Q – Qualität und Sicherheit (laufend)“, „Später (nach Version 1)“ und die Labels
   `qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb`.

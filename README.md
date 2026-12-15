@@ -469,7 +469,6 @@ die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub
 
 ## Pflegestatus
 Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Arbeitsweise: Ideen zuerst als GitHub-Issue).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (automatisches KI-Review und Freigabeprüfung auf GitHub; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (README-Grafiken; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
