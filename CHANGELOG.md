@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (36) – Installierbare Web-App (PWA), Stufe 1 (#27, Teil von #13)
+**Was:** rooted lässt sich auf Handy, Tablet und Desktop wie eine App installieren (Manifest, Symbole,
+`/offline.html`). Ein Service Worker (`anwendung/src/sw/`, TypeScript, beim Bauen zu `public/sw.js`)
+speichert Programmcode (`/_next/static`) und den Rust-Kern (`/kern/`) zwischen; ohne Netz erscheint die
+Offline-Seite. Beim Abmelden wird der Zwischenspeicher mitgelöscht.
+**Warum:** Grundlage für das Offline-Arbeiten (#13) und die Installation (#27).
+**Datenschutz:** HTML-Seiten und Daten der Einrichtung werden nie zwischengespeichert (nur öffentliche Dateien).
+Das Bearbeiten ohne Netz (lokale Daten, Warteschlange) fehlt noch und bleibt in #13 offen.
+
 ## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
 - **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
   Sitzungen hatten parallel viele Arbeitszweige gepusht; jede Site-Version belegt rund 160 MB, der
