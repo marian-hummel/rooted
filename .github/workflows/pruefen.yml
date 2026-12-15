@@ -1,5 +1,5 @@
 # rooted – automatische Prüfung bei jedem Push und Pull Request. Lizenz: EUPL-1.2
-# Führt dieselben Prüfungen aus, die man lokal startet (siehe README, „Entwickeln und Testen“).
+# Ruft scripts/pruefen.ts auf – denselben Befehl, den man lokal startet (README, „Entwickeln und Testen“).
 # Nutzt die vorinstallierten Werkzeuge der GitHub-Runner (Rust, Node), actions/checkout und Bun
 # (aus dem offiziellen npm-Paket). Die Hilfsskripte sind TypeScript und laufen direkt mit Bun.
 name: Prüfen
@@ -18,65 +18,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Bun installieren (offizielles npm-Paket, Version fest)
         run: npm install --global bun@1.4.4
-      - name: Rust-Kern testen
-        run: cargo test --locked
-      - name: Rust statisch prüfen (clippy)
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Rust-Formatierung prüfen
-        run: cargo fmt --check
-      - name: Testdaten sind aktuell (Skript erzeugt dieselbe Datei)
-        run: |
-          bun scripts/testdaten_erzeugen.ts
-          git diff --exit-code scripts/testdaten/
-      - name: Fehlercodes für die App sind aktuell (aus dem Kern erzeugt)
-        run: |
-          cargo run -q --locked -p rooted-kern --example fehlercodes > anwendung/src/lib/fehlercodes.json
-          git diff --exit-code anwendung/src/lib/fehlercodes.json
-      - name: Zeilenrechte für das Upload-Skript sind aktuell (aus dem Kern erzeugt)
-        run: |
-          cargo run -q --locked -p rooted-kern --example zeilenrechte > scripts/zeilenrechte.json
-          git diff --exit-code scripts/zeilenrechte.json
-      - name: Function „aenderungen“ packen und mit Rust 1.83 bauen (wie Appwrite)
-        # Appwrite bietet für Functions nur die Laufzeit rust-1.83 an.
+      - name: Werkzeuge wie Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
+        # Gleiche Werkzeugversionen wie lokal, damit erzeugte Dateien Byte für Byte gleich sind.
         run: |
           rustup toolchain install 1.83 --profile minimal
-          bun scripts/function_packen.ts aenderungen
-          cd dist/funktionen/aenderungen && cargo +1.83 build --locked
-      - name: Function „aufraeumen“ packen und mit Rust 1.83 bauen
-        run: |
-          bun scripts/function_packen.ts aufraeumen
-          cd dist/funktionen/aufraeumen && cargo +1.83 build --locked
-      - name: Kern als WebAssembly ist aktuell (Rust 1.83, wasm-bindgen 0.2.130)
-        # Gleiche Werkzeugversionen wie lokal, damit die Datei Byte für Byte gleich ist.
-        run: |
           rustup target add wasm32-unknown-unknown --toolchain 1.83
           cargo install wasm-bindgen-cli --version =0.2.130 --locked
-          bun scripts/kern_wasm_bauen.ts
-          git diff --exit-code anwendung/src/lib/kern-wasm anwendung/public/kern
-      - name: Schema, Testdaten und Projektregeln prüfen
-        run: bun test scripts/tests/
-      - name: FES-Beispieldaten sind aktuell
-        run: |
-          bun scripts/testdaten_fes.ts
-          git diff --exit-code scripts/testdaten/
+      - name: Alle Prüfungen des Kerns (dasselbe Skript wie lokal, Issue #56)
+        run: bun scripts/pruefen.ts --teil=kern
 
   anwendung:
     # Die Next.js-App mit Bun – wie Appwrite Sites: genau die Pakete aus bun.lock, testen, bauen.
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: anwendung
     steps:
       - uses: actions/checkout@v4
       - name: Bun installieren (offizielles npm-Paket, Version fest)
         run: npm install --global bun@1.4.4
-      - name: Pakete exakt nach Lock-Datei installieren
-        run: bun install --frozen-lockfile
-      - name: Typen prüfen (App, App-Tests und Hilfsskripte)
-        run: bun run typen
-      - name: App-Tests
-        run: bun test tests/
-      - name: App bauen (wie Appwrite Sites)
-        run: bun --bun run build
-        env:
-          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Alle Prüfungen der App (dasselbe Skript wie lokal, Issue #56)
+        run: bun scripts/pruefen.ts --teil=anwendung

@@ -10,8 +10,9 @@
 //! API-Zugang des ganzen Projekts. Appwrite selbst kann nur nach Alter in Tagen aufräumen
 //! (`deploymentRetention`), nicht nach Anzahl.
 //!
-//! Sicherheit: Das aktive Deployment und laufende Bauten bleiben immer erhalten
-//! (siehe [`logik::zu_loeschen`]). Die Function braucht nur die Rechte `sites.read`,
+//! Sicherheit: Das aktive Deployment, laufende Bauten und je Zweig `main` und `dev` der neueste
+//! fertige Stand bleiben immer erhalten (siehe [`logik::zu_loeschen`]). So zeigen die beiden
+//! Test-Adressen immer etwas. Die Function braucht nur die Rechte `sites.read`,
 //! `sites.write`, `functions.read` und `functions.write`; Endpunkt, Projekt und Schlüssel setzt
 //! Appwrite pro Aufruf selbst (`APPWRITE_FUNCTION_API_ENDPOINT`, `APPWRITE_FUNCTION_PROJECT_ID`,
 //! Kopfzeile `x-appwrite-key`). Es sind keine eigenen Zugangsdaten nötig.
@@ -168,6 +169,8 @@ async fn raeume_einen_auf(
                 d.status,
                 DeploymentStatus::Ready | DeploymentStatus::Failed | DeploymentStatus::Canceled
             ),
+            bereit: matches!(d.status, DeploymentStatus::Ready),
+            zweig: d.provider_branch,
         }));
         if anzahl < SEITE as usize {
             break;

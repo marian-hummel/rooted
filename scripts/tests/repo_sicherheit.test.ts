@@ -197,10 +197,20 @@ test("Anwendung: keine gefährlichen Konstrukte im Code", () => {
 });
 
 test("Anwendung: Sicherheitskopfzeilen und keine Technik-Verrat sind eingestellt", () => {
+  // Die festen Header stehen in src/lib/sicherheit.ts (dort auch mit eigenem Test), die CSP mit
+  // Nonce setzt src/proxy.ts (Issue #61). next.config.ts muss beides einbinden.
   const cfg = lies("anwendung/next.config.ts");
-  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "poweredByHeader: false"]) {
+  for (const k of ["festeHeader(", "poweredByHeader: false"]) {
     assert.ok(cfg.includes(k), `next.config.ts: ${k} fehlt`);
   }
+  const sich = lies("anwendung/src/lib/sicherheit.ts");
+  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security",
+    "frame-ancestors 'none'", "object-src 'none'", "connect-src 'self'"]) {
+    assert.ok(sich.includes(k), `src/lib/sicherheit.ts: ${k} fehlt`);
+  }
+  assert.ok(!/script-src[^"`]*'unsafe-inline'/.test(sich), "CSP: Skripte dürfen nicht inline erlaubt sein");
+  const proxy = lies("anwendung/src/proxy.ts");
+  assert.ok(proxy.includes("baueCsp(") && proxy.includes("Content-Security-Policy"), "src/proxy.ts setzt keine CSP");
 });
 
 test("Anwendung: ohne Konfiguration ist die Testumgebung der Standard (Quelltext-Prüfung)", () => {
