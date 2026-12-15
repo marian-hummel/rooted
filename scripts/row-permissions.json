@@ -10,7 +10,8 @@
     "read(\"team:TEAM__PLACEHOLDER\")"
   ],
   "change_log": [
-    "read(\"team:TEAM__PLACEHOLDER\")"
+    "read(\"team:TEAM__PLACEHOLDER/owner\")",
+    "read(\"team:TEAM__PLACEHOLDER/manage_users\")"
   ],
   "departments": [
     "read(\"team:TEAM__PLACEHOLDER\")"

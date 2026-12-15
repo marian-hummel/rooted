@@ -139,7 +139,6 @@ pub fn row_permissions(table: Table, team_id: &str) -> Result<Vec<String>, Inval
         | Table::Positions
         | Table::People
         | Table::Assignments
-        | Table::ChangeLog
         | Table::Symbols
         | Table::Markers => vec![read(t)],
         // No tree rules involved → the app writes directly, Appwrite checks.
@@ -148,6 +147,12 @@ pub fn row_permissions(table: Table, team_id: &str) -> Result<Vec<String>, Inval
             v.extend(write(t, Permission::EditAppearance));
             v
         }
+        // Only managers (owners and user managers) see the change log: it shows who changed
+        // what and when. Only the Function writes it.
+        Table::ChangeLog => vec![
+            format!("read(\"team:{t}/{OWNER_ROLE}\")"),
+            format!("read(\"team:{t}/{}\")", Permission::ManageUsers.team_role()),
+        ],
         // Only those who may manage links see shares (not all members).
         Table::Shares => vec![
             format!("read(\"team:{t}/{OWNER_ROLE}\")"),
@@ -184,6 +189,14 @@ mod tests {
         assert!(r.contains(&r#"update("team:schule1/edit_appearance")"#.to_string()));
         assert!(r.contains(&r#"update("team:schule1/owner")"#.to_string()));
         assert!(!r.iter().any(|x| x == r#"update("team:schule1")"#));
+    }
+
+    #[test]
+    fn change_log_is_readable_only_by_managers() {
+        let r = row_permissions(Table::ChangeLog, "schule1").unwrap();
+        assert!(!r.contains(&r#"read("team:schule1")"#.to_string()));
+        assert!(r.contains(&r#"read("team:schule1/owner")"#.to_string()));
+        assert!(r.contains(&r#"read("team:schule1/manage_users")"#.to_string()));
     }
 
     #[test]

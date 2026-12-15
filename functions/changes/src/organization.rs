@@ -77,6 +77,17 @@ pub mod logic {
         labels.iter().any(|l| l == OPERATOR_LABEL)
     }
 
+    /// Which error to answer when reading the calling user from Appwrite fails.
+    /// An unknown user ID (for example a call from the console) is not an operator,
+    /// so it gets 403 and not a server error (500).
+    pub fn user_lookup_error(status: u16) -> CreateError {
+        if status == 404 {
+            CreateError::NotAnOperator
+        } else {
+            CreateError::ServerError
+        }
+    }
+
     /// Reads and checks the request (size, shape, ID, name).
     pub fn read_request(text: &str) -> Result<Request, CreateError> {
         if text.len() > MAX_REQUEST_BYTES {
@@ -115,6 +126,14 @@ pub mod logic {
             assert!(is_operator(&["x".into(), "operator".into()]));
             assert!(!is_operator(&["Operator".into(), "operator2".into()]));
             assert!(!is_operator(&[]));
+        }
+
+        #[test]
+        fn unknown_user_is_not_an_operator_not_a_server_error() {
+            assert_eq!(user_lookup_error(404), CreateError::NotAnOperator);
+            assert_eq!(user_lookup_error(404).status(), 403);
+            assert_eq!(user_lookup_error(500), CreateError::ServerError);
+            assert_eq!(user_lookup_error(401), CreateError::ServerError);
         }
 
         #[test]
@@ -176,12 +195,15 @@ pub(crate) async fn handle(context: &Context) -> Result<Value, CreateError> {
         .set_key(key);
 
     let account = Users::new(&client).get(user).await.map_err(|e| {
-        context.error(format!(
-            "Read user: {} ({})",
-            e.get_message(),
-            e.status_code()
-        ));
-        CreateError::ServerError
+        let error = logic::user_lookup_error(e.status_code());
+        if error == CreateError::ServerError {
+            context.error(format!(
+                "Read user: {} ({})",
+                e.get_message(),
+                e.status_code()
+            ));
+        }
+        error
     })?;
     if !logic::is_operator(account.labels()) {
         return Err(CreateError::NotAnOperator);

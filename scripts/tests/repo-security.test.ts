@@ -213,15 +213,18 @@ test("app: no dangerous constructs in the code", () => {
 });
 
 test("app: security headers are set and the technology is not given away", () => {
-  // The fixed headers are in src/lib/security.ts (with their own test there); the CSP with a
-  // nonce is set by src/proxy.ts (issue #61). next.config.ts must use both.
+  // The fixed headers are in next.config.ts (with their own test in app/tests/), the CSP with a
+  // nonce is set by src/proxy.ts (issue #61).
   const config = read("app/next.config.ts");
-  for (const k of ["fixedHeaders(", "poweredByHeader: false"]) {
+  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security",
+    "fixedHeaders(", "poweredByHeader: false"]) {
     assert.ok(config.includes(k), `next.config.ts: ${k} is missing`);
   }
+  // Appwrite Sites starts the server without `src/`: a local import in next.config.ts makes it
+  // crash (502, 15 Dec 2026). Import packages only.
+  assert.ok(!/from\s+["']\.{1,2}\//.test(config), "next.config.ts must not import local files");
   const security = read("app/src/lib/security.ts");
-  for (const k of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security",
-    "frame-ancestors 'none'", "object-src 'none'", "connect-src 'self'"]) {
+  for (const k of ["frame-ancestors 'none'", "object-src 'none'", "connect-src 'self'"]) {
     assert.ok(security.includes(k), `src/lib/security.ts: ${k} is missing`);
   }
   assert.ok(!/script-src[^"`]*'unsafe-inline'/.test(security), "CSP: inline scripts must not be allowed");

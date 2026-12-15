@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# A new push to the same branch cancels the older check that is no longer needed (saves run time).
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   core:
     runs-on: ubuntu-latest
@@ -44,3 +49,38 @@ jobs:
         run: npm install --global bun@1.4.4
       - name: All checks of the app (the same script as locally, issue #56)
         run: bun scripts/check.ts --part=app
+
+  dependencies:
+    # Known security holes (severity "high" and "critical") in the app packages.
+    # Uses the npm database through the official registry (registry.npmjs.org); the packages
+    # themselves come exactly from bun.lock. If it fails, check or update the package rather than work around it.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun (official npm package, fixed version)
+        run: npm install --global bun@1.4.4
+      - name: Look for known security holes in app packages
+        run: bun audit --audit-level=high
+
+  approval:
+    # Summary check for the branch protection: passes only if ALL jobs above have passed.
+    # Add new check jobs here under "needs" (a test in scripts/tests/ reminds you).
+    if: always()
+    needs: [core, app, dependencies]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks must have passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then
+              echo "::error::At least one check did not pass – no approval."
+              exit 1
+            fi
+          done
+          echo "All checks passed – approval given."
