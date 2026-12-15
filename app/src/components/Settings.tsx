@@ -1,169 +1,169 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Einstellungen oben rechts: Schriften, Farben, Logo und verfügbare Sprachen.
-// Die Anzeigesprache wird NICHT hier gewählt, sie folgt automatisch den Browser-Einstellungen.
-// Gespeichert wird auf diesem Gerät; mit Recht auch für die ganze Einrichtung (siehe lib/einstellungen.ts).
+// Settings at the top right: fonts, colors, logo and offered languages.
+// The display language is NOT chosen here; it follows the browser settings automatically.
+// Saved on this device; with permission also for the whole organization (see lib/settings.ts).
 
 "use client";
 
 import { type ChangeEvent, useEffect, useState } from "react";
+import { type CoreMessage, loadCore } from "../lib/core";
+import { errorText } from "../lib/error-texts";
 import {
-  type Einstellungen as EinstellungenDaten,
-  type Farbsatz,
+  type ColorSet,
+  DEFAULT_SETTINGS,
+  FONTS,
+  type FontId,
   MAX_LOGO_BYTES,
-  SCHRIFTEN,
-  type Schrift,
-  STANDARD,
-  VORLAGEN,
-  leseEinstellungen,
-} from "../lib/einstellungen";
-import { fehlertext } from "../lib/fehlertexte";
-import { ladeKern, type Meldung } from "../lib/kern";
-import type { Texte } from "../lib/texte";
+  PRESETS,
+  readSettings,
+  type Settings as SettingsData,
+} from "../lib/settings";
+import type { Texts } from "../lib/texts";
 
-interface Eigenschaften {
-  texte: Texte;
-  einst: EinstellungenDaten;
-  onAendern: (neu: EinstellungenDaten) => void;
-  /** Alle Sprachen der Einrichtung. */
-  sprachen: string[];
-  /** Aktuell angezeigte Sprache. */
-  sprache: string;
-  browserSprachen: string[];
-  /** Nur mit Recht: speichert für die ganze Einrichtung; liefert eine Meldung zum Anzeigen. */
-  onFuerAlle?: () => Promise<string>;
+interface Props {
+  texts: Texts;
+  settings: SettingsData;
+  onChange: (changed: SettingsData) => void;
+  /** All languages of the organization. */
+  languages: string[];
+  /** Language shown right now. */
+  language: string;
+  browserLanguages: string[];
+  /** Only with permission: saves for the whole organization; returns a message to show. */
+  onSaveForEveryone?: () => Promise<string>;
 }
 
-export default function Einstellungen({ texte, einst, onAendern, sprachen, sprache, browserSprachen, onFuerAlle }: Eigenschaften) {
-  const [offen, setOffen] = useState(false);
-  const [fehler, setFehler] = useState("");
-  const [alleMeldung, setAlleMeldung] = useState("");
-  // Kontrastprüfung mit dem Rust-Kern (dieselbe Regel wie später auf dem Server).
-  const [befunde, setBefunde] = useState<Meldung[]>([]);
-  const { text, hintergrund, akzent } = einst.farben;
+export default function Settings({ texts, settings, onChange, languages, language, browserLanguages, onSaveForEveryone }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [logoError, setLogoError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
+  // Contrast check with the Rust core (the same rule as on the server).
+  const [findings, setFindings] = useState<CoreMessage[]>([]);
+  const { text, background, accent } = settings.colors;
   useEffect(() => {
-    if (!offen) return;
-    let aktuell = true;
-    ladeKern()
-      .then((kern) => aktuell && setBefunde(kern.pruefeFarben({ text, hintergrund, akzent })))
-      .catch(() => aktuell && setBefunde([])); // ohne Kern keine Warnung – die Farben bleiben nutzbar
+    if (!isOpen) return;
+    let isCurrent = true;
+    loadCore()
+      .then((core) => isCurrent && setFindings(core.checkColors({ text, background, accent })))
+      .catch(() => isCurrent && setFindings([])); // without the core no warning – the colors stay usable
     return () => {
-      aktuell = false;
+      isCurrent = false;
     };
-  }, [offen, text, hintergrund, akzent]);
+  }, [isOpen, text, background, accent]);
 
-  const setzeFarbe = (schluessel: keyof Farbsatz, wert: string) => onAendern({ ...einst, farben: { ...einst.farben, [schluessel]: wert } });
-  const waehleVorlage = (v: Farbsatz) => onAendern({ ...einst, farben: { akzent: v.akzent, hintergrund: v.hintergrund, linien: v.linien, text: v.text } });
+  const setColor = (key: keyof ColorSet, value: string) => onChange({ ...settings, colors: { ...settings.colors, [key]: value } });
+  const choosePreset = (p: ColorSet) => onChange({ ...settings, colors: { accent: p.accent, background: p.background, lines: p.lines, text: p.text } });
 
-  const beiLogo = (e: ChangeEvent<HTMLInputElement>) => {
-    const datei = e.target.files?.[0];
+  const onLogo = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     e.target.value = "";
-    if (!datei) return;
-    setFehler("");
-    if (datei.size > MAX_LOGO_BYTES) return setFehler(texte.logoZuGross);
-    const leser = new FileReader();
-    leser.onload = () => {
-      // Prüfung wie beim Laden: nur echte PNG/JPG/WebP/SVG-Daten werden angenommen.
-      const geprueft = leseEinstellungen(JSON.stringify({ logo: String(leser.result) }));
-      if (!geprueft.logo) return setFehler(texte.logoUngueltig);
-      onAendern({ ...einst, logo: geprueft.logo });
+    if (!file) return;
+    setLogoError("");
+    if (file.size > MAX_LOGO_BYTES) return setLogoError(texts.logoTooLarge);
+    const reader = new FileReader();
+    reader.onload = () => {
+      // Checked like when loading: only real PNG/JPG/WebP/SVG data is accepted.
+      const checked = readSettings(JSON.stringify({ logo: String(reader.result) }));
+      if (!checked.logo) return setLogoError(texts.logoInvalid);
+      onChange({ ...settings, logo: checked.logo });
     };
-    leser.readAsDataURL(datei);
+    reader.readAsDataURL(file);
   };
 
-  // Ist „sprachen“ null, sind alle Sprachen der Einrichtung angeboten.
-  const angeboten = einst.sprachen ?? sprachen;
-  const schalteSprache = (s: string) => {
-    const neu = angeboten.includes(s) ? angeboten.filter((x) => x !== s) : [...angeboten, s];
-    if (neu.length === 0) return; // mindestens eine Sprache bleibt
-    onAendern({ ...einst, sprachen: neu });
+  // If `languages` is null, all languages of the organization are offered.
+  const offered = settings.languages ?? languages;
+  const toggleLanguage = (l: string) => {
+    const changed = offered.includes(l) ? offered.filter((x) => x !== l) : [...offered, l];
+    if (changed.length === 0) return; // at least one language stays
+    onChange({ ...settings, languages: changed });
   };
 
   return (
-    <div className="einst-box" data-keinzug>
-      <button type="button" className={`rund-knopf${offen ? " an" : ""}`} aria-expanded={offen} aria-label={texte.einstellungen} title={texte.einstellungen} onClick={() => setOffen(!offen)}>
+    <div className="settings-box" data-no-drag>
+      <button type="button" className={`round-button${isOpen ? " active" : ""}`} aria-expanded={isOpen} aria-label={texts.settings} title={texts.settings} onClick={() => setIsOpen(!isOpen)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="3.2" />
           <path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5" />
         </svg>
       </button>
-      {offen && (
-        <div className="einst-fenster" role="dialog" aria-label={texte.einstellungen}>
-          <button type="button" className="detail-zu" onClick={() => setOffen(false)} aria-label={texte.schliessenFenster}>×</button>
-          <h2>{texte.einstellungen}</h2>
+      {isOpen && (
+        <div className="settings-window" role="dialog" aria-label={texts.settings}>
+          <button type="button" className="close-button" onClick={() => setIsOpen(false)} aria-label={texts.closeWindow}>×</button>
+          <h2>{texts.settings}</h2>
 
           <section>
-            <h3>{texte.schrift}</h3>
-            <label>{texte.schriftTitel}
-              <select value={einst.schriftTitel} onChange={(e) => onAendern({ ...einst, schriftTitel: e.target.value as Schrift })}>
-                {Object.entries(SCHRIFTEN).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+            <h3>{texts.fonts}</h3>
+            <label>{texts.titleFont}
+              <select value={settings.title_font} onChange={(e) => onChange({ ...settings, title_font: e.target.value as FontId })}>
+                {Object.entries(FONTS).map(([id, font]) => <option key={id} value={id}>{font.name}</option>)}
               </select>
             </label>
-            <label>{texte.schriftNamen}
-              <select value={einst.schriftNamen} onChange={(e) => onAendern({ ...einst, schriftNamen: e.target.value as Schrift })}>
-                {Object.entries(SCHRIFTEN).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+            <label>{texts.nameFont}
+              <select value={settings.name_font} onChange={(e) => onChange({ ...settings, name_font: e.target.value as FontId })}>
+                {Object.entries(FONTS).map(([id, font]) => <option key={id} value={id}>{font.name}</option>)}
               </select>
             </label>
           </section>
 
           <section>
-            <h3>{texte.farben}</h3>
-            <div className="vorlagen" role="group" aria-label={texte.vorlagen}>
-              {Object.entries(VORLAGEN).map(([k, v]) => (
-                <button key={k} type="button" className="vorlage" onClick={() => waehleVorlage(v)} title={v.name} style={{ background: v.hintergrund, color: v.text, borderColor: v.akzent }}>
-                  <span className="punkt" style={{ background: v.akzent }} aria-hidden="true" />{v.name}
+            <h3>{texts.colors}</h3>
+            <div className="presets" role="group" aria-label={texts.presets}>
+              {Object.entries(PRESETS).map(([id, p]) => (
+                <button key={id} type="button" className="preset" onClick={() => choosePreset(p)} title={p.name} style={{ background: p.background, color: p.text, borderColor: p.accent }}>
+                  <span className="dot" style={{ background: p.accent }} aria-hidden="true" />{p.name}
                 </button>
               ))}
             </div>
-            <div className="farbfelder">
-              {([["akzent", texte.akzent], ["hintergrund", texte.hintergrund], ["linien", texte.linien], ["text", texte.textfarbe]] as [keyof Farbsatz, string][]).map(([k, name]) => (
-                <label key={k} className="farbe">
-                  <input type="color" value={einst.farben[k]} onChange={(e) => setzeFarbe(k, e.target.value)} />
+            <div className="color-fields">
+              {([["accent", texts.accent], ["background", texts.background], ["lines", texts.lines], ["text", texts.textColor]] as [keyof ColorSet, string][]).map(([key, name]) => (
+                <label key={key} className="color-field">
+                  <input type="color" value={settings.colors[key]} onChange={(e) => setColor(key, e.target.value)} />
                   {name}
                 </label>
               ))}
             </div>
-            {befunde.length > 0 && (
-              <ul className="klein kontrastwarnung" role="status">
-                {befunde.map((b, i) => <li key={i}>{fehlertext(b, sprache)}</li>)}
+            {findings.length > 0 && (
+              <ul className="small contrast-warning" role="status">
+                {findings.map((f, i) => <li key={i}>{errorText(f, language)}</li>)}
               </ul>
             )}
           </section>
 
           <section>
-            <h3>{texte.logo}</h3>
-            <div className="logo-zeile">
-              {einst.logo && <img src={einst.logo} alt="" className="logo-vorschau" />}
-              <label className="textknopf datei">
-                {texte.logoWaehlen}
-                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={beiLogo} />
+            <h3>{texts.logo}</h3>
+            <div className="logo-row">
+              {settings.logo && <img src={settings.logo} alt="" className="logo-preview" />}
+              <label className="text-button file-button">
+                {texts.chooseLogo}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} />
               </label>
-              {einst.logo && <button type="button" className="textknopf" onClick={() => onAendern({ ...einst, logo: null })}>{texte.logoEntfernen}</button>}
+              {settings.logo && <button type="button" className="text-button" onClick={() => onChange({ ...settings, logo: null })}>{texts.removeLogo}</button>}
             </div>
-            <p className="klein" role={fehler ? "alert" : undefined}>{fehler || texte.logoHinweis}</p>
+            <p className="small" role={logoError ? "alert" : undefined}>{logoError || texts.logoHint}</p>
           </section>
 
           <section>
-            <h3>{texte.sprachenVerfuegbar}</h3>
-            <div className="sprachliste">
-              {sprachen.map((s) => (
-                <label key={s} className="haken">
-                  <input type="checkbox" checked={angeboten.includes(s)} onChange={() => schalteSprache(s)} />
-                  {s.toUpperCase()}
-                  {s === sprache && <em> · {texte.angezeigt}</em>}
+            <h3>{texts.availableLanguages}</h3>
+            <div className="language-list">
+              {languages.map((l) => (
+                <label key={l} className="checkbox">
+                  <input type="checkbox" checked={offered.includes(l)} onChange={() => toggleLanguage(l)} />
+                  {l.toUpperCase()}
+                  {l === language && <em> · {texts.shown}</em>}
                 </label>
               ))}
             </div>
-            <p className="klein">{texte.sprachenHinweis} {texte.browserSprache}: {(browserSprachen[0] ?? "–").toLowerCase()}.</p>
+            <p className="small">{texts.languagesHint} {texts.browserLanguage}: {(browserLanguages[0] ?? "–").toLowerCase()}.</p>
           </section>
 
-          <button type="button" className="textknopf" onClick={() => onAendern({ ...STANDARD })}>{texte.einstellungenZurueck}</button>
-          {onFuerAlle && (
-            <button type="button" className="textknopf" onClick={async () => setAlleMeldung(await onFuerAlle())}>{texte.fuerAlleSpeichern}</button>
+          <button type="button" className="text-button" onClick={() => onChange({ ...DEFAULT_SETTINGS })}>{texts.resetSettings}</button>
+          {onSaveForEveryone && (
+            <button type="button" className="text-button" onClick={async () => setSaveMessage(await onSaveForEveryone())}>{texts.saveForEveryone}</button>
           )}
-          {alleMeldung && <p className="klein" role="status">{alleMeldung}</p>}
-          <p className="klein">{texte.einstellungenHinweis}</p>
+          {saveMessage && <p className="small" role="status">{saveMessage}</p>}
+          <p className="small">{texts.settingsHint}</p>
         </div>
       )}
     </div>

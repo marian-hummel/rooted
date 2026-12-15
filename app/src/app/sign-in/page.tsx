@@ -1,15 +1,16 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Anmeldeseite (E-Mail und Passwort). Konten legt der Betreiber bzw. die Leitung in Appwrite an.
+// Sign-in page (email and password). Accounts are created in Appwrite by the operator or
+// the leadership.
 
-import AnmeldeFormular from "./Formular";
+import SignInForm from "./SignInForm";
 
-export default function Seite() {
+export default function SignInPage() {
   return (
-    <main className="seite">
+    <main className="page">
       <h1>rooted</h1>
-      <AnmeldeFormular />
+      <SignInForm />
     </main>
   );
 }

@@ -1,23 +1,23 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Eine Karte im Organigramm: oben das runde Bild, dann der Name, dann die Position in
-// Klammern, darunter die frei definierten Symbole. Die Abteilung zeigt sich als farbiger
-// Ring, eine Markierung („neu“, „gesucht“ …) als farbiges Schild.
+// One card in the org chart: the round picture at the top, then the name, then the position
+// in brackets, below that the freely defined symbols. The department shows as a colored
+// ring, a marker ("new", "wanted" …) as a colored badge.
 //
-// Klick auf eine Leitung: alles Unterstellte ein-/ausklappen. Das „i“ öffnet die Details
-// (Aufgaben, Symbole). Im Bearbeitungsmodus wählt der Klick die Stelle zum Bearbeiten, und
-// das „+“ darüber fügt eine Unterstellte Stelle hinzu (Unterstellte stehen ja oberhalb).
-// Bei einer Suche werden Treffer hervorgehoben, alles andere tritt zurück.
+// Click on a leader: collapse/expand everything below. The "i" opens the details (tasks,
+// symbols). In edit mode a click selects the position for editing, and the "+" above it adds
+// a position below this one (positions below stand above, after all).
+// During a search, matches are highlighted and everything else steps back.
 
 import { memo } from "react";
-import { fmt, type Texte } from "../lib/texte";
-import type { Knoten } from "../lib/typen";
+import { insertNumber, type Texts } from "../lib/texts";
+import type { TreeNode } from "../lib/types";
 import Avatar from "./Avatar";
-import { Zeichen } from "./Zeichen";
+import { Icon } from "./Icons";
 
 function Silhouette() {
-  // Platzhalter für unbesetzte Stellen: neutrale Silhouette.
+  // Placeholder for vacant positions: neutral silhouette.
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <circle cx="50" cy="50" r="50" fill="#505257" />
@@ -27,90 +27,90 @@ function Silhouette() {
   );
 }
 
-/** Was jede Karte vom Baum mitbekommt (unabhängig von der einzelnen Stelle). */
-export interface KartenAktionen {
-  texte: Texte;
-  bearbeiten: boolean;
-  onKlick: (id: string) => void;
-  onZaehler: (id: string) => void;
+/** What every card gets from the tree (independent of the single position). */
+export interface CardActions {
+  texts: Texts;
+  isEditing: boolean;
+  onClick: (id: string) => void;
+  onCounter: (id: string) => void;
   onDetails: (id: string) => void;
-  onPlus: (elternId: string | null) => void;
+  onPlus: (parentId: string | null) => void;
 }
 
-interface Eigenschaften extends KartenAktionen {
-  knoten: Knoten;
-  zugeklappt: boolean;
-  /** Hervorhebung bei einer Suche. */
-  markiert: "treffer" | "gedimmt" | null;
-  gewaehlt: boolean;
+interface Props extends CardActions {
+  node: TreeNode;
+  isCollapsed: boolean;
+  /** Highlight during a search. */
+  highlight: "match" | "dimmed" | null;
+  isSelected: boolean;
 }
 
-function Personenkarte({ knoten, zugeklappt, markiert, gewaehlt, bearbeiten, onKlick, onZaehler, onDetails, onPlus, texte }: Eigenschaften) {
-  const [erste, ...weitere] = knoten.personen;
-  const leer = !erste;
-  const hatUnterstellte = knoten.kinder.length > 0;
-  const kurzinfo = knoten.aufgaben.length > 0 ? knoten.aufgaben.join(" · ") : undefined;
-  const beschriftung = `${erste ? `${erste.vorname} ${erste.nachname}` : texte.unbesetzt}, ${knoten.titel}`;
-  const klassen = ["karte", leer && "unbesetzt", markiert, gewaehlt && "gewaehlt"].filter(Boolean).join(" ");
+function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onClick, onCounter, onDetails, onPlus, texts }: Props) {
+  const [first, ...others] = node.people;
+  const isVacant = !first;
+  const hasReports = node.children.length > 0;
+  const tasksSummary = node.tasks.length > 0 ? node.tasks.join(" · ") : undefined;
+  const label = `${first ? `${first.firstName} ${first.lastName}` : texts.vacant}, ${node.title}`;
+  const classes = ["card", isVacant && "vacant", highlight, isSelected && "selected"].filter(Boolean).join(" ");
 
   return (
-    <div className={klassen} data-karte data-id={knoten.id}>
-      {bearbeiten && (
-        <button type="button" className="plus" aria-label={`${texte.neueStelleUnter}: ${knoten.titel}`} title={texte.neueStelleUnter} onClick={() => onPlus(knoten.id)}>
+    <div className={classes} data-card data-id={node.id}>
+      {isEditing && (
+        <button type="button" className="plus" aria-label={`${texts.addPositionAbove}: ${node.title}`} title={texts.addPositionAbove} onClick={() => onPlus(node.id)}>
           +
         </button>
       )}
       <button
         type="button"
-        className="karte-knopf"
-        title={kurzinfo}
-        aria-label={beschriftung}
-        aria-expanded={!bearbeiten && hatUnterstellte ? !zugeklappt : undefined}
-        aria-pressed={bearbeiten ? gewaehlt : undefined}
-        onClick={() => onKlick(knoten.id)}
+        className="card-button"
+        title={tasksSummary}
+        aria-label={label}
+        aria-expanded={!isEditing && hasReports ? !isCollapsed : undefined}
+        aria-pressed={isEditing ? isSelected : undefined}
+        onClick={() => onClick(node.id)}
       >
-        <span className="bild" style={{ "--ring": knoten.farbe }}>
-          {erste ? <Avatar id={erste.id} /> : <Silhouette />}
+        <span className="photo" style={{ "--ring": node.color }}>
+          {first ? <Avatar id={first.id} /> : <Silhouette />}
         </span>
-        {knoten.markierung && (
-          <span className="tag" style={{ background: knoten.markierung.farbe }}>
-            {knoten.markierung.text}
+        {node.marker && (
+          <span className="tag" style={{ background: node.marker.color }}>
+            {node.marker.text}
           </span>
         )}
-        {!erste ? (
-          <span className="name leise">{texte.unbesetzt}</span>
+        {!first ? (
+          <span className="name muted">{texts.vacant}</span>
         ) : (
           <span className="name">
-            {erste.vorname}
+            {first.firstName}
             <br />
-            {erste.nachname}
-            {weitere.length > 0 && <span className="mehr"> +{weitere.length}</span>}
+            {first.lastName}
+            {others.length > 0 && <span className="more"> +{others.length}</span>}
           </span>
         )}
-        {knoten.titel && <span className="position">({knoten.titel})</span>}
+        {node.title && <span className="position">({node.title})</span>}
       </button>
-      {hatUnterstellte && (
-        <button type="button" className="zaehler" onClick={() => onZaehler(knoten.id)} aria-label={fmt(texte.unterstellte, knoten.anzahlUnterstellte)} title={fmt(texte.unterstellte, knoten.anzahlUnterstellte)}>
-          {zugeklappt ? `+${knoten.anzahlUnterstellte}` : "−"}
+      {hasReports && (
+        <button type="button" className="counter" onClick={() => onCounter(node.id)} aria-label={insertNumber(texts.reportsCount, node.countBelow)} title={insertNumber(texts.reportsCount, node.countBelow)}>
+          {isCollapsed ? `+${node.countBelow}` : "−"}
         </button>
       )}
-      {knoten.symbole.length > 0 && (
-        // span statt ul/li: Die Linien-Regeln des Baums gelten für alle Listenelemente im Baum.
-        <span className="symbole" role="list">
-          {knoten.symbole.map((y) => (
-            <span key={y.id} role="listitem" className="sym" data-tip={y.text} tabIndex={0} aria-label={y.text} style={{ color: y.farbe }}>
-              <Zeichen pfad={y.pfad} />
+      {node.symbols.length > 0 && (
+        // span instead of ul/li: the line rules of the tree apply to all list items in the tree.
+        <span className="symbols" role="list">
+          {node.symbols.map((y) => (
+            <span key={y.id} role="listitem" className="symbol" data-tip={y.text} tabIndex={0} aria-label={y.text} style={{ color: y.color }}>
+              <Icon path={y.path} />
             </span>
           ))}
         </span>
       )}
-      <button type="button" className="info" aria-label={`${texte.details}: ${knoten.titel}`} onClick={() => onDetails(knoten.id)}>
+      <button type="button" className="info" aria-label={`${texts.details}: ${node.title}`} onClick={() => onDetails(node.id)}>
         i
       </button>
     </div>
   );
 }
 
-// memo: Beim Zoomen und Verschieben ändert sich nichts an den Daten – so bleiben auch
-// große Organigramme flüssig, weil die Karten nicht neu gezeichnet werden.
-export default memo(Personenkarte);
+// memo: zooming and panning do not change the data – so large org charts stay smooth,
+// because the cards are not drawn again.
+export default memo(PersonCard);

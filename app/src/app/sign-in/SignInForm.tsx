@@ -1,25 +1,27 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+//
+// The labels in this form are shown to users (German UI text).
 
 "use client";
 
 import { useActionState } from "react";
-import { anmelden } from "./aktionen";
+import { signIn } from "./actions";
 
-export default function AnmeldeFormular() {
-  const [zustand, aktion, laeuft] = useActionState(anmelden, { fehler: null });
+export default function SignInForm() {
+  const [state, action, isPending] = useActionState(signIn, { error: null });
   return (
-    <form action={aktion} className="hinweis anmeldung">
+    <form action={action} className="notice sign-in-form">
       <label>
         E-Mail
         <input name="email" type="email" autoComplete="username" required maxLength={320} />
       </label>
       <label>
         Passwort
-        <input name="passwort" type="password" autoComplete="current-password" required maxLength={256} />
+        <input name="password" type="password" autoComplete="current-password" required maxLength={256} />
       </label>
-      {zustand.fehler && <p role="alert">{zustand.fehler}</p>}
-      <button type="submit" disabled={laeuft}>Anmelden</button>
+      {state.error && <p role="alert">{state.error}</p>}
+      <button type="submit" disabled={isPending}>Anmelden</button>
       <p><a href="/">Zurück zum Organigramm</a></p>
     </form>
   );

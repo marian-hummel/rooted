@@ -1,52 +1,56 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Server-Aktion „Speichern“: ruft die Appwrite-Function `aenderungen` mit der Sitzung des
-// angemeldeten Nutzers auf. Verbindlich prüft die Function (Rechte, Regeln); die App sendet nur.
+// Server action "Save": calls the Appwrite Function `changes` with the session of the
+// signed-in user. The Function has the final say (permissions, rules); the app only sends.
 
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { leseKonfig } from "../lib/konfig";
-import { COOKIE_NAME } from "../lib/sitzung";
-import type { Speicheranfrage } from "../lib/speichern";
+import { readConfig } from "../lib/config";
+import type { CoreMessage } from "../lib/core";
+import type { SaveRequest } from "../lib/save";
+import { COOKIE_NAME } from "../lib/session";
 
-export interface SpeicherErgebnis {
+/** Upper limit for the request body (characters). */
+const MAX_BODY_LENGTH = 200_000;
+
+export interface SaveResult {
   ok: boolean;
-  /** Meldungen des Kerns zu abgelehnten Änderungen (Codes, siehe fehlertexte.ts). */
-  abgelehnt: { code: string; wert?: unknown }[];
-  /** Kurzer Fehlercode, wenn die ganze Anfrage scheiterte. */
-  fehler?: string;
+  /** Messages of the core about rejected changes (codes, see error-texts.ts). */
+  rejected: CoreMessage[];
+  /** Short error code if the whole request failed. */
+  error?: string;
 }
 
-export async function speichereAenderungen(anfrage: Speicheranfrage): Promise<SpeicherErgebnis> {
-  const geheimnis = (await cookies()).get(COOKIE_NAME)?.value;
-  if (!geheimnis) return { ok: false, abgelehnt: [], fehler: "nicht_angemeldet" };
-  let konf;
+export async function saveChanges(request: SaveRequest): Promise<SaveResult> {
+  const secret = (await cookies()).get(COOKIE_NAME)?.value;
+  if (!secret) return { ok: false, rejected: [], error: "not_signed_in" };
+  let config;
   try {
-    konf = leseKonfig(await headers());
+    config = readConfig(await headers());
   } catch {
-    return { ok: false, abgelehnt: [], fehler: "server" };
+    return { ok: false, rejected: [], error: "server_error" };
   }
-  // Die Einrichtung ist festgelegt – nie der Angabe aus dem Browser vertrauen.
-  const body = JSON.stringify({ ...anfrage, einrichtung_id: konf.einrichtungId });
-  if (body.length > 200_000) return { ok: false, abgelehnt: [], fehler: "zu_gross" };
+  // The organization is fixed – never trust what the browser says.
+  const body = JSON.stringify({ ...request, organization_id: config.organizationId });
+  if (body.length > MAX_BODY_LENGTH) return { ok: false, rejected: [], error: "request_too_large" };
   try {
-    const antwort = await fetch(`${konf.endpoint}/functions/aenderungen/executions`, {
+    const response = await fetch(`${config.endpoint}/functions/changes/executions`, {
       method: "POST",
-      headers: { "X-Appwrite-Project": konf.projekt, "X-Appwrite-Session": geheimnis, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "X-Appwrite-Project": config.project, "X-Appwrite-Session": secret, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ body, async: false, path: "/", method: "POST" }),
       cache: "no-store",
     });
-    if (antwort.status === 401) return { ok: false, abgelehnt: [], fehler: "nicht_angemeldet" };
-    if (!antwort.ok) return { ok: false, abgelehnt: [], fehler: "server" };
-    const ausfuehrung = (await antwort.json()) as { responseStatusCode?: number; responseBody?: string };
-    const inhalt = JSON.parse(ausfuehrung.responseBody || "{}") as { ergebnisse?: { ok: boolean; grund?: { code: string; wert?: unknown } }[]; fehler?: string | { code?: string } };
-    if ((ausfuehrung.responseStatusCode ?? 500) >= 400) return { ok: false, abgelehnt: [], fehler: typeof inhalt.fehler === "string" ? inhalt.fehler : (inhalt.fehler?.code ?? "server") };
-    const abgelehnt = (inhalt.ergebnisse ?? []).flatMap((e) => (e.ok || !e.grund ? [] : [e.grund]));
-    return { ok: abgelehnt.length === 0, abgelehnt };
+    if (response.status === 401) return { ok: false, rejected: [], error: "not_signed_in" };
+    if (!response.ok) return { ok: false, rejected: [], error: "server_error" };
+    const execution = (await response.json()) as { responseStatusCode?: number; responseBody?: string };
+    const answer = JSON.parse(execution.responseBody || "{}") as { results?: { ok: boolean; reason?: CoreMessage }[]; error?: string | { code?: string } };
+    if ((execution.responseStatusCode ?? 500) >= 400) return { ok: false, rejected: [], error: typeof answer.error === "string" ? answer.error : (answer.error?.code ?? "server_error") };
+    const rejected = (answer.results ?? []).flatMap((r) => (r.ok || !r.reason ? [] : [r.reason]));
+    return { ok: rejected.length === 0, rejected };
   } catch (e) {
-    console.error("Speichern fehlgeschlagen:", e instanceof Error ? e.message : e);
-    return { ok: false, abgelehnt: [], fehler: "server" };
+    console.error("Saving failed:", e instanceof Error ? e.message : e);
+    return { ok: false, rejected: [], error: "server_error" };
   }
 }

@@ -1,271 +1,274 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Die ganze Oberfläche: nur die Arbeitsfläche, darüber schwebend
-//   oben Mitte   Suche mit Filtern        oben rechts  Einstellungen
-//   unten links  Bearbeiten (mit Recht)   unten rechts Legende (ausblendbar)
+// The whole user interface: only the canvas, with floating parts on top
+//   top middle   search with filters      top right     settings
+//   bottom left  edit (with permission)   bottom right  legend (can be hidden)
 //
-// Die Sprache wird nicht umgeschaltet, sondern kommt automatisch aus den
-// Browser-Einstellungen. Der Server schickt die Rohdaten (nur angezeigte Felder), der
-// Baum wird hier im Browser gebaut – so wirken Änderungen und Sprache sofort.
+// The language is not switched by hand; it comes automatically from the browser settings.
+// The server sends the raw data (only displayed fields); the tree is built here in the
+// browser – so changes and language take effect at once.
 
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { aktiveSprachen, baueBaum, sichereFarbe, waehleText } from "../lib/baumdaten";
-import { aendereStelle, fuegeStelleEin, loescheStelle, setzePerson } from "../lib/bearbeiten";
-import { type Einstellungen as EinstellungenDaten, SPEICHER_NAME, STANDARD, alsServerText, alsStil, leseEinstellungen, waehleBrowserSprache } from "../lib/einstellungen";
-import { alleKnoten, elternKarte, suche, vorfahren } from "../lib/suche";
-import { symbolPfad } from "../lib/symbole";
-import { fmt, texteFuer } from "../lib/texte";
-import type { Filter, Organigrammdaten, Steuerung, SymbolAnzeige } from "../lib/typen";
-import { BearbeitenLeiste, StellenEditor } from "./Bearbeiten";
+import { saveAppearance } from "../app/appearance";
+import { saveChanges } from "../app/save";
+import { loadCore } from "../lib/core";
+import { deletePosition, editPosition, insertPosition, setPerson } from "../lib/edit";
+import { errorText } from "../lib/error-texts";
+import { computeChanges } from "../lib/save";
+import { allNodes, ancestors, parentMap, search } from "../lib/search";
+import { DEFAULT_SETTINGS, type Settings as SettingsData, STORAGE_KEY, loadStoredSettings, pickBrowserLanguage, readSettings, toCssVariables, toServerText } from "../lib/settings";
+import { symbolPath } from "../lib/symbols";
+import { insertNumber, textsFor } from "../lib/texts";
+import { activeLanguages, buildTree, pickText, safeColor } from "../lib/tree-data";
+import type { CanvasControl, Filter, OrgChartData, SymbolView } from "../lib/types";
+import Account from "./Account";
 import Detail from "./Detail";
-import Konto from "./Konto";
-import { speichereAenderungen } from "../app/speichern";
-import { speichereErscheinungsbild } from "../app/erscheinungsbild";
-import { berechneAenderungen } from "../lib/speichern";
-import { fehlertext } from "../lib/fehlertexte";
-import { ladeKern } from "../lib/kern";
-import Einstellungen from "./Einstellungen";
-import Legende from "./Legende";
-import Organigramm from "./Organigramm";
-import Suche from "./Suche";
+import { EditToolbar, PositionEditor } from "./EditPanel";
+import Legend from "./Legend";
+import OrgChart from "./OrgChart";
+import Search from "./Search";
+import Settings from "./Settings";
 
-const LEERER_FILTER = (): Filter => ({ text: "", abteilungen: new Set(), markierungen: new Set(), symbole: new Set(), status: "" });
+const emptyFilter = (): Filter => ({ text: "", departments: new Set(), markers: new Set(), symbols: new Set(), status: "" });
 
-interface Eigenschaften {
-  /** Rohdaten vom Server (schon auf die angezeigten Felder reduziert). */
-  daten: Organigrammdaten;
-  /** Sprache, in der der Server die Seite erzeugt hat. */
-  startSprache: string;
-  /** Über ?sprache= fest gewählte Sprache, sonst null. */
-  festgelegt: string | null;
-  testumgebung: boolean;
-  /** Vorschau-Modus der Testumgebung (Entwurf ohne Anmeldung). */
-  darfBearbeiten: boolean;
-  /** Angemeldeter Nutzer: Anzeigename und Rollen im Team der Einrichtung; null = nicht angemeldet. */
-  nutzer: { name: string; rollen: string[] } | null;
-  /** Für die ganze Einrichtung gespeichertes Erscheinungsbild (Text aus `farben_json`) oder null. */
-  einrichtungsStil: string | null;
+/** Short codes from the server action `saveAppearance` that mean "saving failed". */
+const APPEARANCE_FAILURE_CODES = ["server_error", "not_allowed", "request_too_large"];
+
+interface Props {
+  /** Raw data from the server (already reduced to the displayed fields). */
+  data: OrgChartData;
+  /** Language in which the server created the page. */
+  startLanguage: string;
+  /** Language fixed with ?language=, otherwise null. */
+  fixedLanguage: string | null;
+  isTestEnvironment: boolean;
+  /** Preview mode of the test environment (draft without sign-in). */
+  editPreview: boolean;
+  /** Signed-in user: display name and roles in the organization's team; null = not signed in. */
+  user: { name: string; roles: string[] } | null;
+  /** Appearance saved for the whole organization (text from `theme_json`) or null. */
+  organizationTheme: string | null;
 }
 
-export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer, einrichtungsStil }: Eigenschaften) {
-  const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser, bis gespeichert wird
-  const [basis, setBasis] = useState(start); // zuletzt gespeicherter Stand (Vergleich beim Speichern)
-  const [meldung, setMeldung] = useState<string | null>(null);
-  const [speichertGerade, setSpeichertGerade] = useState(false);
-  const [einst, setEinst] = useState<EinstellungenDaten>(STANDARD);
-  const [browserSprachen, setBrowserSprachen] = useState<string[]>([]);
-  const [filter, setFilter] = useState(LEERER_FILTER);
-  const [bearbeiten, setBearbeiten] = useState(false);
-  const [auswahl, setAuswahl] = useState<string | null>(null); // Stelle im Editor
-  const [detailId, setDetailId] = useState<string | null>(null); // Stelle im Detailfenster
-  const [legendeOffen, setLegendeOffen] = useState(false);
-  const [trefferNr, setTrefferNr] = useState(-1);
-  // Der Bearbeiten-Knopf erscheint nur mit dem passenden Recht. Die Regel kommt aus dem Rust-Kern
-  // (dieselbe wie auf dem Server, der beim Speichern verbindlich entscheidet).
-  const [darfStruktur, setDarfStruktur] = useState(false);
-  const [darfAussehen, setDarfAussehen] = useState(false);
-  const rollenSchluessel = nutzer ? nutzer.rollen.join("|") : "";
+export default function OrgChartApp({ data: start, startLanguage, fixedLanguage, isTestEnvironment, editPreview, user, organizationTheme }: Props) {
+  const [data, setData] = useState(start); // draft: changes stay in the browser until saved
+  const [base, setBase] = useState(start); // last saved state (compared when saving)
+  const [message, setMessage] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [settings, setSettings] = useState<SettingsData>(DEFAULT_SETTINGS);
+  const [browserLanguages, setBrowserLanguages] = useState<string[]>([]);
+  const [filter, setFilter] = useState(emptyFilter);
+  const [isEditing, setIsEditing] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null); // position in the editor
+  const [detailId, setDetailId] = useState<string | null>(null); // position in the detail window
+  const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const [matchIndex, setMatchIndex] = useState(-1);
+  // The edit button only appears with the matching permission. The rule comes from the Rust
+  // core (the same as on the server, which decides for real when saving).
+  const [canEditStructure, setCanEditStructure] = useState(false);
+  const [canEditAppearance, setCanEditAppearance] = useState(false);
+  const rolesKey = user ? user.roles.join("|") : "";
   useEffect(() => {
-    if (!nutzer) { setDarfStruktur(false); setDarfAussehen(false); return; }
-    let aktuell = true;
-    ladeKern().then((k) => {
-      const r = k.darf(nutzer.rollen, "stelle_anlegen");
-      const a = k.darf(nutzer.rollen, "erscheinungsbild_aendern");
-      if (!aktuell) return;
-      setDarfStruktur("erlaubt" in r && r.erlaubt);
-      setDarfAussehen("erlaubt" in a && a.erlaubt);
-    }, () => aktuell && (setDarfStruktur(false), setDarfAussehen(false)));
-    return () => { aktuell = false; };
+    if (!user) { setCanEditStructure(false); setCanEditAppearance(false); return; }
+    let isCurrent = true;
+    loadCore().then((core) => {
+      const structure = core.can(user.roles, "create_position");
+      const appearance = core.can(user.roles, "edit_appearance");
+      if (!isCurrent) return;
+      setCanEditStructure("allowed" in structure && structure.allowed);
+      setCanEditAppearance("allowed" in appearance && appearance.allowed);
+    }, () => isCurrent && (setCanEditStructure(false), setCanEditAppearance(false)));
+    return () => { isCurrent = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rollenSchluessel, !!nutzer]);
-  const darfBearbeiten = vorschau || darfStruktur;
-  const steuerung = useRef<Steuerung>(null);
+  }, [rolesKey, !!user]);
+  const canEdit = editPreview || canEditStructure;
+  const canvasControl = useRef<CanvasControl>(null);
 
-  const { liste: aktive, standard } = useMemo(() => aktiveSprachen(daten.einrichtung), [daten.einrichtung]);
+  const { languages: active, defaultLanguage } = useMemo(() => activeLanguages(data.organization), [data.organization]);
 
-  // Gespeicherte Einstellungen und Browsersprache erst im Browser lesen (der Server kennt sie nicht).
+  // Read stored settings and browser language only in the browser (the server does not know them).
   useEffect(() => {
     try {
-      // Gerätespeicher hat Vorrang (Offline-Kopie), sonst gilt das Erscheinungsbild der Einrichtung.
-      setEinst(leseEinstellungen(window.localStorage.getItem(SPEICHER_NAME) ?? einrichtungsStil));
+      // Device storage comes first (offline copy), otherwise the organization's appearance applies.
+      setSettings(readSettings(loadStoredSettings(window.localStorage) ?? organizationTheme));
     } catch {
-      /* Speicher gesperrt: Standard bleibt */
+      /* storage blocked: the default stays */
     }
-    setBrowserSprachen([...(navigator.languages ?? [navigator.language ?? ""])]);
-    // Die Legende startet eingeklappt, damit sie das Organigramm nicht verdeckt.
+    setBrowserLanguages([...(navigator.languages ?? [navigator.language ?? ""])]);
+    // The legend starts collapsed, so that it does not cover the org chart.
   }, []);
 
-  const verfuegbar = useMemo(() => {
-    const gewaehlt = einst.sprachen?.filter((s) => aktive.includes(s)) ?? [];
-    return gewaehlt.length > 0 ? gewaehlt : aktive;
-  }, [einst.sprachen, aktive]);
-  const sprache = useMemo(
-    () => festgelegt && verfuegbar.includes(festgelegt) ? festgelegt : browserSprachen.length ? waehleBrowserSprache(browserSprachen, verfuegbar, standard) : startSprache,
-    [festgelegt, browserSprachen, verfuegbar, standard, startSprache],
+  const available = useMemo(() => {
+    const chosen = settings.languages?.filter((l) => active.includes(l)) ?? [];
+    return chosen.length > 0 ? chosen : active;
+  }, [settings.languages, active]);
+  const language = useMemo(
+    () => fixedLanguage && available.includes(fixedLanguage) ? fixedLanguage : browserLanguages.length ? pickBrowserLanguage(browserLanguages, available, defaultLanguage) : startLanguage,
+    [fixedLanguage, browserLanguages, available, defaultLanguage, startLanguage],
   );
-  const texte = useMemo(() => texteFuer(sprache), [sprache]);
+  const texts = useMemo(() => textsFor(language), [language]);
   useEffect(() => {
-    document.documentElement.lang = sprache;
-  }, [sprache]);
+    document.documentElement.lang = language;
+  }, [language]);
 
-  const fuerAlleSpeichern = async (): Promise<string> => {
-    const r = await speichereErscheinungsbild(alsServerText(einst), sprache);
-    if (r.ok) return texte.fuerAlleGespeichert;
-    if (r.meldung === "nicht_angemeldet") return texte.speichernAnmelden;
-    return ["server", "nicht_erlaubt", "zu_gross"].includes(r.meldung) ? texte.speichernFehler : r.meldung;
+  const saveForEveryone = async (): Promise<string> => {
+    const result = await saveAppearance(toServerText(settings), language);
+    if (result.ok) return texts.savedForEveryone;
+    if (result.message === "not_signed_in") return texts.signInAgain;
+    return APPEARANCE_FAILURE_CODES.includes(result.message) ? texts.saveFailed : result.message;
   };
-  const aendereEinstellungen = (neu: EinstellungenDaten) => {
-    setEinst(neu);
+  const changeSettings = (changed: SettingsData) => {
+    setSettings(changed);
     try {
-      window.localStorage.setItem(SPEICHER_NAME, JSON.stringify(neu));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(changed));
     } catch {
-      /* z. B. privater Modus: gilt dann nur bis zum Neuladen */
+      /* e.g. private mode: then it only lasts until the page is reloaded */
     }
   };
 
-  // ---- Baum, Suche, Treffer ----
-  const baum = useMemo(() => baueBaum(daten, sprache, standard), [daten, sprache, standard]);
-  const wurzelText = useMemo(() => waehleText(daten.einrichtung.wurzel_beschriftung_i18n, sprache, standard) || "Jesus", [daten.einrichtung, sprache, standard]);
-  const knoten = useMemo(() => alleKnoten(baum.wurzeln), [baum]);
-  const eltern = useMemo(() => elternKarte(baum.wurzeln), [baum]);
-  const symbolListe = useMemo(
+  // ---- Tree, search, matches ----
+  const tree = useMemo(() => buildTree(data, language, defaultLanguage), [data, language, defaultLanguage]);
+  const rootLabel = useMemo(() => pickText(data.organization.root_label_i18n, language, defaultLanguage) || "Jesus", [data.organization, language, defaultLanguage]);
+  const nodes = useMemo(() => allNodes(tree.roots), [tree]);
+  const parents = useMemo(() => parentMap(tree.roots), [tree]);
+  const symbolList = useMemo(
     () =>
-      daten.symbole
-        .map((y): SymbolAnzeige => ({
+      data.symbols
+        .map((y): SymbolView => ({
           id: y.$id,
-          text: waehleText(y.bezeichnung_i18n, sprache, standard),
-          pfad: symbolPfad(y),
-          farbe: sichereFarbe(y.farbe, "#4b5563"),
-          reihenfolge: typeof y.reihenfolge === "number" && Number.isFinite(y.reihenfolge) ? y.reihenfolge : 0,
+          text: pickText(y.label_i18n, language, defaultLanguage),
+          path: symbolPath(y),
+          color: safeColor(y.color, "#4b5563"),
+          sortOrder: typeof y.sort_order === "number" && Number.isFinite(y.sort_order) ? y.sort_order : 0,
         }))
-        .sort((a, b) => a.reihenfolge - b.reihenfolge),
-    [daten.symbole, sprache, standard],
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [data.symbols, language, defaultLanguage],
   );
-  const treffer = useMemo(() => suche(knoten, filter), [knoten, filter]);
-  const trefferListe = useMemo(() => (treffer ? [...treffer] : []), [treffer]);
-  const aufklappen = useMemo(() => (treffer ? vorfahren(treffer, eltern) : null), [treffer, eltern]);
-  useEffect(() => setTrefferNr(-1), [treffer]);
+  const matches = useMemo(() => search(nodes, filter), [nodes, filter]);
+  const matchList = useMemo(() => (matches ? [...matches] : []), [matches]);
+  const toExpand = useMemo(() => (matches ? ancestors(matches, parents) : null), [matches, parents]);
+  useEffect(() => setMatchIndex(-1), [matches]);
 
-  const springe = useCallback(
-    (richtung: 1 | -1) => {
-      const nr = (trefferNr + richtung + trefferListe.length) % trefferListe.length;
-      const ziel = trefferListe[nr];
-      if (ziel === undefined) return; // keine Treffer
-      setTrefferNr(nr);
-      steuerung.current?.zeigeKarte(ziel);
+  const jumpToMatch = useCallback(
+    (direction: 1 | -1) => {
+      const index = (matchIndex + direction + matchList.length) % matchList.length;
+      const target = matchList[index];
+      if (target === undefined) return; // no matches
+      setMatchIndex(index);
+      canvasControl.current?.showCard(target);
     },
-    [trefferListe, trefferNr],
+    [matchList, matchIndex],
   );
 
-  // ---- Karten, Details, Bearbeiten ----
-  const beiKarte = useCallback((id: string) => setAuswahl(id), []);
-  const beiDetails = useCallback((id: string) => setDetailId(id), []);
-  const zeigeNeue = (id: string, elternId: string | null) => {
-    setAuswahl(id);
-    steuerung.current?.oeffne(elternId ? [elternId] : []);
-    steuerung.current?.zeigeKarte(id);
+  // ---- Cards, details, editing ----
+  const onCard = useCallback((id: string) => setSelectedId(id), []);
+  const onDetails = useCallback((id: string) => setDetailId(id), []);
+  const showNewPosition = (id: string, parentId: string | null) => {
+    setSelectedId(id);
+    canvasControl.current?.expand(parentId ? [parentId] : []);
+    canvasControl.current?.showCard(id);
   };
-  const datenRef = useRef(daten);
-  datenRef.current = daten;
-  const beiPlus = useCallback(
-    (elternId: string | null) => {
-      const { daten: neu, id } = fuegeStelleEin(datenRef.current, { elternId, sprache, titel: texte.neueStelleTitel });
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const onPlus = useCallback(
+    (parentId: string | null) => {
+      const { data: changed, id } = insertPosition(dataRef.current, { parentId, language, title: texts.newPositionTitle });
       if (!id) return;
-      setDaten(neu);
-      setTimeout(() => zeigeNeue(id, elternId), 0);
+      setData(changed);
+      setTimeout(() => showNewPosition(id, parentId), 0);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sprache, texte.neueStelleTitel],
+    [language, texts.newPositionTitle],
   );
 
-  const gewaehlt = auswahl ? knoten.get(auswahl) : null;
-  const gewaehlteStelle = auswahl ? daten.stellen.find((s) => s.$id === auswahl) : null;
-  const detail = !bearbeiten && detailId ? knoten.get(detailId) : null;
+  const selectedNode = selectedId ? nodes.get(selectedId) : null;
+  const selectedPosition = selectedId ? data.positions.find((s) => s.$id === selectedId) : null;
+  const detailNode = !isEditing && detailId ? nodes.get(detailId) : null;
 
-  const startBearbeiten = () => { setBearbeiten(true); setDetailId(null); };
-  const endeBearbeiten = () => { setBearbeiten(false); setAuswahl(null); };
-  const verwerfen = () => { setDaten(basis); setAuswahl(null); setMeldung(null); };
-  const speichern = async () => {
-    setSpeichertGerade(true);
-    setMeldung(null);
+  const startEditing = () => { setIsEditing(true); setDetailId(null); };
+  const finishEditing = () => { setIsEditing(false); setSelectedId(null); };
+  const discardDraft = () => { setData(base); setSelectedId(null); setMessage(null); };
+  const save = async () => {
+    setIsSaving(true);
+    setMessage(null);
     try {
-      const anfrage = berechneAenderungen(basis, daten);
-      if (anfrage.aenderungen.length === 0) { setMeldung(texte.gespeichert); return; }
-      const r = await speichereAenderungen(anfrage);
-      if (r.ok) { setBasis(daten); setMeldung(texte.gespeichert); }
-      else if (r.abgelehnt[0]) setMeldung(fehlertext(r.abgelehnt[0], sprache));
-      else setMeldung(r.fehler === "nicht_angemeldet" ? texte.speichernAnmelden : texte.speichernFehler);
+      const request = computeChanges(base, data);
+      if (request.changes.length === 0) { setMessage(texts.saved); return; }
+      const result = await saveChanges(request);
+      if (result.ok) { setBase(data); setMessage(texts.saved); }
+      else if (result.rejected[0]) setMessage(errorText(result.rejected[0], language));
+      else setMessage(result.error === "not_signed_in" ? texts.signInAgain : texts.saveFailed);
     } catch {
-      setMeldung(texte.speichernFehler);
+      setMessage(texts.saveFailed);
     } finally {
-      setSpeichertGerade(false);
+      setIsSaving(false);
     }
   };
 
   return (
-    <main className="buehne" style={alsStil(einst)}>
-      <Organigramm
-        wurzeln={baum.wurzeln}
-        wurzelText={wurzelText}
-        texte={texte}
-        treffer={treffer}
-        aufklappen={aufklappen}
-        bearbeiten={bearbeiten}
-        gewaehlt={auswahl}
-        onKarte={beiKarte}
-        onDetails={beiDetails}
-        onPlus={beiPlus}
-        steuerung={steuerung}
+    <main className="stage" style={toCssVariables(settings)}>
+      <OrgChart
+        roots={tree.roots}
+        rootLabel={rootLabel}
+        texts={texts}
+        matches={matches}
+        toExpand={toExpand}
+        isEditing={isEditing}
+        selectedId={selectedId}
+        onCard={onCard}
+        onDetails={onDetails}
+        onPlus={onPlus}
+        control={canvasControl}
       />
 
-      <div className="oben">
-        <div className="oben-links" data-keinzug>
-          {einst.logo && <img src={einst.logo} alt="" className="logo" />}
-          {testumgebung && <span className="testchip" title={texte.testband}>{texte.testchip}</span>}
+      <div className="top-bar">
+        <div className="top-left" data-no-drag>
+          {settings.logo && <img src={settings.logo} alt="" className="logo" />}
+          {isTestEnvironment && <span className="test-chip" title={texts.testBanner}>{texts.testChip}</span>}
         </div>
-        <Suche
-          texte={texte}
+        <Search
+          texts={texts}
           filter={filter}
           onFilter={setFilter}
-          anzahl={trefferListe.length}
-          aktiv={treffer !== null}
-          abteilungen={baum.abteilungen}
-          markierungen={baum.markierungen}
-          symbole={symbolListe}
-          onSpringe={springe}
+          count={matchList.length}
+          isActive={matches !== null}
+          departments={tree.departments}
+          markers={tree.markers}
+          symbols={symbolList}
+          onJump={jumpToMatch}
         />
-        <div className="oben-rechts">
-          <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} />
-          <Einstellungen texte={texte} einst={einst} onAendern={aendereEinstellungen} sprachen={aktive} sprache={sprache} browserSprachen={browserSprachen} onFuerAlle={nutzer && darfAussehen ? fuerAlleSpeichern : undefined} />
+        <div className="top-right">
+          <Account texts={texts} name={user ? user.name || "·" : null} />
+          <Settings texts={texts} settings={settings} onChange={changeSettings} languages={active} language={language} browserLanguages={browserLanguages} onSaveForEveryone={user && canEditAppearance ? saveForEveryone : undefined} />
         </div>
       </div>
 
-      {baum.nichtErreichbar > 0 && (
-        <p className="warnung" role="alert" data-keinzug>{fmt(texte.nichtEingeordnet, baum.nichtErreichbar)}</p>
+      {tree.unreachable > 0 && (
+        <p className="warning" role="alert" data-no-drag>{insertNumber(texts.notPlaced, tree.unreachable)}</p>
       )}
 
-      {darfBearbeiten && (
-        <BearbeitenLeiste texte={texte} aktiv={bearbeiten} onStart={startBearbeiten} onEnde={endeBearbeiten} onVerwerfen={verwerfen} onNeueWurzel={() => beiPlus(null)} onSpeichern={nutzer && darfStruktur ? speichern : undefined} meldung={meldung} laeuft={speichertGerade} />
+      {canEdit && (
+        <EditToolbar texts={texts} isActive={isEditing} onStart={startEditing} onFinish={finishEditing} onDiscard={discardDraft} onNewRoot={() => onPlus(null)} onSave={user && canEditStructure ? save : undefined} message={message} isSaving={isSaving} />
       )}
-      <Legende texte={texte} offen={legendeOffen} onUmschalten={() => setLegendeOffen(!legendeOffen)} abteilungen={baum.abteilungen} markierungen={baum.markierungen} symbole={symbolListe} />
+      <Legend texts={texts} isOpen={isLegendOpen} onToggle={() => setIsLegendOpen(!isLegendOpen)} departments={tree.departments} markers={tree.markers} symbols={symbolList} />
 
-      {detail && <Detail knoten={detail} abteilung={detail.abteilungName} texte={texte} onSchliessen={() => setDetailId(null)} />}
-      {bearbeiten && gewaehlt && gewaehlteStelle && (
-        <StellenEditor
-          key={auswahl}
-          texte={texte}
-          stelle={gewaehlteStelle}
-          knoten={gewaehlt}
-          abteilungen={baum.abteilungen}
-          markierungen={baum.markierungen}
-          symbole={symbolListe}
-          onAendern={(a) => setDaten((alt) => aendereStelle(alt, gewaehlt.id, a, sprache))}
-          onPerson={(v, n) => setDaten((alt) => setzePerson(alt, gewaehlt.id, v, n))}
-          onLoeschen={() => { setDaten((alt) => loescheStelle(alt, gewaehlt.id)); setAuswahl(null); }}
-          onSchliessen={() => setAuswahl(null)}
+      {detailNode && <Detail node={detailNode} department={detailNode.departmentName} texts={texts} onClose={() => setDetailId(null)} />}
+      {isEditing && selectedNode && selectedPosition && (
+        <PositionEditor
+          key={selectedId}
+          texts={texts}
+          position={selectedPosition}
+          node={selectedNode}
+          departments={tree.departments}
+          markers={tree.markers}
+          symbols={symbolList}
+          onChange={(edit) => setData((old) => editPosition(old, selectedNode.id, edit, language))}
+          onPerson={(firstName, lastName) => setData((old) => setPerson(old, selectedNode.id, firstName, lastName))}
+          onDelete={() => { setData((old) => deletePosition(old, selectedNode.id)); setSelectedId(null); }}
+          onClose={() => setSelectedId(null)}
         />
       )}
     </main>

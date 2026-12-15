@@ -1,61 +1,61 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Detailfenster zu einer Stelle: Wer, welche Abteilung, Markierung, die Aufgaben
-// (transparent, was man in dieser Position macht) und die Symbole mit Erklärung.
-// Auf dem Handy erscheint es unten, am Rechner rechts.
+// Detail window for a position: who, which department, marker, the tasks (open about what
+// one does in this position) and the symbols with their explanation.
+// On a phone it appears at the bottom, on a computer on the right.
 
-import { fmt, type Texte } from "../lib/texte";
-import type { Knoten } from "../lib/typen";
-import { Zeichen } from "./Zeichen";
+import { insertNumber, type Texts } from "../lib/texts";
+import type { TreeNode } from "../lib/types";
+import { Icon } from "./Icons";
 
-interface Eigenschaften {
-  knoten: Knoten | null;
-  abteilung: string;
-  texte: Texte;
-  onSchliessen: () => void;
+interface Props {
+  node: TreeNode | null;
+  department: string;
+  texts: Texts;
+  onClose: () => void;
 }
 
-export default function Detail({ knoten, abteilung, texte, onSchliessen }: Eigenschaften) {
-  if (!knoten) return null;
+export default function Detail({ node, department, texts, onClose }: Props) {
+  if (!node) return null;
   return (
-    <aside className="detail" role="dialog" aria-label={knoten.titel} data-keinzug>
-      <button type="button" className="detail-zu" onClick={onSchliessen} aria-label={texte.schliessen}>
+    <aside className="detail" role="dialog" aria-label={node.title} data-no-drag>
+      <button type="button" className="close-button" onClick={onClose} aria-label={texts.close}>
         ×
       </button>
-      <h2>{knoten.titel}</h2>
-      <p className="detail-abt">
-        <span className="punkt" style={{ background: knoten.farbe }} aria-hidden="true" />
-        {abteilung || texte.ohneAbteilung}
-        {knoten.markierung && (
-          <span className="tag tag-klein" style={{ background: knoten.markierung.farbe }}>
-            {knoten.markierung.text}
+      <h2>{node.title}</h2>
+      <p className="detail-department">
+        <span className="dot" style={{ background: node.color }} aria-hidden="true" />
+        {department || texts.noDepartment}
+        {node.marker && (
+          <span className="tag tag-small" style={{ background: node.marker.color }}>
+            {node.marker.text}
           </span>
         )}
       </p>
-      <p className="detail-wer">
-        {knoten.personen.length === 0
-          ? texte.unbesetzt
-          : knoten.personen.map((p) => `${p.vorname} ${p.nachname}`).join(", ")}
+      <p className="detail-who">
+        {node.people.length === 0
+          ? texts.vacant
+          : node.people.map((p) => `${p.firstName} ${p.lastName}`).join(", ")}
       </p>
-      {knoten.aufgaben.length > 0 && (
+      {node.tasks.length > 0 && (
         <>
-          <h3>{texte.aufgaben}</h3>
-          <ul className="detail-liste">
-            {knoten.aufgaben.map((a, i) => (
-              <li key={i}>{a}</li>
+          <h3>{texts.tasks}</h3>
+          <ul className="detail-list">
+            {node.tasks.map((task, i) => (
+              <li key={i}>{task}</li>
             ))}
           </ul>
         </>
       )}
-      {knoten.symbole.length > 0 && (
+      {node.symbols.length > 0 && (
         <>
-          <h3>{texte.symbole}</h3>
-          <ul className="detail-symbole">
-            {knoten.symbole.map((y) => (
+          <h3>{texts.symbols}</h3>
+          <ul className="detail-symbols">
+            {node.symbols.map((y) => (
               <li key={y.id}>
-                <span className="detail-symbol" style={{ color: y.farbe }}>
-                  <Zeichen pfad={y.pfad} />
+                <span className="detail-symbol" style={{ color: y.color }}>
+                  <Icon path={y.path} />
                 </span>
                 {y.text}
               </li>
@@ -63,7 +63,7 @@ export default function Detail({ knoten, abteilung, texte, onSchliessen }: Eigen
           </ul>
         </>
       )}
-      {knoten.anzahlUnterstellte > 0 && <p className="detail-wer">{fmt(texte.unterstellte, knoten.anzahlUnterstellte)}</p>}
+      {node.countBelow > 0 && <p className="detail-who">{insertNumber(texts.reportsCount, node.countBelow)}</p>}
     </aside>
   );
 }

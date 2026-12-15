@@ -1,32 +1,31 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Anmelden-Link bzw. Abmelden-Knopf. Beim Abmelden werden die lokal gespeicherten Daten dieses
-// Geräts gelöscht (Einstellungen und zwischengespeicherte Daten), damit auf gemeinsam genutzten
-// Geräten nichts zurückbleibt.
+// Sign-in link or sign-out button. When signing out, the data stored locally on this device
+// is deleted (settings and cached data), so that nothing stays behind on shared devices.
 
 "use client";
 
-import { abmelden } from "../app/anmelden/aktionen";
-import type { Texte } from "../lib/texte";
+import { signOut } from "../app/sign-in/actions";
+import type { Texts } from "../lib/texts";
 
-/** Löscht alle lokalen Daten dieser Anwendung im Browser. */
-export async function loescheLokaleDaten(): Promise<void> {
+/** Deletes all local data of this app in the browser. */
+export async function deleteLocalData(): Promise<void> {
   try {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    const dbs = (await window.indexedDB?.databases?.()) ?? [];
-    await Promise.all(dbs.map((d) => (d.name ? new Promise((ok) => { const r = window.indexedDB.deleteDatabase(d.name as string); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }) : null)));
+    const databases = (await window.indexedDB?.databases?.()) ?? [];
+    await Promise.all(databases.map((d) => (d.name ? new Promise((done) => { const r = window.indexedDB.deleteDatabase(d.name as string); r.onsuccess = r.onerror = r.onblocked = () => done(null); }) : null)));
   } catch {
-    /* Speicher gesperrt: nichts zu löschen */
+    /* storage blocked: nothing to delete */
   }
 }
 
-export default function Konto({ texte, name }: { texte: Texte; name: string | null }) {
-  if (name === null) return <a className="glas konto" href="/anmelden">{texte.anmelden}</a>;
+export default function Account({ texts, name }: { texts: Texts; name: string | null }) {
+  if (name === null) return <a className="glass account" href="/sign-in">{texts.signIn}</a>;
   return (
-    <form action={abmelden} onSubmit={() => loescheLokaleDaten()}>
-      <button type="submit" className="glas konto" title={name}>{texte.abmelden}</button>
+    <form action={signOut} onSubmit={() => deleteLocalData()}>
+      <button type="submit" className="glass account" title={name}>{texts.signOut}</button>
     </form>
   );
 }

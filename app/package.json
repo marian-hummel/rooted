@@ -1,10 +1,10 @@
 {
-  "name": "rooted-anwendung",
+  "name": "rooted-app",
   "version": "0.1.0",
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
-  "description": "rooted – die Anwendung (Next.js, serverseitig gerendert)",
+  "description": "rooted – the app (Next.js, rendered on the server)",
   "engines": {
     "bun": ">=1.4.0"
   },
@@ -13,7 +13,7 @@
     "build": "bun --bun next build",
     "start": "bun --bun next start",
     "test": "bun test tests/",
-    "typen": "bun --bun tsc --noEmit && bun --bun tsc --noEmit -p tests && bun --bun tsc --noEmit -p ../scripts"
+    "typecheck": "bun --bun tsc --noEmit && bun --bun tsc --noEmit -p tests && bun --bun tsc --noEmit -p ../scripts"
   },
   "dependencies": {
     "next": "16.4.6",

@@ -1,60 +1,60 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Prüft die Sicherheits-Header (Issue #61).
+// Tests the security headers (issue #61).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baueCsp, festeHeader, neueNonce } from "../src/lib/sicherheit";
+import { buildCsp, fixedHeaders, newNonce } from "../src/lib/security";
 
-/** Zerlegt eine CSP in { Direktive: Werte }. */
-function zerlege(csp: string): Record<string, string[]> {
+/** Splits a CSP into { directive: values }. */
+function parse(csp: string): Record<string, string[]> {
   return Object.fromEntries(csp.split(";").map((t) => t.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
 }
 
-test("CSP: Skripte nur mit Nonce, kein eval, kein unsafe-inline", () => {
-  const n = neueNonce();
-  const d = zerlege(baueCsp(n, false));
+test("CSP: scripts only with nonce, no eval, no unsafe-inline", () => {
+  const n = newNonce();
+  const d = parse(buildCsp(n, false));
   assert.deepEqual(d["script-src"], ["'self'", `'nonce-${n}'`, "'strict-dynamic'", "'wasm-unsafe-eval'"]);
   assert.ok(!d["script-src"].includes("'unsafe-inline'"));
   assert.ok(!d["script-src"].includes("'unsafe-eval'"));
 });
 
-test("CSP: kein Einbetten, keine Plugins, kein fremder Server", () => {
-  const d = zerlege(baueCsp(neueNonce(), false));
+test("CSP: no embedding, no plugins, no foreign server", () => {
+  const d = parse(buildCsp(newNonce(), false));
   assert.deepEqual(d["frame-ancestors"], ["'none'"]);
   assert.deepEqual(d["object-src"], ["'none'"]);
   assert.deepEqual(d["base-uri"], ["'none'"]);
   assert.deepEqual(d["connect-src"], ["'self'"]);
   assert.deepEqual(d["default-src"], ["'self'"]);
   assert.ok("upgrade-insecure-requests" in d);
-  // Keine fremde Adresse irgendwo in der Richtlinie.
-  assert.ok(!/https?:/.test(baueCsp(neueNonce(), false)));
+  // No foreign address anywhere in the policy.
+  assert.ok(!/https?:/.test(buildCsp(newNonce(), false)));
 });
 
-test("CSP: Entwicklung erlaubt eval und kein https-Zwang", () => {
-  const d = zerlege(baueCsp(neueNonce(), true));
+test("CSP: development allows eval and does not force https", () => {
+  const d = parse(buildCsp(newNonce(), true));
   assert.ok(d["script-src"].includes("'unsafe-eval'"));
   assert.ok(!("upgrade-insecure-requests" in d));
 });
 
-test("CSP: ungültige Nonce wird abgelehnt (kein Aufbrechen der Richtlinie)", () => {
-  assert.throws(() => baueCsp("abc", false));
-  assert.throws(() => baueCsp("AAAAAAAAAAAAAAAAAAAA'; script-src *", false));
+test("CSP: an invalid nonce is rejected (the policy cannot be broken open)", () => {
+  assert.throws(() => buildCsp("abc", false));
+  assert.throws(() => buildCsp("AAAAAAAAAAAAAAAAAAAA'; script-src *", false));
 });
 
-test("Nonce: jedes Mal neu und 128 Bit", () => {
-  const a = neueNonce();
-  assert.notEqual(a, neueNonce());
+test("nonce: new every time and 128 bits", () => {
+  const a = newNonce();
+  assert.notEqual(a, newNonce());
   assert.equal(atob(a).length, 16);
 });
 
-test("Feste Header: HSTS nur außerhalb der Entwicklung", () => {
-  const live = Object.fromEntries(festeHeader(false).map((h) => [h.key, h.value]));
+test("fixed headers: HSTS only outside development", () => {
+  const live = Object.fromEntries(fixedHeaders(false).map((h) => [h.key, h.value]));
   assert.equal(live["X-Content-Type-Options"], "nosniff");
   assert.equal(live["Referrer-Policy"], "no-referrer");
   assert.equal(live["X-Frame-Options"], "DENY");
   assert.match(live["Strict-Transport-Security"], /max-age=31536000/);
   assert.match(live["Permissions-Policy"], /camera=\(\)/);
-  const dev = festeHeader(true).map((h) => h.key);
+  const dev = fixedHeaders(true).map((h) => h.key);
   assert.ok(!dev.includes("Strict-Transport-Security"));
 });

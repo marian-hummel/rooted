@@ -1,69 +1,72 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Server-Aktion „Für alle speichern“: schreibt das Erscheinungsbild der Einrichtung.
-// Prüfung in drei Schichten: (1) Rechte aus der Team-Rolle mit dem Rust-Kern, (2) Kontrast mit
-// dem Rust-Kern, (3) Appwrite selbst über die Zeilenrechte – geschrieben wird mit der Sitzung des
-// Nutzers, nicht mit dem Server-Schlüssel.
+// Server action "Save for everyone": writes the appearance of the organization.
+// Checked in three layers: (1) permission from the team role with the Rust core, (2) contrast
+// with the Rust core, (3) Appwrite itself through the row permissions – it is written with the
+// user's session, not with the server key.
 
 "use server";
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cookies, headers } from "next/headers";
-import { holeZeilen } from "../lib/appwrite";
-import { alsServerText, leseEinstellungen } from "../lib/einstellungen";
-import { fehlertext } from "../lib/fehlertexte";
-import { type Kern, ladeKernAusBytes } from "../lib/kern";
-import { leseKonfig } from "../lib/konfig";
-import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
+import { fetchRows } from "../lib/appwrite";
+import { readConfig } from "../lib/config";
+import { type Core, loadCoreFromBytes } from "../lib/core";
+import { errorText } from "../lib/error-texts";
+import { COOKIE_NAME, loadUser } from "../lib/session";
+import { readSettings, toServerText } from "../lib/settings";
 
-export interface ErscheinungsbildErgebnis {
+/** Size of the column `appearance.theme_json` (characters). */
+const MAX_THEME_LENGTH = 2000;
+
+export interface AppearanceResult {
   ok: boolean;
-  /** Lesbare Meldung (bei Ablehnung), sonst leer. */
-  meldung: string;
+  /** Readable message (when refused) or a short code, otherwise empty. */
+  message: string;
 }
 
-let kern: Kern | null = null;
-async function serverKern(): Promise<Kern> {
-  kern ??= ladeKernAusBytes(await readFile(join(process.cwd(), "public", "kern", "kern_bg.wasm")));
-  return kern;
+let core: Core | null = null;
+async function serverCore(): Promise<Core> {
+  core ??= loadCoreFromBytes(await readFile(join(process.cwd(), "public", "core", "core_bg.wasm")));
+  return core;
 }
 
-export async function speichereErscheinungsbild(roh: string, sprache = "de"): Promise<ErscheinungsbildErgebnis> {
-  const geheimnis = (await cookies()).get(COOKIE_NAME)?.value;
-  let konf;
+export async function saveAppearance(raw: string, language = "de"): Promise<AppearanceResult> {
+  const secret = (await cookies()).get(COOKIE_NAME)?.value;
+  let config;
   try {
-    konf = leseKonfig(await headers());
+    config = readConfig(await headers());
   } catch {
-    return { ok: false, meldung: "server" };
+    return { ok: false, message: "server_error" };
   }
   try {
-    const nutzer = await ladeNutzer(konf, geheimnis);
-    if (!nutzer) return { ok: false, meldung: "nicht_angemeldet" };
-    const k = await serverKern();
-    const recht = k.darf(nutzer.rollen, "erscheinungsbild_aendern");
-    if (!("erlaubt" in recht) || !recht.erlaubt) return { ok: false, meldung: fehlertext("grund" in recht ? recht.grund : null, sprache) };
+    const user = await loadUser(config, secret);
+    if (!user) return { ok: false, message: "not_signed_in" };
+    const c = await serverCore();
+    const decision = c.can(user.roles, "edit_appearance");
+    if (!("allowed" in decision) || !decision.allowed) return { ok: false, message: errorText("reason" in decision ? decision.reason : null, language) };
 
-    // Nur das Erlaubte speichern: erst streng lesen, dann neu schreiben.
-    const einst = leseEinstellungen(roh);
-    const befunde = k.pruefeFarben(einst.farben);
-    if (befunde.length > 0) return { ok: false, meldung: fehlertext(befunde[0], sprache) };
-    const text = alsServerText(einst);
-    if (text.length > 2000) return { ok: false, meldung: "zu_gross" };
+    // Only save what is allowed: first read strictly, then write again.
+    const settings = readSettings(raw);
+    const findings = c.checkColors(settings.colors);
+    if (findings.length > 0) return { ok: false, message: errorText(findings[0], language) };
+    const text = toServerText(settings);
+    if (text.length > MAX_THEME_LENGTH) return { ok: false, message: "request_too_large" };
 
-    const zeile = (await holeZeilen<{ $id: string }>(konf, "erscheinungsbild", konf.einrichtungId))[0];
-    if (!zeile) return { ok: false, meldung: "server" };
-    const antwort = await fetch(`${konf.endpoint}/tablesdb/${encodeURIComponent(konf.datenbank)}/tables/erscheinungsbild/rows/${encodeURIComponent(zeile.$id)}`, {
+    const row = (await fetchRows<{ $id: string }>(config, "appearance", config.organizationId))[0];
+    if (!row) return { ok: false, message: "server_error" };
+    const response = await fetch(`${config.endpoint}/tablesdb/${encodeURIComponent(config.database)}/tables/appearance/rows/${encodeURIComponent(row.$id)}`, {
       method: "PATCH",
-      headers: { "X-Appwrite-Project": konf.projekt, "X-Appwrite-Session": geheimnis ?? "", "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ data: { farben_json: text } }),
+      headers: { "X-Appwrite-Project": config.project, "X-Appwrite-Session": secret ?? "", "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ data: { theme_json: text } }),
       cache: "no-store",
     });
-    if (!antwort.ok) return { ok: false, meldung: antwort.status === 401 || antwort.status === 403 ? "nicht_erlaubt" : "server" };
-    return { ok: true, meldung: "" };
+    if (!response.ok) return { ok: false, message: response.status === 401 || response.status === 403 ? "not_allowed" : "server_error" };
+    return { ok: true, message: "" };
   } catch (e) {
-    console.error("Erscheinungsbild speichern fehlgeschlagen:", e instanceof Error ? e.message : e);
-    return { ok: false, meldung: "server" };
+    console.error("Saving the appearance failed:", e instanceof Error ? e.message : e);
+    return { ok: false, message: "server_error" };
   }
 }

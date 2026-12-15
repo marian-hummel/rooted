@@ -1,144 +1,144 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Bearbeiten unten links: Knopf (nur mit Recht), Leiste im Bearbeitungsmodus und
-// Editor-Fenster für die gewählte Stelle.
+// Editing at the bottom left: button (only with permission), toolbar in edit mode and the
+// editor window for the selected position.
 //
-// ACHTUNG: Das ist ein Entwurf im Browser. Gespeichert wird später über Appwrite-Functions,
-// die die Rechte auf dem Server prüfen. Der Knopf erscheint nur, wenn der Server
-// „darfBearbeiten“ meldet (vorerst nur in der Testumgebung als Vorschau).
+// NOTE: this is a draft in the browser. Saving goes through the Appwrite Function `changes`,
+// which checks the permissions on the server. The button only appears with the matching
+// permission or in the preview mode of the test environment.
 
 "use client";
 
 import { useState } from "react";
-import { GRENZEN, type Stellenaenderung } from "../lib/bearbeiten";
-import type { Texte } from "../lib/texte";
-import type { AbteilungAnzeige, Knoten, MarkierungAnzeige, StelleZeile, SymbolAnzeige } from "../lib/typen";
+import { LIMITS, type PositionEdit } from "../lib/edit";
+import type { Texts } from "../lib/texts";
+import type { DepartmentView, MarkerView, PositionRow, SymbolView, TreeNode } from "../lib/types";
 
-interface LeisteEigenschaften {
-  texte: Texte;
-  aktiv: boolean;
+interface ToolbarProps {
+  texts: Texts;
+  isActive: boolean;
   onStart: () => void;
-  onEnde: () => void;
-  onVerwerfen: () => void;
-  onNeueWurzel: () => void;
-  /** Nur angemeldet: speichert den Entwurf auf dem Server. */
-  onSpeichern?: () => void;
-  meldung?: string | null;
-  laeuft?: boolean;
+  onFinish: () => void;
+  onDiscard: () => void;
+  onNewRoot: () => void;
+  /** Only when signed in: saves the draft on the server. */
+  onSave?: () => void;
+  message?: string | null;
+  isSaving?: boolean;
 }
 
-export function BearbeitenLeiste({ texte, aktiv, onStart, onEnde, onVerwerfen, onNeueWurzel, onSpeichern, meldung, laeuft }: LeisteEigenschaften) {
-  if (!aktiv) {
+export function EditToolbar({ texts, isActive, onStart, onFinish, onDiscard, onNewRoot, onSave, message, isSaving }: ToolbarProps) {
+  if (!isActive) {
     return (
-      <div className="unten-links" data-keinzug>
-        <button type="button" className="schweber akzent" onClick={onStart}>
+      <div className="bottom-left" data-no-drag>
+        <button type="button" className="floating-button accent" onClick={onStart}>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z" /></svg>
-          <span>{texte.bearbeiten}</span>
+          <span>{texts.edit}</span>
         </button>
       </div>
     );
   }
   return (
-    <div className="unten-links bearbeiten-leiste" data-keinzug role="toolbar" aria-label={texte.bearbeiten}>
-      <span className="entwurf">{texte.entwurf}</span>
-      <p className="klein">{texte.bearbeitenHinweis}</p>
-      {meldung && <p className="klein" role="status">{meldung}</p>}
-      <div className="aktionen">
-        <button type="button" className="textknopf" onClick={onNeueWurzel}>+ {texte.neueStelleOben}</button>
-        <button type="button" className="textknopf" onClick={onVerwerfen}>{texte.entwurfVerwerfen}</button>
-        {onSpeichern && <button type="button" className="schweber akzent" disabled={laeuft} onClick={onSpeichern}>{texte.speichern}</button>}
-        <button type="button" className="schweber akzent" onClick={onEnde}>{texte.bearbeitenBeenden}</button>
+    <div className="bottom-left edit-bar" data-no-drag role="toolbar" aria-label={texts.edit}>
+      <span className="draft">{texts.draft}</span>
+      <p className="small">{texts.editHint}</p>
+      {message && <p className="small" role="status">{message}</p>}
+      <div className="actions">
+        <button type="button" className="text-button" onClick={onNewRoot}>+ {texts.newPositionAtRoot}</button>
+        <button type="button" className="text-button" onClick={onDiscard}>{texts.discardDraft}</button>
+        {onSave && <button type="button" className="floating-button accent" disabled={isSaving} onClick={onSave}>{texts.save}</button>}
+        <button type="button" className="floating-button accent" onClick={onFinish}>{texts.finishEditing}</button>
       </div>
     </div>
   );
 }
 
-/** Editor für eine Stelle. Wird mit key=Stellen-Kennung eingesetzt, damit die Felder bei Wechsel neu starten. */
-interface EditorEigenschaften {
-  texte: Texte;
-  stelle: StelleZeile;
-  knoten: Knoten;
-  abteilungen: AbteilungAnzeige[];
-  markierungen: MarkierungAnzeige[];
-  symbole: SymbolAnzeige[];
-  onAendern: (aenderung: Stellenaenderung) => void;
-  onPerson: (vorname: string, nachname: string) => void;
-  onLoeschen: () => void;
-  onSchliessen: () => void;
+/** Editor for one position. Used with key = position ID, so that the fields restart on a switch. */
+interface EditorProps {
+  texts: Texts;
+  position: PositionRow;
+  node: TreeNode;
+  departments: DepartmentView[];
+  markers: MarkerView[];
+  symbols: SymbolView[];
+  onChange: (edit: PositionEdit) => void;
+  onPerson: (firstName: string, lastName: string) => void;
+  onDelete: () => void;
+  onClose: () => void;
 }
 
-export function StellenEditor({ texte, stelle, knoten, abteilungen, markierungen, symbole, onAendern, onPerson, onLoeschen, onSchliessen }: EditorEigenschaften) {
-  const erste = knoten.personen[0];
-  const [titel, setTitel] = useState(knoten.titel);
-  const [vorname, setVorname] = useState(erste?.vorname ?? "");
-  const [nachname, setNachname] = useState(erste?.nachname ?? "");
-  const [aufgaben, setAufgaben] = useState(knoten.aufgaben.join("\n"));
-  const [frage, setFrage] = useState(false);
-  const gewaehlteSymbole = new Set(knoten.symbole.map((y) => y.id));
+export function PositionEditor({ texts, position, node, departments, markers, symbols, onChange, onPerson, onDelete, onClose }: EditorProps) {
+  const first = node.people[0];
+  const [title, setTitle] = useState(node.title);
+  const [firstName, setFirstName] = useState(first?.firstName ?? "");
+  const [lastName, setLastName] = useState(first?.lastName ?? "");
+  const [tasks, setTasks] = useState(node.tasks.join("\n"));
+  const [isAskingDelete, setIsAskingDelete] = useState(false);
+  const selectedSymbols = new Set(node.symbols.map((y) => y.id));
 
   const toggleSymbol = (id: string) => {
-    const neu = new Set(gewaehlteSymbole);
-    if (!neu.delete(id)) neu.add(id);
-    // Reihenfolge der Legende beibehalten
-    onAendern({ symbole: symbole.filter((y) => neu.has(y.id)).map((y) => y.id) });
+    const changed = new Set(selectedSymbols);
+    if (!changed.delete(id)) changed.add(id);
+    // Keep the order of the legend
+    onChange({ symbols: symbols.filter((y) => changed.has(y.id)).map((y) => y.id) });
   };
 
   return (
-    <aside className="seitenfenster editor" role="dialog" aria-label={texte.bearbeitenStelle} data-keinzug>
-      <button type="button" className="detail-zu" onClick={onSchliessen} aria-label={texte.schliessen}>×</button>
-      <h2>{texte.bearbeitenStelle}</h2>
+    <aside className="side-panel editor" role="dialog" aria-label={texts.editPosition} data-no-drag>
+      <button type="button" className="close-button" onClick={onClose} aria-label={texts.close}>×</button>
+      <h2>{texts.editPosition}</h2>
 
-      <label>{texte.feldTitel}
-        <input type="text" value={titel} maxLength={GRENZEN.titel} onChange={(e) => { setTitel(e.target.value); onAendern({ titel: e.target.value }); }} />
+      <label>{texts.fieldTitle}
+        <input type="text" value={title} maxLength={LIMITS.title} onChange={(e) => { setTitle(e.target.value); onChange({ title: e.target.value }); }} />
       </label>
-      <div className="zwei">
-        <label>{texte.feldVorname}
-          <input type="text" value={vorname} maxLength={GRENZEN.name} onChange={(e) => { setVorname(e.target.value); onPerson(e.target.value, nachname); }} />
+      <div className="two-columns">
+        <label>{texts.fieldFirstName}
+          <input type="text" value={firstName} maxLength={LIMITS.name} onChange={(e) => { setFirstName(e.target.value); onPerson(e.target.value, lastName); }} />
         </label>
-        <label>{texte.feldNachname}
-          <input type="text" value={nachname} maxLength={GRENZEN.name} onChange={(e) => { setNachname(e.target.value); onPerson(vorname, e.target.value); }} />
+        <label>{texts.fieldLastName}
+          <input type="text" value={lastName} maxLength={LIMITS.name} onChange={(e) => { setLastName(e.target.value); onPerson(firstName, e.target.value); }} />
         </label>
       </div>
-      <p className="klein">{texte.anwesendHinweis}</p>
+      <p className="small">{texts.vacantHint}</p>
 
-      <label>{texte.feldAbteilung}
-        <select value={stelle.abteilung_id ?? ""} onChange={(e) => onAendern({ abteilungId: e.target.value })}>
-          <option value="">{texte.ohneAbteilung}</option>
-          {abteilungen.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+      <label>{texts.fieldDepartment}
+        <select value={position.department_id ?? ""} onChange={(e) => onChange({ departmentId: e.target.value })}>
+          <option value="">{texts.noDepartment}</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </label>
 
-      <label>{texte.feldMarkierung}
-        <select value={stelle.markierung_id ?? ""} onChange={(e) => onAendern({ markierungId: e.target.value })}>
-          <option value="">{texte.keine}</option>
-          {markierungen.map((m) => <option key={m.id} value={m.id}>{m.text}</option>)}
+      <label>{texts.fieldMarker}
+        <select value={position.marker_id ?? ""} onChange={(e) => onChange({ markerId: e.target.value })}>
+          <option value="">{texts.none}</option>
+          {markers.map((m) => <option key={m.id} value={m.id}>{m.text}</option>)}
         </select>
       </label>
 
-      <label>{texte.feldAufgaben}
-        <textarea rows={4} value={aufgaben} maxLength={GRENZEN.aufgabenText} onChange={(e) => { setAufgaben(e.target.value); onAendern({ aufgaben: e.target.value }); }} />
+      <label>{texts.fieldTasks}
+        <textarea rows={4} value={tasks} maxLength={LIMITS.tasksText} onChange={(e) => { setTasks(e.target.value); onChange({ tasks: e.target.value }); }} />
       </label>
 
-      {symbole.length > 0 && (
-        <fieldset className="symbolwahl">
-          <legend>{texte.symbole}</legend>
-          {symbole.map((y) => (
-            <button key={y.id} type="button" className={`chip${gewaehlteSymbole.has(y.id) ? " an" : ""}`} aria-pressed={gewaehlteSymbole.has(y.id)} onClick={() => toggleSymbol(y.id)} style={{ "--chip": y.farbe }}>
+      {symbols.length > 0 && (
+        <fieldset className="symbol-choice">
+          <legend>{texts.symbols}</legend>
+          {symbols.map((y) => (
+            <button key={y.id} type="button" className={`chip${selectedSymbols.has(y.id) ? " active" : ""}`} aria-pressed={selectedSymbols.has(y.id)} onClick={() => toggleSymbol(y.id)} style={{ "--chip": y.color }}>
               {y.text}
             </button>
           ))}
         </fieldset>
       )}
 
-      {frage ? (
-        <div className="loeschfrage" role="alert">
-          <p>{texte.loeschenFrage}</p>
-          <button type="button" className="textknopf gefahr" onClick={onLoeschen}>{texte.loeschenJa}</button>
-          <button type="button" className="textknopf" onClick={() => setFrage(false)}>{texte.abbrechen}</button>
+      {isAskingDelete ? (
+        <div className="delete-question" role="alert">
+          <p>{texts.deleteQuestion}</p>
+          <button type="button" className="text-button danger" onClick={onDelete}>{texts.deleteConfirm}</button>
+          <button type="button" className="text-button" onClick={() => setIsAskingDelete(false)}>{texts.cancel}</button>
         </div>
       ) : (
-        <button type="button" className="textknopf gefahr" onClick={() => setFrage(true)}>{texte.loeschen}</button>
+        <button type="button" className="text-button danger" onClick={() => setIsAskingDelete(true)}>{texts.deletePosition}</button>
       )}
     </aside>
   );

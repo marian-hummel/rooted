@@ -1,46 +1,50 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ladeNutzer, meldeAb, meldeAn } from "../src/lib/sitzung";
-import type { Abrufen } from "../src/lib/appwrite";
+import type { Fetcher } from "../src/lib/appwrite";
+import { COOKIE_NAME, loadUser, signIn, signOut } from "../src/lib/session";
 
-const konf = { endpoint: "https://a.example/v1", projekt: "p1", schluessel: "GEHEIM", datenbank: "rooted", einrichtungId: "musterschule" };
-const antwort = (status: number, daten: unknown = {}) => new Response(JSON.stringify(daten), { status });
+const config = { endpoint: "https://a.example/v1", project: "p1", apiKey: "SECRET", database: "rooted", organizationId: "musterschule" };
+const response = (status: number, data: unknown = {}) => new Response(JSON.stringify(data), { status });
 
-test("Anmeldung liefert das Geheimnis, bei falschem Passwort null", async () => {
-  const aufrufe: { url: string; init?: RequestInit }[] = [];
-  const gut: Abrufen = async (url, init) => { aufrufe.push({ url: String(url), init }); return antwort(201, { secret: "abc" }); };
-  assert.equal(await meldeAn(konf, "a@b.de", "pw", gut), "abc");
-  assert.equal(aufrufe[0]?.url, "https://a.example/v1/account/sessions/email");
-  assert.equal(JSON.parse(String(aufrufe[0]?.init?.body)).password, "pw");
-  assert.equal(await meldeAn(konf, "a@b.de", "pw", async () => antwort(401)), null);
-  assert.equal(await meldeAn(konf, "a@b.de", "pw", async () => antwort(429)), null);
-  await assert.rejects(meldeAn(konf, "a@b.de", "pw", async () => antwort(500)));
-  assert.equal(await meldeAn(konf, "", "pw", gut), null); // leere Eingaben gar nicht erst senden
+test("the session cookie has the agreed name", () => {
+  assert.equal(COOKIE_NAME, "rooted_session");
 });
 
-test("Rollen kommen nur aus bestätigten Mitgliedschaften der Einrichtung", async () => {
-  const abrufen: Abrufen = async (url) => {
+test("sign-in returns the secret, null for a wrong password", async () => {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const good: Fetcher = async (url, init) => { calls.push({ url: String(url), init }); return response(201, { secret: "abc" }); };
+  assert.equal(await signIn(config, "a@b.de", "pw", good), "abc");
+  assert.equal(calls[0]?.url, "https://a.example/v1/account/sessions/email");
+  assert.equal(JSON.parse(String(calls[0]?.init?.body)).password, "pw");
+  assert.equal(await signIn(config, "a@b.de", "pw", async () => response(401)), null);
+  assert.equal(await signIn(config, "a@b.de", "pw", async () => response(429)), null);
+  await assert.rejects(signIn(config, "a@b.de", "pw", async () => response(500)));
+  assert.equal(await signIn(config, "", "pw", good), null); // do not even send empty input
+});
+
+test("roles only come from confirmed memberships of the organization", async () => {
+  const fetcher: Fetcher = async (url) => {
     const u = String(url);
-    if (u.endsWith("/account")) return antwort(200, { $id: "u1", name: "Erika", labels: ["betreiber"] });
+    if (u.endsWith("/account")) return response(200, { $id: "u1", name: "Erika", labels: ["operator"] });
     assert.match(u, /\/teams\/musterschule\/memberships/);
-    return antwort(200, { memberships: [{ userId: "u1", confirm: true, roles: ["owner", "abt_kita"] }] });
+    return response(200, { memberships: [{ userId: "u1", confirm: true, roles: ["owner", "dept_kita"] }] });
   };
-  const n = await ladeNutzer(konf, "sitzung", abrufen);
-  assert.deepEqual(n, { id: "u1", name: "Erika", rollen: ["owner", "abt_kita"], labels: ["betreiber"] });
+  const user = await loadUser(config, "session", fetcher);
+  assert.deepEqual(user, { id: "u1", name: "Erika", roles: ["owner", "dept_kita"], labels: ["operator"] });
 
-  const nurEingeladen: Abrufen = async (url) =>
-    String(url).endsWith("/account") ? antwort(200, { $id: "u1", name: "E" }) : antwort(200, { memberships: [{ userId: "u1", confirm: false, roles: ["owner"] }] });
-  assert.deepEqual((await ladeNutzer(konf, "s", nurEingeladen))?.rollen, []);
+  const onlyInvited: Fetcher = async (url) =>
+    String(url).endsWith("/account") ? response(200, { $id: "u1", name: "E" }) : response(200, { memberships: [{ userId: "u1", confirm: false, roles: ["owner"] }] });
+  assert.deepEqual((await loadUser(config, "s", onlyInvited))?.roles, []);
 });
 
-test("ohne oder mit ungültiger Sitzung: nicht angemeldet", async () => {
-  assert.equal(await ladeNutzer(konf, undefined, async () => antwort(200)), null);
-  assert.equal(await ladeNutzer(konf, "x", async () => antwort(401)), null);
-  assert.equal(await ladeNutzer(konf, "x", async () => antwort(200, { $id: "../böse" })), null);
+test("without or with an invalid session: not signed in", async () => {
+  assert.equal(await loadUser(config, undefined, async () => response(200)), null);
+  assert.equal(await loadUser(config, "x", async () => response(401)), null);
+  assert.equal(await loadUser(config, "x", async () => response(200, { $id: "../evil" })), null);
 });
 
-test("Abmelden verschluckt Netzwerkfehler", async () => {
-  await meldeAb(konf, "x", async () => { throw new Error("offline"); });
+test("signing out swallows network errors", async () => {
+  await signOut(config, "x", async () => { throw new Error("offline"); });
 });

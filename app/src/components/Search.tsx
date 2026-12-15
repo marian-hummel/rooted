@@ -1,179 +1,179 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Die Suchleiste oben in der Mitte (mit leuchtendem Rand) samt Filtern.
-// Gesucht wird in Namen, Positionen, Abteilungen, Aufgaben, Symbol-Erklärungen und
-// Markierungen. Treffer werden im Organigramm direkt hervorgehoben, alles andere tritt zurück.
-//   Enter / Shift+Enter  zum nächsten / vorherigen Treffer fliegen
-//   / oder Strg+K        Suche fokussieren      Esc  Suche leeren
+// The search bar at the top middle, with filters.
+// It searches in names, positions, departments, tasks, symbol explanations and markers.
+// Matches are highlighted directly in the org chart, everything else steps back.
+//   Enter / Shift+Enter  fly to the next / previous match
+//   / or Ctrl+K          focus the search      Esc  clear the search
 
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { fmt, type Texte } from "../lib/texte";
-import type { AbteilungAnzeige, Besetztstatus, Filter, MarkierungAnzeige, SymbolAnzeige } from "../lib/typen";
-import { Zeichen } from "./Zeichen";
+import { insertNumber, type Texts } from "../lib/texts";
+import type { DepartmentView, Filter, MarkerView, StaffingStatus, SymbolView } from "../lib/types";
+import { Icon } from "./Icons";
 
-interface ChipEigenschaften {
-  aktiv: boolean;
+interface ChipProps {
+  isActive: boolean;
   onClick: () => void;
-  farbe?: string;
-  titel?: string;
+  color?: string;
+  title?: string;
   children: ReactNode;
 }
 
-function Chip({ aktiv, onClick, farbe, children, titel }: ChipEigenschaften) {
+function Chip({ isActive, onClick, color, children, title }: ChipProps) {
   return (
-    <button type="button" className={`chip${aktiv ? " an" : ""}`} aria-pressed={aktiv} onClick={onClick} title={titel} style={farbe ? { "--chip": farbe } : undefined}>
+    <button type="button" className={`chip${isActive ? " active" : ""}`} aria-pressed={isActive} onClick={onClick} title={title} style={color ? { "--chip": color } : undefined}>
       {children}
     </button>
   );
 }
 
-const umschalten = (menge: Set<string>, id: string): Set<string> => {
-  const neu = new Set(menge);
-  if (!neu.delete(id)) neu.add(id);
-  return neu;
+const toggle = (set: Set<string>, id: string): Set<string> => {
+  const changed = new Set(set);
+  if (!changed.delete(id)) changed.add(id);
+  return changed;
 };
 
-interface Eigenschaften {
-  texte: Texte;
+interface Props {
+  texts: Texts;
   filter: Filter;
   onFilter: (filter: Filter) => void;
-  /** Anzahl der Treffer. */
-  anzahl: number;
-  /** Wird gerade gesucht? */
-  aktiv: boolean;
-  abteilungen: AbteilungAnzeige[];
-  markierungen: MarkierungAnzeige[];
-  symbole: SymbolAnzeige[];
-  /** Zum nächsten (1) oder vorherigen (-1) Treffer springen. */
-  onSpringe: (richtung: 1 | -1) => void;
+  /** Number of matches. */
+  count: number;
+  /** Is a search running? */
+  isActive: boolean;
+  departments: DepartmentView[];
+  markers: MarkerView[];
+  symbols: SymbolView[];
+  /** Jump to the next (1) or previous (-1) match. */
+  onJump: (direction: 1 | -1) => void;
 }
 
-export default function Suche({ texte, filter, onFilter, anzahl, aktiv, abteilungen, markierungen, symbole, onSpringe }: Eigenschaften) {
-  const feld = useRef<HTMLInputElement>(null);
-  const [offen, setOffen] = useState(false);
-  const aktiveFilter = filter.abteilungen.size + filter.markierungen.size + filter.symbole.size + (filter.status ? 1 : 0);
+export default function Search({ texts, filter, onFilter, count, isActive, departments, markers, symbols, onJump }: Props) {
+  const field = useRef<HTMLInputElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const activeFilterCount = filter.departments.size + filter.markers.size + filter.symbols.size + (filter.status ? 1 : 0);
 
-  // Tastenkürzel: „/“ oder Strg/Cmd+K fokussiert die Suche (außer beim Tippen in einem Feld).
+  // Shortcut: "/" or Ctrl/Cmd+K focuses the search (except while typing in a field).
   useEffect(() => {
-    const beiTaste = (e: globalThis.KeyboardEvent) => {
-      const ziel = e.target instanceof HTMLElement ? e.target : null;
-      const tippt = /^(input|textarea|select)$/i.test(ziel?.tagName ?? "") || ziel?.isContentEditable;
-      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !tippt && !e.ctrlKey && !e.metaKey)) {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const isTyping = /^(input|textarea|select)$/i.test(target?.tagName ?? "") || target?.isContentEditable;
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !isTyping && !e.ctrlKey && !e.metaKey)) {
         e.preventDefault();
-        feld.current?.focus();
-        feld.current?.select();
+        field.current?.focus();
+        field.current?.select();
       }
     };
-    window.addEventListener("keydown", beiTaste);
-    return () => window.removeEventListener("keydown", beiTaste);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const leeren = () => {
-    onFilter({ text: "", abteilungen: new Set(), markierungen: new Set(), symbole: new Set(), status: "" });
-    feld.current?.focus();
+  const clear = () => {
+    onFilter({ text: "", departments: new Set(), markers: new Set(), symbols: new Set(), status: "" });
+    field.current?.focus();
   };
 
-  const beiTaste = (e: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      onSpringe(e.shiftKey ? -1 : 1);
+      onJump(e.shiftKey ? -1 : 1);
     } else if (e.key === "Escape") {
-      if (offen) setOffen(false);
-      else if (aktiv) leeren();
-      else feld.current?.blur();
+      if (isOpen) setIsOpen(false);
+      else if (isActive) clear();
+      else field.current?.blur();
     }
   };
 
   return (
-    <div className="suche" data-keinzug role="search">
-      <span className="suche-aura" aria-hidden="true" />
-      <div className="suche-rand">
-        <div className="suche-innen">
-          <svg className="suche-lupe" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <div className="search" data-no-drag role="search">
+      <span className="search-aura" aria-hidden="true" />
+      <div className="search-border">
+        <div className="search-inner">
+          <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4.5 4.5" />
           </svg>
           <input
-            ref={feld}
+            ref={field}
             type="search"
             value={filter.text}
-            placeholder={texte.suchePlatzhalter}
-            aria-label={texte.sucheTitel}
+            placeholder={texts.searchPlaceholder}
+            aria-label={texts.searchLabel}
             maxLength={100}
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => onFilter({ ...filter, text: e.target.value })}
-            onKeyDown={beiTaste}
+            onKeyDown={onKeyDown}
           />
-          {aktiv && (
-            <span className="suche-zahl" aria-live="polite">
-              {anzahl > 0 ? fmt(texte.treffer, anzahl) : texte.keineTreffer}
+          {isActive && (
+            <span className="search-count" aria-live="polite">
+              {count > 0 ? insertNumber(texts.resultsCount, count) : texts.noResults}
             </span>
           )}
-          {aktiv && anzahl > 1 && (
-            <span className="suche-pfeile">
-              <button type="button" onClick={() => onSpringe(-1)} aria-label={texte.vorheriger} title={texte.vorheriger}>↑</button>
-              <button type="button" onClick={() => onSpringe(1)} aria-label={texte.naechster} title={texte.naechster}>↓</button>
+          {isActive && count > 1 && (
+            <span className="search-arrows">
+              <button type="button" onClick={() => onJump(-1)} aria-label={texts.previousResult} title={texts.previousResult}>↑</button>
+              <button type="button" onClick={() => onJump(1)} aria-label={texts.nextResult} title={texts.nextResult}>↓</button>
             </span>
           )}
-          {aktiv && (
-            <button type="button" className="suche-leeren" onClick={leeren} aria-label={texte.suchenLeeren} title={texte.suchenLeeren}>×</button>
+          {isActive && (
+            <button type="button" className="search-clear" onClick={clear} aria-label={texts.clearSearch} title={texts.clearSearch}>×</button>
           )}
-          <button type="button" className={`suche-filter${offen || aktiveFilter ? " an" : ""}`} aria-expanded={offen} onClick={() => setOffen(!offen)} title={texte.filterOeffnen} aria-label={texte.filter}>
+          <button type="button" className={`search-filter${isOpen || activeFilterCount ? " active" : ""}`} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} title={texts.openFilters} aria-label={texts.filters}>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-            {aktiveFilter > 0 && <span className="suche-plakette">{aktiveFilter}</span>}
+            {activeFilterCount > 0 && <span className="search-badge">{activeFilterCount}</span>}
           </button>
         </div>
       </div>
 
-      {offen && (
-        <div className="filterfenster">
-          {abteilungen.length > 0 && (
+      {isOpen && (
+        <div className="filter-window">
+          {departments.length > 0 && (
             <fieldset>
-              <legend>{texte.abteilungen}</legend>
-              {abteilungen.map((a) => (
-                <Chip key={a.id} aktiv={filter.abteilungen.has(a.id)} farbe={a.farbe} onClick={() => onFilter({ ...filter, abteilungen: umschalten(filter.abteilungen, a.id) })}>
-                  <span className="punkt" style={{ background: a.farbe }} aria-hidden="true" />
-                  {a.name}
+              <legend>{texts.departments}</legend>
+              {departments.map((d) => (
+                <Chip key={d.id} isActive={filter.departments.has(d.id)} color={d.color} onClick={() => onFilter({ ...filter, departments: toggle(filter.departments, d.id) })}>
+                  <span className="dot" style={{ background: d.color }} aria-hidden="true" />
+                  {d.name}
                 </Chip>
               ))}
             </fieldset>
           )}
-          {markierungen.length > 0 && (
+          {markers.length > 0 && (
             <fieldset>
-              <legend>{texte.markierungen}</legend>
-              {markierungen.map((m) => (
-                <Chip key={m.id} aktiv={filter.markierungen.has(m.id)} farbe={m.farbe} onClick={() => onFilter({ ...filter, markierungen: umschalten(filter.markierungen, m.id) })}>
-                  <span className="punkt" style={{ background: m.farbe }} aria-hidden="true" />
+              <legend>{texts.markers}</legend>
+              {markers.map((m) => (
+                <Chip key={m.id} isActive={filter.markers.has(m.id)} color={m.color} onClick={() => onFilter({ ...filter, markers: toggle(filter.markers, m.id) })}>
+                  <span className="dot" style={{ background: m.color }} aria-hidden="true" />
                   {m.text}
                 </Chip>
               ))}
             </fieldset>
           )}
-          {symbole.length > 0 && (
+          {symbols.length > 0 && (
             <fieldset>
-              <legend>{texte.symbole}</legend>
-              {symbole.map((y) => (
-                <Chip key={y.id} aktiv={filter.symbole.has(y.id)} farbe={y.farbe} titel={y.text} onClick={() => onFilter({ ...filter, symbole: umschalten(filter.symbole, y.id) })}>
-                  <span className="chip-zeichen" style={{ color: y.farbe }}><Zeichen pfad={y.pfad} /></span>
+              <legend>{texts.symbols}</legend>
+              {symbols.map((y) => (
+                <Chip key={y.id} isActive={filter.symbols.has(y.id)} color={y.color} title={y.text} onClick={() => onFilter({ ...filter, symbols: toggle(filter.symbols, y.id) })}>
+                  <span className="chip-icon" style={{ color: y.color }}><Icon path={y.path} /></span>
                   {y.text}
                 </Chip>
               ))}
             </fieldset>
           )}
           <fieldset>
-            <legend>{texte.status}</legend>
-            {([["besetzt", texte.besetzt], ["unbesetzt", texte.unbesetztFilter]] as [Besetztstatus, string][]).map(([wert, name]) => (
-              <Chip key={wert} aktiv={filter.status === wert} onClick={() => onFilter({ ...filter, status: filter.status === wert ? "" : wert })}>
+            <legend>{texts.staffing}</legend>
+            {([["filled", texts.filled], ["vacant", texts.vacantFilter]] as [StaffingStatus, string][]).map(([value, name]) => (
+              <Chip key={value} isActive={filter.status === value} onClick={() => onFilter({ ...filter, status: filter.status === value ? "" : value })}>
                 {name}
               </Chip>
             ))}
           </fieldset>
-          {aktiveFilter + (filter.text ? 1 : 0) > 0 && (
-            <button type="button" className="textknopf" onClick={leeren}>{texte.filterLeeren}</button>
+          {activeFilterCount + (filter.text ? 1 : 0) > 0 && (
+            <button type="button" className="text-button" onClick={clear}>{texts.resetFilters}</button>
           )}
         </div>
       )}

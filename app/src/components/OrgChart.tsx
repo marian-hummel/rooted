@@ -1,21 +1,20 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Die Arbeitsfläche („Canvas“) im Stil von Figma: unendlich verschiebbar und
-// stufenlos zoombar, mit Maus, Trackpad und Touch (Handy/Tablet).
+// The canvas in the style of Figma: endlessly movable and smoothly zoomable, with mouse,
+// trackpad and touch (phone/tablet).
 //
-//   Verschieben   Ziehen (Maus/Finger) · Mausrad/Trackpad-Wischen · Pfeiltasten
-//   Zoomen        Strg/Cmd + Mausrad · Trackpad-Pinch · Zwei Finger spreizen ·
-//                 Doppelklick/Doppeltipp · Knöpfe + − · Tasten + − 0 (einpassen) 1 (100 %)
-//   Einklappen    Klick/Tipp auf eine Leitung klappt alles ihr Unterstellte ein/aus
-//   Details       „i“-Knopf an der Karte (Aufgaben, Symbole, Markierung)
-//   Suche         Der Aufrufer bekommt über `steuerung` (ref) die Funktion zeigeKarte(id):
-//                 die Ansicht gleitet weich zu der Karte.
+//   Pan          drag (mouse/finger) · mouse wheel/trackpad swipe · arrow keys
+//   Zoom         Ctrl/Cmd + mouse wheel · trackpad pinch · spread two fingers ·
+//                double click/double tap · buttons + − · keys + − 0 (fit) 1 (100 %)
+//   Collapse     click/tap on a leader collapses/expands everything below it
+//   Details      "i" button on the card (tasks, symbols, marker)
+//   Search       the caller gets the function showCard(id) through `control` (ref):
+//                the view glides smoothly to the card.
 //
-// Technik: Die Fläche wird nur per CSS-Transform verschoben/skaliert, direkt am
-// Element (ohne React-Neuzeichnen). Dadurch bleibt es auch bei großen
-// Organigrammen flüssig. Bei kleinem Maßstab werden Details ausgeblendet
-// („Detailgrad“), weil man sie dann ohnehin nicht lesen könnte.
+// Technique: the surface is only moved/scaled with a CSS transform, directly on the element
+// (without React redrawing). That keeps even large org charts smooth. At a small scale,
+// details are hidden ("detail level"), because nobody could read them anyway.
 
 "use client";
 
@@ -32,364 +31,364 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Texte } from "../lib/texte";
-import type { Knoten, Steuerung } from "../lib/typen";
-import Baum from "./Baum";
+import type { Texts } from "../lib/texts";
+import type { CanvasControl, TreeNode } from "../lib/types";
+import Tree from "./Tree";
 
-const MIN = 0.04;
-const MAX = 4;
-const SCHRITT = 1.25;
-const LESBAR = 0.34; // kleinster Start-Maßstab (Namen noch lesbar)
-const RAND = 40;
-const UNTEN = 96; // beim Start: Platz unter der Wurzel für die Werkzeugleiste
-const OBEN = 72; // oben bleibt Platz für die Suchleiste, wenn zu einer Karte geflogen wird
-const ZUG_SCHWELLE = 6; // ab so vielen px gilt eine Berührung als Ziehen, nicht als Klick
+const MIN_SCALE = 0.04;
+const MAX_SCALE = 4;
+const ZOOM_STEP = 1.25;
+const READABLE_SCALE = 0.34; // smallest start scale (names still readable)
+const MARGIN = 40;
+const BOTTOM_SPACE = 96; // at the start: room below the root for the toolbar
+const TOP_SPACE = 72; // room at the top for the search bar when flying to a card
+const DRAG_THRESHOLD = 6; // from this many px a touch counts as dragging, not as a click
 
-const begrenze = (s: number) => Math.min(MAX, Math.max(MIN, s));
+const clampScale = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
-/** Lage der Fläche: Verschiebung x/y in Pixeln und Maßstab s. */
-interface Ansicht {
+/** Position of the surface: offset x/y in pixels and scale s. */
+interface Viewport {
   x: number;
   y: number;
   s: number;
 }
 
-/** Laufende Geste: Ziehen mit einem Finger oder Pinch mit zweien. */
-type Geste =
-  | { art: "ziehen"; sx: number; sy: number; ax: number; ay: number }
-  | { art: "pinch"; d0: number; mx: number; my: number; a: Ansicht };
+/** Gesture in progress: dragging with one finger or pinching with two. */
+type Gesture =
+  | { type: "drag"; startX: number; startY: number; viewX: number; viewY: number }
+  | { type: "pinch"; startDistance: number; centerX: number; centerY: number; view: Viewport };
 
-/** Ist das Ziel eines Ereignisses (oder ein Element darüber) ausgenommen, z. B. Knöpfe? */
-const ziel = (e: Event | { target: EventTarget | null }, auswahl: string) =>
-  e.target instanceof Element && e.target.closest(auswahl) !== null;
+/** Is the target of an event (or an element above it) excluded, e.g. buttons? */
+const targetMatches = (e: Event | { target: EventTarget | null }, selector: string) =>
+  e.target instanceof Element && e.target.closest(selector) !== null;
 
-interface Eigenschaften {
-  wurzeln: Knoten[];
-  wurzelText: string;
-  texte: Texte;
-  treffer: Set<string> | null;
-  /** Leitungen, die wegen einer Suche aufgeklappt sein müssen. */
-  aufklappen: Set<string> | null;
-  bearbeiten: boolean;
-  gewaehlt: string | null;
-  onKarte: (id: string) => void;
+interface Props {
+  roots: TreeNode[];
+  rootLabel: string;
+  texts: Texts;
+  matches: Set<string> | null;
+  /** Leaders that must be expanded because of a search. */
+  toExpand: Set<string> | null;
+  isEditing: boolean;
+  selectedId: string | null;
+  onCard: (id: string) => void;
   onDetails: (id: string) => void;
-  onPlus: (elternId: string | null) => void;
-  steuerung: Ref<Steuerung>;
+  onPlus: (parentId: string | null) => void;
+  control: Ref<CanvasControl>;
 }
 
-export default function Organigramm({ wurzeln, wurzelText, texte, treffer, aufklappen, bearbeiten, gewaehlt, onKarte, onDetails, onPlus, steuerung }: Eigenschaften) {
-  const rahmen = useRef<HTMLDivElement>(null); // der sichtbare Ausschnitt
-  const flaeche = useRef<HTMLDivElement>(null); // die verschobene und skalierte Fläche
-  const anzeige = useRef<HTMLButtonElement>(null); // Prozentanzeige
-  const ansicht = useRef<Ansicht>({ x: 0, y: 0, s: 1 });
-  const zeiger = useRef(new Map<number, { x: number; y: number }>()); // aktive Finger/Maus: id → {x, y}
-  const geste = useRef<Geste | null>(null);
-  const bewegt = useRef(false); // wurde gezogen? Dann zählt das Loslassen nicht als Klick
-  const weichTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+export default function OrgChart({ roots, rootLabel, texts, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, control }: Props) {
+  const frame = useRef<HTMLDivElement>(null); // the visible section
+  const surface = useRef<HTMLDivElement>(null); // the moved and scaled surface
+  const percentDisplay = useRef<HTMLButtonElement>(null);
+  const viewport = useRef<Viewport>({ x: 0, y: 0, s: 1 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>()); // active fingers/mouse: id → {x, y}
+  const gesture = useRef<Gesture | null>(null);
+  const hasMoved = useRef(false); // was there dragging? Then releasing does not count as a click
+  const smoothTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const [zu, setZu] = useState(() => new Set<string>());
+  const [collapsed, setCollapsed] = useState(() => new Set<string>());
 
-  /** Schreibt die Ansicht ins Element – ohne React (schnell). */
-  const anwenden = useCallback((weich = false) => {
-    const { x, y, s } = ansicht.current;
-    if (!flaeche.current || !rahmen.current) return;
-    // Weiche Bewegung (Knöpfe, Flug zur Karte): kurze CSS-Animation; beim Ziehen sofort.
-    clearTimeout(weichTimer.current);
-    flaeche.current.classList.toggle("fliegt", weich);
-    if (weich) weichTimer.current = setTimeout(() => flaeche.current?.classList.remove("fliegt"), 500);
-    flaeche.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
-    if (anzeige.current) anzeige.current.textContent = `${Math.round(s * 100)} %`;
-    // Detailgrad: je kleiner, desto weniger Einzelheiten (wird per CSS ausgewertet).
-    rahmen.current.dataset.detail = s < 0.14 ? "winzig" : s < 0.3 ? "klein" : "voll";
+  /** Writes the viewport into the element – without React (fast). */
+  const applyViewport = useCallback((isSmooth = false) => {
+    const { x, y, s } = viewport.current;
+    if (!surface.current || !frame.current) return;
+    // Smooth movement (buttons, flight to a card): short CSS animation; while dragging at once.
+    clearTimeout(smoothTimer.current);
+    surface.current.classList.toggle("flying", isSmooth);
+    if (isSmooth) smoothTimer.current = setTimeout(() => surface.current?.classList.remove("flying"), 500);
+    surface.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
+    if (percentDisplay.current) percentDisplay.current.textContent = `${Math.round(s * 100)} %`;
+    // Detail level: the smaller, the fewer details (used by the CSS).
+    frame.current.dataset.detail = s < 0.14 ? "tiny" : s < 0.3 ? "small" : "full";
   }, []);
 
-  const zoomUm = useCallback(
-    (neu: number, cx: number, cy: number, weich = false) => {
-      const a = ansicht.current;
-      const s = begrenze(neu);
-      const f = s / a.s;
-      a.x = cx - (cx - a.x) * f; // der Punkt unter dem Cursor/Finger bleibt stehen
-      a.y = cy - (cy - a.y) * f;
-      a.s = s;
-      anwenden(weich);
+  const zoomAround = useCallback(
+    (scale: number, cx: number, cy: number, isSmooth = false) => {
+      const v = viewport.current;
+      const s = clampScale(scale);
+      const f = s / v.s;
+      v.x = cx - (cx - v.x) * f; // the point under the cursor/finger stays in place
+      v.y = cy - (cy - v.y) * f;
+      v.s = s;
+      applyViewport(isSmooth);
     },
-    [anwenden],
+    [applyViewport],
   );
 
-  const mitte = (): [number, number] => {
-    const r = rahmen.current?.getBoundingClientRect();
+  const center = (): [number, number] => {
+    const r = frame.current?.getBoundingClientRect();
     return r ? [r.width / 2, r.height / 2] : [0, 0];
   };
 
   /**
-   * „Alles zeigen“: passt die ganze Fläche in den Ausschnitt.
-   * Beim Start (`start`) nie kleiner als LESBAR – sonst sähe man bei großen Organigrammen
-   * nur winzige Punkte. Dann steht die Wurzel (Jesus) unten in der Mitte im Bild.
+   * "Show all": fits the whole surface into the visible section.
+   * At the start (`isStart`) never smaller than READABLE_SCALE – otherwise large org charts
+   * would only show tiny dots. Then the root (Jesus) is at the bottom middle of the view.
    */
-  const einpassen = useCallback(
-    (start = false) => {
-      if (!rahmen.current || !flaeche.current) return;
-      const r = rahmen.current.getBoundingClientRect();
-      const w = flaeche.current.offsetWidth;
-      const h = flaeche.current.offsetHeight;
+  const fitAll = useCallback(
+    (isStart = false) => {
+      if (!frame.current || !surface.current) return;
+      const r = frame.current.getBoundingClientRect();
+      const w = surface.current.offsetWidth;
+      const h = surface.current.offsetHeight;
       if (!w || !h) return;
-      const passt = Math.min((r.width - RAND * 2) / w, (r.height - RAND * 2) / h, 1);
-      const s = begrenze(start === true ? Math.max(passt, LESBAR) : passt);
-      ansicht.current = { s, x: (r.width - w * s) / 2, y: start === true && passt < LESBAR ? r.height - h * s - UNTEN : (r.height - h * s) / 2 };
-      anwenden(start !== true);
+      const fit = Math.min((r.width - MARGIN * 2) / w, (r.height - MARGIN * 2) / h, 1);
+      const s = clampScale(isStart === true ? Math.max(fit, READABLE_SCALE) : fit);
+      viewport.current = { s, x: (r.width - w * s) / 2, y: isStart === true && fit < READABLE_SCALE ? r.height - h * s - BOTTOM_SPACE : (r.height - h * s) / 2 };
+      applyViewport(isStart !== true);
     },
-    [anwenden],
+    [applyViewport],
   );
 
-  /** Gleitet weich zu einer Karte und zoomt bei Bedarf auf lesbare Größe. */
-  const zeigeKarte = useCallback(
+  /** Glides smoothly to a card and zooms to a readable size if needed. */
+  const showCard = useCallback(
     (id: string) => {
-      // Zwei Bilder warten: Falls gerade aufgeklappt wurde, muss die Karte erst gezeichnet sein.
+      // Wait two frames: if something was just expanded, the card must be drawn first.
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
-          if (!flaeche.current || !rahmen.current) return;
-          const el = flaeche.current.querySelector(`[data-id="${CSS.escape(id)}"]`);
+          if (!surface.current || !frame.current) return;
+          const el = surface.current.querySelector(`[data-id="${CSS.escape(id)}"]`);
           if (!el) return;
-          // Echte aktuelle Lage lesen (kann mitten in einer Animation sein).
-          const m = new DOMMatrix(getComputedStyle(flaeche.current).transform);
-          const r = rahmen.current.getBoundingClientRect();
+          // Read the real current position (can be in the middle of an animation).
+          const m = new DOMMatrix(getComputedStyle(surface.current).transform);
+          const r = frame.current.getBoundingClientRect();
           const e = el.getBoundingClientRect();
           const px = (e.left + e.width / 2 - r.left - m.m41) / m.a;
           const py = (e.top + e.height / 2 - r.top - m.m42) / m.a;
-          const s = begrenze(Math.max(m.a, 0.8));
-          ansicht.current = { s, x: r.width / 2 - px * s, y: (r.height + OBEN) / 2 - py * s };
-          anwenden(true);
+          const s = clampScale(Math.max(m.a, 0.8));
+          viewport.current = { s, x: r.width / 2 - px * s, y: (r.height + TOP_SPACE) / 2 - py * s };
+          applyViewport(true);
         }),
       );
     },
-    [anwenden],
+    [applyViewport],
   );
 
-  // ---- Ein-/Ausklappen ----
-  const umschalten = useCallback((id: string) => {
-    setZu((alt) => {
-      const neu = new Set(alt);
-      if (!neu.delete(id)) neu.add(id);
-      return neu;
+  // ---- Collapse/expand ----
+  const toggle = useCallback((id: string) => {
+    setCollapsed((old) => {
+      const changed = new Set(old);
+      if (!changed.delete(id)) changed.add(id);
+      return changed;
     });
   }, []);
-  const oeffne = useCallback((ids: string[]) => setZu((alt) => (ids.some((i) => alt.has(i)) ? new Set([...alt].filter((i) => !ids.includes(i))) : alt)), []);
+  const expand = useCallback((ids: string[]) => setCollapsed((old) => (ids.some((i) => old.has(i)) ? new Set([...old].filter((i) => !ids.includes(i))) : old)), []);
 
-  const alle = useMemo(() => {
-    const karte = new Map<string, Knoten>();
-    const durchlaufe = (k: Knoten) => {
-      karte.set(k.id, k);
-      k.kinder.forEach(durchlaufe);
+  const nodesById = useMemo(() => {
+    const map = new Map<string, TreeNode>();
+    const visit = (node: TreeNode) => {
+      map.set(node.id, node);
+      node.children.forEach(visit);
     };
-    wurzeln.forEach(durchlaufe);
-    return karte;
-  }, [wurzeln]);
-  const alleEin = () => setZu(new Set([...alle.values()].filter((k) => k.kinder.length > 0).map((k) => k.id)));
-  const alleAus = () => setZu(new Set());
+    roots.forEach(visit);
+    return map;
+  }, [roots]);
+  const collapseAll = () => setCollapsed(new Set([...nodesById.values()].filter((node) => node.children.length > 0).map((node) => node.id)));
+  const expandAll = () => setCollapsed(new Set());
 
-  // Der Aufrufer (Suche, Bearbeiten) steuert die Ansicht über dieses Objekt.
-  useImperativeHandle(steuerung, () => ({ zeigeKarte, oeffne }), [zeigeKarte, oeffne]);
+  // The caller (search, editing) controls the view through this object.
+  useImperativeHandle(control, () => ({ showCard, expand }), [showCard, expand]);
 
-  // Bei einer Suche werden alle Leitungen oberhalb der Treffer aufgeklappt.
+  // During a search, all leaders above the matches are expanded.
   useEffect(() => {
-    if (aufklappen && aufklappen.size > 0) oeffne([...aufklappen]);
-  }, [aufklappen, oeffne]);
+    if (toExpand && toExpand.size > 0) expand([...toExpand]);
+  }, [toExpand, expand]);
 
-  // Klick auf eine Karte: im Bearbeiten wählen, sonst Leitung ein-/ausklappen, sonst Details.
-  const neueste = useRef({ bearbeiten, alle, onKarte, onDetails, onPlus });
-  neueste.current = { bearbeiten, alle, onKarte, onDetails, onPlus };
-  const beiKarte = useCallback(
+  // Click on a card: select it when editing, otherwise collapse/expand a leader, otherwise details.
+  const latest = useRef({ isEditing, nodesById, onCard, onDetails, onPlus });
+  latest.current = { isEditing, nodesById, onCard, onDetails, onPlus };
+  const onCardClick = useCallback(
     (id: string) => {
-      const n = neueste.current;
-      if (n.bearbeiten) return n.onKarte(id);
-      const k = n.alle.get(id);
-      if (k && k.kinder.length > 0) umschalten(id);
-      else n.onDetails(id);
+      const l = latest.current;
+      if (l.isEditing) return l.onCard(id);
+      const node = l.nodesById.get(id);
+      if (node && node.children.length > 0) toggle(id);
+      else l.onDetails(id);
     },
-    [umschalten],
+    [toggle],
   );
-  const beiDetails = useCallback((id: string) => (neueste.current.bearbeiten ? neueste.current.onKarte(id) : neueste.current.onDetails(id)), []);
-  const beiPlus = useCallback((id: string | null) => neueste.current.onPlus(id), []);
+  const onCardDetails = useCallback((id: string) => (latest.current.isEditing ? latest.current.onCard(id) : latest.current.onDetails(id)), []);
+  const onCardPlus = useCallback((id: string | null) => latest.current.onPlus(id), []);
 
-  // Beim ersten Anzeigen die Ansicht setzen (vor dem ersten Zeichnen, ohne Springen).
+  // Set the view when first shown (before the first paint, without jumping).
   useLayoutEffect(() => {
-    einpassen(true);
-  }, [einpassen]);
+    fitAll(true);
+  }, [fitAll]);
 
-  // Mausrad / Trackpad: Strg/Cmd (und Trackpad-Pinch) zoomt, sonst wird verschoben.
-  // Muss als „nicht passiver“ Ereignis-Hörer angehängt werden, damit die Seite nicht mitscrollt.
+  // Mouse wheel / trackpad: Ctrl/Cmd (and trackpad pinch) zooms, otherwise it pans.
+  // Must be added as a "non-passive" event listener, so that the page does not scroll along.
   useEffect(() => {
-    const el = rahmen.current;
+    const el = frame.current;
     if (!el) return;
-    const beiRad = (e: WheelEvent) => {
-      if (ziel(e, "[data-keinzug]")) return;
+    const onWheel = (e: WheelEvent) => {
+      if (targetMatches(e, "[data-no-drag]")) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      const einheit = e.deltaMode === 1 ? 16 : 1;
+      const unit = e.deltaMode === 1 ? 16 : 1;
       if (e.ctrlKey || e.metaKey) {
-        const f = Math.exp(-e.deltaY * einheit * 0.01);
-        zoomUm(ansicht.current.s * f, e.clientX - r.left, e.clientY - r.top);
+        const f = Math.exp(-e.deltaY * unit * 0.01);
+        zoomAround(viewport.current.s * f, e.clientX - r.left, e.clientY - r.top);
       } else {
-        ansicht.current.x -= (e.shiftKey ? e.deltaY : e.deltaX) * einheit;
-        ansicht.current.y -= (e.shiftKey ? 0 : e.deltaY) * einheit;
-        anwenden();
+        viewport.current.x -= (e.shiftKey ? e.deltaY : e.deltaX) * unit;
+        viewport.current.y -= (e.shiftKey ? 0 : e.deltaY) * unit;
+        applyViewport();
       }
     };
-    el.addEventListener("wheel", beiRad, { passive: false });
-    return () => el.removeEventListener("wheel", beiRad);
-  }, [anwenden, zoomUm]);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [applyViewport, zoomAround]);
 
-  // ---- Zeigerereignisse: Ziehen mit einem Finger, Pinch mit zwei Fingern ----
-  const beiZeigerRunter = (e: PointerEvent<HTMLDivElement>) => {
-    const r = rahmen.current?.getBoundingClientRect();
-    if (!r || ziel(e, "[data-keinzug]")) return;
+  // ---- Pointer events: drag with one finger, pinch with two fingers ----
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const r = frame.current?.getBoundingClientRect();
+    if (!r || targetMatches(e, "[data-no-drag]")) return;
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
-    if (zeiger.current.size === 0) bewegt.current = false;
-    flaeche.current?.classList.remove("fliegt"); // eine laufende weiche Bewegung sofort beenden
-    zeiger.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (zeiger.current.size === 1) {
-      geste.current = { art: "ziehen", sx: e.clientX, sy: e.clientY, ax: ansicht.current.x, ay: ansicht.current.y };
-    } else if (zeiger.current.size === 2) {
-      const [p, q] = [...zeiger.current.values()];
+    if (pointers.current.size === 0) hasMoved.current = false;
+    surface.current?.classList.remove("flying"); // stop a running smooth movement at once
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 1) {
+      gesture.current = { type: "drag", startX: e.clientX, startY: e.clientY, viewX: viewport.current.x, viewY: viewport.current.y };
+    } else if (pointers.current.size === 2) {
+      const [p, q] = [...pointers.current.values()];
       if (!p || !q) return;
-      geste.current = {
-        art: "pinch",
-        d0: Math.hypot(p.x - q.x, p.y - q.y) || 1,
-        mx: (p.x + q.x) / 2 - r.left,
-        my: (p.y + q.y) / 2 - r.top,
-        a: { ...ansicht.current },
+      gesture.current = {
+        type: "pinch",
+        startDistance: Math.hypot(p.x - q.x, p.y - q.y) || 1,
+        centerX: (p.x + q.x) / 2 - r.left,
+        centerY: (p.y + q.y) / 2 - r.top,
+        view: { ...viewport.current },
       };
-      bewegt.current = true;
-      for (const id of zeiger.current.keys()) rahmen.current?.setPointerCapture?.(id);
+      hasMoved.current = true;
+      for (const id of pointers.current.keys()) frame.current?.setPointerCapture?.(id);
     }
   };
 
-  const beiZeigerBewegt = (e: PointerEvent<HTMLDivElement>) => {
-    if (!zeiger.current.has(e.pointerId)) return;
-    zeiger.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const g = geste.current;
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesture.current;
     if (!g) return;
-    if (g.art === "ziehen" && zeiger.current.size === 1) {
-      const dx = e.clientX - g.sx;
-      const dy = e.clientY - g.sy;
-      if (!bewegt.current && Math.hypot(dx, dy) < ZUG_SCHWELLE) return;
-      if (!bewegt.current) {
-        bewegt.current = true;
-        rahmen.current?.setPointerCapture?.(e.pointerId);
-        rahmen.current?.classList.add("zieht");
+    if (g.type === "drag" && pointers.current.size === 1) {
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (!hasMoved.current && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      if (!hasMoved.current) {
+        hasMoved.current = true;
+        frame.current?.setPointerCapture?.(e.pointerId);
+        frame.current?.classList.add("dragging");
       }
-      ansicht.current.x = g.ax + dx;
-      ansicht.current.y = g.ay + dy;
-      anwenden();
-    } else if (g.art === "pinch" && zeiger.current.size >= 2) {
-      const [p, q] = [...zeiger.current.values()];
-      const r = rahmen.current?.getBoundingClientRect();
+      viewport.current.x = g.viewX + dx;
+      viewport.current.y = g.viewY + dy;
+      applyViewport();
+    } else if (g.type === "pinch" && pointers.current.size >= 2) {
+      const [p, q] = [...pointers.current.values()];
+      const r = frame.current?.getBoundingClientRect();
       if (!p || !q || !r) return;
-      const d = Math.hypot(p.x - q.x, p.y - q.y) || 1;
-      const mx = (p.x + q.x) / 2 - r.left;
-      const my = (p.y + q.y) / 2 - r.top;
-      const s = begrenze(g.a.s * (d / g.d0));
-      // Inhaltspunkt unter der Anfangsmitte bleibt unter der (mitwandernden) Mitte.
-      const px = (g.mx - g.a.x) / g.a.s;
-      const py = (g.my - g.a.y) / g.a.s;
-      ansicht.current = { s, x: mx - px * s, y: my - py * s };
-      anwenden();
+      const distance = Math.hypot(p.x - q.x, p.y - q.y) || 1;
+      const cx = (p.x + q.x) / 2 - r.left;
+      const cy = (p.y + q.y) / 2 - r.top;
+      const s = clampScale(g.view.s * (distance / g.startDistance));
+      // The content point under the starting center stays under the (moving) center.
+      const px = (g.centerX - g.view.x) / g.view.s;
+      const py = (g.centerY - g.view.y) / g.view.s;
+      viewport.current = { s, x: cx - px * s, y: cy - py * s };
+      applyViewport();
     }
   };
 
-  const beiZeigerHoch = (e: PointerEvent<HTMLDivElement>) => {
-    zeiger.current.delete(e.pointerId);
-    if (zeiger.current.size === 0) {
-      geste.current = null;
-      rahmen.current?.classList.remove("zieht");
-    } else if (zeiger.current.size === 1) {
-      // Von zwei auf einen Finger: ohne Sprung mit dem verbliebenen Finger weiterziehen.
-      const [p] = [...zeiger.current.values()];
-      if (p) geste.current = { art: "ziehen", sx: p.x, sy: p.y, ax: ansicht.current.x, ay: ansicht.current.y };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size === 0) {
+      gesture.current = null;
+      frame.current?.classList.remove("dragging");
+    } else if (pointers.current.size === 1) {
+      // From two fingers to one: keep dragging with the remaining finger, without a jump.
+      const [p] = [...pointers.current.values()];
+      if (p) gesture.current = { type: "drag", startX: p.x, startY: p.y, viewX: viewport.current.x, viewY: viewport.current.y };
     }
   };
 
-  // Nach einem Ziehen darf der „Klick“ beim Loslassen keine Karte auslösen.
-  const beiKlickFangen = (e: MouseEvent<HTMLDivElement>) => {
-    if (bewegt.current) {
+  // After dragging, the "click" on release must not trigger a card.
+  const onClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+    if (hasMoved.current) {
       e.stopPropagation();
       e.preventDefault();
-      bewegt.current = false;
+      hasMoved.current = false;
     }
   };
 
-  const beiDoppelklick = (e: MouseEvent<HTMLDivElement>) => {
-    const r = rahmen.current?.getBoundingClientRect();
-    if (!r || ziel(e, "[data-keinzug], [data-karte]")) return;
-    zoomUm(ansicht.current.s * (e.shiftKey ? 1 / 1.8 : 1.8), e.clientX - r.left, e.clientY - r.top);
+  const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
+    const r = frame.current?.getBoundingClientRect();
+    if (!r || targetMatches(e, "[data-no-drag], [data-card]")) return;
+    zoomAround(viewport.current.s * (e.shiftKey ? 1 / 1.8 : 1.8), e.clientX - r.left, e.clientY - r.top);
   };
 
-  const beiTaste = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== rahmen.current) return; // Tasten in Knöpfen und Feldern nicht abfangen
-    const [cx, cy] = mitte();
-    const a = ansicht.current;
-    const aktionen: Record<string, () => void> = {
-      "+": () => zoomUm(a.s * SCHRITT, cx, cy),
-      "=": () => zoomUm(a.s * SCHRITT, cx, cy),
-      "-": () => zoomUm(a.s / SCHRITT, cx, cy),
-      "0": () => einpassen(),
-      "1": () => zoomUm(1, cx, cy),
-      ArrowLeft: () => { a.x += 80; anwenden(); },
-      ArrowRight: () => { a.x -= 80; anwenden(); },
-      ArrowUp: () => { a.y += 80; anwenden(); },
-      ArrowDown: () => { a.y -= 80; anwenden(); },
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== frame.current) return; // do not catch keys in buttons and fields
+    const [cx, cy] = center();
+    const v = viewport.current;
+    const actions: Record<string, () => void> = {
+      "+": () => zoomAround(v.s * ZOOM_STEP, cx, cy),
+      "=": () => zoomAround(v.s * ZOOM_STEP, cx, cy),
+      "-": () => zoomAround(v.s / ZOOM_STEP, cx, cy),
+      "0": () => fitAll(),
+      "1": () => zoomAround(1, cx, cy),
+      ArrowLeft: () => { v.x += 80; applyViewport(); },
+      ArrowRight: () => { v.x -= 80; applyViewport(); },
+      ArrowUp: () => { v.y += 80; applyViewport(); },
+      ArrowDown: () => { v.y -= 80; applyViewport(); },
     };
-    const aktion = Object.hasOwn(aktionen, e.key) ? aktionen[e.key] : undefined;
-    if (aktion) {
+    const action = Object.hasOwn(actions, e.key) ? actions[e.key] : undefined;
+    if (action) {
       e.preventDefault();
-      aktion();
+      action();
     }
   };
 
-  const mitteWeich = (faktor: number) => zoomUm(ansicht.current.s * faktor, ...mitte(), true);
+  const zoomCenterSmooth = (factor: number) => zoomAround(viewport.current.s * factor, ...center(), true);
 
   return (
-    <div className="canvas-huelle">
+    <div className="canvas-wrapper">
       <div
-        className={`canvas${bearbeiten ? " bearbeiten" : ""}`}
-        ref={rahmen}
-        data-detail="voll"
+        className={`canvas${isEditing ? " editing" : ""}`}
+        ref={frame}
+        data-detail="full"
         role="application"
-        aria-label={texte.canvas}
+        aria-label={texts.canvas}
         tabIndex={0}
-        onPointerDown={beiZeigerRunter}
-        onPointerMove={beiZeigerBewegt}
-        onPointerUp={beiZeigerHoch}
-        onPointerCancel={beiZeigerHoch}
-        onClickCapture={beiKlickFangen}
-        onDoubleClick={beiDoppelklick}
-        onKeyDown={beiTaste}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onClickCapture={onClickCapture}
+        onDoubleClick={onDoubleClick}
+        onKeyDown={onKeyDown}
       >
-        <div className="flaeche" ref={flaeche}>
-          <Baum
-            wurzeln={wurzeln}
-            wurzelText={wurzelText}
-            zu={zu}
-            treffer={treffer}
-            gewaehlt={gewaehlt}
-            bearbeiten={bearbeiten}
-            texte={texte}
-            onKlick={beiKarte}
-            onZaehler={umschalten}
-            onDetails={beiDetails}
-            onPlus={beiPlus}
+        <div className="surface" ref={surface}>
+          <Tree
+            roots={roots}
+            rootLabel={rootLabel}
+            collapsed={collapsed}
+            matches={matches}
+            selectedId={selectedId}
+            isEditing={isEditing}
+            texts={texts}
+            onClick={onCardClick}
+            onCounter={toggle}
+            onDetails={onCardDetails}
+            onPlus={onCardPlus}
           />
         </div>
 
-        <div className="werkzeuge" data-keinzug role="toolbar" aria-label={texte.werkzeuge}>
-          <button type="button" onClick={() => mitteWeich(1 / SCHRITT)} aria-label={texte.rauszoomen} title={`${texte.rauszoomen} (−)`}>−</button>
-          <button type="button" className="prozent" ref={anzeige} onClick={() => zoomUm(1, ...mitte(), true)} aria-label={texte.hundert} title={`${texte.hundert} (1)`}>100 %</button>
-          <button type="button" onClick={() => mitteWeich(SCHRITT)} aria-label={texte.reinzoomen} title={`${texte.reinzoomen} (+)`}>+</button>
-          <span className="trenner" aria-hidden="true" />
-          <button type="button" onClick={() => einpassen()} aria-label={texte.einpassen} title={`${texte.einpassen} (0)`}>⤢</button>
-          <button type="button" onClick={alleEin} aria-label={texte.alleEin} title={texte.alleEin}>⊟</button>
-          <button type="button" onClick={alleAus} aria-label={texte.alleAus} title={texte.alleAus}>⊞</button>
+        <div className="view-tools" data-no-drag role="toolbar" aria-label={texts.viewTools}>
+          <button type="button" onClick={() => zoomCenterSmooth(1 / ZOOM_STEP)} aria-label={texts.zoomOut} title={`${texts.zoomOut} (−)`}>−</button>
+          <button type="button" className="percent" ref={percentDisplay} onClick={() => zoomAround(1, ...center(), true)} aria-label={texts.zoomTo100} title={`${texts.zoomTo100} (1)`}>100 %</button>
+          <button type="button" onClick={() => zoomCenterSmooth(ZOOM_STEP)} aria-label={texts.zoomIn} title={`${texts.zoomIn} (+)`}>+</button>
+          <span className="separator" aria-hidden="true" />
+          <button type="button" onClick={() => fitAll()} aria-label={texts.fitAll} title={`${texts.fitAll} (0)`}>⤢</button>
+          <button type="button" onClick={collapseAll} aria-label={texts.collapseAll} title={texts.collapseAll}>⊟</button>
+          <button type="button" onClick={expandAll} aria-label={texts.expandAll} title={texts.expandAll}>⊞</button>
         </div>
       </div>
     </div>

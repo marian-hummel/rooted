@@ -1,48 +1,49 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Server-Aktionen für Anmelden und Abmelden. Next.js prüft bei Aktionen die Herkunft der
-// Anfrage selbst (Schutz vor fremden Formularen).
+// Server actions for signing in and out. Next.js checks the origin of the request for
+// actions itself (protection against foreign forms).
 
 "use server";
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { leseKonfig } from "../../lib/konfig";
-import { COOKIE_DAUER, COOKIE_NAME, meldeAb, meldeAn } from "../../lib/sitzung";
+import { readConfig } from "../../lib/config";
+import { COOKIE_MAX_AGE, COOKIE_NAME, signIn as signInWithAppwrite, signOut as signOutOfAppwrite } from "../../lib/session";
 
-export interface AnmeldeZustand {
-  fehler: string | null;
+export interface SignInState {
+  /** Message for the user (German UI text) or null. */
+  error: string | null;
 }
 
-export async function anmelden(_alt: AnmeldeZustand, formular: FormData): Promise<AnmeldeZustand> {
-  const email = String(formular.get("email") ?? "").trim();
-  const passwort = String(formular.get("passwort") ?? "");
-  let geheimnis: string | null;
-  let sicher: boolean;
+export async function signIn(_previous: SignInState, form: FormData): Promise<SignInState> {
+  const email = String(form.get("email") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  let secret: string | null;
+  let isSecure: boolean;
   try {
-    const konf = leseKonfig(await headers());
-    sicher = konf.endpoint.startsWith("https://");
-    geheimnis = await meldeAn(konf, email, passwort);
+    const config = readConfig(await headers());
+    isSecure = config.endpoint.startsWith("https://");
+    secret = await signInWithAppwrite(config, email, password);
   } catch (e) {
-    console.error("Anmeldung nicht möglich:", e instanceof Error ? e.message : e);
-    return { fehler: "Die Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen." };
+    console.error("Sign-in not possible:", e instanceof Error ? e.message : e);
+    return { error: "Die Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen." };
   }
-  if (!geheimnis) return { fehler: "E-Mail oder Passwort stimmt nicht." };
-  (await cookies()).set(COOKIE_NAME, geheimnis, { httpOnly: true, secure: sicher, sameSite: "lax", path: "/", maxAge: COOKIE_DAUER });
+  if (!secret) return { error: "E-Mail oder Passwort stimmt nicht." };
+  (await cookies()).set(COOKIE_NAME, secret, { httpOnly: true, secure: isSecure, sameSite: "lax", path: "/", maxAge: COOKIE_MAX_AGE });
   redirect("/");
 }
 
-export async function abmelden(): Promise<void> {
-  const speicher = await cookies();
-  const geheimnis = speicher.get(COOKIE_NAME)?.value;
-  if (geheimnis) {
+export async function signOut(): Promise<void> {
+  const cookieStore = await cookies();
+  const secret = cookieStore.get(COOKIE_NAME)?.value;
+  if (secret) {
     try {
-      await meldeAb(leseKonfig(await headers()), geheimnis);
+      await signOutOfAppwrite(readConfig(await headers()), secret);
     } catch {
-      /* Konfiguration fehlt: Cookie wird trotzdem gelöscht */
+      /* configuration missing: the cookie is deleted anyway */
     }
   }
-  speicher.delete(COOKIE_NAME);
+  cookieStore.delete(COOKIE_NAME);
   redirect("/");
 }

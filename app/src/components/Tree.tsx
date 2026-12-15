@@ -1,50 +1,49 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Der umgekehrte Baum: Jesus als Wurzel UNTEN, darüber die Leitungen, ganz oben
-// die Mitarbeitenden. Aufgebaut als verschachtelte Listen – die Linien und die
-// Umkehrung (spaltenweise von unten nach oben) erledigt das CSS in globals.css.
-// Gleichrangige stehen nebeneinander, Abhängige untereinander.
+// The upside-down tree: Jesus as the root at the BOTTOM, above that the leaders, at the very
+// top the staff. Built as nested lists – the lines and the inversion (columns from bottom to
+// top) are done by the CSS in globals.css.
+// Positions on the same level stand side by side, dependent positions above each other.
 //
-// Damit der Baum nicht endlos breit wird, werden Mitarbeitende ohne eigene
-// Unterstellte (die „Blätter“) ab einer bestimmten Anzahl in einer Gruppe mit
-// Rahmen zusammengefasst – in der Farbe ihrer Abteilung. Eingeklappte Leitungen
-// zeigen ihre Unterstellten nicht.
+// So that the tree does not become endlessly wide, staff without positions below them
+// (the "leaves") are grouped in a framed box from a certain number on – in the color of
+// their department. Collapsed leaders do not show the positions below them.
 
 import { memo } from "react";
-import type { Knoten as KnotenDaten } from "../lib/typen";
-import Personenkarte, { type KartenAktionen } from "./Personenkarte";
+import type { TreeNode } from "../lib/types";
+import PersonCard, { type CardActions } from "./PersonCard";
 
-const MAX_TIEFE = 60;
-const AB_WIEVIELEN_GRUPPIEREN = 2; // mehr als 2 Blätter unter einer Leitung → Gruppe
-const MAX_SPALTEN = 3;
+const MAX_DEPTH = 60;
+const GROUP_FROM = 2; // more than 2 leaves below one leader → group
+const MAX_COLUMNS = 3;
 
-/** Gemeinsame Farbe einer Gruppe: die der Abteilung, wenn alle gleich sind. */
-function gruppenFarbe(blaetter: KnotenDaten[]): string {
-  const farben = new Set(blaetter.map((b) => b.farbe));
-  const [einzige] = farben;
-  return farben.size === 1 && einzige ? einzige : "#6b7280";
+/** Common color of a group: the department's, if all are the same. */
+function groupColor(leaves: TreeNode[]): string {
+  const colors = new Set(leaves.map((leaf) => leaf.color));
+  const [only] = colors;
+  return colors.size === 1 && only ? only : "#6b7280";
 }
 
-/** Hervorhebung bei Suche: „treffer“, „gedimmt“ oder nichts (keine Suche aktiv). */
-const markierung = (treffer: Set<string> | null, id: string) => (treffer ? (treffer.has(id) ? "treffer" : "gedimmt") : null);
+/** Highlight during a search: "match", "dimmed" or nothing (no search active). */
+const highlight = (matches: Set<string> | null, id: string) => (matches ? (matches.has(id) ? "match" : "dimmed") : null);
 
-/** Was jede Ebene des Baums weitergibt. */
-interface Weitergabe extends KartenAktionen {
-  treffer: Set<string> | null;
-  gewaehlt: string | null;
+/** What every level of the tree passes on. */
+interface PassedOn extends CardActions {
+  matches: Set<string> | null;
+  selectedId: string | null;
 }
 
-function Gruppe({ blaetter, treffer, gewaehlt, ...rest }: Weitergabe & { blaetter: KnotenDaten[] }) {
-  // Möglichst gleichmäßige Zeilen: 14 Personen → 3 Zeilen à 5 statt 2 à 5 + 1 à 4 …
-  const zeilen = Math.ceil(blaetter.length / MAX_SPALTEN);
-  const spalten = Math.ceil(blaetter.length / zeilen);
+function LeafGroup({ leaves, matches, selectedId, ...rest }: PassedOn & { leaves: TreeNode[] }) {
+  // Rows as even as possible: 14 people → 3 rows of 5 instead of 2 of 5 + 1 of 4 …
+  const rows = Math.ceil(leaves.length / MAX_COLUMNS);
+  const columns = Math.ceil(leaves.length / rows);
   return (
-    <li className="gruppe-li">
-      <ul className="blattgruppe" style={{ "--spalten": spalten, "--ring": gruppenFarbe(blaetter) }} aria-label={blaetter[0]?.abteilungName || undefined}>
-        {blaetter.map((b) => (
-          <li key={b.id}>
-            <Personenkarte knoten={b} zugeklappt={false} markiert={markierung(treffer, b.id)} gewaehlt={gewaehlt === b.id} {...rest} />
+    <li className="group-item">
+      <ul className="leaf-group" style={{ "--columns": columns, "--ring": groupColor(leaves) }} aria-label={leaves[0]?.departmentName || undefined}>
+        {leaves.map((leaf) => (
+          <li key={leaf.id}>
+            <PersonCard node={leaf} isCollapsed={false} highlight={highlight(matches, leaf.id)} isSelected={selectedId === leaf.id} {...rest} />
           </li>
         ))}
       </ul>
@@ -52,51 +51,51 @@ function Gruppe({ blaetter, treffer, gewaehlt, ...rest }: Weitergabe & { blaette
   );
 }
 
-function Knoten({ k, tiefe, zu, treffer, gewaehlt, ...rest }: Weitergabe & { k: KnotenDaten; tiefe: number; zu: Set<string> }) {
-  const zugeklappt = zu.has(k.id);
-  const weiter = tiefe < MAX_TIEFE && !zugeklappt;
-  const blaetter = weiter ? k.kinder.filter((c) => c.kinder.length === 0) : [];
-  const gruppieren = blaetter.length > AB_WIEVIELEN_GRUPPIEREN;
-  const aeste = gruppieren ? k.kinder.filter((c) => c.kinder.length > 0) : k.kinder;
-  const hatKinder = weiter && k.kinder.length > 0;
+function Node({ node, depth, collapsed, matches, selectedId, ...rest }: PassedOn & { node: TreeNode; depth: number; collapsed: Set<string> }) {
+  const isCollapsed = collapsed.has(node.id);
+  const goesDeeper = depth < MAX_DEPTH && !isCollapsed;
+  const leaves = goesDeeper ? node.children.filter((c) => c.children.length === 0) : [];
+  const isGrouped = leaves.length > GROUP_FROM;
+  const branches = isGrouped ? node.children.filter((c) => c.children.length > 0) : node.children;
+  const hasChildren = goesDeeper && node.children.length > 0;
   return (
     <li>
-      <Personenkarte knoten={k} zugeklappt={zugeklappt} markiert={markierung(treffer, k.id)} gewaehlt={gewaehlt === k.id} {...rest} />
-      {hatKinder && (
+      <PersonCard node={node} isCollapsed={isCollapsed} highlight={highlight(matches, node.id)} isSelected={selectedId === node.id} {...rest} />
+      {hasChildren && (
         <ul>
-          {aeste.map((kind) => (
-            <Knoten key={kind.id} k={kind} tiefe={tiefe + 1} zu={zu} treffer={treffer} gewaehlt={gewaehlt} {...rest} />
+          {branches.map((child) => (
+            <Node key={child.id} node={child} depth={depth + 1} collapsed={collapsed} matches={matches} selectedId={selectedId} {...rest} />
           ))}
-          {gruppieren && <Gruppe blaetter={blaetter} treffer={treffer} gewaehlt={gewaehlt} {...rest} />}
+          {isGrouped && <LeafGroup leaves={leaves} matches={matches} selectedId={selectedId} {...rest} />}
         </ul>
       )}
     </li>
   );
 }
 
-interface Eigenschaften extends Weitergabe {
-  wurzeln: KnotenDaten[];
-  wurzelText: string;
-  zu: Set<string>;
+interface Props extends PassedOn {
+  roots: TreeNode[];
+  rootLabel: string;
+  collapsed: Set<string>;
 }
 
-function Baum({ wurzeln, wurzelText, zu, treffer, gewaehlt, bearbeiten, texte, onKlick, onZaehler, onDetails, onPlus }: Eigenschaften) {
-  const rest: KartenAktionen = { texte, bearbeiten, onKlick, onZaehler, onDetails, onPlus };
+function Tree({ roots, rootLabel, collapsed, matches, selectedId, isEditing, texts, onClick, onCounter, onDetails, onPlus }: Props) {
+  const rest: CardActions = { texts, isEditing, onClick, onCounter, onDetails, onPlus };
   return (
-    <ul className="baum">
-      <li className="wurzel">
-        <div className="wurzel-karte">
-          {bearbeiten && (
-            <button type="button" className="plus plus-wurzel" aria-label={texte.neueStelleOben} title={texte.neueStelleOben} onClick={() => onPlus(null)}>
+    <ul className="tree">
+      <li className="root">
+        <div className="root-card">
+          {isEditing && (
+            <button type="button" className="plus plus-root" aria-label={texts.newPositionAtRoot} title={texts.newPositionAtRoot} onClick={() => onPlus(null)}>
               +
             </button>
           )}
-          {wurzelText}
+          {rootLabel}
         </div>
-        {wurzeln.length > 0 && (
+        {roots.length > 0 && (
           <ul>
-            {wurzeln.map((k) => (
-              <Knoten key={k.id} k={k} tiefe={1} zu={zu} treffer={treffer} gewaehlt={gewaehlt} {...rest} />
+            {roots.map((node) => (
+              <Node key={node.id} node={node} depth={1} collapsed={collapsed} matches={matches} selectedId={selectedId} {...rest} />
             ))}
           </ul>
         )}
@@ -105,4 +104,4 @@ function Baum({ wurzeln, wurzelText, zu, treffer, gewaehlt, bearbeiten, texte, o
   );
 }
 
-export default memo(Baum);
+export default memo(Tree);

@@ -1,91 +1,94 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Startseite: zeigt das Organigramm der konfigurierten Einrichtung (nur lesen).
-// Wird bei jeder Anfrage auf dem Server erzeugt (SSR), die Seite kommt also
-// fertig im Browser an. Wer angemeldet ist, bekommt seine Rollen mit; der Bearbeiten-Knopf
-// erscheint nur mit dem passenden Recht (Speichern über Functions folgt, siehe Roadmap).
+// Start page: shows the org chart of the configured organization.
+// It is created on the server for every request (SSR), so the page arrives in the browser
+// ready to use. Signed-in users get their roles; the edit button only appears with the
+// matching permission.
 
 import { cookies, headers } from "next/headers";
-import Anwendung from "../komponenten/Anwendung";
-import { ladeErscheinungsbild, ladeOrganigramm } from "../lib/appwrite";
-import { aktiveSprachen, bestimmeSprache, reduziere } from "../lib/baumdaten";
-import { KonfigFehler, leseKonfig } from "../lib/konfig";
-import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
+import OrgChartApp from "../components/OrgChartApp";
+import { loadAppearance, loadOrgChart } from "../lib/appwrite";
+import { ConfigError, readConfig } from "../lib/config";
+import { COOKIE_NAME, loadUser } from "../lib/session";
+import { activeLanguages, chooseLanguage, reduceForBrowser } from "../lib/tree-data";
 
 export const dynamic = "force-dynamic";
 
-function Hinweis({ titel, text }: { titel: string; text: string }) {
+// The titles and texts of these notices are shown to users (German UI text).
+function Notice({ title, text }: { title: string; text: string }) {
   return (
-    <main className="seite">
+    <main className="page">
       <h1>rooted</h1>
-      <div className="hinweis" role="status">
-        <strong>{titel}</strong>
+      <div className="notice" role="status">
+        <strong>{title}</strong>
         <p>{text}</p>
       </div>
     </main>
   );
 }
 
-export default async function Startseite({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const kopf = await headers();
-  const parameter = await searchParams;
+export default async function StartPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const requestHeaders = await headers();
+  const parameters = await searchParams;
 
-  let konf;
+  let config;
   try {
-    konf = leseKonfig(kopf);
+    config = readConfig(requestHeaders);
   } catch (e) {
-    // Konfigurationsfehler sind unsere Meldungen (ohne Geheimnisse) und dürfen angezeigt werden.
-    return <Hinweis titel="Noch nicht eingerichtet" text={e instanceof KonfigFehler ? e.message : "Konfiguration fehlt."} />;
+    // Configuration errors are our own messages (without secrets) and may be shown.
+    return <Notice title="Noch nicht eingerichtet" text={e instanceof ConfigError ? e.message : "Konfiguration fehlt."} />;
   }
-  if (!konf.einrichtungId) {
-    return <Hinweis titel="Keine Einrichtung ausgewählt" text="ROOTED_EINRICHTUNG_ID ist nicht gesetzt." />;
+  if (!config.organizationId) {
+    return <Notice title="Keine Einrichtung ausgewählt" text="ROOTED_ORGANIZATION_ID ist nicht gesetzt." />;
   }
 
-  // Angemeldet? Ein ungültiges oder abgelaufenes Cookie zählt wie "nicht angemeldet".
-  let nutzer = null;
+  // Signed in? An invalid or expired cookie counts as "not signed in".
+  let user = null;
   try {
-    nutzer = await ladeNutzer(konf, (await cookies()).get(COOKIE_NAME)?.value);
+    user = await loadUser(config, (await cookies()).get(COOKIE_NAME)?.value);
   } catch (e) {
-    console.error("Nutzer konnte nicht geprüft werden:", e instanceof Error ? e.message : e);
+    console.error("Could not check the user:", e instanceof Error ? e.message : e);
   }
 
-  let daten;
+  let data;
   try {
-    // Angemeldete sehen immer frische Daten (nach dem Speichern darf nichts Altes erscheinen).
-    daten = await ladeOrganigramm(nutzer ? { ...konf, cacheSekunden: 0 } : konf);
+    // Signed-in users always see fresh data (after saving nothing old may appear).
+    data = await loadOrgChart(user ? { ...config, cacheSeconds: 0 } : config);
   } catch (e) {
-    console.error("Laden fehlgeschlagen:", e instanceof Error ? e.message : e);
-    return <Hinweis titel="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
+    console.error("Loading failed:", e instanceof Error ? e.message : e);
+    return <Notice title="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
   }
-  if (!daten.einrichtung) {
-    return <Hinweis titel="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
+  if (!data.organization) {
+    return <Notice title="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
   }
 
-  // Erscheinungsbild der Einrichtung (für alle gleich); ohne Zeile gilt der Standard.
-  let einrichtungsStil: string | null = null;
+  // Appearance of the organization (the same for everybody); without a row the default applies.
+  let organizationTheme: string | null = null;
   try {
-    einrichtungsStil = (await ladeErscheinungsbild(konf))?.farben_json ?? null;
+    organizationTheme = (await loadAppearance(config))?.theme_json ?? null;
   } catch (e) {
-    console.error("Erscheinungsbild nicht geladen:", e instanceof Error ? e.message : e);
+    console.error("Appearance not loaded:", e instanceof Error ? e.message : e);
   }
 
-  // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.
-  // Der Browser wählt danach selbst nach seinen Einstellungen (kein Cookie, kein Umschalter).
-  const { liste: sprachen, standard } = aktiveSprachen(daten.einrichtung);
-  const wunsch = Array.isArray(parameter?.sprache) ? parameter.sprache[0] : parameter?.sprache;
-  const startSprache = bestimmeSprache(wunsch, kopf.get("accept-language"), sprachen, standard);
-  const festgelegt = typeof wunsch === "string" && sprachen.includes(wunsch.toLowerCase()) ? wunsch.toLowerCase() : null;
+  // First language for the server side: request (?language=) or the browser's Accept-Language.
+  // After that the browser chooses by its own settings (no cookie, no switch).
+  // The old German parameter `?sprache=` still works, so that existing links keep working.
+  const { languages, defaultLanguage } = activeLanguages(data.organization);
+  const parameter = parameters?.language ?? parameters?.sprache;
+  const requested = Array.isArray(parameter) ? parameter[0] : parameter;
+  const startLanguage = chooseLanguage(requested, requestHeaders.get("accept-language"), languages, defaultLanguage);
+  const fixedLanguage = typeof requested === "string" && languages.includes(requested.toLowerCase()) ? requested.toLowerCase() : null;
 
   return (
-    <Anwendung
-      daten={reduziere(daten, { nurMitEinwilligung: konf.umgebung !== "test" })}
-      startSprache={startSprache}
-      festgelegt={festgelegt}
-      testumgebung={konf.umgebung === "test"}
-      darfBearbeiten={konf.bearbeitenVorschau}
-      nutzer={nutzer ? { name: nutzer.name, rollen: nutzer.rollen } : null}
-      einrichtungsStil={einrichtungsStil}
+    <OrgChartApp
+      data={reduceForBrowser(data, { onlyWithConsent: config.environment !== "test" })}
+      startLanguage={startLanguage}
+      fixedLanguage={fixedLanguage}
+      isTestEnvironment={config.environment === "test"}
+      editPreview={config.editPreview}
+      user={user ? { name: user.name, roles: user.roles } : null}
+      organizationTheme={organizationTheme}
     />
   );
 }

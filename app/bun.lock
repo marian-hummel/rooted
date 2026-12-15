@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "rooted-anwendung",
+      "name": "rooted-app",
       "dependencies": {
         "next": "16.4.6",
         "react": "19.2.9",
