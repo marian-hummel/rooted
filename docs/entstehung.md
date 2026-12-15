@@ -421,3 +421,18 @@ Erkenntnisse beim Umbau:
 | #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+
+## 15.12.2026 – Function `aufraeumen`: Deployments begrenzen
+- **Prompt (wörtlich):** „Ein Problem ist: This organization has reached its plan limit for Storage. API
+  access to this project is suspended. … Um das zu vermeiden muss irgendwie automatisch bei Sites immer
+  alles gelöscht werden außer die letzten 3-4 Deployments. Setze das um.“
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wie automatisch? | Rust-Function mit Intervall 60 Minuten | Appwrites `deploymentRetention` kennt nur Tage, keine Anzahl; eigene Logik nur in Rust (CLAUDE.md); kein Geheimnis nötig (kurzlebiger Function-Schlüssel) |
+| Wie viele behalten? | 3 (`BEHALTEN`) | Auftrag „3–4“; 3, weil der Speicher knapp ist |
+| Nur Sites? | Sites **und** Functions | Auch Function-Bauten belegen Speicher (aenderungen 12 × 6 MB, aufraeumen 16 fehlgeschlagene) |
+| Was nie löschen? | Aktives Deployment, laufende Bauten | Sonst wäre die Website weg bzw. ein Bau bräche ab; dadurch kurzzeitig mehr als 3 möglich |
+| Warum lief der erste Versuch nie? | Code nicht auf `main`, kein Build-Befehl | Build-Befehl wie bei `aenderungen`, Paket heißt beim Bauen `handler`; nur `main` baut |
+| Annahme | Gelöschte Deployments geben ihren Build-Speicher frei; die Anzeige von Appwrite kann verzögert sein | Laut Liste lagen nur ~0,4 GB vor, die Anzeige zeigte zeitweise 2,8 GB |
+

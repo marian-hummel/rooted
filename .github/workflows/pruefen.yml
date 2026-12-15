@@ -42,6 +42,10 @@ jobs:
           rustup toolchain install 1.83 --profile minimal
           bun scripts/function_packen.ts aenderungen
           cd dist/funktionen/aenderungen && cargo +1.83 build --locked
+      - name: Function „aufraeumen“ packen und mit Rust 1.83 bauen
+        run: |
+          bun scripts/function_packen.ts aufraeumen
+          cd dist/funktionen/aufraeumen && cargo +1.83 build --locked
       - name: Kern als WebAssembly ist aktuell (Rust 1.83, wasm-bindgen 0.2.130)
         # Gleiche Werkzeugversionen wie lokal, damit die Datei Byte für Byte gleich ist.
         run: |

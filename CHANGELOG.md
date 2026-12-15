@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (27) – Speicher frei halten: nur 3 Deployments je Site und Function
+- **Anlass:** Appwrite meldete „plan limit for Storage … API access to this project is suspended“.
+  Jeder Push erzeugt ein Deployment (Site rund 160 MB); die Speicher-Anzeige stand zeitweise bei 2,8 GB.
+- **Neu:** Appwrite-Function `aufraeumen` (Rust, `funktionen/aufraeumen`), alle 60 Minuten: löscht bei
+  jeder Site **und jeder Function** alle Deployments außer den 3 neuesten. Aktives Deployment und
+  laufende Bauten bleiben immer. Übernommen aus einem nie gemergten Zweig (dort 5, nur Sites).
+- **Warum bisher nichts aufgeräumt wurde:** Die Function war in Appwrite angelegt, ihr Code aber nicht
+  auf `main` und ohne Build-Befehl – alle 16 Bauten schlugen fehl. Build-Befehl, Scopes
+  (`functions.read`/`functions.write` neu) und „nur aus `main` bauen“ sind in Appwrite jetzt gesetzt.
+- **Einmalig bereinigt:** 6 fehlgeschlagene Deployments der Function `aufraeumen` gelöscht.
+- **Geändert:** `scripts/function_packen.ts` packt auch Functions ohne Kern; CI baut die neue Function mit.
+- **Bibliotheken:** keine neuen (dieselben wie `aenderungen`).
+
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,
