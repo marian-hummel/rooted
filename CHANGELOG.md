@@ -75,6 +75,19 @@
   eigenständige `Cargo.toml` zusammen; das Paket muss für die Rust-Laufzeit `handler` heißen.
 - **Noch nicht gespeichert:** Titel, Aufgaben, Symbole, Personen (die Function kennt nur Struktur).
 - Tests: `anwendung/tests/speichern.test.ts` (3 neue).
+## 14.12.2026 (22) – KI-Review und Freigabeprüfung auf GitHub
+- **Neu:** `.github/workflows/review.yml` – bei jedem Pull Request (nicht Entwurf, nicht Fork) kommentiert
+  Claude den PR gegen `CLAUDE.md` und Appwrite-Besonderheiten (Rechte, Scopes, Test/Live, Pflege). Es ändert
+  nichts am Code. Warum: Das Review soll auch laufen, wenn das Appwrite-Guthaben aufgebraucht ist.
+  Braucht das GitHub-Secret `ANTHROPIC_API_KEY`; ohne Secret wird es übersprungen.
+- **Neu:** Job `abhaengigkeiten` (`bun audit --audit-level=high`) und Sammelprüfung **`freigabe`** in
+  `pruefen.yml`. `freigabe` besteht nur, wenn alle Prüfungen bestehen; sie wird in GitHub als
+  erforderliche Prüfung für `main` eingetragen (Zweigschutz, von Hand, siehe README). Warum: Appwrite
+  veröffentlicht jeden Push auf `main`; die Sperre muss davor sitzen.
+- **Neu:** `scripts/tests/workflows.test.ts` (2 Tests): `freigabe` deckt jeden Prüf-Job ab; das Review hat
+  feste Version, kein Klartext-Schlüssel, nur eigene PRs.
+- **Datenschutz:** Der Code der PRs geht beim Review an die Anthropic-API (USA); in README vermerkt.
+- **Geändert:** Neuer Push bricht ältere Prüfläufe desselben Zweigs ab (`concurrency`).
 
 ## 14.12.2026 (21) – Anmeldung mit E-Mail und Passwort (#10, erster Teil)
 - **Neu:** Seite `/anmelden` und Knopf „Anmelden“/„Abmelden“ oben rechts. Die Anmeldung läuft über

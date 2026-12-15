@@ -202,6 +202,25 @@ Alle diese Prüfungen laufen auch automatisch bei jedem Push auf GitHub (Reiter 
 Diese Tests ersetzen **nicht** den Sicherheitsdurchgang vor einer Veröffentlichung
 (siehe CLAUDE.md), sie sichern nur die Grundregeln dauerhaft ab.
 
+### Automatische Prüfung auf GitHub (Freigabe und KI-Review)
+Bei jedem Push und Pull Request läuft `.github/workflows/pruefen.yml`: Rust-Tests, `clippy`,
+Formatierung, aktuelle Testdaten/Fehlercodes/WebAssembly, Schema- und Projektregeln, Typprüfung,
+App-Tests, Bauen der App und eine Suche nach bekannten Sicherheitslücken in den App-Paketen
+(`bun audit`). Der letzte Job **„Freigabe“** besteht nur, wenn alle anderen bestanden haben.
+
+Zusätzlich kommentiert `.github/workflows/review.yml` jeden Pull Request mit einem **KI-Review**
+(Claude). Es prüft gegen die Regeln aus `CLAUDE.md` und gegen Appwrite-Besonderheiten (Rechte,
+Scopes, Test/Live-Trennung) und ändert nichts am Code. Es läuft auf GitHub und braucht kein
+Appwrite-Guthaben. Einmalige Einrichtung: in GitHub unter *Settings → Secrets and variables →
+Actions* das Secret `ANTHROPIC_API_KEY` anlegen; ohne Secret wird das Review übersprungen. Es gilt
+nicht für Entwürfe und nicht für Pull Requests aus Forks.
+
+**Einmalig in GitHub einstellen (Zweigschutz):** *Settings → Branches → Branch protection rule* für
+`main`: „Require a pull request before merging“ und „Require status checks to pass before merging“,
+dort die Prüfung **Freigabe** auswählen. Erst damit gilt: Nur geprüfter Code erreicht `main` – und
+nur `main` wird von Appwrite live geschaltet. (Appwrite wartet von sich aus nicht auf GitHub-Prüfungen;
+der Zweigschutz ist deshalb die Sperre.)
+
 ## Veröffentlichung (Appwrite Sites, Auto-Deploy)
 Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
 Produktionszweig `main` automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:
@@ -263,8 +282,10 @@ Appwrite-Server der Einrichtung (oder Appwrite Cloud in Frankfurt mit
 Auftragsverarbeitungsvertrag). Fotos und Dateien werden dort verschlüsselt gespeichert und auf
 Viren geprüft. Mitglieder einer Einrichtung sehen die E-Mail-Adressen anderer Mitglieder nicht
 (Appwrite-Einstellung „Mitgliedschafts-Datenschutz“). Für das Offline-Arbeiten werden sie zusätzlich im Browser des
-Geräts gespeichert. Es werden keine Daten an externe KI-Dienste oder Server in den USA
-übertragen. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
+Geräts gespeichert. Die **Anwendung** überträgt keine Daten an externe KI-Dienste oder Server in den USA.
+Nur das **KI-Review auf GitHub** (siehe „Entwickeln und Testen“) schickt bei jedem Pull Request den
+Code des PRs an die Anthropic-API (USA); im Projekt liegen dafür ausschließlich erfundene Testdaten.
+Wer das nicht möchte, löscht `.github/workflows/review.yml` – die Freigabeprüfung läuft ohne KI. Im synchronisierten Modus liefert die HR-Software der Einrichtung die Daten über
 die SCIM-Schnittstelle an rooted. Öffentliche Links zeigen nur die ausgewählten Felder und
 Namen/Fotos nur von Personen, die der öffentlichen Anzeige zugestimmt haben. Schriften werden
 vom eigenen Server geladen, nicht von externen Diensten. Der Rust-Kern läuft im Browser als
@@ -337,10 +358,13 @@ Apache-2.0, dasselbe Projekt wie `wasm-bindgen`); es läuft nur beim Bauen, nich
 
 Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bun 1.4.4 aus dem
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
+Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Commit von v1.0.97) und
+die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
 Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Arbeitsweise: Ideen zuerst als GitHub-Issue).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (automatisches KI-Review und Freigabeprüfung auf GitHub; Anmeldung mit E-Mail/Passwort; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
