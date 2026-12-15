@@ -27,6 +27,23 @@
 - **Bekannt:** Eine Stelle hat genau eine Person; weitere Besetzungen bleiben unberührt, werden aber nicht bearbeitet.
 - Tests: Kern (Rechte, Grenzen), Function (Planung inkl. Aufräumen), App (Differenz).
 
+## 15.12.2026 (2) – TablesDB des Testprojekts gelöscht und wiederhergestellt
+- **Auf Wunsch des Auftraggebers:** Schema gegen den Live-Stand geprüft (identisch mit
+  `appwrite.config.json`), die TablesDB `rooted` im Testprojekt gelöscht, um eine PostgreSQL
+  anzulegen. Das scheitert im Gratis-Tarif (Pro nötig).
+- **Wiederhergestellt:** Datenbank und alle 10 Tabellen nach `appwrite.config.json`; FES-Einrichtung,
+  Abteilungen, Symbole, Markierungen sind wieder da. Stellen, Personen, Besetzungen und die Einrichtung
+  `musterschule` müssen mit `scripts/testdaten_hochladen.ts` nachgeladen werden (Schlüssel nötig).
+- Einzelheiten und Stolperstein (eine Datenbank je Projekt): `docs/datenbank-postgresql.md`.
+
+## 15.12.2026 – PostgreSQL: Stand geprüft und richtiggestellt
+- **Geprüft:** Die rohe Managed PostgreSQL von Appwrite Cloud ist für das Testprojekt gesperrt
+  (Gratis-Tarif, alle 12 Varianten `enabled: false`, ab 10 $/Monat). Es wurde nichts gebucht.
+- **Neu:** `docs/datenbank-postgresql.md` – Unterschied TablesDB / Managed PostgreSQL, Einstellung
+  `_APP_DB_ADAPTER=postgresql` für den Betrieb, Aufwand eines späteren Umstiegs auf rohe PostgreSQL.
+- **Warum:** Die frühere Notiz klang, als liefe schon alles auf PostgreSQL. Das Testprojekt nutzt aber
+  noch TablesDB; das steht jetzt offen in README, CLAUDE.md, Architektur und Entstehung.
+
 ## 14.12.2026 (26) – PostgreSQL als Datenbank-Engine festgelegt
 - **Entscheidung (Auftraggeber):** Unter Appwrite wird grundsätzlich PostgreSQL verwendet (Kompatibilität),
   außer ein Grund aus Leistung oder Sicherheit spricht dagegen. Festgehalten in `CLAUDE.md`,

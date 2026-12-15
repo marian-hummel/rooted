@@ -84,7 +84,9 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entstehung.md). Ohne Rückfrage umsetzen.
+  ein Grund dokumentiert ist (siehe docs/entstehung.md und docs/datenbank-postgresql.md). Ohne
+  Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
+  rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
 Vorteile, die diese Abweichung rechtfertigen:
 - Anmeldung, Rollen, Dateispeicher, Live-Aktualisierung und zeitgesteuerte

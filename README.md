@@ -69,7 +69,9 @@ Zum Entwickeln und Testen:
 
 Für den späteren Betrieb: ein Appwrite-Projekt in aktueller Version (selbst gehostet oder
 Appwrite Cloud, Region Frankfurt). Als Datenbank-Engine unter Appwrite ist **PostgreSQL** vorgesehen
-(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
+(bei selbst gehostetem Appwrite: `_APP_DB_ADAPTER=postgresql`, der Standard; nicht MariaDB oder MongoDB).
+Das Testprojekt in Appwrite Cloud nutzt noch TablesDB, weil die rohe Managed PostgreSQL dort einen
+Bezahltarif braucht. Einzelheiten: [`docs/datenbank-postgresql.md`](docs/datenbank-postgresql.md). Zum Anlegen der Tabellen ist die Appwrite-CLI vorgesehen
 (wartet noch auf Zustimmung, siehe Roadmap).
 
 ## Installation
