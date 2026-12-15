@@ -32,6 +32,13 @@
 - **Behoben:** Die festen Header stehen wieder direkt in `next.config.ts` (`festeHeader`). Ein neuer
   Test verbietet lokale Importe in `next.config.ts`.
 
+## 15.12.2026 (32) – Mitmach-Dateien und Entscheidungsnotizen (#59, #55)
+- **Neu:** `CONTRIBUTING.md`, `SECURITY.md` (vertraulicher Meldeweg), Issue-Vorlagen (Fehler, Wunsch) und
+  Pull-Request-Vorlage mit Prüfliste; `docs/entscheidungen/` mit Vorlage und sechs Notizen
+  (Appwrite, Rust-Kern, Änderungsliste, Bun/TypeScript, Team-Rollen, Desktop/Mobil).
+- **Warum:** Andere Schulen und Kitas sollen mitmachen und die Beweggründe verstehen können.
+- **Hinweis für den Betreiber:** In den GitHub-Einstellungen „Private vulnerability reporting“ einschalten.
+
 ## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
 - **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
   Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
