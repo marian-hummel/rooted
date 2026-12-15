@@ -1,23 +1,23 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Testet die Adressprüfung des Live-Prüfskripts (ohne Netzwerk).
+// Tests the address check of the live check script (without network).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pruefeAdresse } from "../live_pruefen.ts";
+import { checkAddress } from "../check-live.ts";
 
-// Wie die übrigen Skript-Tests mit node:test (nicht bun:test), damit die Typprüfung der
-// Anwendung (tsc) die Datei ohne zusätzliche Bun-Typen versteht.
-test("live_pruefen: https ist erlaubt, Pfad wird abgeschnitten", () => {
-  assert.equal(pruefeAdresse("https://beispiel.example/abc"), "https://beispiel.example");
+// Like the other script tests, with node:test (not bun:test), so that the app's type
+// check (tsc) understands the file without extra Bun types.
+test("check-live: https is allowed, the path is cut off", () => {
+  assert.equal(checkAddress("https://example.example/abc"), "https://example.example");
 });
 
-test("live_pruefen: http nur für localhost", () => {
-  assert.equal(pruefeAdresse("http://localhost:3000"), "http://localhost:3000");
-  assert.throws(() => pruefeAdresse("http://beispiel.example"));
+test("check-live: http only for localhost", () => {
+  assert.equal(checkAddress("http://localhost:3000"), "http://localhost:3000");
+  assert.throws(() => checkAddress("http://example.example"));
 });
 
-test("live_pruefen: leer oder ungültig wird abgelehnt", () => {
-  assert.throws(() => pruefeAdresse(""));
-  assert.throws(() => pruefeAdresse("kein link"));
+test("check-live: empty or invalid is rejected", () => {
+  assert.throws(() => checkAddress(""));
+  assert.throws(() => checkAddress("not a link"));
 });

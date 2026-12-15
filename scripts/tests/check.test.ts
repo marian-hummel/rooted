@@ -1,36 +1,38 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Prüft die Auswahl im Prüfbefehl (scripts/pruefen.ts) und dass die CI ihn wirklich nutzt.
+// Checks the step selection of the check command (scripts/check.ts) and that the CI really uses it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { auswahl, leseArgumente, SCHRITTE } from "../pruefen.ts";
+import { readArgs, selectSteps, STEPS } from "../check.ts";
 
-test("pruefen: ohne Argumente alles", () => {
-  assert.deepEqual(leseArgumente([]), { teile: ["kern", "anwendung"], schnell: false });
-  assert.equal(auswahl(["kern", "anwendung"], false).length, SCHRITTE.length);
+test("check: without arguments everything", () => {
+  assert.deepEqual(readArgs([]), { parts: ["core", "app"], fast: false });
+  assert.equal(selectSteps(["core", "app"], false).length, STEPS.length);
 });
 
-test("pruefen: --schnell lässt nur langsame Schritte aus", () => {
-  const schnell = auswahl(["kern", "anwendung"], true);
-  assert.ok(schnell.every((s) => !s.langsam));
-  assert.ok(schnell.some((s) => s.name.startsWith("Rust-Kern testen")));
-  assert.ok(schnell.length < SCHRITTE.length);
+test("check: --fast only leaves out slow steps", () => {
+  const fast = selectSteps(["core", "app"], true);
+  assert.ok(fast.every((s) => !s.slow));
+  assert.ok(fast.some((s) => s.name.startsWith("Test the Rust core")));
+  assert.ok(fast.length < STEPS.length);
 });
 
-test("pruefen: --teil trennt Kern und Anwendung", () => {
-  assert.ok(auswahl(["anwendung"], false).every((s) => s.ordner === "anwendung"));
-  assert.ok(auswahl(["kern"], false).every((s) => s.teil === "kern"));
+test("check: --part separates core and app", () => {
+  assert.ok(selectSteps(["app"], false).every((s) => s.folder === "app"));
+  assert.ok(selectSteps(["core"], false).every((s) => s.part === "core"));
 });
 
-test("pruefen: unbekannte Argumente werden abgelehnt", () => {
-  assert.throws(() => leseArgumente(["--teil=alles"]));
-  assert.throws(() => leseArgumente(["--schnel"]));
+test("check: unknown arguments are rejected", () => {
+  assert.throws(() => readArgs(["--part=all"]));
+  assert.throws(() => readArgs(["--fas"]));
+  // The old German options are unknown now.
+  assert.throws(() => readArgs(["--schnell"]));
 });
 
-test("pruefen: die CI ruft denselben Befehl auf (lokal = CI)", () => {
-  const ci = readFileSync(new URL("../../.github/workflows/pruefen.yml", import.meta.url), "utf8");
-  assert.match(ci, /bun scripts\/pruefen\.ts --teil=kern/);
-  assert.match(ci, /bun scripts\/pruefen\.ts --teil=anwendung/);
+test("check: the CI calls the same command (local = CI)", () => {
+  const ci = readFileSync(new URL("../../.github/workflows/check.yml", import.meta.url), "utf8");
+  assert.match(ci, /bun scripts\/check\.ts --part=core/);
+  assert.match(ci, /bun scripts\/check\.ts --part=app/);
 });

@@ -1,51 +1,51 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Prüft das Packskript für Rust-Functions (scripts/function_packen.ts).
+// Checks the packaging script for Rust Functions (scripts/package-function.ts).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { eigenstaendigeCargoToml, packe, pruefeName } from "../function_packen.ts";
+import { checkName, packageFunction, standaloneCargoToml } from "../package-function.ts";
 
-test("nur einfache Function-Namen", () => {
-  assert.equal(pruefeName("aenderungen"), "aenderungen");
-  for (const boese of ["../kern", "a/b", "", "Gross", "x".repeat(50), undefined]) {
-    assert.throws(() => pruefeName(boese), /Ungültiger/);
+test("only simple Function names", () => {
+  assert.equal(checkName("changes"), "changes");
+  for (const bad of ["../core", "a/b", "", "Upper", "x".repeat(50), undefined]) {
+    assert.throws(() => checkName(bad), /Invalid/);
   }
 });
 
-test("Cargo.toml zeigt danach auf den mitgelieferten Kern", () => {
-  const neu = eigenstaendigeCargoToml('[dependencies]\nrooted-kern = { path = "../../kern" }\n');
-  assert.match(neu, /path = "kern"/);
-  assert.match(neu, /^\[workspace\]$/m);
-  // Functions ohne Kern (z. B. „aufraeumen“) bekommen nur den leeren [workspace]-Abschnitt.
-  assert.doesNotMatch(eigenstaendigeCargoToml("[dependencies]\n"), /path = "kern"/);
+test("Cargo.toml then points to the core shipped inside", () => {
+  const result = standaloneCargoToml('[dependencies]\nrooted-core = { path = "../../core" }\n');
+  assert.match(result, /path = "core"/);
+  assert.match(result, /^\[workspace\]$/m);
+  // Functions without the core (e.g. "cleanup") only get the empty [workspace] section.
+  assert.doesNotMatch(standaloneCargoToml("[dependencies]\n"), /path = "core"/);
 });
 
-test("Function ohne Kern wird ohne Kern-Ordner gepackt", () => {
-  const ziel = mkdtempSync(join(tmpdir(), "rooted-packen-"));
+test("a Function without the core is packaged without a core folder", () => {
+  const target = mkdtempSync(join(tmpdir(), "rooted-package-"));
   try {
-    const ordner = packe("aufraeumen", ziel);
-    assert.ok(existsSync(join(ordner, "src", "lib.rs")));
-    assert.ok(!existsSync(join(ordner, "kern")));
+    const folder = packageFunction("cleanup", target);
+    assert.ok(existsSync(join(folder, "src", "lib.rs")));
+    assert.ok(!existsSync(join(folder, "core")));
   } finally {
-    rmSync(ziel, { recursive: true, force: true });
+    rmSync(target, { recursive: true, force: true });
   }
 });
 
-test("gepackter Ordner enthält Function, Kern, Lock-Datei und Lizenz", () => {
-  const ziel = mkdtempSync(join(tmpdir(), "rooted-packen-"));
+test("packaged folder contains Function, core, lock file and license", () => {
+  const target = mkdtempSync(join(tmpdir(), "rooted-package-"));
   try {
-    const ordner = packe("aenderungen", ziel);
-    for (const datei of ["Cargo.toml", "Cargo.lock", "LICENSE", "src/lib.rs", "kern/Cargo.toml", "kern/src/lib.rs"]) {
-      assert.ok(existsSync(join(ordner, datei)), `${datei} fehlt`);
+    const folder = packageFunction("changes", target);
+    for (const file of ["Cargo.toml", "Cargo.lock", "LICENSE", "src/lib.rs", "core/Cargo.toml", "core/src/lib.rs"]) {
+      assert.ok(existsSync(join(folder, file)), `${file} is missing`);
     }
-    assert.ok(!existsSync(join(ordner, "kern", "tests")), "Tests des Kerns gehören nicht hinein");
-    assert.match(readFileSync(join(ordner, "Cargo.toml"), "utf8"), /path = "kern"/);
+    assert.ok(!existsSync(join(folder, "core", "tests")), "the core's tests do not belong inside");
+    assert.match(readFileSync(join(folder, "Cargo.toml"), "utf8"), /path = "core"/);
   } finally {
-    rmSync(ziel, { recursive: true, force: true });
+    rmSync(target, { recursive: true, force: true });
   }
 });

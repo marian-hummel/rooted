@@ -1,54 +1,61 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Migration 002: Testprojekt auf das Zielschema bringen (Issue #11, docs/architektur.md).
+// Migration 002: bring the test project to the target schema (issue #11, docs/architecture.md).
 //
-//   • Listen als echte Appwrite-Listenspalten statt JSON-Text:
+// HISTORICAL: this migration works on the OLD German schema (tables `einrichtungen`, `stellen` …),
+// so the table and column names below stay German on purpose – they are the names of the old
+// data. It was already run on the test project. After it, run migration 003
+// (appwrite/migrations/003-english-names.ts), which moves everything to the English names.
+//
+//   • Lists as real Appwrite list columns instead of JSON text:
 //       einrichtungen.sprachen_json → sprachen,  stellen.symbole_json → symbole,
 //       freigaben.abteilungen_json → abteilungen,  freigaben.sprachen_json → sprachen
-//   • Protokoll `aenderungen` bekommt `geraet` und `ergebnis`.
-//   • Je Einrichtung ein Appwrite-Team mit DERSELBEN Kennung (Team-ID = Einrichtungs-ID).
-//   • Jede Zeile bekommt die Zeilenrechte aus dem Rust-Kern (scripts/zeilenrechte.json).
-//   • Rechte nur noch über Teams: die (leere) Tabelle `rollen` entfällt.
+//   • The change log `aenderungen` gets `geraet` (device) and `ergebnis` (result).
+//   • One Appwrite team per organization with the SAME ID (team ID = organization ID).
+//   • Every row gets the row permissions from the Rust core (scripts/row-permissions.json).
+//     Note: that file now uses the English table and role names. The permissions written here
+//     therefore already carry the English role names; migration 003 keeps them as they are.
+//   • Permissions only through teams: the (empty) table `rollen` is removed.
 //
-// Zwei Schritte, damit die laufende App nie kaputtgeht („erweitern, dann aufräumen“):
-//   --schritt=erweitern   neue Spalten, Daten kopieren, Teams, Zeilenrechte (nichts wird gelöscht)
-//   --schritt=aufraeumen  alte Spalten und Tabelle `rollen` löschen – erst, wenn die App die
-//                         neuen Spalten liest (Pull Request zu #11 ist auf main)
-// Jeder Schritt ist wiederholbar: Was schon erledigt ist, wird übersprungen.
+// Two steps, so that the running app never breaks ("expand, then contract"):
+//   --step=expand     new columns, copy data, teams, row permissions (nothing is deleted)
+//   --step=contract   delete old columns and the table `rollen` – only once the app reads the
+//                     new columns
+// Every step can be repeated: what is already done is skipped.
 //
-// Ohne Zusatzbibliothek (nur fetch). Sicherungen wie beim Testdaten-Upload: UMGEBUNG=test,
-// ohne --wirklich nur Probelauf, Projekt-ID ausdrücklich bestätigen, und im Zielprojekt dürfen
-// nur die erfundenen Test-Einrichtungen stehen. Der Schlüssel braucht die Scopes
+// No extra library (only fetch). Safety checks like the test data upload: ROOTED_ENVIRONMENT=test,
+// without --write only a dry run, the project ID must be confirmed, and the target project may
+// only contain the made-up test organizations. The key needs the scopes
 // tables.read, tables.write, columns.read, columns.write, rows.read, rows.write, teams.read, teams.write.
 //
-// Aufruf (im Projektstamm, Variablen wie in .env.example):
-//   UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=erweitern
-//   UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=erweitern --wirklich --projekt=<ID>
+// Run it (in the project root, variables as in .env.example):
+//   ROOTED_ENVIRONMENT=test bun appwrite/migrations/002-target-schema.ts --step=expand
+//   ROOTED_ENVIRONMENT=test bun appwrite/migrations/002-target-schema.ts --step=expand --write --project=<ID>
 
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { Abbruch, ID_FORM, PLATZHALTER, pruefeUmgebung, pruefeZielprojekt } from "../../scripts/testdaten_hochladen.ts";
-import type { Konfig } from "../../scripts/testdaten_hochladen.ts";
+import { Abort, ID_PATTERN, PLACEHOLDER, checkEnvironment, checkTargetProject } from "../../scripts/upload-test-data.ts";
+import type { Config } from "../../scripts/upload-test-data.ts";
 
-export const SCHRITTE = ["erweitern", "aufraeumen"];
+export const STEPS = ["expand", "contract"];
 
-/** Eine Zeile, wie Appwrite sie liefert (Felder je nach Tabelle). */
-export type Zeile = { $id: string; $permissions?: string[]; [feld: string]: unknown };
+/** A row as Appwrite returns it (columns depend on the table). */
+export type Row = { $id: string; $permissions?: string[]; [column: string]: unknown };
 
-/** Zeilenrechte je Tabelle aus dem Kern (scripts/zeilenrechte.json). */
-export type Vorlage = Record<string, unknown>;
+/** Row permissions per table from the core (scripts/row-permissions.json). */
+export type Template = Record<string, unknown>;
 
 /**
- * Aufruf der REST-Schnittstelle: liefert JSON, `null` bei 404, oder wirft.
- * Die Antworten sind je Pfad verschieden, daher bewusst offen typisiert (`any`).
+ * Call of the REST interface: returns JSON, `null` for 404, or throws.
+ * The answers differ per path, so they are typed openly (`any`) on purpose.
  */
-export type Api = (methode: string, pfad: string, koerper?: unknown) => Promise<any>;
+export type Api = (method: string, path: string, body?: unknown) => Promise<any>;
 
-/** Neue Spalte im Format der Appwrite-REST-Schnittstelle (plus Tabelle und Spaltenart). */
-export interface NeueSpalte {
-  tabelle: string;
-  art: "string" | "enum";
+/** New column in the format of the Appwrite REST interface (plus table and column kind). */
+export interface NewColumn {
+  table: string;
+  kind: "string" | "enum";
   key: string;
   size?: number;
   elements?: string[];
@@ -56,30 +63,30 @@ export interface NeueSpalte {
   array: boolean;
 }
 
-export type Listenart = "sprache" | "kennung";
+export type ListKind = "language" | "id";
 
-/** Neue Spalten (Format der Appwrite-REST-Schnittstelle). */
-export const NEUE_SPALTEN: NeueSpalte[] = [
-  { tabelle: "einrichtungen", art: "string", key: "sprachen", size: 10, required: false, array: true },
-  { tabelle: "stellen", art: "string", key: "symbole", size: 36, required: false, array: true },
-  { tabelle: "freigaben", art: "string", key: "abteilungen", size: 36, required: false, array: true },
-  { tabelle: "freigaben", art: "string", key: "sprachen", size: 10, required: false, array: true },
-  { tabelle: "aenderungen", art: "string", key: "geraet", size: 64, required: false, array: false },
-  { tabelle: "aenderungen", art: "enum", key: "ergebnis", elements: ["uebernommen", "abgelehnt"], required: false, array: false },
+/** New columns (format of the Appwrite REST interface). Old German names: see the note at the top. */
+export const NEW_COLUMNS: NewColumn[] = [
+  { table: "einrichtungen", kind: "string", key: "sprachen", size: 10, required: false, array: true },
+  { table: "stellen", kind: "string", key: "symbole", size: 36, required: false, array: true },
+  { table: "freigaben", kind: "string", key: "abteilungen", size: 36, required: false, array: true },
+  { table: "freigaben", kind: "string", key: "sprachen", size: 10, required: false, array: true },
+  { table: "aenderungen", kind: "string", key: "geraet", size: 64, required: false, array: false },
+  { table: "aenderungen", kind: "enum", key: "ergebnis", elements: ["uebernommen", "abgelehnt"], required: false, array: false },
 ];
 
-/** Alte JSON-Spalte → neue Listenspalte. */
-export const UMZUG: { tabelle: string; alt: string; neu: string; art: Listenart }[] = [
-  { tabelle: "einrichtungen", alt: "sprachen_json", neu: "sprachen", art: "sprache" },
-  { tabelle: "stellen", alt: "symbole_json", neu: "symbole", art: "kennung" },
-  { tabelle: "freigaben", alt: "abteilungen_json", neu: "abteilungen", art: "kennung" },
-  { tabelle: "freigaben", alt: "sprachen_json", neu: "sprachen", art: "sprache" },
+/** Old JSON column → new list column. */
+export const MOVES: { table: string; old: string; new: string; kind: ListKind }[] = [
+  { table: "einrichtungen", old: "sprachen_json", new: "sprachen", kind: "language" },
+  { table: "stellen", old: "symbole_json", new: "symbole", kind: "id" },
+  { table: "freigaben", old: "abteilungen_json", new: "abteilungen", kind: "id" },
+  { table: "freigaben", old: "sprachen_json", new: "sprachen", kind: "language" },
 ];
 
-export const VERALTETE_TABELLE = "rollen";
+export const OUTDATED_TABLE = "rollen";
 
-/** Tabellen, deren Zeilen Rechte bekommen, und wo die Einrichtung steht. */
-export const RECHTE_TABELLEN: [tabelle: string, einrichtungsFeld: string][] = [
+/** Tables whose rows get permissions, and the column that names the organization. */
+export const PERMISSION_TABLES: [table: string, organizationColumn: string][] = [
   ["einrichtungen", "$id"],
   ["erscheinungsbild", "einrichtung_id"],
   ["abteilungen", "einrichtung_id"],
@@ -92,183 +99,197 @@ export const RECHTE_TABELLEN: [tabelle: string, einrichtungsFeld: string][] = [
   ["aenderungen", "einrichtung_id"],
 ];
 
-const SPRACHE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
+/** Old German table → key in scripts/row-permissions.json (English table names since 15 Dec 2026). */
+export const TEMPLATE_KEY: Record<string, string> = {
+  einrichtungen: "organizations",
+  erscheinungsbild: "appearance",
+  abteilungen: "departments",
+  symbole: "symbols",
+  markierungen: "markers",
+  stellen: "positions",
+  personen: "people",
+  besetzungen: "assignments",
+  freigaben: "shares",
+  aenderungen: "change_log",
+};
+
+const LANGUAGE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 
 /**
- * Liest eine alte JSON-Liste. Ungültiges wird übersprungen statt übernommen (sicherer Standard);
- * `null`/leer ergibt eine leere Liste.
+ * Reads an old JSON list. Anything invalid is skipped instead of taken over (safe default);
+ * `null`/empty gives an empty list.
  */
-export function wandleListe(text: unknown, art: Listenart): string[] {
-  let werte: unknown;
+export function convertList(text: unknown, kind: ListKind): string[] {
+  let values: unknown;
   try {
-    werte = JSON.parse(typeof text === "string" ? text : "[]");
+    values = JSON.parse(typeof text === "string" ? text : "[]");
   } catch {
     return [];
   }
-  if (!Array.isArray(werte)) return [];
-  const gueltig = art === "sprache" ? (w: string) => SPRACHE.test(w) : (w: string) => ID_FORM.test(w);
-  return [...new Set(werte.filter((w): w is string => typeof w === "string" && gueltig(w)))];
+  if (!Array.isArray(values)) return [];
+  const isValid = kind === "language" ? (v: string) => LANGUAGE.test(v) : (v: string) => ID_PATTERN.test(v);
+  return [...new Set(values.filter((v): v is string => typeof v === "string" && isValid(v)))];
 }
 
-const gleich = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** Rechte einer Zeile aus der Vorlage des Kerns. */
-export function rechteFuer(vorlage: Vorlage, tabelle: string, team: unknown): string[] {
-  const liste = vorlage[tabelle];
-  if (!Array.isArray(liste)) throw new Abbruch(`Keine Zeilenrechte für Tabelle „${tabelle}“ im Kern.`);
-  if (typeof team !== "string" || !ID_FORM.test(team)) throw new Abbruch(`${tabelle}: ungültige Einrichtung ${JSON.stringify(team)}.`);
-  return liste.map((r) => String(r).replaceAll(PLATZHALTER, team));
+/** Permissions of a row from the core's template. */
+export function permissionsFor(template: Template, table: string, team: unknown): string[] {
+  const list = template[TEMPLATE_KEY[table] ?? table];
+  if (!Array.isArray(list)) throw new Abort(`No row permissions for table "${table}" in the core.`);
+  if (typeof team !== "string" || !ID_PATTERN.test(team)) throw new Abort(`${table}: invalid organization ${JSON.stringify(team)}.`);
+  return list.map((p) => String(p).replaceAll(PLACEHOLDER, team));
 }
 
 /**
- * Plant die Änderungen an einer Zeile: neue Listenspalten füllen (nur wenn noch leer bzw.
- * anders) und Zeilenrechte setzen. Ergebnis `null` = nichts zu tun.
+ * Plans the changes of one row: fill the new list columns (only if still empty or different)
+ * and set the row permissions. Result `null` = nothing to do.
  */
-export function planeZeile(
-  tabelle: string,
-  zeile: Zeile,
-  vorlage: Vorlage,
-  einrichtungsFeld: string,
-): { tabelle: string; id: string; daten: Record<string, string[]>; rechte: string[] } | null {
-  const daten: Record<string, string[]> = {};
-  for (const u of UMZUG.filter((x) => x.tabelle === tabelle)) {
-    if (!(u.alt in zeile)) continue; // alte Spalte schon gelöscht
-    const neu = wandleListe(zeile[u.alt], u.art);
-    if (!gleich(zeile[u.neu] ?? [], neu)) daten[u.neu] = neu;
+export function planRow(
+  table: string,
+  row: Row,
+  template: Template,
+  organizationColumn: string,
+): { table: string; id: string; data: Record<string, string[]>; permissions: string[] } | null {
+  const data: Record<string, string[]> = {};
+  for (const m of MOVES.filter((x) => x.table === table)) {
+    if (!(m.old in row)) continue; // old column already deleted
+    const converted = convertList(row[m.old], m.kind);
+    if (!same(row[m.new] ?? [], converted)) data[m.new] = converted;
   }
-  const team = einrichtungsFeld === "$id" ? zeile.$id : zeile[einrichtungsFeld];
-  const rechte = rechteFuer(vorlage, tabelle, team);
-  const rechteAendern = !gleich([...(zeile.$permissions ?? [])].sort(), [...rechte].sort());
-  if (!Object.keys(daten).length && !rechteAendern) return null;
-  return { tabelle, id: zeile.$id, daten, rechte };
+  const team = organizationColumn === "$id" ? row.$id : row[organizationColumn];
+  const permissions = permissionsFor(template, table, team);
+  const changePermissions = !same([...(row.$permissions ?? [])].sort(), [...permissions].sort());
+  if (!Object.keys(data).length && !changePermissions) return null;
+  return { table, id: row.$id, data, permissions };
 }
 
-/** Kleine Hülle um die REST-Schnittstelle. `api(methode, pfad, koerper)` liefert JSON oder wirft. */
-export function verbindung(konfig: Konfig): Api {
-  return async (methode, pfad, koerper) => {
-    const antwort = await fetch(`${konfig.endpoint}${pfad}`, {
-      method: methode,
-      headers: { "content-type": "application/json", "x-appwrite-project": konfig.projekt ?? "", "x-appwrite-key": konfig.schluessel ?? "" },
-      body: koerper === undefined ? undefined : JSON.stringify(koerper),
+/** Small wrapper around the REST interface. `api(method, path, body)` returns JSON or throws. */
+export function connect(config: Config): Api {
+  return async (method, path, body) => {
+    const response = await fetch(`${config.endpoint}${path}`, {
+      method,
+      headers: { "content-type": "application/json", "x-appwrite-project": config.project ?? "", "x-appwrite-key": config.apiKey ?? "" },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (antwort.status === 404) return null;
-    if (!antwort.ok) throw new Error(`${methode} ${pfad}: HTTP ${antwort.status} ${(await antwort.text()).slice(0, 300)}`);
-    return antwort.status === 204 ? {} : antwort.json();
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+    return response.status === 204 ? {} : response.json();
   };
 }
 
 const q = (o: unknown): string => `queries[]=${encodeURIComponent(JSON.stringify(o))}`;
 
-/** Alle Zeilen einer Tabelle (seitenweise). `null`, wenn es die Tabelle nicht gibt. */
-export async function alleZeilen(api: Api, db: string, tabelle: string): Promise<Zeile[] | null> {
-  const zeilen: Zeile[] = [];
+/** All rows of a table (page by page). `null` if the table does not exist. */
+export async function allRows(api: Api, db: string, table: string): Promise<Row[] | null> {
+  const rows: Row[] = [];
   for (;;) {
-    const nach = zeilen.length ? [q({ method: "cursorAfter", values: [zeilen.at(-1)?.$id] })] : [];
-    const seite = await api("GET", `/tablesdb/${db}/tables/${tabelle}/rows?${[q({ method: "limit", values: [100] }), ...nach].join("&")}`);
-    if (seite === null) return zeilen.length ? zeilen : null;
-    zeilen.push(...seite.rows);
-    if (seite.rows.length < 100) return zeilen;
+    const after = rows.length ? [q({ method: "cursorAfter", values: [rows.at(-1)?.$id] })] : [];
+    const page = await api("GET", `/tablesdb/${db}/tables/${table}/rows?${[q({ method: "limit", values: [100] }), ...after].join("&")}`);
+    if (page === null) return rows.length ? rows : null;
+    rows.push(...page.rows);
+    if (page.rows.length < 100) return rows;
   }
 }
 
-/** Wartet, bis neu angelegte Spalten bereit sind (Appwrite legt sie im Hintergrund an). */
-async function warteAufSpalten(
+/** Waits until newly created columns are ready (Appwrite creates them in the background). */
+async function waitForColumns(
   api: Api,
   db: string,
-  spalten: NeueSpalte[],
-  { versuche = 60, pause = 1000 }: { versuche?: number; pause?: number } = {},
+  columns: NewColumn[],
+  { tries = 60, pause = 1000 }: { tries?: number; pause?: number } = {},
 ): Promise<void> {
-  for (const s of spalten) {
+  for (const c of columns) {
     for (let i = 0; ; i++) {
-      const info = await api("GET", `/tablesdb/${db}/tables/${s.tabelle}/columns/${s.key}`);
+      const info = await api("GET", `/tablesdb/${db}/tables/${c.table}/columns/${c.key}`);
       if (info?.status === "available") break;
-      if (info?.status === "failed") throw new Error(`Spalte ${s.tabelle}.${s.key} konnte nicht angelegt werden.`);
-      if (i >= versuche) throw new Error(`Spalte ${s.tabelle}.${s.key} ist nach ${versuche} Versuchen nicht bereit.`);
+      if (info?.status === "failed") throw new Error(`Column ${c.table}.${c.key} could not be created.`);
+      if (i >= tries) throw new Error(`Column ${c.table}.${c.key} is not ready after ${tries} tries.`);
       await new Promise((r) => setTimeout(r, pause));
     }
   }
 }
 
 /**
- * Führt einen Schritt aus. Ohne `wirklich` wird nur gelesen und berichtet.
- * Gibt die Liste der (geplanten oder ausgeführten) Vorgänge zurück.
+ * Runs one step. Without `write`, it only reads and reports.
+ * Returns the list of (planned or done) operations.
  */
-export async function fuehreAus(
+export async function runStep(
   api: Api,
-  { db, schritt, wirklich, vorlage, pause }: { db: string; schritt: string | undefined; wirklich: boolean; vorlage: Vorlage; pause?: number },
+  { db, step, write, template, pause }: { db: string; step: string | undefined; write: boolean; template: Template; pause?: number },
 ): Promise<string[]> {
-  if (!schritt || !SCHRITTE.includes(schritt)) throw new Abbruch(`--schritt muss ${SCHRITTE.join(" oder ")} sein.`);
-  pruefeZielprojekt(await api("GET", `/tablesdb/${db}/tables/einrichtungen/rows`));
+  if (!step || !STEPS.includes(step)) throw new Abort(`--step must be ${STEPS.join(" or ")}.`);
+  checkTargetProject(await api("GET", `/tablesdb/${db}/tables/einrichtungen/rows`));
   const log: string[] = [];
-  const tue = async (text: string, aufruf: () => Promise<unknown>): Promise<void> => {
+  const act = async (text: string, call: () => Promise<unknown>): Promise<void> => {
     log.push(text);
-    if (wirklich) await aufruf();
+    if (write) await call();
   };
 
-  if (schritt === "erweitern") {
-    const angelegt: NeueSpalte[] = [];
-    for (const s of NEUE_SPALTEN) {
-      if (await api("GET", `/tablesdb/${db}/tables/${s.tabelle}/columns/${s.key}`)) continue;
-      const { tabelle, art, ...koerper } = s;
-      await tue(`Spalte ${tabelle}.${s.key} anlegen`, () => api("POST", `/tablesdb/${db}/tables/${tabelle}/columns/${art}`, koerper));
-      angelegt.push(s);
+  if (step === "expand") {
+    const created: NewColumn[] = [];
+    for (const c of NEW_COLUMNS) {
+      if (await api("GET", `/tablesdb/${db}/tables/${c.table}/columns/${c.key}`)) continue;
+      const { table, kind, ...body } = c;
+      await act(`create column ${table}.${c.key}`, () => api("POST", `/tablesdb/${db}/tables/${table}/columns/${kind}`, body));
+      created.push(c);
     }
-    if (wirklich) await warteAufSpalten(api, db, angelegt, { pause });
+    if (write) await waitForColumns(api, db, created, { pause });
 
-    for (const e of (await alleZeilen(api, db, "einrichtungen")) ?? []) {
-      if (await api("GET", `/teams/${e.$id}`)) continue;
-      await tue(`Team ${e.$id} anlegen`, () => api("POST", "/teams", { teamId: e.$id, name: String(e.name ?? e.$id).slice(0, 128) }));
+    for (const o of (await allRows(api, db, "einrichtungen")) ?? []) {
+      if (await api("GET", `/teams/${o.$id}`)) continue;
+      await act(`create team ${o.$id}`, () => api("POST", "/teams", { teamId: o.$id, name: String(o.name ?? o.$id).slice(0, 128) }));
     }
 
-    for (const [tabelle, feld] of RECHTE_TABELLEN) {
-      for (const zeile of (await alleZeilen(api, db, tabelle)) ?? []) {
-        const plan = planeZeile(tabelle, zeile, vorlage, feld);
+    for (const [table, column] of PERMISSION_TABLES) {
+      for (const row of (await allRows(api, db, table)) ?? []) {
+        const plan = planRow(table, row, template, column);
         if (!plan) continue;
-        const was = [...Object.keys(plan.daten), "Rechte"].join(", ");
-        await tue(`${tabelle}/${plan.id}: ${was}`, () =>
-          api("PATCH", `/tablesdb/${db}/tables/${tabelle}/rows/${plan.id}`, { data: plan.daten, permissions: plan.rechte }),
+        const what = [...Object.keys(plan.data), "permissions"].join(", ");
+        await act(`${table}/${plan.id}: ${what}`, () =>
+          api("PATCH", `/tablesdb/${db}/tables/${table}/rows/${plan.id}`, { data: plan.data, permissions: plan.permissions }),
         );
       }
     }
   } else {
-    // Aufräumen nur, wenn die neuen Spalten schon gefüllt sind – sonst gingen Daten verloren.
-    for (const u of UMZUG) {
-      const altSpalte = await api("GET", `/tablesdb/${db}/tables/${u.tabelle}/columns/${u.alt}`);
-      if (!altSpalte) continue;
-      for (const zeile of (await alleZeilen(api, db, u.tabelle)) ?? []) {
-        if (!gleich(zeile[u.neu] ?? [], wandleListe(zeile[u.alt], u.art))) {
-          throw new Abbruch(`${u.tabelle}/${zeile.$id}: ${u.neu} ist noch nicht gefüllt – zuerst --schritt=erweitern.`);
+    // Contract only if the new columns are already filled – otherwise data would be lost.
+    for (const m of MOVES) {
+      const oldColumn = await api("GET", `/tablesdb/${db}/tables/${m.table}/columns/${m.old}`);
+      if (!oldColumn) continue;
+      for (const row of (await allRows(api, db, m.table)) ?? []) {
+        if (!same(row[m.new] ?? [], convertList(row[m.old], m.kind))) {
+          throw new Abort(`${m.table}/${row.$id}: ${m.new} is not filled yet – run --step=expand first.`);
         }
       }
-      await tue(`Spalte ${u.tabelle}.${u.alt} löschen`, () => api("DELETE", `/tablesdb/${db}/tables/${u.tabelle}/columns/${u.alt}`));
+      await act(`delete column ${m.table}.${m.old}`, () => api("DELETE", `/tablesdb/${db}/tables/${m.table}/columns/${m.old}`));
     }
-    const rollen = await alleZeilen(api, db, VERALTETE_TABELLE);
-    if (rollen !== null) {
-      if (rollen.length) throw new Abbruch(`Tabelle ${VERALTETE_TABELLE} ist nicht leer (${rollen.length} Zeilen) – bitte zuerst prüfen.`);
-      await tue(`Tabelle ${VERALTETE_TABELLE} löschen`, () => api("DELETE", `/tablesdb/${db}/tables/${VERALTETE_TABELLE}`));
+    const roles = await allRows(api, db, OUTDATED_TABLE);
+    if (roles !== null) {
+      if (roles.length) throw new Abort(`Table ${OUTDATED_TABLE} is not empty (${roles.length} rows) – please check it first.`);
+      await act(`delete table ${OUTDATED_TABLE}`, () => api("DELETE", `/tablesdb/${db}/tables/${OUTDATED_TABLE}`));
     }
   }
   return log;
 }
 
-async function hauptprogramm(): Promise<void> {
-  const konfig = pruefeUmgebung(process.env, process.argv.slice(2), ["schritt"], { verbindungImProbelauf: true });
-  const vorlage = JSON.parse(readFileSync(new URL("../../scripts/zeilenrechte.json", import.meta.url), "utf8"));
-  const schritt = konfig.optionen.schritt;
-  const log = await fuehreAus(verbindung(konfig), { db: konfig.datenbank, schritt, wirklich: konfig.wirklich, vorlage });
-  for (const zeile of log) console.log(`  ${zeile}`);
+async function main(): Promise<void> {
+  const config = checkEnvironment(process.env, process.argv.slice(2), ["step"], { connectInDryRun: true });
+  const template = JSON.parse(readFileSync(new URL("../../scripts/row-permissions.json", import.meta.url), "utf8"));
+  const step = config.options.step;
+  const log = await runStep(connect(config), { db: config.database, step, write: config.write, template });
+  for (const line of log) console.log(`  ${line}`);
   console.log(
     log.length === 0
-      ? "Nichts zu tun – der Schritt ist bereits erledigt."
-      : konfig.wirklich
-        ? `Fertig: ${log.length} Vorgänge.`
-        : `Probelauf – nichts geschrieben (${log.length} Vorgänge geplant). Zum Ausführen: --wirklich --projekt=<ID des Testprojekts>`,
+      ? "Nothing to do – this step is already done."
+      : config.write
+        ? `Done: ${log.length} operations.`
+        : `Dry run – nothing written (${log.length} operations planned). To run it: --write --project=<ID of the test project>`,
   );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  hauptprogramm().catch((e) => {
-    console.error(e instanceof Abbruch ? `Abbruch: ${e.message}` : e instanceof Error ? e.message : String(e));
+  main().catch((e) => {
+    console.error(e instanceof Abort ? `Stopped: ${e.message}` : e instanceof Error ? e.message : String(e));
     process.exit(1);
   });
 }

@@ -1,15 +1,15 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Suche und Filter über den Baum (reine Funktionen, ohne Browser und ohne Datenbank).
-// Gesucht wird in Position, Namen, Abteilung, Aufgaben, Symbol-Erklärungen und Markierung –
-// ohne Rücksicht auf Groß-/Kleinschreibung und Umlaute („Hausmeister“ findet „hausmeister“,
-// „schueler“ findet „Schüler“). Mehrere Wörter müssen alle vorkommen.
+// Search and filters over the tree (pure functions, no browser and no database).
+// It searches in position, names, department, tasks, symbol explanations and marker –
+// ignoring upper/lower case and umlauts ("Hausmeister" finds "hausmeister",
+// "schueler" finds "Schüler"). With several words, all of them must appear.
 
-import type { Filter, Knoten } from "./typen";
+import type { Filter, TreeNode } from "./types";
 
-/** Vereinfacht Text für den Vergleich: klein, ohne Akzente, ß → ss, ä/ö/ü → a/o/u. */
-export function normalisiere(text: unknown): string {
+/** Simplifies text for comparing: lower case, no accents, ß → ss, ä/ö/ü → a/o/u. */
+export function normalize(text: unknown): string {
   return String(text ?? "")
     .toLowerCase()
     .replace(/ß/g, "ss")
@@ -17,8 +17,8 @@ export function normalisiere(text: unknown): string {
     .replace(/[̀-ͯ]/g, "");
 }
 
-/** Zweite Schreibweise für Umlaute: ä → ae, ö → oe, ü → ue („Schüler“ ↔ „schueler“). */
-function normalisiereUmlautAlsE(text: unknown): string {
+/** Second spelling for umlauts: ä → ae, ö → oe, ü → ue ("Schüler" ↔ "schueler"). */
+function normalizeUmlautAsE(text: unknown): string {
   return String(text ?? "")
     .toLowerCase()
     .replace(/ß/g, "ss")
@@ -26,95 +26,96 @@ function normalisiereUmlautAlsE(text: unknown): string {
     .replace(/ö/g, "oe")
     .replace(/ü/g, "ue")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[̀-ͯ]/g, "");
 }
 
-/** Alle Knoten des Baums als Karte id → Knoten. */
-export function alleKnoten(wurzeln: Knoten[]): Map<string, Knoten> {
-  // Tiefensuche in der Lesereihenfolge des Baums (wichtig für „nächster Treffer“).
-  const karte = new Map<string, Knoten>();
-  const stapel = [...wurzeln].reverse();
-  for (let k = stapel.pop(); k; k = stapel.pop()) {
-    if (karte.has(k.id)) continue; // Schutz vor Kreisen
-    karte.set(k.id, k);
-    stapel.push(...[...k.kinder].reverse());
+/** All nodes of the tree as a map id → node. */
+export function allNodes(roots: TreeNode[]): Map<string, TreeNode> {
+  // Depth-first in the reading order of the tree (important for "next result").
+  const map = new Map<string, TreeNode>();
+  const stack = [...roots].reverse();
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    if (map.has(node.id)) continue; // protects against cycles
+    map.set(node.id, node);
+    stack.push(...[...node.children].reverse());
   }
-  return karte;
+  return map;
 }
 
-/** Karte id → Kennung der Leitung (ohne Wurzel). */
-export function elternKarte(wurzeln: Knoten[]): Map<string, string> {
-  const eltern = new Map<string, string>();
-  const stapel = [...wurzeln];
-  const gesehen = new Set<string>();
-  for (let k = stapel.pop(); k; k = stapel.pop()) {
-    if (gesehen.has(k.id)) continue;
-    gesehen.add(k.id);
-    for (const kind of k.kinder) {
-      eltern.set(kind.id, k.id);
-      stapel.push(kind);
+/** Map id → ID of the leader (without the root). */
+export function parentMap(roots: TreeNode[]): Map<string, string> {
+  const parents = new Map<string, string>();
+  const stack = [...roots];
+  const seen = new Set<string>();
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    if (seen.has(node.id)) continue;
+    seen.add(node.id);
+    for (const child of node.children) {
+      parents.set(child.id, node.id);
+      stack.push(child);
     }
   }
-  return eltern;
+  return parents;
 }
 
-function heuhaufen(k: Knoten): [string, string] {
-  const roh = [
-      k.titel,
-      k.abteilungName,
-      k.markierung?.text,
-      ...k.personen.map((p) => `${p.vorname} ${p.nachname}`),
-      ...k.aufgaben,
-      ...k.symbole.map((y) => y.text),
-    ].join(" \n ");
-  return [normalisiere(roh), normalisiereUmlautAlsE(roh)];
+/** All searchable text of a node, in both spellings. */
+function haystack(node: TreeNode): [string, string] {
+  const raw = [
+    node.title,
+    node.departmentName,
+    node.marker?.text,
+    ...node.people.map((p) => `${p.firstName} ${p.lastName}`),
+    ...node.tasks,
+    ...node.symbols.map((y) => y.text),
+  ].join(" \n ");
+  return [normalize(raw), normalizeUmlautAsE(raw)];
 }
 
-/** Gibt es überhaupt ein Suchkriterium? */
-export function hatKriterium(f: Partial<Filter> | null | undefined): boolean {
+/** Is there any search criterion at all? */
+export function hasCriterion(f: Partial<Filter> | null | undefined): boolean {
   return Boolean(
-    f && (normalisiere(f.text).trim() !== "" || f.abteilungen?.size || f.markierungen?.size || f.symbole?.size || f.status),
+    f && (normalize(f.text).trim() !== "" || f.departments?.size || f.markers?.size || f.symbols?.size || f.status),
   );
 }
 
 /**
- * Liefert die Kennungen aller Treffer – oder null, wenn nichts gesucht wird.
- * f = { text, abteilungen: Set, markierungen: Set, symbole: Set, status: "besetzt"|"unbesetzt"|"" }
- * Innerhalb einer Filtergruppe gilt „oder“, zwischen den Gruppen „und“.
+ * Returns the IDs of all matches – or null if nothing is searched.
+ * f = { text, departments: Set, markers: Set, symbols: Set, status: "filled"|"vacant"|"" }
+ * Within one filter group "or" applies, between the groups "and".
  */
-export function suche(knoten: Map<string, Knoten>, f: Partial<Filter> | null | undefined): Set<string> | null {
-  if (!f || !hatKriterium(f)) return null;
-  const woerter = String(f.text ?? "")
+export function search(nodes: Map<string, TreeNode>, f: Partial<Filter> | null | undefined): Set<string> | null {
+  if (!f || !hasCriterion(f)) return null;
+  const words = String(f.text ?? "")
     .split(/\s+/)
     .filter(Boolean)
-    .map((w): [string, string] => [normalisiere(w), normalisiereUmlautAlsE(w)]);
-  const treffer: string[] = [];
-  const { abteilungen, markierungen, symbole } = f;
-  for (const k of knoten.values()) {
-    if (abteilungen?.size && !(k.abteilungId !== null && abteilungen.has(k.abteilungId))) continue;
-    if (markierungen?.size && !(k.markierung && markierungen.has(k.markierung.id))) continue;
-    if (symbole?.size && !k.symbole.some((y) => symbole.has(y.id))) continue;
-    if (f.status === "besetzt" && k.personen.length === 0) continue;
-    if (f.status === "unbesetzt" && k.personen.length > 0) continue;
-    if (woerter.length) {
-      const [h1, h2] = heuhaufen(k);
-      if (!woerter.every(([w1, w2]) => h1.includes(w1) || h2.includes(w2))) continue;
+    .map((w): [string, string] => [normalize(w), normalizeUmlautAsE(w)]);
+  const matches: string[] = [];
+  const { departments, markers, symbols } = f;
+  for (const node of nodes.values()) {
+    if (departments?.size && !(node.departmentId !== null && departments.has(node.departmentId))) continue;
+    if (markers?.size && !(node.marker && markers.has(node.marker.id))) continue;
+    if (symbols?.size && !node.symbols.some((y) => symbols.has(y.id))) continue;
+    if (f.status === "filled" && node.people.length === 0) continue;
+    if (f.status === "vacant" && node.people.length > 0) continue;
+    if (words.length) {
+      const [text1, text2] = haystack(node);
+      if (!words.every(([w1, w2]) => text1.includes(w1) || text2.includes(w2))) continue;
     }
-    treffer.push(k.id);
+    matches.push(node.id);
   }
-  return new Set(treffer);
+  return new Set(matches);
 }
 
-/** Alle Leitungen oberhalb der Treffer – diese müssen aufgeklappt sein, damit man sie sieht. */
-export function vorfahren(trefferIds: Iterable<string>, eltern: Map<string, string>): Set<string> {
-  const ergebnis = new Set<string>();
-  for (const id of trefferIds) {
-    let aktuell = eltern.get(id);
-    let tiefe = 0;
-    while (aktuell && !ergebnis.has(aktuell) && tiefe++ < 100) {
-      ergebnis.add(aktuell);
-      aktuell = eltern.get(aktuell);
+/** All leaders above the matches – they must be expanded so that the matches can be seen. */
+export function ancestors(matchIds: Iterable<string>, parents: Map<string, string>): Set<string> {
+  const result = new Set<string>();
+  for (const id of matchIds) {
+    let current = parents.get(id);
+    let depth = 0;
+    while (current && !result.has(current) && depth++ < 100) {
+      result.add(current);
+      current = parents.get(current);
     }
   }
-  return ergebnis;
+  return result;
 }

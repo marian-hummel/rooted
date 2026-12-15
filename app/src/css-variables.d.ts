@@ -1,8 +1,8 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Erlaubt eigene CSS-Variablen (z. B. style={{ "--ring": farbe }}) in React-Stilen.
-// Ohne diese Zeilen hielte TypeScript solche Namen für Tippfehler.
+// Allows own CSS variables (e.g. style={{ "--ring": color }}) in React styles.
+// Without these lines TypeScript would treat such names as typos.
 
 import "react";
 

@@ -1,8 +1,11 @@
-# rooted – automatische Prüfung bei jedem Push und Pull Request. Lizenz: EUPL-1.2
-# Ruft scripts/pruefen.ts auf – denselben Befehl, den man lokal startet (README, „Entwickeln und Testen“).
-# Nutzt die vorinstallierten Werkzeuge der GitHub-Runner (Rust, Node), actions/checkout und Bun
-# (aus dem offiziellen npm-Paket). Die Hilfsskripte sind TypeScript und laufen direkt mit Bun.
-name: Prüfen
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Automatic checks on every push and pull request.
+# Calls scripts/check.ts – the same command you run on your own computer (README, "Develop and test").
+# Uses the tools that GitHub runners already have (Rust, Node), actions/checkout and Bun
+# (from the official npm package). The helper scripts are TypeScript and run directly with Bun.
+name: Check
 
 on:
   push:
@@ -12,27 +15,32 @@ permissions:
   contents: read
 
 jobs:
-  pruefen:
+  core:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
+      - name: Install Bun (official npm package, fixed version)
         run: npm install --global bun@1.4.4
-      - name: Werkzeuge wie Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
-        # Gleiche Werkzeugversionen wie lokal, damit erzeugte Dateien Byte für Byte gleich sind.
+      - name: Tools like Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
+        # The same tool versions as on your computer, so that generated files are identical byte for byte.
         run: |
           rustup toolchain install 1.83 --profile minimal
           rustup target add wasm32-unknown-unknown --toolchain 1.83
           cargo install wasm-bindgen-cli --version =0.2.130 --locked
-      - name: Alle Prüfungen des Kerns (dasselbe Skript wie lokal, Issue #56)
-        run: bun scripts/pruefen.ts --teil=kern
+      - name: All checks of the core (the same script as locally, issue #56)
+        # Includes: cargo test/clippy/fmt; error-codes.json, row-permissions.json, test data and
+        # the WebAssembly build (app/src/lib/core-wasm, app/public/core) must be current;
+        # Functions "changes" and "cleanup" packaged and built with `cargo +1.83 build --locked`
+        # in dist/functions/<name>; script tests.
+        run: bun scripts/check.ts --part=core
 
-  anwendung:
-    # Die Next.js-App mit Bun – wie Appwrite Sites: genau die Pakete aus bun.lock, testen, bauen.
+  app:
+    # The Next.js app with Bun – like Appwrite Sites: exactly the packages from bun.lock, type check, test, build.
+    # check.ts runs these steps in the folder `app` (bun run typecheck, bun test tests/, build).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
+      - name: Install Bun (official npm package, fixed version)
         run: npm install --global bun@1.4.4
-      - name: Alle Prüfungen der App (dasselbe Skript wie lokal, Issue #56)
-        run: bun scripts/pruefen.ts --teil=anwendung
+      - name: All checks of the app (the same script as locally, issue #56)
+        run: bun scripts/check.ts --part=app

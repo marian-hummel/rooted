@@ -1,18 +1,19 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-// Jede Seite wird pro Anfrage erzeugt, damit sie die Nonce der Content-Security-Policy trägt
-// (src/proxy.ts). Statisch vorgefertigte Seiten hätten keine und würden blockiert.
+// Every page is created per request, so that it carries the nonce of the Content Security
+// Policy (src/proxy.ts). Pages built in advance would have none and would be blocked.
 export const dynamic = "force-dynamic";
 
+// Title and description are shown to users (German UI text).
 export const metadata: Metadata = {
   title: "rooted – Organigramm",
   description: "Organigramm für christliche Einrichtungen: verwurzelt in Jesus, Leitung dient.",
-  robots: { index: false, follow: false }, // Testumgebung: nicht in Suchmaschinen aufnehmen
+  robots: { index: false, follow: false }, // test environment: keep out of search engines
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

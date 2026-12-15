@@ -1,15 +1,15 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 
 import type { NextConfig } from "next";
-import { festeHeader } from "./src/lib/sicherheit";
+import { fixedHeaders } from "./src/lib/security";
 
 const config: NextConfig = {
-  // Keine Information über die verwendete Technik an Besucher verraten.
+  // Do not tell visitors which technology is used.
   poweredByHeader: false,
   async headers() {
-    // Feste Sicherheits-Header für alle Antworten; die CSP mit Nonce setzt src/proxy.ts.
-    return [{ source: "/:path*", headers: festeHeader(process.env.NODE_ENV === "development") }];
+    // Fixed security headers for all responses; the CSP with nonce is set by src/proxy.ts.
+    return [{ source: "/:path*", headers: fixedHeaders(process.env.NODE_ENV === "development") }];
   },
 };
 

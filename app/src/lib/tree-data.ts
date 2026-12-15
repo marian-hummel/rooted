@@ -1,259 +1,257 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Reine Aufbereitung der Daten für die Anzeige (ohne Server, ohne Appwrite) –
-// dadurch einfach testbar. Die verbindlichen Regeln (Kreisschutz, Rechte …)
-// liegen im Rust-Kern (kern/); hier wird nur defensiv dargestellt: Selbst wenn
-// die Daten fehlerhaft wären, hängt die Anzeige nicht und stürzt nicht ab.
+// Pure preparation of the data for display (no server, no Appwrite) – so it is easy to
+// test. The binding rules (no cycles, permissions …) live in the Rust core (core/); here we
+// only display defensively: even if the data were broken, the display does not hang or crash.
 
-import { leseSchluessel, symbolPfad } from "./symbole";
+import { readSymbolKeys, symbolPath } from "./symbols";
 import type {
-  AbteilungAnzeige,
-  Baumergebnis,
-  EinrichtungZeile,
-  Knoten,
-  MarkierungAnzeige,
-  Organigrammdaten,
-  PersonAnzeige,
-  Rohdaten,
-  SymbolAnzeige,
-  Tabellen,
-} from "./typen";
+  DepartmentView,
+  MarkerView,
+  OrgChartData,
+  OrganizationRow,
+  PersonView,
+  RawData,
+  SymbolView,
+  Tables,
+  TreeNode,
+  TreeResult,
+} from "./types";
 
-/** Mehrsprachiger Text: Sprachcode → Text. */
+/** Multilingual text: language code → text. */
 export type I18n = Record<string, string>;
 
-const WURZEL_ID = "jesus";
-const MAX_TIEFE = 60; // Schutz gegen absurd tiefe Bäume
+const ROOT_ID = "jesus";
+const MAX_DEPTH = 60; // protects against absurdly deep trees
 
-/** Liest einen mehrsprachigen Text (JSON-Text wie {"de":"…","en":"…"}). */
-export function leseI18n(wert: unknown): I18n {
-  if (wert && typeof wert === "object") return wert as I18n;
-  if (typeof wert !== "string" || wert.trim() === "") return {};
+/** Reads a multilingual text (JSON text like {"de":"…","en":"…"}). */
+export function readI18n(value: unknown): I18n {
+  if (value && typeof value === "object") return value as I18n;
+  if (typeof value !== "string" || value.trim() === "") return {};
   try {
-    const t = JSON.parse(wert);
-    return t && typeof t === "object" && !Array.isArray(t) ? t : { de: String(wert) };
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : { de: String(value) };
   } catch {
-    return { de: wert }; // kein JSON: als reiner Text der Standardsprache behandeln
+    return { de: value }; // not JSON: treat as plain text in the default language
   }
 }
 
-/** Wählt die passende Sprache; fehlt sie, gilt die Standardsprache, dann irgendeine. */
-export function waehleText(wert: unknown, sprache: string, standardsprache: string): string {
-  const t = leseI18n(wert);
-  const nichtLeer = (s: unknown): s is string => typeof s === "string" && s.trim() !== "";
-  const gewuenscht = t[sprache];
-  if (nichtLeer(gewuenscht)) return gewuenscht;
-  const standard = t[standardsprache];
-  if (nichtLeer(standard)) return standard;
-  const erste = Object.values(t).find(nichtLeer);
-  return erste ?? "";
+/** Picks the matching language; if it is missing, the default language, then any. */
+export function pickText(value: unknown, language: string, defaultLanguage: string): string {
+  const texts = readI18n(value);
+  const isNotEmpty = (s: unknown): s is string => typeof s === "string" && s.trim() !== "";
+  const wanted = texts[language];
+  if (isNotEmpty(wanted)) return wanted;
+  const fallback = texts[defaultLanguage];
+  if (isNotEmpty(fallback)) return fallback;
+  const first = Object.values(texts).find(isNotEmpty);
+  return first ?? "";
 }
 
 /**
- * Bestimmt die Sprache der Anzeige aus Wunsch (z. B. ?sprache=en), dem
- * Accept-Language-Kopf des Browsers und den aktiven Sprachen der Einrichtung.
+ * Decides the display language from the request (e.g. ?language=en), the browser's
+ * Accept-Language header and the active languages of the organization.
  */
-export function bestimmeSprache(
-  wunsch: unknown,
+export function chooseLanguage(
+  requested: unknown,
   acceptLanguage: string | null | undefined,
-  aktive: string[],
-  standard: string,
-  gemerkt?: unknown,
+  active: string[],
+  defaultLanguage: string,
+  remembered?: unknown,
 ): string {
-  const erlaubt = new Set(aktive);
-  const kandidaten: string[] = [];
-  if (typeof wunsch === "string") kandidaten.push(wunsch.toLowerCase());
-  if (typeof gemerkt === "string") kandidaten.push(gemerkt.toLowerCase()); // Cookie der letzten Wahl
+  const allowed = new Set(active);
+  const candidates: string[] = [];
+  if (typeof requested === "string") candidates.push(requested.toLowerCase());
+  if (typeof remembered === "string") candidates.push(remembered.toLowerCase()); // cookie of the last choice
   if (typeof acceptLanguage === "string") {
-    for (const teil of acceptLanguage.split(",")) {
-      const code = (teil.split(";")[0] ?? "").trim().toLowerCase();
-      if (code) kandidaten.push(code, code.split("-")[0] ?? code);
+    for (const part of acceptLanguage.split(",")) {
+      const code = (part.split(";")[0] ?? "").trim().toLowerCase();
+      if (code) candidates.push(code, code.split("-")[0] ?? code);
     }
   }
-  return kandidaten.find((k) => erlaubt.has(k)) ?? standard;
+  return candidates.find((c) => allowed.has(c)) ?? defaultLanguage;
 }
 
-/** Aktive Sprachen der Einrichtung (Listenspalte `sprachen`, mit Rückfall auf Deutsch). */
-export function aktiveSprachen(einrichtung: EinrichtungZeile | null | undefined): { liste: string[]; standard: string } {
-  // Die Spalte ist eine Liste; trotzdem prüfen, falls ältere oder fremde Daten etwas anderes liefern.
-  const roh: unknown = einrichtung?.sprachen;
-  const sprachen = Array.isArray(roh) ? roh.filter((s): s is string => typeof s === "string") : [];
-  const standard = einrichtung?.standardsprache || "de";
-  if (!sprachen.includes(standard)) sprachen.unshift(standard);
-  return { liste: sprachen, standard };
+/** Active languages of the organization (list column `languages`, falls back to German). */
+export function activeLanguages(organization: OrganizationRow | null | undefined): { languages: string[]; defaultLanguage: string } {
+  // The column is a list; check anyway, in case older or foreign data has something else.
+  const raw: unknown = organization?.languages;
+  const languages = Array.isArray(raw) ? raw.filter((s): s is string => typeof s === "string") : [];
+  const defaultLanguage = organization?.default_language || "de";
+  if (!languages.includes(defaultLanguage)) languages.unshift(defaultLanguage);
+  return { languages, defaultLanguage };
 }
 
-/** Farbe nur zulassen, wenn sie wirklich eine Hex-Farbe ist (kommt aus der Datenbank!). */
-export function sichereFarbe(farbe: unknown, ersatz = "#6b7280"): string {
-  return typeof farbe === "string" && /^#[0-9a-fA-F]{6}$/.test(farbe) ? farbe : ersatz;
+/** Only allow a color if it really is a hex color (it comes from the database!). */
+export function safeColor(color: unknown, fallback = "#6b7280"): string {
+  return typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color) ? color : fallback;
 }
 
 /**
- * Baut den Baum für die Anzeige.
- * Ergebnis: { wurzeln: [Knoten], abteilungen, anzahlStellen, anzahlPersonen,
- *             anzahlUnbesetzt, nichtErreichbar }
- * Knoten: { id, titel, abteilungId, farbe, personen: [{vorname, nachname}], kinder: [Knoten] }
- * „Wurzeln“ sind die Stellen direkt unter Jesus.
+ * Builds the tree for display.
+ * Result: { roots: [TreeNode], departments, positionCount, peopleCount, vacantCount, unreachable }
+ * TreeNode: { id, title, departmentId, color, people: [{firstName, lastName}], children: [TreeNode] }
+ * "Roots" are the positions directly below Jesus.
  */
-export function baueBaum(
-  { abteilungen = [], stellen = [], personen = [], besetzungen = [], symbole = [], markierungen = [] }: Partial<Tabellen>,
-  sprache: string,
-  standard: string,
-): Baumergebnis {
-  const zahl = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) ? n : 0);
-  // Symbole und Markierungen der Einrichtung (frei definierbar), schon in der passenden Sprache.
-  const symbolNachId = new Map<string, SymbolAnzeige>(
-    symbole.map((y) => [
+export function buildTree(
+  { departments = [], positions = [], people = [], assignments = [], symbols = [], markers = [] }: Partial<Tables>,
+  language: string,
+  defaultLanguage: string,
+): TreeResult {
+  const toNumber = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) ? n : 0);
+  // Symbols and markers of the organization (freely defined), already in the right language.
+  const symbolById = new Map<string, SymbolView>(
+    symbols.map((y) => [
       y.$id,
       {
         id: y.$id,
-        text: waehleText(y.bezeichnung_i18n, sprache, standard),
-        pfad: symbolPfad(y),
-        farbe: sichereFarbe(y.farbe, "#4b5563"),
-        reihenfolge: zahl(y.reihenfolge),
+        text: pickText(y.label_i18n, language, defaultLanguage),
+        path: symbolPath(y),
+        color: safeColor(y.color, "#4b5563"),
+        sortOrder: toNumber(y.sort_order),
       },
     ]),
   );
-  const markierungNachId = new Map<string, MarkierungAnzeige>(
-    markierungen.map((m) => [
+  const markerById = new Map<string, MarkerView>(
+    markers.map((m) => [
       m.$id,
-      { id: m.$id, text: waehleText(m.bezeichnung_i18n, sprache, standard), farbe: sichereFarbe(m.farbe, "#4b5563") },
+      { id: m.$id, text: pickText(m.label_i18n, language, defaultLanguage), color: safeColor(m.color, "#4b5563") },
     ]),
   );
 
-  const abteilungNachId = new Map<string, AbteilungAnzeige>();
-  for (const a of abteilungen) {
-    abteilungNachId.set(a.$id, {
-      id: a.$id,
-      name: waehleText(a.name_i18n, sprache, standard),
-      farbe: sichereFarbe(a.farbe),
-      reihenfolge: zahl(a.reihenfolge),
+  const departmentById = new Map<string, DepartmentView>();
+  for (const d of departments) {
+    departmentById.set(d.$id, {
+      id: d.$id,
+      name: pickText(d.name_i18n, language, defaultLanguage),
+      color: safeColor(d.color),
+      sortOrder: toNumber(d.sort_order),
     });
   }
 
-  const personNachId = new Map(personen.filter((p) => p.aktiv !== false).map((p) => [p.$id, p]));
-  const personenJeStelle = new Map<string, PersonAnzeige[]>();
-  for (const b of besetzungen) {
-    const p = personNachId.get(b.person_id);
+  const personById = new Map(people.filter((p) => p.active !== false).map((p) => [p.$id, p]));
+  const peopleByPosition = new Map<string, PersonView[]>();
+  for (const a of assignments) {
+    const p = personById.get(a.person_id);
     if (!p) continue;
-    let liste = personenJeStelle.get(b.stelle_id);
-    if (!liste) personenJeStelle.set(b.stelle_id, (liste = []));
-    liste.push({
+    let list = peopleByPosition.get(a.position_id);
+    if (!list) peopleByPosition.set(a.position_id, (list = []));
+    list.push({
       id: p.$id,
-      vorname: String(p.vorname ?? ""),
-      nachname: String(p.nachname ?? ""),
+      firstName: String(p.first_name ?? ""),
+      lastName: String(p.last_name ?? ""),
     });
   }
 
-  const knoten = new Map<string, Knoten>();
-  for (const s of stellen) {
-    const abt = s.abteilung_id ? abteilungNachId.get(s.abteilung_id) : undefined;
-    knoten.set(s.$id, {
+  const nodes = new Map<string, TreeNode>();
+  for (const s of positions) {
+    const department = s.department_id ? departmentById.get(s.department_id) : undefined;
+    nodes.set(s.$id, {
       id: s.$id,
-      titel: waehleText(s.titel_i18n, sprache, standard),
-      abteilungId: abt ? abt.id : null,
-      abteilungName: abt ? abt.name : "",
-      farbe: abt ? abt.farbe : "#6b7280",
-      sortierung: zahl(s.sortierung),
-      aufgaben: waehleText(s.aufgaben_i18n, sprache, standard)
+      title: pickText(s.title_i18n, language, defaultLanguage),
+      departmentId: department ? department.id : null,
+      departmentName: department ? department.name : "",
+      color: department ? department.color : "#6b7280",
+      sortOrder: toNumber(s.sort_order),
+      tasks: pickText(s.tasks_i18n, language, defaultLanguage)
         .split("\n")
-        .map((z) => z.trim())
+        .map((line) => line.trim())
         .filter(Boolean)
         .slice(0, 20),
-      symbole: leseSchluessel(s.symbole)
-        .map((k) => symbolNachId.get(k))
-        .filter((y): y is SymbolAnzeige => y !== undefined),
-      markierung: (s.markierung_id && markierungNachId.get(s.markierung_id)) || null,
-      personen: personenJeStelle.get(s.$id) ?? [],
-      kinder: [],
-      anzahlUnterstellte: 0,
+      symbols: readSymbolKeys(s.symbols)
+        .map((k) => symbolById.get(k))
+        .filter((y): y is SymbolView => y !== undefined),
+      marker: (s.marker_id && markerById.get(s.marker_id)) || null,
+      people: peopleByPosition.get(s.$id) ?? [],
+      children: [],
+      countBelow: 0,
     });
   }
 
-  // Einhängen: Wer keine (oder die Wurzel als) Leitung hat, steht direkt unter Jesus.
-  // Eine unbekannte Leitung wird ebenfalls wie „direkt unter Jesus“ behandelt,
-  // damit niemand unsichtbar wird – der Rust-Kern verhindert solche Daten ohnehin.
-  const wurzeln: Knoten[] = [];
-  for (const s of stellen) {
-    const k = knoten.get(s.$id);
-    if (!k) continue;
-    const leitung = s.geleitet_von && s.geleitet_von !== WURZEL_ID ? knoten.get(s.geleitet_von) : null;
-    if (leitung && leitung !== k) leitung.kinder.push(k);
-    else wurzeln.push(k);
+  // Attach: who has no leader (or the root as leader) stands directly below Jesus.
+  // An unknown leader is also treated like "directly below Jesus", so that nobody becomes
+  // invisible – the Rust core prevents such data anyway.
+  const roots: TreeNode[] = [];
+  for (const s of positions) {
+    const node = nodes.get(s.$id);
+    if (!node) continue;
+    const leader = s.led_by && s.led_by !== ROOT_ID ? nodes.get(s.led_by) : null;
+    if (leader && leader !== node) leader.children.push(node);
+    else roots.push(node);
   }
-  const ordnen = (liste: Knoten[]) => liste.sort((a, b) => a.sortierung - b.sortierung || a.id.localeCompare(b.id));
-  ordnen(wurzeln);
-  for (const k of knoten.values()) ordnen(k.kinder);
+  const sortNodes = (list: TreeNode[]) => list.sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+  sortNodes(roots);
+  for (const node of nodes.values()) sortNodes(node.children);
 
-  // Anzahl aller Unterstellten je Stelle (für die Zahl am Ein-/Ausklapp-Knopf).
-  // Mit Schutz gegen Kreise und absurde Tiefe, falls die Daten fehlerhaft sind.
-  const zaehle = (k: Knoten, besucht: Set<string>, tiefe: number): number => {
-    if (besucht.has(k.id) || tiefe > MAX_TIEFE) return 0;
-    besucht.add(k.id);
+  // Number of all positions below each position (for the number on the collapse button).
+  // Protected against cycles and absurd depth, in case the data is broken.
+  const countBelow = (node: TreeNode, visited: Set<string>, depth: number): number => {
+    if (visited.has(node.id) || depth > MAX_DEPTH) return 0;
+    visited.add(node.id);
     let n = 0;
-    for (const kind of k.kinder) n += 1 + zaehle(kind, besucht, tiefe + 1);
+    for (const child of node.children) n += 1 + countBelow(child, visited, depth + 1);
     return n;
   };
-  for (const k of knoten.values()) k.anzahlUnterstellte = zaehle(k, new Set(), 0);
+  for (const node of nodes.values()) node.countBelow = countBelow(node, new Set(), 0);
 
-  // Erreichbarkeit prüfen (schützt vor Kreisen in fehlerhaften Daten).
-  const gesehen = new Set<string>();
-  const stapel: [Knoten, number][] = wurzeln.map((k) => [k, 1]);
-  for (let eintrag = stapel.pop(); eintrag; eintrag = stapel.pop()) {
-    const [k, tiefe] = eintrag;
-    if (gesehen.has(k.id) || tiefe > MAX_TIEFE) continue;
-    gesehen.add(k.id);
-    for (const kind of k.kinder) stapel.push([kind, tiefe + 1]);
+  // Check which positions are reachable (protects against cycles in broken data).
+  const seen = new Set<string>();
+  const stack: [TreeNode, number][] = roots.map((node) => [node, 1]);
+  for (let entry = stack.pop(); entry; entry = stack.pop()) {
+    const [node, depth] = entry;
+    if (seen.has(node.id) || depth > MAX_DEPTH) continue;
+    seen.add(node.id);
+    for (const child of node.children) stack.push([child, depth + 1]);
   }
 
-  const alleAbteilungen = [...abteilungNachId.values()].sort(
-    (a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name),
+  const allDepartments = [...departmentById.values()].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name),
   );
   return {
-    wurzeln,
-    abteilungen: alleAbteilungen,
-    markierungen: [...markierungNachId.values()],
-    anzahlStellen: stellen.length,
-    anzahlPersonen: [...personenJeStelle.values()].reduce((n, l) => n + l.length, 0),
-    anzahlUnbesetzt: [...knoten.values()].filter((k) => k.personen.length === 0).length,
-    nichtErreichbar: stellen.length - gesehen.size,
+    roots,
+    departments: allDepartments,
+    markers: [...markerById.values()],
+    positionCount: positions.length,
+    peopleCount: [...peopleByPosition.values()].reduce((n, list) => n + list.length, 0),
+    vacantCount: [...nodes.values()].filter((node) => node.people.length === 0).length,
+    unreachable: positions.length - seen.size,
   };
 }
 
-/** Kopiert nur die genannten Felder einer Zeile (andere verlassen den Server nicht). */
-function nur<T extends object>(zeile: T, felder: string[]): T {
-  const z = zeile as Record<string, unknown>;
-  return Object.fromEntries(felder.filter((f) => f in z).map((f) => [f, z[f]])) as T;
+/** Copies only the named fields of a row (other fields never leave the server). */
+function pick<T extends object>(row: T, fields: string[]): T {
+  const r = row as Record<string, unknown>;
+  return Object.fromEntries(fields.filter((f) => f in r).map((f) => [f, r[f]])) as T;
 }
 
 /**
- * Reduziert die Datenbankzeilen auf das, was die Anzeige braucht, bevor sie an den Browser
- * gehen. Nicht angezeigte Felder (z. B. E-Mail-Adressen, Zeitstempel, Rechte) verlassen
- * den Server gar nicht erst – Datensparsamkeit.
+ * Reduces the database rows to what the display needs, before they go to the browser.
+ * Fields that are not shown (e.g. email addresses, timestamps, permissions) never leave the
+ * server – data minimization.
  *
- * Einwilligung: Standardmäßig (`nurMitEinwilligung = true`) gehen Namen nur an den Browser,
- * wenn bei der Person „Öffentliche Anzeige erlaubt“ (`oeffentlich_erlaubt`) gesetzt ist; sonst
- * bleibt die Karte ohne Namen (nur Position). Nur die Testumgebung mit erfundenen Daten
- * schaltet das ab. So kann eine Live-Konfiguration nie versehentlich Namen offenlegen.
+ * Consent: by default (`onlyWithConsent = true`) names only go to the browser if the person
+ * has "public display allowed" (`public_allowed`) set; otherwise the card has no name (only
+ * the position). Only the test environment with made-up data turns this off. So a live
+ * configuration can never reveal names by accident.
  */
-export function reduziere(d: Partial<Rohdaten>, { nurMitEinwilligung = true } = {}): Organigrammdaten {
-  const liste = <T extends object>(zeilen: T[] | undefined, felder: string[]): T[] => (zeilen ?? []).map((z) => nur(z, ["$id", ...felder]));
-  const personen = (d.personen ?? []).map((p) => {
-    const z = nur(p, ["$id", "vorname", "nachname", "aktiv"]);
-    if (nurMitEinwilligung && p.oeffentlich_erlaubt !== true) {
-      z.vorname = "";
-      z.nachname = "";
+export function reduceForBrowser(d: Partial<RawData>, { onlyWithConsent = true } = {}): OrgChartData {
+  const list = <T extends object>(rows: T[] | undefined, fields: string[]): T[] => (rows ?? []).map((row) => pick(row, ["$id", ...fields]));
+  const people = (d.people ?? []).map((p) => {
+    const row = pick(p, ["$id", "first_name", "last_name", "active"]);
+    if (onlyWithConsent && p.public_allowed !== true) {
+      row.first_name = "";
+      row.last_name = "";
     }
-    return z;
+    return row;
   });
   return {
-    einrichtung: nur(d.einrichtung ?? { $id: "" }, ["$id", "name", "sprachen", "standardsprache", "wurzel_beschriftung_i18n"]),
-    abteilungen: liste(d.abteilungen, ["name_i18n", "farbe", "reihenfolge"]),
-    stellen: liste(d.stellen, ["titel_i18n", "geleitet_von", "abteilung_id", "sortierung", "aufgaben_i18n", "symbole", "markierung_id"]),
-    personen,
-    besetzungen: liste(d.besetzungen, ["stelle_id", "person_id"]),
-    symbole: liste(d.symbole, ["bezeichnung_i18n", "form", "pfad", "farbe", "reihenfolge"]),
-    markierungen: liste(d.markierungen, ["bezeichnung_i18n", "farbe", "reihenfolge"]),
+    organization: pick(d.organization ?? { $id: "" }, ["$id", "name", "languages", "default_language", "root_label_i18n"]),
+    departments: list(d.departments, ["name_i18n", "color", "sort_order"]),
+    positions: list(d.positions, ["title_i18n", "led_by", "department_id", "sort_order", "tasks_i18n", "symbols", "marker_id"]),
+    people,
+    assignments: list(d.assignments, ["position_id", "person_id"]),
+    symbols: list(d.symbols, ["label_i18n", "shape", "path", "color", "sort_order"]),
+    markers: list(d.markers, ["label_i18n", "color", "sort_order"]),
   };
 }

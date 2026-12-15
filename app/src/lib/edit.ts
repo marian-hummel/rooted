@@ -1,122 +1,123 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Änderungen am Organigramm als reine Funktionen auf den Rohdaten (Zeilen der Tabellen).
-// Jede Funktion gibt neue Daten zurück und verändert nichts (einfach rückgängig zu machen).
+// Changes to the org chart as pure functions on the raw data (table rows).
+// Every function returns new data and changes nothing (easy to undo).
 //
-// WICHTIG: Das ist der Entwurfsmodus im Browser. Gespeichert wird später über Appwrite-
-// Functions, die Rechte und die Regeln des Rust-Kerns (kern/) auf dem Server prüfen.
-// Hier gelten dieselben Grundregeln: Es gibt immer genau eine Wurzel (Jesus, nicht
-// löschbar); beim Löschen einer Stelle rücken ihre Unterstellten zur nächsten Leitung auf.
+// IMPORTANT: this is the draft mode in the browser. Saving goes through the Appwrite
+// Function `changes`, which checks permissions and the rules of the Rust core (core/) on the
+// server. The same basic rules apply here: there is always exactly one root (Jesus, cannot
+// be deleted); when a position is deleted, the positions it led move up to the next leader.
 
-import { leseI18n } from "./baumdaten";
-import type { Organigrammdaten, PersonZeile, StelleZeile } from "./typen";
+import { readI18n } from "./tree-data";
+import type { OrgChartData, PersonRow, PositionRow } from "./types";
 
-/** Was sich an einer Stelle ändern lässt (siehe aendereStelle). */
-export interface Stellenaenderung {
-  titel?: string;
-  /** Eine Aufgabe je Zeile. */
-  aufgaben?: string;
-  abteilungId?: string;
-  markierungId?: string;
-  symbole?: string[];
+/** What can be changed on a position (see editPosition). */
+export interface PositionEdit {
+  title?: string;
+  /** One task per line. */
+  tasks?: string;
+  departmentId?: string;
+  markerId?: string;
+  symbols?: string[];
 }
 
-export const GRENZEN = { titel: 120, name: 80, aufgabenText: 2000, aufgabenZeilen: 20 };
+export const LIMITS = { title: 120, name: 80, tasksText: 2000, tasksLines: 20 };
 
-const kuerze = (t: unknown, max: number): string => String(t ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, max);
+/** Removes control characters and cuts the text to `max` characters. */
+const truncate = (text: unknown, max: number): string => String(text ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, max);
 
-/** Schreibt einen Text in eine Sprache eines mehrsprachigen Felds (andere Sprachen bleiben). */
-export function setzeI18n(wert: unknown, sprache: string, text: string | null | undefined): string | null {
-  const t = { ...leseI18n(wert) };
-  if (text === "" || text == null) delete t[sprache];
-  else t[sprache] = text;
-  return Object.keys(t).length ? JSON.stringify(t) : null;
+/** Writes a text in one language of a multilingual field (other languages stay). */
+export function setI18n(value: unknown, language: string, text: string | null | undefined): string | null {
+  const texts = { ...readI18n(value) };
+  if (text === "" || text == null) delete texts[language];
+  else texts[language] = text;
+  return Object.keys(texts).length ? JSON.stringify(texts) : null;
 }
 
-/** Neue, noch freie Kennung (höchstens 36 Zeichen, nur erlaubte Zeichen). */
-export function neueKennung(daten: Pick<Organigrammdaten, "stellen" | "personen" | "besetzungen">, vorsilbe = "neu"): string {
-  const belegt = new Set([...daten.stellen, ...daten.personen, ...daten.besetzungen].map((z) => z.$id));
+/** A new ID that is not used yet (at most 36 characters, only allowed characters). */
+export function newId(data: Pick<OrgChartData, "positions" | "people" | "assignments">, prefix = "new"): string {
+  const used = new Set([...data.positions, ...data.people, ...data.assignments].map((row) => row.$id));
   let n = 1;
-  while (belegt.has(`${vorsilbe}_${n}`)) n++;
-  return `${vorsilbe}_${n}`;
+  while (used.has(`${prefix}_${n}`)) n++;
+  return `${prefix}_${n}`;
 }
 
-/** Fügt eine neue, unbesetzte Stelle unter einer Leitung ein (null = direkt unter Jesus). */
-export function fuegeStelleEin(
-  daten: Organigrammdaten,
-  { elternId = null, sprache, titel }: { elternId?: string | null; sprache: string; titel: string },
-): { daten: Organigrammdaten; id: string | null } {
-  const eltern = elternId ? daten.stellen.find((s) => s.$id === elternId) : null;
-  if (elternId && !eltern) return { daten, id: null };
-  const id = neueKennung(daten, "stelle");
-  const geschwister = daten.stellen.filter((s) => (s.geleitet_von ?? null) === elternId);
-  const sortierung = geschwister.reduce((m, s) => Math.max(m, typeof s.sortierung === "number" && Number.isFinite(s.sortierung) ? s.sortierung : 0), -1) + 1;
-  const zeile: StelleZeile = {
+/** Inserts a new, vacant position below a leader (null = directly below Jesus). */
+export function insertPosition(
+  data: OrgChartData,
+  { parentId = null, language, title }: { parentId?: string | null; language: string; title: string },
+): { data: OrgChartData; id: string | null } {
+  const parent = parentId ? data.positions.find((s) => s.$id === parentId) : null;
+  if (parentId && !parent) return { data, id: null };
+  const id = newId(data, "position");
+  const siblings = data.positions.filter((s) => (s.led_by ?? null) === parentId);
+  const sortOrder = siblings.reduce((max, s) => Math.max(max, typeof s.sort_order === "number" && Number.isFinite(s.sort_order) ? s.sort_order : 0), -1) + 1;
+  const row: PositionRow = {
     $id: id,
-    einrichtung_id: daten.einrichtung?.$id ?? "",
-    titel_i18n: setzeI18n(null, sprache, kuerze(titel, GRENZEN.titel)),
-    geleitet_von: elternId,
-    abteilung_id: eltern?.abteilung_id ?? null,
-    sortierung,
-    quelle: "manuell",
-    aufgaben_i18n: null,
-    symbole: [],
-    markierung_id: null,
+    organization_id: data.organization?.$id ?? "",
+    title_i18n: setI18n(null, language, truncate(title, LIMITS.title)),
+    led_by: parentId,
+    department_id: parent?.department_id ?? null,
+    sort_order: sortOrder,
+    source: "manual",
+    tasks_i18n: null,
+    symbols: [],
+    marker_id: null,
   };
-  return { daten: { ...daten, stellen: [...daten.stellen, zeile] }, id };
+  return { data: { ...data, positions: [...data.positions, row] }, id };
 }
 
-/** Ändert Felder einer Stelle. Erlaubt: titel, aufgaben (Text, eine Aufgabe je Zeile), abteilungId, markierungId, symbole. */
-export function aendereStelle(daten: Organigrammdaten, id: string, a: Stellenaenderung, sprache: string): Organigrammdaten {
+/** Changes fields of a position. Allowed: title, tasks (text, one task per line), departmentId, markerId, symbols. */
+export function editPosition(data: OrgChartData, id: string, edit: PositionEdit, language: string): OrgChartData {
   return {
-    ...daten,
-    stellen: daten.stellen.map((s) => {
+    ...data,
+    positions: data.positions.map((s) => {
       if (s.$id !== id) return s;
-      const neu = { ...s };
-      if (a.titel !== undefined) neu.titel_i18n = setzeI18n(s.titel_i18n, sprache, kuerze(a.titel, GRENZEN.titel)) ?? s.titel_i18n;
-      if (a.aufgaben !== undefined) {
-        const zeilen = kuerze(a.aufgaben, GRENZEN.aufgabenText).split("\n").slice(0, GRENZEN.aufgabenZeilen).join("\n");
-        neu.aufgaben_i18n = setzeI18n(s.aufgaben_i18n, sprache, zeilen.trim() === "" ? "" : zeilen);
+      const changed = { ...s };
+      if (edit.title !== undefined) changed.title_i18n = setI18n(s.title_i18n, language, truncate(edit.title, LIMITS.title)) ?? s.title_i18n;
+      if (edit.tasks !== undefined) {
+        const lines = truncate(edit.tasks, LIMITS.tasksText).split("\n").slice(0, LIMITS.tasksLines).join("\n");
+        changed.tasks_i18n = setI18n(s.tasks_i18n, language, lines.trim() === "" ? "" : lines);
       }
-      if (a.abteilungId !== undefined) neu.abteilung_id = a.abteilungId || null;
-      if (a.markierungId !== undefined) neu.markierung_id = a.markierungId || null;
-      if (a.symbole !== undefined) neu.symbole = a.symbole.filter((x) => typeof x === "string").slice(0, 12);
-      return neu;
+      if (edit.departmentId !== undefined) changed.department_id = edit.departmentId || null;
+      if (edit.markerId !== undefined) changed.marker_id = edit.markerId || null;
+      if (edit.symbols !== undefined) changed.symbols = edit.symbols.filter((x) => typeof x === "string").slice(0, 12);
+      return changed;
     }),
   };
 }
 
-/** Setzt die Person einer Stelle (beide Namen leer = Stelle wird unbesetzt). */
-export function setzePerson(daten: Organigrammdaten, stelleId: string, vorname: string, nachname: string): Organigrammdaten {
-  const v = kuerze(vorname, GRENZEN.name).trim();
-  const n = kuerze(nachname, GRENZEN.name).trim();
-  const besetzung = daten.besetzungen.find((b) => b.stelle_id === stelleId);
-  if (!v && !n) {
-    return { ...daten, besetzungen: daten.besetzungen.filter((b) => b.stelle_id !== stelleId) };
+/** Sets the person of a position (both names empty = the position becomes vacant). */
+export function setPerson(data: OrgChartData, positionId: string, firstName: string, lastName: string): OrgChartData {
+  const first = truncate(firstName, LIMITS.name).trim();
+  const last = truncate(lastName, LIMITS.name).trim();
+  const assignment = data.assignments.find((a) => a.position_id === positionId);
+  if (!first && !last) {
+    return { ...data, assignments: data.assignments.filter((a) => a.position_id !== positionId) };
   }
-  if (besetzung) {
-    return { ...daten, personen: daten.personen.map((p) => (p.$id === besetzung.person_id ? { ...p, vorname: v, nachname: n } : p)) };
+  if (assignment) {
+    return { ...data, people: data.people.map((p) => (p.$id === assignment.person_id ? { ...p, first_name: first, last_name: last } : p)) };
   }
-  const pid = neueKennung(daten, "person");
-  const neuePerson: PersonZeile = { $id: pid, einrichtung_id: daten.einrichtung?.$id ?? "", vorname: v, nachname: n, aktiv: true, oeffentlich_erlaubt: false };
-  const bid = neueKennung({ ...daten, personen: [...daten.personen, neuePerson] }, "b");
-  const einrichtung_id = daten.einrichtung?.$id ?? "";
+  const organization_id = data.organization?.$id ?? "";
+  const personId = newId(data, "person");
+  const newPerson: PersonRow = { $id: personId, organization_id, first_name: first, last_name: last, active: true, public_allowed: false };
+  const assignmentId = newId({ ...data, people: [...data.people, newPerson] }, "assignment");
   return {
-    ...daten,
-    personen: [...daten.personen, neuePerson],
-    besetzungen: [...daten.besetzungen, { $id: bid, einrichtung_id, stelle_id: stelleId, person_id: pid, anteil_prozent: 100 }],
+    ...data,
+    people: [...data.people, newPerson],
+    assignments: [...data.assignments, { $id: assignmentId, organization_id, position_id: positionId, person_id: personId, percentage: 100 }],
   };
 }
 
-/** Löscht eine Stelle; ihre Unterstellten rücken zur Leitung der gelöschten Stelle auf. */
-export function loescheStelle(daten: Organigrammdaten, id: string): Organigrammdaten {
-  const weg = daten.stellen.find((s) => s.$id === id);
-  if (!weg) return daten;
-  const nachfolger = weg.geleitet_von ?? null;
+/** Deletes a position; the positions it led move up to the leader of the deleted position. */
+export function deletePosition(data: OrgChartData, id: string): OrgChartData {
+  const removed = data.positions.find((s) => s.$id === id);
+  if (!removed) return data;
+  const successor = removed.led_by ?? null;
   return {
-    ...daten,
-    stellen: daten.stellen.filter((s) => s.$id !== id).map((s) => (s.geleitet_von === id ? { ...s, geleitet_von: nachfolger } : s)),
-    besetzungen: daten.besetzungen.filter((b) => b.stelle_id !== id),
+    ...data,
+    positions: data.positions.filter((s) => s.$id !== id).map((s) => (s.led_by === id ? { ...s, led_by: successor } : s)),
+    assignments: data.assignments.filter((a) => a.position_id !== id),
   };
 }

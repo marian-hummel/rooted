@@ -1,87 +1,87 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Der Rust-Kern im Browser (WebAssembly). Dieselben Fachregeln wie auf dem Server – hier für
-// sofortige Rückmeldung, auch ohne Internet. Verbindlich entscheidet immer der Server.
+// The Rust core in the browser (WebAssembly). The same business rules as on the server –
+// here for instant feedback, also without internet. The server always has the final say.
 //
-// Der Kern wird erst geladen, wenn er gebraucht wird (rund 250 KB, vom eigenen Server unter
-// /kern/kern_bg.wasm). Erzeugt wird er mit `bun scripts/kern_wasm_bauen.ts`.
-// Die Typen unten beschreiben die Antworten des Kerns (JSON); maßgeblich ist der Rust-Code.
-// Alle Funktionen nehmen und liefern gewöhnliche JavaScript-Werte; Ablehnungen und Befunde
-// sind Codes wie {"code":"kreis","wert":"gf"}, die lib/fehlertexte.ts übersetzt.
+// The core is only loaded when it is needed (about 250 KB, from our own server at
+// /core/core_bg.wasm). It is built with `bun scripts/build-core-wasm.ts`.
+// The types below describe the answers of the core (JSON); the Rust code is the reference.
+// All functions take and return plain JavaScript values; rejections and findings are codes
+// like {"code":"cycle","value":"gf"}, which lib/error-texts.ts translates.
 
-import ladeWasm, { darf, initSync, pruefe_farben, version, wende_an } from "./kern-wasm/kern.js";
+import initWasm, { apply, can, check_colors, initSync, version } from "./core-wasm/core.js";
 
-export const WASM_PFAD = "/kern/kern_bg.wasm";
+export const WASM_PATH = "/core/core_bg.wasm";
 
-/** Eine Meldung des Kerns, z. B. {"code":"kreis","wert":"gf"} (Texte: fehlertexte.ts). */
-export interface Meldung {
+/** A message of the core, e.g. {"code":"cycle","value":"gf"} (texts: error-texts.ts). */
+export interface CoreMessage {
   code: string;
-  wert?: unknown;
+  value?: unknown;
 }
 
-/** Eine Stelle, so wie der Kern sie prüft. */
-export interface KernStelle {
+/** A position as the core checks it. */
+export interface CorePosition {
   id: string;
-  geleitet_von?: string | null;
-  abteilung?: string | null;
-  sortierung?: number;
+  led_by?: string | null;
+  department?: string | null;
+  sort_order?: number;
 }
 
-export type Datenquelle = "manuell" | "synchronisiert";
+export type DataSource = "manual" | "synced";
 
-export type WendeAnErgebnis =
-  | { stellen: KernStelle[]; ergebnisse: { ok: boolean; grund?: Meldung }[] }
-  | { fehler: Meldung };
+export type ApplyResult =
+  | { positions: CorePosition[]; results: { ok: boolean; reason?: CoreMessage }[] }
+  | { error: CoreMessage };
 
-export type DarfErgebnis = { erlaubt: boolean; grund?: Meldung } | { fehler: Meldung };
+export type CanResult = { allowed: boolean; reason?: CoreMessage } | { error: CoreMessage };
 
-export interface Farben {
+export interface Colors {
   text: string;
-  hintergrund: string;
-  akzent: string;
+  background: string;
+  accent: string;
 }
 
-export interface Kern {
+export interface Core {
   version: () => string;
-  wendeAn: (stellen: KernStelle[], aenderungen: unknown[], teamRollen: unknown, datenquelle?: Datenquelle) => WendeAnErgebnis;
-  darf: (teamRollen: unknown, aktion: string, datenquelle?: Datenquelle, abteilung?: string | null) => DarfErgebnis;
-  pruefeFarben: (farben: Farben) => Meldung[];
+  apply: (positions: CorePosition[], changes: unknown[], teamRoles: unknown, dataSource?: DataSource) => ApplyResult;
+  can: (teamRoles: unknown, action: string, dataSource?: DataSource, department?: string | null) => CanResult;
+  checkColors: (colors: Colors) => CoreMessage[];
 }
 
-const api: Kern = {
-  /** Version des geladenen Kerns. */
+const api: Core = {
+  /** Version of the loaded core. */
   version: () => version(),
   /**
-   * Wendet Änderungen auf eine Kopie der Stellen an ({id, geleitet_von, abteilung, sortierung}).
-   * Ergebnis: {stellen, ergebnisse: [{ok:true} | {ok:false, grund}]} oder {fehler}.
+   * Applies changes to a copy of the positions ({id, led_by, department, sort_order}).
+   * Result: {positions, results: [{ok:true} | {ok:false, reason}]} or {error}.
    */
-  wendeAn: (stellen, aenderungen, teamRollen, datenquelle = "manuell") =>
-    JSON.parse(wende_an(JSON.stringify(stellen), JSON.stringify(aenderungen), JSON.stringify(teamRollen), datenquelle)),
-  /** Darf der Nutzer die Aktion (z. B. "stelle_anlegen")? Ergebnis: {erlaubt, grund?} oder {fehler}. */
-  darf: (teamRollen, aktion, datenquelle = "manuell", abteilung = "") =>
-    JSON.parse(darf(JSON.stringify(teamRollen), String(aktion), datenquelle, abteilung ?? "")),
-  /** Kontrastprüfung (WCAG AA). Ergebnis: Liste der Befunde, leer = gut lesbar. */
-  pruefeFarben: ({ text, hintergrund, akzent }) => JSON.parse(pruefe_farben(String(text), String(hintergrund), String(akzent))),
+  apply: (positions, changes, teamRoles, dataSource = "manual") =>
+    JSON.parse(apply(JSON.stringify(positions), JSON.stringify(changes), JSON.stringify(teamRoles), dataSource)),
+  /** May the user do the action (e.g. "create_position")? Result: {allowed, reason?} or {error}. */
+  can: (teamRoles, action, dataSource = "manual", department = "") =>
+    JSON.parse(can(JSON.stringify(teamRoles), String(action), dataSource, department ?? "")),
+  /** Contrast check (WCAG AA). Result: list of findings, empty = easy to read. */
+  checkColors: ({ text, background, accent }) => JSON.parse(check_colors(String(text), String(background), String(accent))),
 };
 
-let laden: Promise<Kern> | null = null;
+let loading: Promise<Core> | null = null;
 
-/** Lädt den Kern einmal (im Browser) und liefert die Funktionen. */
-export function ladeKern(pfad: string = WASM_PFAD): Promise<Kern> {
-  laden ??= ladeWasm({ module_or_path: pfad }).then(
+/** Loads the core once (in the browser) and returns its functions. */
+export function loadCore(path: string = WASM_PATH): Promise<Core> {
+  loading ??= initWasm({ module_or_path: path }).then(
     () => api,
     (e: unknown) => {
-      laden = null; // nächster Versuch lädt neu (z. B. nach Verbindungsabbruch)
+      loading = null; // the next try loads again (e.g. after a lost connection)
       throw e;
     },
   );
-  return laden;
+  return loading;
 }
 
-/** Für Tests und Server: Kern aus vorhandenen Bytes laden (ohne Netz). */
-export function ladeKernAusBytes(bytes: BufferSource): Kern {
+/** For tests and the server: load the core from existing bytes (no network). */
+export function loadCoreFromBytes(bytes: BufferSource): Core {
   initSync({ module: bytes });
-  laden = Promise.resolve(api);
+  loading = Promise.resolve(api);
   return api;
 }
