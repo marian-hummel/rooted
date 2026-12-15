@@ -492,3 +492,18 @@ weil sicherheitsrelevant und ohne neue Bibliothek umsetzbar.
 | connect-src | Nur `'self'` | Alle Appwrite-Aufrufe laufen serverseitig; der Browser braucht keine fremde Adresse |
 | Entwicklung | `'unsafe-eval'` und kein HSTS/https-Zwang nur bei `next dev` | React-Entwicklungsmodus braucht `eval`; localhost hat kein https |
 
+## 15.12.2026 – Ein Prüfbefehl (#56)
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Sprache | TypeScript mit Bun (`scripts/pruefen.ts`), nur `node:`-Module | Projektregel; keine Bibliothek |
+| CI | Werkzeuge installiert die CI selbst, die Prüfungen laufen über das Skript | Installation ist Sache der Umgebung; die Prüfliste gibt es nur einmal |
+| Langsame Schritte | `--schnell` lässt Rust-1.83- und WebAssembly-Bauten aus | Lokal fehlen diese Werkzeuge oft; die CI prüft sie immer |
+| Befehle | Als Listen ohne Shell gestartet | Keine Probleme mit Leerzeichen oder Platzhaltern |
+
+## 15.12.2026 – Aufräumen: Wunsch bestätigt
+> falls es weiterhin zu problemen kommt, soll es so umgsetzt werden bei den aufräumarbeiten, dass einfach
+> immer die letzte Version von der Main branch und die letzte Version von der dev branch behalten wird
+
+Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `main` und `dev` wird nie gelöscht.
+

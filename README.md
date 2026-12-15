@@ -104,7 +104,17 @@ Vorgesehener Ablauf (wird mit den nächsten Schritten der Roadmap vervollständi
 4. Die App über Appwrite Sites aus dem Zweig `main` bereitstellen (Ordner `anwendung`).
 
 ## Entwickeln und Testen
-Alle Befehle im Projektordner ausführen:
+Alle Befehle im Projektordner ausführen.
+
+**Ein Befehl für alles (#56):** Dieselben Prüfungen wie die CI auf GitHub. Ist er grün, wird es
+die CI auch.
+
+```bash
+bun scripts/pruefen.ts
+```
+Mit `--schnell` ohne die langsamen Bauten mit Rust 1.83 und WebAssembly; mit `--teil=kern` oder
+`--teil=anwendung` nur ein Teil. Für den vollen Lauf braucht es Rust 1.83 mit dem Ziel
+`wasm32-unknown-unknown` und `wasm-bindgen-cli` 0.2.130. Die einzelnen Schritte:
 
 ```bash
 cargo test
@@ -377,7 +387,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Sicherheits-Header und CSP mit Nonce; Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (ein Prüfbefehl für lokal und CI; Sicherheits-Header und CSP mit Nonce; Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Live-Prüfung für dev repariert; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

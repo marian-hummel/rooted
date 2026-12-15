@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (33) – Ein Prüfbefehl für lokal und CI (#56)
+- **Neu:** `bun scripts/pruefen.ts` führt alle Prüfungen der CI aus (`--schnell`, `--teil=kern|anwendung`).
+  Die CI (`.github/workflows/pruefen.yml`) ruft dasselbe Skript auf; ein Test stellt das sicher.
+- **Warum:** Lokal und CI können nicht mehr auseinanderlaufen. Der erste Lauf fand gleich einen Fehler
+  aus (32): Der Projektregel-Test suchte die Header noch in `next.config.ts` und fand „eval(“ in einem
+  Kommentar. Test angepasst (prüft jetzt `sicherheit.ts` und `proxy.ts`, strenger als vorher), Kommentar umformuliert.
+
 ## 15.12.2026 (32) – Sicherheits-Header und Content-Security-Policy (#61)
 - **Neu:** `anwendung/src/proxy.ts` gibt jeder Seite eine eigene CSP mit Einmal-Nummer (Nonce):
   Skripte nur vom eigenen Server und mit Nonce (`strict-dynamic`), WebAssembly erlaubt, kein `eval`,

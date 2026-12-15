@@ -9,7 +9,8 @@
  *
  * - Skripte nur vom eigenen Server und mit der Einmal-Nummer (`nonce`) dieser Antwort. Ein
  *   eingeschleustes `<script>` hat die Nummer nicht und wird vom Browser blockiert.
- * - `'wasm-unsafe-eval'` erlaubt nur das Übersetzen von WebAssembly (Rust-Kern), kein `eval()`.
+ * - `'wasm-unsafe-eval'` erlaubt nur das Übersetzen von WebAssembly (Rust-Kern), keine
+ *   Ausführung von Text als JavaScript.
  * - `style-src 'unsafe-inline'` ist nötig, weil Farben der Einrichtung als `style`-Attribut
  *   gesetzt werden (Abteilungsfarben, Markierungen). Stil-Attribute können keine Skripte
  *   ausführen; das Risiko ist gering und bewusst in Kauf genommen (docs/entstehung.md).
