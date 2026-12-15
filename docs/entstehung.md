@@ -706,3 +706,37 @@ the main branch and the last version of the dev branch"
 
 Already done this way (`PROTECTED_BRANCHES`): the newest finished version of `main` and `dev` is
 never deleted.
+
+## 15 Dec 2026 – Carry out the renaming, clean code (prompt, verbatim)
+> „Ja, setze alles um und schau, dass die Änderungen in der Main branch landen, wenn sie geprüft
+> sind und in zukunft alles sauber englisch mit anerkannten Konventionen geschrieben wird. Gehe
+> dabei auch gleich das Thema Clean Code an, wie man sich da vorstellt, damit wir einfach erweitern
+> und skalieren können und sehr flexibel und sicher aufgestellt sind. Das müsste schon ein bekanntes
+> Issue sein. In Zukunft soll alles absolut clean umgsetzt werden, aber natürlich nicht so, dass es
+> den Sinn von Clean Code verfehlt und absolut übertrieben ist!"
+
+English: "Yes, do all of it and make sure the changes land on main once checked, and that from now
+on everything is written cleanly in English with accepted conventions. Also tackle clean code the
+way people expect, so we can extend and scale easily and are flexible and secure. That should
+already be a known issue. From now on everything should be absolutely clean – but of course not so
+much that it misses the point of clean code and is overdone!"
+
+How it was done and why:
+- **No clean-code issue existed** (related: #53 linting, #55 decision notes, #56 one check command).
+  The rules now live in `docs/conventions.md` and a short section "Clean Code" in `CLAUDE.md`. They
+  describe what the code already does well (pure core, thin edges, checks at the border, errors as
+  codes) and add naming rules and a list of things *not* to do ("When is it too much?").
+- **Order of work:** first a binding glossary and name list, then the folders, then the core (it
+  decides all shared JSON names, written to `docs/contract-mapping.md`), then Function, app and
+  scripts in parallel, then the documents. Each part was checked on its own; at the end
+  `bun scripts/check.ts` ran all 17 checks together.
+- **The `dev` branch** had 10 newer commits (security headers, Function `cleanup`, live check). It
+  was merged first, so this work did not get lost, and translated too.
+- **Appwrite names** changed with migration 003 in "expand – switch – contract" style, like 002,
+  so the running app never breaks.
+- **Kept German on purpose:** app texts (German stays an app language), sample data, the official
+  German `LICENSE` text and `CLAUDE.md`.
+- **Assumption:** IDs of assignments created by the Function keep the prefix `b_` (from
+  "Besetzung"), because existing rows already use it; changing it would change stored data for
+  no benefit.
+

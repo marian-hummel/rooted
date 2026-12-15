@@ -6,15 +6,16 @@
 >
 > | Document | What it covers |
 > |---|---|
-> | [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md) | What rooted should be able to do (concept) |
-> | [`docs/architektur.md`](docs/architektur.md) | How it is built; which Appwrite features are used and why; recipes for extending it |
+> | [`docs/implementation-plan.md`](docs/implementation-plan.md) | What rooted should be able to do (concept) |
+> | [`docs/architecture.md`](docs/architecture.md) | How it is built; which Appwrite features are used and why; recipes for extending it |
 > | [`docs/roadmap.md`](docs/roadmap.md) | What comes next, open decisions |
 > | [`docs/entstehung.md`](docs/entstehung.md) | Instructions (prompts) and decisions – so you can rebuild or adapt it with AI |
 > | [`docs/renaming-plan.md`](docs/renaming-plan.md) | Plan for renaming code, folders and Appwrite names into English |
 >
-> Note: The project is moving from German to English. Some documents, code names and comments are
-> still in German and are translated step by step (see [CLAUDE.md](CLAUDE.md), "Sprache", and the
-> [renaming plan](docs/renaming-plan.md)).
+> Since 15 Dec 2026, all code, comments and documents are in English (see the
+> [renaming plan](docs/renaming-plan.md)). How we write code: [docs/conventions.md](docs/conventions.md)
+> (naming, structure, clean code without overdoing it, glossary). Texts in the app stay available
+> in German and English.
 
 ## What does the app do, and who is it for?
 An org chart for Christian schools, kindergartens and organizations, built as an upside-down tree:
@@ -28,36 +29,38 @@ languages. The org chart can be shared publicly, and you choose what is shown.
 ## What is already finished?
 | Part | State |
 |---|---|
-| **Rust core** (`kern/`): upside-down tree with the fixed root "Jesus", protection against loops, permission checks, permissions from Appwrite team roles, one shared path for all changes, row permissions for Appwrite | finished, 116 automatic tests |
+| **Rust core** (`core/`): upside-down tree with the fixed root "Jesus", protection against loops, permission checks, permissions from Appwrite team roles, one shared path for all changes, row permissions for Appwrite | finished, 123 automatic tests |
 | **Database and storage** (`appwrite.config.json`, Appwrite CLI format) | finished and checked; matches the tables in the Appwrite test project "rooted" exactly |
-| **Test data** (`scripts/testdaten_erzeugen.ts`): a made-up sample school with 45 positions | finished |
-| **Automatic checks** (`.github/workflows/pruefen.yml`) on every push | finished |
-| **App** (`anwendung/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure | online (test data) |
-| **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/einrichtung-anlegen`, only for the label `betreiber`) | finished, 8 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
-| **Core in the browser** (`kern-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings | finished (5 Rust and 6 app tests); so far used for the contrast warning |
+| **Test data** (`scripts/create-test-data.ts`): a made-up sample school with 45 positions | finished |
+| **Automatic checks** (`.github/workflows/check.yml`) on every push | finished |
+| **App** (`app/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure | online (test data) |
+| **Function `changes`** (`functions/changes/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/create-organization`, only for the label `operator`) | finished, 13 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
+| **Core in the browser** (`core-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings | finished (5 Rust and 6 app tests); so far used for the contrast warning |
 | Offline sync, public links, website (Astro) | planned, see [roadmap](docs/roadmap.md) |
 
 ## How the project is organized
 ```
-kern/                  Rust: all business rules (runs in the browser and in Appwrite Functions)
-  src/baum.rs            upside-down tree, root "Jesus", loop protection
-  src/rechte.rs          who may do what; translation of Appwrite team roles
-  src/aenderung.rs       the one way to write: check permissions and rules, then change
-  src/berechtigungen.rs  which Appwrite permissions each row and file gets
-  src/erscheinungsbild.rs check colors (contrast according to WCAG AA)
-  src/freigabe.rs        what a public link may show (privacy)
-  src/abgleich.rs        offline sync: hybrid logical clock and conflict rules
+core/                  Rust: all business rules (runs in the browser and in Appwrite Functions)
+  src/tree.rs            upside-down tree, root "Jesus", loop protection
+  src/permissions.rs     who may do what; translation of Appwrite team roles
+  src/change.rs          the one way to write: check permissions and rules, then change
+  src/access.rs          which Appwrite permissions each row and file gets
+  src/appearance.rs      check colors (contrast according to WCAG AA)
+  src/share.rs           what a public link may show (privacy)
+  src/sync.rs            offline sync: hybrid logical clock and conflict rules
   src/codes.rs           list of all codes the app has to translate
   tests/                 security, random, test data and configuration tests
-kern-wasm/             the same core as WebAssembly for the browser (thin wrapper)
-funktionen/aenderungen/ Appwrite Function (Rust): check and save structure changes
-  src/logik.rs           pure logic without network access (with tests)
+core-wasm/             the same core as WebAssembly for the browser (thin wrapper)
+functions/changes/     Appwrite Function (Rust): check and save structure changes
+  src/logic.rs           pure logic without network access (with tests)
   src/lib.rs             connection to Appwrite (membership, rows, transaction)
-anwendung/             Next.js app in TypeScript (runs with Bun; built by Appwrite Sites from `main`)
-  src/lib/typen.ts       shared data types (table rows, tree nodes, filters)
+functions/cleanup/     Appwrite Function (Rust): deletes old deployments every 60 minutes
+app/                   Next.js app in TypeScript (runs with Bun; built by Appwrite Sites)
+  src/lib/types.ts       shared data types (table rows, tree nodes, filters)
 appwrite.config.json   tables and storage buckets for Appwrite
+appwrite/migrations/   scripts that change the database step by step (tested on the test project first)
 scripts/               create and upload test data, package Functions, build the core as WebAssembly; checks for schema and project rules (all TypeScript)
-docs/                  plan, architecture, roadmap, history, design template
+docs/                  plan, architecture, roadmap, history, conventions (clean code), design template
 ```
 
 ## Requirements
@@ -86,30 +89,40 @@ Planned steps (will be completed with the next steps of the roadmap):
    `appwrite push tables` and `appwrite push buckets`; the CLI is still waiting for approval).
 3. Upload made-up sample data – first as a dry run that only shows what would be written:
    ```bash
-   UMGEBUNG=test bun scripts/testdaten_hochladen.ts
+   ROOTED_ENVIRONMENT=test bun scripts/upload-test-data.ts
    ```
-   To really write, also set `APPWRITE_ENDPOINT`, `APPWRITE_PROJEKT_ID` and
-   `APPWRITE_API_SCHLUESSEL` (the key **of the test project**, with the permissions `rows.read` and
+   To really write, also set `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and
+   `APPWRITE_API_KEY` (the key **of the test project**, with the permissions `rows.read` and
    `rows.write`) and add `--wirklich --projekt=<ID of the test project>`. The script stops if
-   `UMGEBUNG` is not explicitly `test`, if the confirmed project ID does not match, if the address
+   `ROOTED_ENVIRONMENT` is not explicitly `test`, if the confirmed project ID does not match, if the address
    does not use https, if the data contains email addresses, or if the target project already
    contains organizations other than the made-up ones (then it is probably not a test project).
-   The row permissions come from the Rust core (`scripts/zeilenrechte.json`); the team of an
+   The row permissions come from the Rust core (`scripts/row-permissions.json`); the team of an
    organization has the same ID as the organization.
    A test project from before 14 Dec 2026 is brought up to date with migration 002 (same
    safeguards; without `--wirklich` it is only a dry run; the key also needs `tables.*`,
    `columns.*` and `teams.*`):
    ```bash
-   UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=erweitern
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/002-target-schema.ts --step=expand
    ```
    ```bash
-   UMGEBUNG=test bun appwrite/migrationen/002_zielschema.ts --schritt=aufraeumen
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/002-target-schema.ts --step=contract
    ```
-   "erweitern" (extend) adds new list columns and one team per organization, copies the data and
-   sets the row permissions – nothing is deleted. "aufraeumen" (clean up) then removes the old JSON
+   "expand" adds new list columns and one team per organization, copies the data and
+   sets the row permissions – nothing is deleted. "contract" (clean up) then removes the old JSON
    columns and the empty table `rollen`, but only when all data has been moved. Both steps can be
    repeated safely.
-4. Deploy the app with Appwrite Sites from the branch `main` (folder `anwendung`).
+   A test project from before 15 Dec 2026 still has German table names. Migration 003 copies
+   everything into the English tables (same safeguards; the key also needs `buckets.*`, `files.*`,
+   `indexes.*` and `users.*`). Run "expand", deploy the new app and Function, check them, then run
+   "contract", which deletes the old tables only after checking that every row was copied:
+   ```bash
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/003-english-names.ts --step=expand
+   ```
+   ```bash
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/003-english-names.ts --step=contract
+   ```
+4. Deploy the app with Appwrite Sites from the branch `main` (folder `app`).
 
 ## Development and testing
 Run all commands in the project folder.
@@ -131,9 +144,9 @@ Runs the Rust tests: tree rules, permissions, security tests (see below) and the
 test data.
 
 ```bash
-bun scripts/testdaten_erzeugen.ts
+bun scripts/create-test-data.ts
 ```
-Creates the made-up test data again (`scripts/testdaten/musterschule.json`).
+Creates the made-up test data again (`scripts/test-data/musterschule.json`).
 
 ```bash
 bun test scripts/tests/
@@ -141,20 +154,20 @@ bun test scripts/tests/
 Checks the database layout (`appwrite.config.json`), the test data and the project itself (no
 secrets in the project, nothing loaded from other servers, license notice in every source file).
 
-The app (folder `anwendung/`) with Bun:
+The app (folder `app/`) with Bun:
 
 ```bash
-cd anwendung && bun install --frozen-lockfile
+cd app && bun install --frozen-lockfile
 ```
-Installs exactly the versions from `anwendung/bun.lock` (nothing is updated silently).
+Installs exactly the versions from `app/bun.lock` (nothing is updated silently).
 
 ```bash
-cd anwendung && bun test tests/
+cd app && bun test tests/
 ```
 Runs the app tests.
 
 ```bash
-cd anwendung && bun run typen
+cd app && bun run typecheck
 ```
 Uses TypeScript to check that the data types in the app, the app tests and the helper scripts fit
 together (for example typos in field names or forgotten empty values). This check only runs during
@@ -162,23 +175,23 @@ development; TypeScript checks nothing while the app is running. That is why dat
 still checked in the code and in the Rust core.
 
 ```bash
-cd anwendung && bun --bun run dev
+cd app && bun --bun run dev
 ```
 Starts the app locally at http://localhost:3000 (credentials only through `.env`, see
 `.env.example`).
 
 ```bash
-bun scripts/function_packen.ts aenderungen
+bun scripts/package-function.ts changes
 ```
-Packages the Function `aenderungen` together with a copy of the core into
-`dist/funktionen/aenderungen/` (Appwrite only gets this one folder when building). Test build like
-Appwrite does it: `cd dist/funktionen/aenderungen && cargo +1.83 build --locked`.
+Packages the Function `changes` together with a copy of the core into
+`dist/functions/changes/` (Appwrite only gets this one folder when building). Test build like
+Appwrite does it: `cd dist/functions/changes && cargo +1.83 build --locked`.
 
 ```bash
-bun scripts/kern_wasm_bauen.ts
+bun scripts/build-core-wasm.ts
 ```
-Rebuilds the core as WebAssembly (`anwendung/public/kern/kern_bg.wasm`,
-`anwendung/src/lib/kern-wasm/kern.js` and the type description `kern.d.ts`). Needed after every
+Rebuilds the core as WebAssembly (`app/public/core/core_bg.wasm`,
+`app/src/lib/core-wasm/core.js` and the type description `core.d.ts`). Needed after every
 change to the core; otherwise the automatic check reports it. Once beforehand:
 `rustup target add wasm32-unknown-unknown --toolchain 1.83` and
 `cargo install wasm-bindgen-cli --version =0.2.130 --locked`.
@@ -228,14 +241,14 @@ make sure the basic rules keep holding.
 ## Publishing (Appwrite Sites, auto deploy)
 The app runs as an Appwrite Site (Next.js, server-side rendering) and is built from GitHub and
 published automatically on every push to the production branch `main`. Site settings: framework
-Next.js, adapter SSR, root directory `anwendung`, runtime **Bun 1.4**, install command
+Next.js, adapter SSR, root directory `app`, runtime **Bun 1.4**, install command
 `bun install --frozen-lockfile`, build command `bun --bun run build`, scopes `databases.read`,
-`tables.read`, `rows.read`, variables `UMGEBUNG=test`, `ROOTED_EINRICHTUNG_ID`,
-`ROOTED_DATENBANK_ID`. Appwrite's site statistics are turned off. Right now the page only shows
+`tables.read`, `rows.read`, variables `ROOTED_ENVIRONMENT=test`, `ROOTED_ORGANIZATION_ID`,
+`ROOTED_DATABASE_ID`. Appwrite's site statistics are turned off. Right now the page only shows
 made-up test data (banner "Testumgebung" = test environment).
 
 **Important:** Only what lands on `main` goes live. Pushes to other branches only create preview
-deployments in Appwrite. Branches that do not contain the folder `anwendung/` fail there with
+deployments in Appwrite. Branches that do not contain the folder `app/` fail there with
 "No files found … at the configured root directory" – in that case, first merge the current state
 of `main` into the branch.
 
@@ -259,24 +272,24 @@ deployment for `dev` any more (e.g. it was deleted). Fix: push the current state
 When the AI assistant runs the check, the Site's host must be allowed in the network settings of
 its environment.
 
-### Setting up the Function `aenderungen` (test project)
+### Setting up the Function `changes` (test project)
 With the Git connection (Appwrite builds on every push to `main`):
-1. In the Appwrite console, create the Function `aenderungen` (runtime **Rust 1.83**, entry point
+1. In the Appwrite console, create the Function `changes` (runtime **Rust 1.83**, entry point
    `src/lib.rs`, execute access for **Users**, scopes **`rows.read`, `rows.write`, `teams.read`,
-   `teams.write`, `users.read`**, variable `ROOTED_DATENBANK_ID`, default `rooted`) and connect it
+   `teams.write`, `users.read`**, variable `ROOTED_DATABASE_ID`, default `rooted`) and connect it
    to the repository (branch `main`, leave the root folder empty).
 2. Enter this as the **build command** (it builds a standalone package from the repo: the core is
    in the repo root, and the runtime expects the package `handler`):
-   `sed -e 's#\.\./\.\./kern#kern#' -e 's#^name = "rooted-aenderungen"#name = "handler"#' funktionen/aenderungen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aenderungen/src src && rm -rf anwendung kern-wasm docs scripts dist target appwrite funktionen kern/tests Cargo.lock`
-3. Or by hand: `bun scripts/function_packen.ts aenderungen` and upload the folder
-   `dist/funktionen/aenderungen/`.
+   `sed -e 's#\.\./\.\./core#core#' -e 's#^name = "rooted-changes"#name = "handler"#' functions/changes/Cargo.toml > Cargo.toml.new && mv Cargo.toml.new Cargo.toml && rm -rf src && cp -r functions/changes/src src && rm -rf app core-wasm docs scripts dist target appwrite functions core/tests Cargo.lock`
+3. Or by hand: `bun scripts/package-function.ts changes` and upload the folder
+   `dist/functions/changes/`.
 Note: Without `Cargo.lock`, the build picks fresh versions of the indirect dependencies (the direct
 ones are pinned exactly).
 
-### Creating an organization (`/einrichtung-anlegen`)
-Runs in the same Function `aenderungen` (Appwrite plans limit the number of Functions). Extra
+### Creating an organization (`/create-organization`)
+Runs in the same Function `changes` (Appwrite plans limit the number of Functions). Extra
 scopes: `users.read`, `teams.write`. Who may create organizations is decided by the label
-`betreiber` (operator) on the user account (console → Auth → Users → Labels). There is no user
+`operator` on the user account (console → Auth → Users → Labels). There is no user
 interface for this yet.
 
 ### Function `cleanup` (keep storage free)
@@ -321,7 +334,7 @@ database is always used. Credentials never belong in the project.
   stores structure changes (add, move, department, remove) as well as titles, tasks, symbols and
   markers and the person (first and last name) on the server.
 - **Permissions:** are given through Appwrite teams – one organization is one team, each
-  permission is a team role (see `docs/architektur.md`, section 6).
+  permission is a team role (see `docs/architecture.md`, section 6).
 
 ## Privacy
 Planned: All data (names, positions, optional photos) is stored on an Appwrite server run by the
@@ -335,8 +348,8 @@ people who agreed to be shown publicly. Fonts are loaded from your own server, n
 services. The Rust core runs in the browser as WebAssembly; that file also comes from your own
 server and only calculates on the device.
 
-Every saved structure change is logged in the table `aenderungen` (what, which position, when, by
-which user ID). Name and email address are **not** stored there. The Function `aenderungen` runs on
+Every saved structure change is logged in the table `change_log` (what, which position, when, by
+which user ID). Name and email address are **not** stored there. The Function `changes` runs on
 the same Appwrite server and sends no data to third parties.
 
 At the moment (development stage) only **made-up test data** is used.
@@ -348,7 +361,7 @@ At the moment (development stage) only **made-up test data** is used.
 - So far, the **structure** (add, move, department, remove) and the **content** of positions
   (title, tasks, symbols, marker) are saved, plus the **person** of each position (one person per
   position; photos, consent and more assignments will follow).
-- The Function `aenderungen` runs in the Appwrite test project (Git connection to `main`). What has
+- The Function `changes` runs in the Appwrite test project (Git connection to `main`). What has
   been checked: it starts and turns away non-members. A successful write with a real user session
   has not been tried yet (the development environment cannot reach Appwrite directly).
 - Changes at the same time: the Function relies on Appwrite reporting a conflict when a
@@ -378,11 +391,11 @@ At the moment (development stage) only **made-up test data** is used.
 | (indirect) serde_core, serde_derive, itoa, memchr, zmij | see `Cargo.lock` | needed by serde_json | MIT / Apache-2.0 / Unlicense |
 | openruntimes-types-for-rust (in code: `openruntimes`) | 1.0.3 | connects the Function to the Appwrite runtime (Function only) | MIT |
 | appwrite (official Rust SDK) | 0.20.0 | lets the Function access tables, teams and transactions | BSD-3-Clause |
-| wasm-bindgen | 0.2.130 | connects the Rust core as WebAssembly with JavaScript (only `kern-wasm`) | MIT or Apache-2.0 |
+| wasm-bindgen | 0.2.130 | connects the Rust core as WebAssembly with JavaScript (only `core-wasm`) | MIT or Apache-2.0 |
 | tokio | 1.53.3 | runs the SDK (the SDK brings it anyway) | MIT |
 | (indirect, Function only) about 150 packages, e.g. reqwest, hyper, rustls | see `Cargo.lock` | HTTP and TLS for the SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 |
 
-App (`anwendung/`, npm packages, pinned in `anwendung/bun.lock`):
+App (`app/`, npm packages, pinned in `app/bun.lock`):
 
 | Library | Version | Used for | License |
 |---|---|---|---|
@@ -410,7 +423,9 @@ The automatic checks on GitHub use `actions/checkout` (MIT) and Bun 1.4.4 from t
 package `bun` (MIT); both only run on GitHub, not in the app.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (saving people and position content; plan for renaming into English; project language
+Actively developed. Last updated: 15 Dec 2026 (whole project renamed into English – code,
+folders, Appwrite tables, Functions `changes` and `cleanup`, migration 003; clean code conventions;
+saving people and position content; plan for renaming into English; project language
 switched to English; README translated; license section with disclaimer and invitation to
 contribute; merged from `dev`: one check command for local work and CI, security headers and CSP
 with nonce, Function `cleanup` that keeps 5 deployments per Site/Function with `dev` and `main`

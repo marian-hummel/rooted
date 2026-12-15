@@ -26,7 +26,7 @@ understands quickly. We do *not* want layers, patterns or abstractions "just in 
 | TypeScript types and React components | `PascalCase` | `TreeNode`, `OrgChart` |
 | React component files | `PascalCase.tsx` | `OrgChart.tsx` |
 | Other TypeScript files, scripts, folders | `kebab-case` | `error-texts.ts`, `create-test-data.ts` |
-| Next.js route folders (= part of the URL) | `kebab-case` | `app/sign-in/` |
+| Next.js route folders (= part of the URL) | `kebab-case` | `app/src/app/sign-in/` |
 | JSON fields, Appwrite tables, columns, error codes, permissions | `snake_case` | `organization_id`, `permission_missing` |
 | Environment variables | `SCREAMING_SNAKE_CASE`, prefix `ROOTED_` (except `APPWRITE_*`) | `ROOTED_ENVIRONMENT` |
 | CSS classes and custom properties | `kebab-case` | `--color-accent` |

@@ -1,6 +1,6 @@
 # Plan: renaming rooted into English
 
-Status: **draft, waiting for the client's decisions** (see "Open decisions" at the end).
+Status: **done on 15 Dec 2026** (phases 1–5; see "Final mapping" at the end).
 Created: 15 Dec 2026. Rule behind it: `CLAUDE.md`, section "Sprache".
 
 ## Why this plan exists

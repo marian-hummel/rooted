@@ -1,5 +1,35 @@
 # Changelog
 
+## 15 Dec 2026 (29) – Everything renamed into English; clean code conventions
+- **Decision (client):** "setze alles um" – carry out all five phases of the renaming plan now, land
+  it on `main` once checked, and write everything cleanly in English with accepted conventions from
+  now on. Also: clean code, so rooted is easy to extend and scale and stays safe – without overdoing it.
+- **New:** `docs/conventions.md` – naming rules (Rust, TypeScript, files, JSON, env vars), structure
+  ("pure rules in the core, input/output at the edges"), rules for functions, types and errors,
+  tests, and a section "When is it too much?". Includes the German → English glossary.
+  `CLAUDE.md` has a new section "Clean Code" that points to it.
+- **New:** `docs/contract-mapping.md` – every name shared by core, Function, app and database
+  (old → new), so all parts stay in sync.
+- **Renamed:** folders `kern/` → `core/`, `kern-wasm/` → `core-wasm/`, `funktionen/` → `functions/`
+  (`aenderungen` → `changes`, `aufraeumen` → `cleanup`), `anwendung/` → `app/`; all files,
+  identifiers, comments, test names and messages in English. The app route `/anmelden` is now
+  `/sign-in`; the Function path `/einrichtung-anlegen` is now `/create-organization`; the label
+  `betreiber` is now `operator`. Permissions, error codes and change types are English.
+- **Environment variables:** `ROOTED_ENVIRONMENT`, `APPWRITE_PROJECT_ID`, `APPWRITE_API_KEY`,
+  `ROOTED_ORGANIZATION_ID`, `ROOTED_DATABASE_ID`, `ROOTED_LIVE_CONFIRMED=yes`,
+  `ROOTED_CACHE_SECONDS`, `ROOTED_EDIT_PREVIEW=yes`. Without `ROOTED_ENVIRONMENT=live`, the test
+  database is still always used.
+- **Appwrite:** English table, column and bucket names in `appwrite.config.json`. New migration
+  `appwrite/migrations/003-english-names.ts` ("expand" copies into the new tables and adds the new
+  role names; "contract" deletes the old ones only after checking every row) with 20 tests.
+- **Browser:** device settings move once from `rooted:einstellungen` to `rooted:settings`, so no one
+  loses their settings. The sign-in cookie is now `rooted_session` (users sign in once again).
+- **Kept on purpose:** German texts in the app (German stays an app language), the data of the
+  made-up sample organizations (`musterschule`, `fes`), the German official `LICENSE` text, and
+  `CLAUDE.md` (the client's working agreement, in German).
+- **Checks:** all 17 steps of `bun scripts/check.ts` pass (123 core tests, 22 Function tests,
+  69 script tests, 77 app tests, type check, app build, Rust 1.83 builds of both Functions).
+
 ## 15 Dec 2026 (28) – Plan for renaming into English
 - **New:** `docs/renaming-plan.md` – how code, folders, contracts between app and Function, and
   Appwrite names (tables, columns, buckets, roles) are renamed into English, in five phases from
