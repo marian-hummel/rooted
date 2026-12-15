@@ -254,6 +254,129 @@ stelle("seel_gebet", "Gebetskreis-Koordination", "Prayer circle coordinator", "s
   aufgaben: ["Koordiniert den Gebetskreis von Eltern und Team"], sym: ["mail", "seele"], leer: true, mark: "gesucht",
 });
 
+// ---------------------------------------------------------------------------------------------
+// Sonderfälle: Hier wird getestet, ob Anzeige, Suche, Filter und Rechte auch mit „unordentlichen“
+// Daten zurechtkommen. Alle Personen sind erfunden. Jeder Fall steht kurz dabei, warum es ihn gibt.
+// ---------------------------------------------------------------------------------------------
+
+/** Legt eine Person ohne Stelle an (die Stelle kommt über besetze()). */
+function person(id: string, vorname: string, nachname: string, o: { aktiv?: boolean; oeffentlich?: boolean } = {}) {
+  personen.push({ $id: id, einrichtung_id: E, vorname, nachname, aktiv: o.aktiv ?? true, oeffentlich_erlaubt: o.oeffentlich ?? false });
+  return id;
+}
+/** Verknüpft eine Person mit einer Stelle (anteil = Prozent der Arbeitszeit auf dieser Stelle). */
+function besetze(stelleId: string, personId: string, anteil = 100) {
+  besetzungen.push({ $id: `b_${stelleId}_${personId}`, einrichtung_id: E, stelle_id: stelleId, person_id: personId, anteil_prozent: anteil });
+}
+/** Ändert den Anteil einer bestehenden Besetzung (die erste Person der Stelle). */
+function setzeAnteil(stelleId: string, anteil: number): string {
+  const b = besetzungen.find((x) => x.stelle_id === stelleId);
+  if (!b) throw new Error(`Stelle ${stelleId} ist unbesetzt`);
+  b.anteil_prozent = anteil;
+  return String(b.person_id);
+}
+
+// 1) Eine Person mit mehreren Stellen in verschiedenen Abteilungen (Anteile ergeben zusammen 100 %):
+//    die Datenschutzbeauftragte ist zugleich Referentin und Lehrkraft MINT → drei Karten, eine Person.
+/** Übergibt eine bereits besetzte Stelle an eine andere Person (die bisherige Person entfällt ganz). */
+function uebergeben(stelleId: string, anPerson: string, anteil: number) {
+  const b = besetzungen.find((x) => x.stelle_id === stelleId);
+  if (!b) throw new Error(`Stelle ${stelleId} ist unbesetzt`);
+  besetzungen.splice(besetzungen.indexOf(b), 1);
+  personen.splice(personen.findIndex((p) => p.$id === b.person_id), 1);
+  besetze(stelleId, anPerson, anteil);
+}
+{
+  const dsb = setzeAnteil("datenschutz", 30);
+  uebergeben("referent", dsb, 30);
+  uebergeben("sek_mint_1", dsb, 40);
+}
+
+// 2) Eine Person leitet zwei Bereiche über Abteilungsgrenzen hinweg (60 % Grundschule, 40 % Ganztag).
+{
+  const gs = setzeAnteil("gs_leitung", 60);
+  uebergeben("gt_leitung", gs, 40);
+}
+
+// 3) Jobsharing: Eine Stelle, zwei Personen mit je 50 % (zwei Namen auf einer Karte).
+{
+  setzeAnteil("gs_klasse_2", 50);
+  besetze("gs_klasse_2", person("person_teilen", "Johanna", "Weidenau", { oeffentlich: true }), 50);
+}
+
+// 4) Teilzeit auf nur einer Stelle (Anteil unter 100 %, sonst nichts).
+setzeAnteil("verw_buchhaltung", 50);
+
+// 5) Inaktive Person (Elternzeit) auf einer besetzten Stelle: wird in der App ausgeblendet,
+//    die Stelle gilt dann als unbesetzt – darf nicht zu Fehlern führen.
+{
+  const b = besetzungen.find((x) => x.stelle_id === "kita_praktikum")!;
+  const p = personen.find((x) => x.$id === b.person_id)!;
+  p.aktiv = false;
+}
+
+// 6) Personen ohne Stelle: ganz neu eingestellt (noch ohne Zuordnung) und ehemalig (inaktiv).
+person("person_ohne_stelle", "Neele", "Frühauf");
+person("person_ehemalig", "Gerd", "Altmann", { aktiv: false });
+
+// 7) Sonderzeichen und lange Namen: Bindestriche, Umlaute, Akzente, Apostroph, andere Schriften.
+{
+  const lang = person("person_lang", "Maria-Magdalena Charlotte", "Schmidt-Müller-Wiesenthal-Hohenlohe", { oeffentlich: true });
+  stelle("sonder_namen", "Koordination Austauschprogramm mit Partnerschulen im Ausland und Gästebetreuung", "Exchange programme coordination", "gesamtleitung", "verwaltung", {
+    leer: true, aufgaben: ["Plant Besuche und Unterkünfte"], sym: ["mail", "daten"],
+  });
+  besetze("sonder_namen", lang);
+  const namen: [string, string, string][] = [
+    ["person_ae", "Ömer", "Çelik"], ["person_ze", "Zoë", "O'Brien"], ["person_cn", "伟", "张"], ["person_se", "Åsa", "Öberg-Ñuñez"],
+  ];
+  namen.forEach(([id, v, n], i) => {
+    person(id, v, n);
+    stelle(`sonder_gast_${i + 1}`, `Gastlehrkraft ${i + 1}`, `Visiting teacher ${i + 1}`, "sonder_namen", "sek", { leer: true, sym: ["aufsicht"] });
+    besetze(`sonder_gast_${i + 1}`, id);
+  });
+}
+
+// 8) Sehr tiefe Hierarchie (9 Ebenen unter „Jesus“) und eine Stelle ganz ohne Abteilung.
+{
+  let eltern = "gesamtleitung";
+  for (let tiefe = 1; tiefe <= 8; tiefe++) {
+    const sid = `projekt_ebene_${tiefe}`;
+    stelle(sid, tiefe === 1 ? "Projektleitung Neubau Mensa" : `Teilprojekt Ebene ${tiefe}`, tiefe === 1 ? "Project lead new canteen" : `Sub-project level ${tiefe}`, eltern, tiefe === 1 ? "verwaltung" : "dienste", {
+      mark: tiefe === 8 ? "neu" : undefined,
+    });
+    eltern = sid;
+  }
+  stelle("ohne_abteilung", "Ehrenamtliche Vertrauensperson", "Volunteer contact person", "gesamtleitung", "", { sym: ["seele", "schutz"] });
+  const oa = stellen.find((x) => x.$id === "ohne_abteilung")!;
+  oa.abteilung_id = null; // keine Abteilung: Farbe und Legende müssen damit umgehen
+}
+
+// 9) Sehr breite Ebene: Eine Leitung mit 14 direkt Unterstellten (Ferienbetreuung, Honorarkräfte).
+stelle("ferien_honorar", "Honorarkraft Ferienbetreuung", "Holiday care freelancer", "gt_leitung", "ganztag", {
+  anzahl: 14, nummer: true, aufgaben: ["Betreut Kinder in den Ferien"], sym: ["kinder", "aufsicht"],
+});
+
+// 10) Zweite „Wurzel“ unter Jesus: Elternbeirat (ehrenamtlich, ohne Abteilung), mit Unterstellten.
+stelle("elternbeirat", "Elternbeirat – Vorsitz", "Parents' council – chair", null, "traeger", { sym: ["mail"] });
+stelle("elternbeirat_klasse", "Klassenelternsprecher/in", "Class parent representative", "elternbeirat", "traeger", { anzahl: 5, nummer: true });
+
+// 11) Alle zwölf Symbole auf einer Stelle (Anzeige darf nicht überlaufen) und eine Stelle mit
+//     Aufgaben nur auf Deutsch (kein englischer Text vorhanden → Rückfall auf Deutsch).
+stelle("alle_symbole", "Mädchen für alles", "Jack of all trades", "gesamtleitung", "dienste", {
+  aufgaben: ["Springt überall ein", "Hat Zugang zu allem"], sym: ["cloud", "mail", "daten", "schutz", "schluessel", "endgeraet", "telefon", "kinder", "hilfe", "finanzen", "seele", "aufsicht"],
+});
+{
+  const nur = stellen.find((x) => x.$id === "alle_symbole")!;
+  nur.titel_i18n = i18n("Mädchen für alles"); // nur Deutsch, kein „en“
+}
+
+// 12) Eine Person ist auf vier Stellen eingesetzt (Anteile 25 % je Stelle) – Suche nach ihr
+//     muss alle vier Karten finden.
+{
+  const vielfach = person("person_vielfach", "Rahel", "Quellenthal", { oeffentlich: true });
+  for (const sid of ["seel_reli_1", "seel_reli_2", "sek_klasse_3", "gt_betreuung_1"]) uebergeben(sid, vielfach, 25);
+}
+
 const daten = {
   einrichtung: [{
     $id: E, name: "FES Beispielstadt (Dummy-Daten)", datenquelle: "manuell",

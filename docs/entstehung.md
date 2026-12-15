@@ -421,3 +421,13 @@ Erkenntnisse beim Umbau:
 | #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+
+## 15.12.2026 – Testdaten mit Sonderfällen
+
+> Lade die restlichen Testdaten per Skript hoch, sodass es wie vorher weiterhin super funktioniert. denke bei den Testdaten auch an ganz spannende Fälle, die eintreten können, sodass eine person viele positionen hat uvm.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Sonderfälle | Generator `testdaten_fes.ts` erweitert (Mehrfachstellen, Jobsharing, Teilzeit, inaktiv, ohne Stelle, Sonderzeichen, lange Titel, 9 Ebenen, ohne Abteilung, 14 Geschwister, zweite Wurzel, alle Symbole) | Randfälle zeigen früh Fehler in Anzeige, Suche und Rechten; alles erfunden |
+| Tests | App-Tests leiten Zahlen aus den Daten ab | Neue Testdaten sollen keine Tests brechen |
+| Upload | Über den Appwrite-MCP direkt in die Tabellen, nicht mit `testdaten_hochladen.ts` | Kein API-Schlüssel in dieser Sitzung (Schlüssel werden nicht offengelegt); Appwrite-Transaktionen verfielen bei Neustarts |

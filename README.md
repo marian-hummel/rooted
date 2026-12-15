@@ -25,7 +25,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 |---|---|
 | **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 116 automatische Tests |
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
-| **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
+| **Testdaten** (`scripts/testdaten_erzeugen.ts`, `scripts/testdaten_fes.ts`): erfundene Musterschule (45 Stellen) und erfundene Schule „FES“ mit 110 Stellen, 103 Personen und Sonderfällen (Person mit vielen Stellen, Jobsharing, 9 Ebenen tief, Sonderzeichen u. a.) | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
