@@ -2,7 +2,7 @@
 # Enthält die Fachregeln (Baum, Rechte …), die im Browser (WebAssembly) und auf dem
 # Server (Appwrite-Functions) identisch gelten müssen.
 [package]
-name = "rooted-kern"
+name = "rooted-core"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.83"

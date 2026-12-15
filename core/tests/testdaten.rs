@@ -1,11 +1,11 @@
 // rooted – Organigramm für christliche Einrichtungen
 // SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
 //
-// Prüft die erfundenen Testdaten (scripts/testdaten/musterschule.json) gegen den
+// Prüft die erfundenen Testdaten (scripts/test-data/musterschule.json) gegen den
 // Kern. So fällt sofort auf, wenn das Testdaten-Skript einen ungültigen Baum erzeugt.
 // Neu erzeugen mit: bun scripts/testdaten_erzeugen.ts
 
-use rooted_kern::baum::{anzahl_unterstellte, kinder, pruefe_baum, tiefe, Stelle};
+use rooted_core::baum::{anzahl_unterstellte, kinder, pruefe_baum, tiefe, Stelle};
 use serde::Deserialize;
 use std::collections::HashSet;
 
@@ -33,7 +33,7 @@ struct Testdaten {
 fn lade() -> Testdaten {
     let pfad = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../scripts/testdaten/musterschule.json"
+        "/../scripts/test-data/musterschule.json"
     );
     let text =
         std::fs::read_to_string(pfad).expect("Testdaten fehlen: bun scripts/testdaten_erzeugen.ts");

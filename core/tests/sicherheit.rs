@@ -9,9 +9,9 @@
 // Dazu werden alle Kombinationen durchprobiert bzw. tausende Zufallsfälle erzeugt
 // (ohne Zusatzbibliothek, mit festem Startwert, damit Fehler nachvollziehbar sind).
 
-use rooted_kern::aenderung::*;
-use rooted_kern::baum::*;
-use rooted_kern::rechte::*;
+use rooted_core::aenderung::*;
+use rooted_core::baum::*;
+use rooted_core::rechte::*;
 use std::time::{Duration, Instant};
 
 // ---------------------------------------------------------------------------

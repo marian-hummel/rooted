@@ -744,19 +744,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "rooted-aenderungen"
+name = "rooted-changes"
 version = "0.1.0"
 dependencies = [
  "appwrite",
  "openruntimes-types-for-rust",
- "rooted-kern",
+ "rooted-core",
  "serde",
  "serde_json",
  "tokio",
 ]
 
 [[package]]
-name = "rooted-kern"
+name = "rooted-core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -764,10 +764,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "rooted-kern-wasm"
+name = "rooted-core-wasm"
 version = "0.1.0"
 dependencies = [
- "rooted-kern",
+ "rooted-core",
  "serde",
  "serde_json",
  "wasm-bindgen",

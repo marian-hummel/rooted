@@ -2,7 +2,7 @@
 # Dünne Hülle: dieselben Fachregeln wie auf dem Server (Function aenderungen), damit die
 # App sofort und auch ohne Internet Rückmeldung geben kann. Bauen: scripts/kern_wasm_bauen.ts
 [package]
-name = "rooted-kern-wasm"
+name = "rooted-core-wasm"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.83"
@@ -13,7 +13,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-rooted-kern = { path = "../kern" }
+rooted-core = { path = "../core" }
 # Zustimmung vom 14.12.2026 (Issue #12). Muss exakt zur Version des Werkzeugs
 # wasm-bindgen-cli passen, das die JavaScript-Anbindung erzeugt.
 wasm-bindgen = "=0.2.130"

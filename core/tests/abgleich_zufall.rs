@@ -5,10 +5,10 @@
 // Ausgang schicken, es entsteht immer derselbe Baum mit denselben Ergebnissen – und der
 // Baum bleibt immer gültig (Wurzel, keine Kreise).
 
-use rooted_kern::abgleich::*;
-use rooted_kern::aenderung::{Aenderung, Kontext};
-use rooted_kern::baum::{pruefe_baum, Stelle};
-use rooted_kern::rechte::{Akteur, Datenquelle, Rolle};
+use rooted_core::abgleich::*;
+use rooted_core::aenderung::{Aenderung, Kontext};
+use rooted_core::baum::{pruefe_baum, Stelle};
+use rooted_core::rechte::{Akteur, Datenquelle, Rolle};
 
 struct Zufall(u64);
 impl Zufall {

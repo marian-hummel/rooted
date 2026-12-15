@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use rooted_kern::berechtigungen::{zeilenrechte, Tabelle};
+use rooted_core::berechtigungen::{zeilenrechte, Tabelle};
 
 /// Platzhalter für die Team-Kennung (selbst eine gültige Kennung).
 const PLATZHALTER: &str = "TEAM__PLATZHALTER";

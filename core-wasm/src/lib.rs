@@ -15,10 +15,10 @@
 //! Die eigentliche Arbeit machen die gewöhnlichen Rust-Funktionen unten (mit Tests);
 //! `#[wasm_bindgen]` macht sie nur für JavaScript sichtbar.
 
-use rooted_kern::aenderung::{self, Aenderung, Anfragefehler, Kontext};
-use rooted_kern::baum::Stelle;
-use rooted_kern::erscheinungsbild::{self, Farben};
-use rooted_kern::rechte::{self, Akteur, Aktion, Datenquelle, Entscheidung, Rolle};
+use rooted_core::aenderung::{self, Aenderung, Anfragefehler, Kontext};
+use rooted_core::baum::Stelle;
+use rooted_core::erscheinungsbild::{self, Farben};
+use rooted_core::rechte::{self, Akteur, Aktion, Datenquelle, Entscheidung, Rolle};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::wasm_bindgen;
 

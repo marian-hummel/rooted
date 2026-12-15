@@ -32,10 +32,10 @@ use appwrite::services::teams::Teams;
 use appwrite::Client;
 use logik::{Anfrage, PersonenSchreiben, Schreiben};
 use openruntimes::{Context, Response};
-use rooted_kern::aenderung::{wende_alle_an, Anfragefehler, Kontext};
-use rooted_kern::baum::Stelle;
-use rooted_kern::berechtigungen::{zeilenrechte, Tabelle};
-use rooted_kern::rechte::{Akteur, Rolle};
+use rooted_core::aenderung::{wende_alle_an, Anfragefehler, Kontext};
+use rooted_core::baum::Stelle;
+use rooted_core::berechtigungen::{zeilenrechte, Tabelle};
+use rooted_core::rechte::{Akteur, Rolle};
 use serde_json::{json, Value};
 
 /// Wie oft bei einem Konflikt (gleichzeitige Änderung) neu versucht wird.

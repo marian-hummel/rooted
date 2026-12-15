@@ -5,7 +5,7 @@
 // zusammenpassen: dieselben Tabellen und Buckets, und Appwrite verlässt sich
 // für den Zugriff ausschließlich auf Zeilen- und Dateirechte.
 
-use rooted_kern::berechtigungen::{Bucket, Tabelle};
+use rooted_core::berechtigungen::{Bucket, Tabelle};
 use serde_json::Value;
 use std::collections::BTreeSet;
 

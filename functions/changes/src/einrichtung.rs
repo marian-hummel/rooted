@@ -19,13 +19,13 @@ use appwrite::services::teams::Teams;
 use appwrite::services::users::Users;
 use appwrite::Client;
 use openruntimes::Context;
-use rooted_kern::berechtigungen::{zeilenrechte, Tabelle};
+use rooted_core::berechtigungen::{zeilenrechte, Tabelle};
 use serde_json::{json, Value};
 
 pub use logik::Fehler;
 
 pub mod logik {
-    use rooted_kern::baum::ist_gueltige_id;
+    use rooted_core::baum::ist_gueltige_id;
     use serde::{Deserialize, Serialize};
     use serde_json::{json, Value};
 

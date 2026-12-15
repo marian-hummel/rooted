@@ -12,9 +12,9 @@
 //! 4. [`protokoll`] – je übernommener Änderung eine Zeile für die Tabelle `aenderungen`,
 //! 5. [`antwort`] – Ergebnis je Änderung in derselben Reihenfolge wie die Anfrage.
 
-use rooted_kern::aenderung::{Ablehnung, Aenderung, Anfragefehler};
-use rooted_kern::baum::{ist_gueltige_id, Stelle};
-use rooted_kern::rechte::Datenquelle;
+use rooted_core::aenderung::{Ablehnung, Aenderung, Anfragefehler};
+use rooted_core::baum::{ist_gueltige_id, Stelle};
+use rooted_core::rechte::Datenquelle;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -468,8 +468,8 @@ pub fn fehlerantwort(fehler: Anfragefehler) -> (Value, u16) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rooted_kern::aenderung::{wende_alle_an, Kontext};
-    use rooted_kern::rechte::{Akteur, Rolle};
+    use rooted_core::aenderung::{wende_alle_an, Kontext};
+    use rooted_core::rechte::{Akteur, Rolle};
 
     fn zeile(paare: &[(&str, Value)]) -> HashMap<String, Value> {
         paare
@@ -631,7 +631,7 @@ mod tests {
     fn antwort_nennt_jeden_grund() {
         let a = antwort(&[
             Ok(()),
-            Err(Ablehnung::Ungueltig(rooted_kern::baum::Fehler::Kreis(
+            Err(Ablehnung::Ungueltig(rooted_core::baum::Fehler::Kreis(
                 "x".into(),
             ))),
         ]);
@@ -693,7 +693,7 @@ mod tests {
         assert_eq!(plan.len(), 2);
         // Abgelehnte Änderung oder entfernte Stelle: nichts.
         let abgelehnt = vec![Err(Ablehnung::Ungueltig(
-            rooted_kern::baum::Fehler::UnbekannteStelle("a".into()),
+            rooted_core::baum::Fehler::UnbekannteStelle("a".into()),
         ))];
         assert!(plane_personen(
             "e",
@@ -746,7 +746,7 @@ mod tests {
         let ergebnisse = vec![
             Ok(()),
             Ok(()),
-            Err(Ablehnung::Ungueltig(rooted_kern::baum::Fehler::LeereId)),
+            Err(Ablehnung::Ungueltig(rooted_core::baum::Fehler::LeereId)),
         ];
         let plan = plane_inhalt(&nachher, &aend, &ergebnisse);
         assert_eq!(plan.len(), 1, "unbekannte und abgelehnte entfallen");

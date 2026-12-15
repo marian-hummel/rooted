@@ -5,7 +5,7 @@
 // Link-Einstellungen hinweg darf NIE etwas im Ergebnis stehen, das nicht freigegeben ist.
 // Jeder Wert trägt eine eindeutige Markierung, damit man im JSON danach suchen kann.
 
-use rooted_kern::freigabe::*;
+use rooted_core::freigabe::*;
 
 struct Zufall(u64);
 impl Zufall {
