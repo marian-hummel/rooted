@@ -67,17 +67,20 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
   // (dieselbe wie auf dem Server, der beim Speichern verbindlich entscheidet).
   const [darfStruktur, setDarfStruktur] = useState(false);
   const [darfAussehen, setDarfAussehen] = useState(false);
+  const [darfProtokoll, setDarfProtokoll] = useState(false);
   const rollenSchluessel = nutzer ? nutzer.rollen.join("|") : "";
   useEffect(() => {
-    if (!nutzer) { setDarfStruktur(false); setDarfAussehen(false); return; }
+    if (!nutzer) { setDarfStruktur(false); setDarfAussehen(false); setDarfProtokoll(false); return; }
     let aktuell = true;
     ladeKern().then((k) => {
       const r = k.darf(nutzer.rollen, "stelle_anlegen");
       const a = k.darf(nutzer.rollen, "erscheinungsbild_aendern");
+      const p = k.darf(nutzer.rollen, "nutzer_verwalten");
       if (!aktuell) return;
       setDarfStruktur("erlaubt" in r && r.erlaubt);
       setDarfAussehen("erlaubt" in a && a.erlaubt);
-    }, () => aktuell && (setDarfStruktur(false), setDarfAussehen(false)));
+      setDarfProtokoll("erlaubt" in p && p.erlaubt);
+    }, () => aktuell && (setDarfStruktur(false), setDarfAussehen(false), setDarfProtokoll(false)));
     return () => { aktuell = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollenSchluessel, !!nutzer]);
@@ -239,7 +242,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
           onSpringe={springe}
         />
         <div className="oben-rechts">
-          <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} />
+          <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} verwalter={darfProtokoll} />
           <Einstellungen texte={texte} einst={einst} onAendern={aendereEinstellungen} sprachen={aktive} sprache={sprache} browserSprachen={browserSprachen} onFuerAlle={nutzer && darfAussehen ? fuerAlleSpeichern : undefined} />
         </div>
       </div>

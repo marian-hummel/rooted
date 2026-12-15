@@ -8,26 +8,18 @@
 
 "use server";
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { cookies, headers } from "next/headers";
 import { holeZeilen } from "../lib/appwrite";
 import { alsServerText, leseEinstellungen } from "../lib/einstellungen";
 import { fehlertext } from "../lib/fehlertexte";
-import { type Kern, ladeKernAusBytes } from "../lib/kern";
 import { leseKonfig } from "../lib/konfig";
 import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
+import { serverKern } from "../lib/serverkern";
 
 export interface ErscheinungsbildErgebnis {
   ok: boolean;
   /** Lesbare Meldung (bei Ablehnung), sonst leer. */
   meldung: string;
-}
-
-let kern: Kern | null = null;
-async function serverKern(): Promise<Kern> {
-  kern ??= ladeKernAusBytes(await readFile(join(process.cwd(), "public", "kern", "kern_bg.wasm")));
-  return kern;
 }
 
 export async function speichereErscheinungsbild(roh: string, sprache = "de"): Promise<ErscheinungsbildErgebnis> {

@@ -422,6 +422,7 @@ Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören n
 - **Anmelden / Abmelden (oben rechts):** E-Mail und Passwort. Konten legt die Einrichtung in Appwrite
   an und macht sie zu Mitgliedern des Teams der Einrichtung. Beim Abmelden löscht die App die lokalen
   Daten dieses Geräts.
+- **Protokoll (oben rechts, nur für Verwalter):** Liste der letzten Änderungen mit Nutzer-Kennung (kein Name).
 - **Bearbeiten (unten links):** nur mit Recht sichtbar (angemeldet, mit passender Rolle). „Speichern“
   übernimmt Struktur-Änderungen (anlegen, verschieben, Abteilung, entfernen) sowie Titel, Aufgaben,
   Symbole, Markierungen, Leitung und die Person (Vor-/Nachname) auf dem Server. Die Leitung wählst du im Bearbeiten-Fenster im Feld „Leitung“ (Ziehen der Karte folgt).
@@ -528,7 +529,7 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
