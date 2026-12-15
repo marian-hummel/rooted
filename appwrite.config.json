@@ -855,11 +855,11 @@
       "logging": true,
       "entrypoint": "src/lib.rs",
       "commands": "",
-      "path": "dist/funktionen/aenderungen"
+      "path": "dist/functions/changes"
     },
     {
-      "$id": "aufraeumen",
-      "name": "aufraeumen",
+      "$id": "cleanup",
+      "name": "cleanup",
       "runtime": "rust-1.83",
       "execute": [],
       "events": [],
@@ -876,7 +876,7 @@
       "logging": true,
       "entrypoint": "src/lib.rs",
       "commands": "",
-      "path": "dist/funktionen/aufraeumen"
+      "path": "dist/functions/cleanup"
     }
   ]
 }

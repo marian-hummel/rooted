@@ -227,9 +227,22 @@ Tables, columns and buckets follow the "Final mapping" in
 | Enum `change_log.result` | `uebernommen`, `abgelehnt` | `applied`, `rejected` |
 | Bucket names | `Fotos`, `Erscheinungsbild (Logo, Schriften)` | `Photos`, `Appearance (logo, fonts)` |
 
-Not changed yet (other parts own them): the Function `path` `dist/funktionen/aenderungen`
-(set by `scripts/function_packen.ts` and the CI workflow) and the icon names stored in
-`symbols.shape` (for example `schild`, `schluessel`; they are keys in the app's icon list).
+Function `path` in `appwrite.config.json`: `dist/funktionen/aenderungen` → `dist/functions/changes`.
+
+Icon names stored in `symbols.shape` (keys of the app's icon list `app/src/lib/symbols.ts`):
+
+| Old | New |
+|---|---|
+| `cloud`, `mail`, `person`, `laptop` | unchanged |
+| `schild` | `shield` |
+| `schluessel` | `key` |
+| `telefon` | `phone` |
+| `gruppe` | `group` |
+| `erste_hilfe` | `first_aid` |
+| `auge` | `eye` |
+| `geld` | `money` |
+| `herz` | `heart` |
+| `buch` | `book` |
 
 ## 9. Test data files (`scripts/test-data/`)
 
