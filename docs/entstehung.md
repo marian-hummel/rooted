@@ -471,3 +471,18 @@ Entscheidungen:
 - **Annahmen:** Unterstützte Systeme laut Vorschlag in #34 (u. a. Safari ab 17, WebKitGTK ab
   2.44); Kosten für Signierzertifikate/Apple-Konto sind noch nicht geklärt (#35).
 
+
+## 14.12.2026 – Ideen zuerst als Issue (Prompt, wörtlich)
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als
+> sinnvolles Issue in Github angelegt wird. Dann soll immer geprüft werden welche Issues und
+> Feature Requests offen sind und sinnvollerweise in welcher Reihenfolge umgesetzt werden sollten.
+
+Entscheidungen:
+- Neuer Abschnitt „Ideen und Wünsche: erst Issue, dann bauen“ in `CLAUDE.md` mit fester
+  Issue-Gliederung, damit Issues auch für Nicht-Entwickler verständlich und prüfbar sind.
+- Reihenfolge-Maßstäbe: Sicherheit/Datenschutz/Fehler zuerst, dann Abhängigkeiten, dann
+  Nutzen im Verhältnis zum Aufwand, Bündeln, Passung zur Roadmap-Phase.
+- **Annahme:** Kleinigkeiten (Tippfehler, eine Zeile Doku) und ausdrücklich „sofort“
+  gewünschte Änderungen brauchen kein Issue, damit der Ablauf nicht unnötig schwer wird.
+- **Annahme:** Die vorgeschlagene Reihenfolge wird erst nach Zustimmung umgesetzt; Issues werden
+  nie eigenmächtig geschlossen. `docs/roadmap.md` bleibt die mitgepflegte Übersicht.
