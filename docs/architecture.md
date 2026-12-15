@@ -1,210 +1,211 @@
-# Architektur von rooted
+# Architecture of rooted
 
-> Stand: 14.12.2026 · Lizenz: EUPL 1.2
-> Für wen: alle, die rooted verstehen, anpassen oder weiterentwickeln wollen – auch mit KI.
-> Das *Was* (Fachkonzept) steht in [`umsetzungsplan.md`](umsetzungsplan.md), das *Wie geht es
-> weiter* in [`roadmap.md`](roadmap.md). Dieses Dokument erklärt das *Wie ist es gebaut*.
+> Last updated: 14 Dec 2026 · License: EUPL 1.2
+> For whom: everyone who wants to understand, adapt or develop rooted further – also with AI.
+> The *what* (the functional concept) is in [`implementation-plan.md`](implementation-plan.md),
+> the *what comes next* in [`roadmap.md`](roadmap.md). This document explains *how it is built*.
 
-## 1. Leitgedanke: Appwrite macht alles, was es kann – Rust nur die Fachregeln
+## 1. Main idea: Appwrite does everything it can – Rust only does the business rules
 
-Früher war geplant, fast jeden Zugriff über eigene Rust-Functions laufen zu lassen. Nach einer
-Prüfung aller Appwrite-Funktionen gilt jetzt:
+At first the plan was to send almost every request through our own Rust Functions. After we
+checked all Appwrite features, this rule applies now:
 
-> **Was Appwrite fertig und geprüft mitbringt, wird nicht selbst gebaut.**
-> Eigener Code (Rust) gibt es nur für das, was Appwrite *nicht* kann: die Baum-Regeln
-> (Wurzel Jesus, keine Kreise), die Sperre im synchronisierten Modus, den Offline-Abgleich,
-> SCIM und gefilterte öffentliche Links.
+> **What Appwrite already offers, ready and tested, we do not build ourselves.**
+> Our own code (Rust) exists only for what Appwrite *cannot* do: the tree rules
+> (root Jesus, no cycles), the lock in synced mode, the offline sync,
+> SCIM and filtered public links.
 
-Weniger eigener Code heißt: weniger Fehler, weniger Sicherheitslücken, leichter zu übernehmen.
+Less own code means: fewer bugs, fewer security holes, easier for others to take over.
 
-## 2. Was wurde ersetzt? (Prüfung „eigener Code statt Appwrite“)
+## 2. What was replaced? (Check: "own code instead of Appwrite")
 
-| Bisher (selbst gebaut oder geplant) | Jetzt (Appwrite) | Gewinn |
+| Before (built by us or planned) | Now (Appwrite) | Benefit |
 |---|---|---|
-| Eigenes Schema-Format `appwrite/migrationen/001_grundschema.json`, ohne Werkzeug zum Anlegen | **`appwrite.config.json`** im offiziellen Format der Appwrite-CLI; `appwrite push tables buckets` legt alles an | Kein eigenes Migrationswerkzeug nötig; Schema mit einem Befehl in jedes Projekt übertragbar |
-| Tabelle `rollen` mit `rechte_json`, eigene Rollenverwaltung | **Appwrite Teams**: eine Einrichtung = ein Team; Rechte = **Team-Rollen** (`fotos_bearbeiten`, `abt_kita` …); `owner` = Admin | Einladungen per E-Mail, Annahme, Entfernen, Rollen ändern – alles fertig. Eine Tabelle weniger. |
-| Lesen nur über eigene Function | **Zeilenrechte** `read("team:<id>")` – die App liest direkt aus Appwrite | SSR, Suche und **Realtime** funktionieren ohne eigene Lese-Schnittstelle |
-| Alles Schreiben nur über Functions | Struktur weiter über die Function (Baum-Regeln!), aber **Erscheinungsbild und Fotos direkt** mit Team-Rollen-Rechten | Weniger Function-Code; Appwrite prüft selbst |
-| Bildgröße/Dateityp im eigenen Code prüfen | **Bucket-Einstellungen**: Höchstgröße, erlaubte Endungen, Virenscan, Verschlüsselung | Keine eigene Upload-Prüfung |
-| Bilder verkleinern / umwandeln | **Storage-Vorschau** (`getFilePreview`: Größe, Zuschnitt, WebP) | Keine Bildverarbeitung im eigenen Code |
-| Nutzersprache in eigenem Profil | **Account-Einstellungen** (`account.updatePrefs({ sprache })`) | Keine eigene Profiltabelle |
-| Zwei Wege: „online bearbeiten“-API und Offline-Abgleich | **Ein Weg**: jede Änderung ist eine [`Aenderung`](../kern/src/aenderung.rs); online wird die Warteschlange nur sofort geleert | Halber Code, eine Prüfung |
-| API-Schlüssel für Functions in Umgebungsvariablen | **Kurzlebige Function-Schlüssel** (`x-appwrite-key`), Aufrufer über `x-appwrite-user-id` | Kein dauerhafter Server-Schlüssel in Functions |
-| Eigenes Rate-Limit für SCIM/Links | **Eingebaute Missbrauchsgrenzen** von Appwrite (Cloud zusätzlich Firewall-Regeln) | Kein eigener Zähler |
-| Eigenes Hosting (Docker) für Website und App | **Appwrite Sites** für Astro (statisch) und Next.js (SSR) | Eine Plattform statt drei |
+| Own schema format `appwrite/migrations/001_grundschema.json`, with no tool to create the tables | **`appwrite.config.json`** in the official format of the Appwrite CLI (command line tool); `appwrite push tables buckets` creates everything | No own migration tool needed; the schema can be copied into any project with one command |
+| Table `rollen` (roles) with `rechte_json`, own role management | **Appwrite Teams**: one organization = one team; permissions = **team roles** (`edit_photos`, `dept_kita` …); `owner` = admin | Invitations by email, accepting, removing, changing roles – all ready. One table less. |
+| Reading only through our own Function | **Row permissions** `read("team:<id>")` – the app reads directly from Appwrite | Server-side rendering (SSR), search and **Realtime** work without our own read interface |
+| All writing only through Functions | Structure still goes through the Function (tree rules!), but **appearance and photos are written directly**, with team role permissions | Less Function code; Appwrite checks by itself |
+| Checking image size and file type in our own code | **Bucket settings**: maximum size, allowed file endings, virus scan, encryption | No own upload check |
+| Making images smaller / converting them | **Storage preview** (`getFilePreview`: size, crop, WebP) | No image processing in our own code |
+| User language in our own profile | **Account preferences** (`account.updatePrefs({ language })`) | No own profile table |
+| Two ways: an "edit online" API and the offline sync | **One way**: every change is a [`Change`](../core/src/change.rs); online, the queue is simply sent at once | Half the code, one check |
+| API keys for Functions in environment variables | **Short-lived Function keys** (`x-appwrite-key`), caller from `x-appwrite-user-id` | No permanent server key in Functions |
+| Own rate limit for SCIM and links | **Built-in abuse limits** of Appwrite (Appwrite Cloud also has firewall rules) | No own counter |
+| Own hosting (Docker) for website and app | **Appwrite Sites** for Astro (static) and Next.js (SSR) | One platform instead of three |
 
-## 3. Alle Appwrite-Funktionen im Überblick
+## 3. All Appwrite features at a glance
 
-„Alles nutzen“ wäre selbst kein Ziel – jede genutzte Funktion ist ein beweglicher Teil mehr.
-Deshalb hier für **jede** Funktion die Entscheidung:
+"Use everything" is not a goal in itself – every feature we use is one more moving part.
+So here is the decision for **every** feature:
 
-| Appwrite-Funktion | Entscheidung | Wofür in rooted |
+| Appwrite feature | Decision | What rooted uses it for |
 |---|---|---|
-| **Auth** E-Mail/Passwort, Magic-Link | ✅ nutzen | Anmeldung |
-| **Auth** OAuth (z. B. Microsoft) | ✅ nutzen (optional je Einrichtung) | Viele Schulen haben Microsoft 365 – Anmeldung ohne neues Passwort |
-| **Auth** MFA, Passkeys | ✅ empfehlen für Admins | Schutz der Personendaten |
-| **Auth** Sitzungen + SSR (Cookie) | ✅ nutzen | Next.js rendert angemeldet auf dem Server |
-| **Teams + Team-Rollen** | ✅ Kern des Rechtemodells | Einrichtung = Team, Rechte = Rollen, Einladungen |
-| **Mitgliedschafts-Datenschutz** (Auth › Policies) | ✅ einschalten | Mitglieder sehen nicht gegenseitig ihre E-Mail-Adressen |
-| **Account-Prefs** | ✅ nutzen | Sprache des Nutzers |
-| **Team-Prefs** | ❌ bewusst nicht | Nur `owner` darf sie schreiben und sie sind nicht feiner einstellbar; Tabellen `einrichtungen`/`erscheinungsbild` erlauben getrennte Rechte |
-| **Labels** (Nutzer) | ⏳ später | z. B. Kennzeichnung des Betreibers, falls Einrichtungsanlage beschränkt wird |
-| **TablesDB** (Tabellen, Zeilenrechte, Indizes) | ✅ nutzen | Alle Daten |
-| **TablesDB Transaktionen** | ✅ in der Function `aenderungen` | Mehrere Zeilen (z. B. Entfernen mit Nachrücken) ganz oder gar nicht |
-| **TablesDB Massenoperationen / Upsert** | ✅ für Import, SCIM, Testdaten | Viele Zeilen in einem Aufruf |
-| **TablesDB Relationships** | ❌ bewusst nicht | „Entfernen mit Nachrücken“ passt zu keiner Lösch-Regel; flache Zeilen sind für Offline einfacher |
-| **TablesDB Volltext-Index** | ❌ vorerst nicht | Suche läuft offline im Browser über den Kern; Daten einer Einrichtung passen in den Speicher |
-| **Datenbank-Engine unter Appwrite** | ✅ **PostgreSQL** (`_APP_DB_ADAPTER=postgresql`, bei selbst gehostetem Appwrite der Standard; MariaDB/MongoDB nicht verwenden) | Auftraggeber-Vorgabe: PostgreSQL wegen der breiten Kompatibilität. TablesDB läuft darauf unverändert, die App merkt keinen Unterschied. |
-| **Managed PostgreSQL (rohe Engine, ohne Appwrite-Schicht)** | ❌ bewusst nicht | Dort fehlen Zeilenrechte je Team, Appwrite-SDK, Realtime und die Anbindung an Auth, also genau das, wofür wir Appwrite nehmen. Würde eigenen, sicherheitskritischen Rechte-Code erfordern. Nur nötig, falls später z. B. SQL-Auswertungen gewünscht sind. |
-| **DocumentsDB, VectorsDB, MySQL** | ❌ nicht nötig | Eine Datenbank reicht (CLAUDE.md: so wenig bewegliche Teile wie möglich) |
-| **Storage** Buckets mit Größe/Endungen/Virenscan/Verschlüsselung | ✅ nutzen | Fotos, Logo, Schriften |
-| **Storage** Vorschau/Umwandlung | ✅ nutzen | Fotos in passender Größe als WebP |
-| **Storage** Datei-Tokens | ⏳ später | Fotos in öffentlichen Links, ohne die Datei für alle freizugeben |
-| **Functions** (Rust) | ✅ nutzen | `aenderungen`, `teilen`, `scim`, `einrichtung-anlegen`, `aufraeumen` |
-| **Functions** Ereignis-Auslöser | ✅ nutzen | `teams.*.create` → Zeilen der neuen Einrichtung anlegen |
-| **Functions** Zeitplan (Cron) | ✅ nutzen | `aufraeumen`: abgelaufene Links, alte Protokolle (Datenschutz-Löschfristen), verwaiste Uploads |
-| **Realtime** | ✅ nutzen | Andere Geräte sehen Änderungen sofort |
-| **Sites** | ✅ nutzen | Website (Astro) und App (Next.js SSR) |
-| **Messaging** (E-Mail) | ⏳ später, optional | Hinweis an Admins, wenn ein SCIM-Abgleich scheitert |
-| **Messaging** SMS/Push | ❌ nicht nötig | – |
-| **Avatars** | ⏳ optional | Initialen statt Silhouette, falls gewünscht |
-| **Locale** | ❌ nicht nötig | Sprache kommt aus dem Browser bzw. den Account-Prefs |
-| **Webhooks** | ❌ nicht nötig | Functions-Ereignisse decken es ab |
-| **GraphQL** | ❌ nicht nötig | SDKs reichen |
-| **Backups** | ✅ einrichten | Cloud: Backup-Regeln; selbst gehostet: siehe Roadmap Phase 10 |
-| **Migrations** (aus Firebase/CSV …) | ❌ nicht nötig | Eigener SCIM/CSV-Import, weil Baumstruktur geprüft werden muss |
-| **Domains, Firewall** | ✅ beim Betrieb | Eigene Adresse, Rate-Limits (Cloud) |
+| **Auth** email/password, magic link | ✅ use | Sign-in |
+| **Auth** OAuth (e.g. Microsoft) | ✅ use (optional for each organization) | Many schools have Microsoft 365 – sign in without a new password |
+| **Auth** MFA (multi-factor authentication), passkeys | ✅ recommend for admins | Protects personal data |
+| **Auth** sessions + SSR (cookie) | ✅ use | Next.js renders the signed-in page on the server |
+| **Teams + team roles** | ✅ heart of the permission model | Organization = team, permissions = roles, invitations |
+| **Membership privacy** (Auth › Policies) | ✅ turn on | Members cannot see each other's email addresses |
+| **Account preferences** | ✅ use | The user's language |
+| **Team preferences** | ❌ on purpose not | Only `owner` may write them, and they cannot be set more finely; the tables `organizations`/`appearance` allow separate permissions |
+| **Labels** (users) | ⏳ later | e.g. to mark the operator, if creating organizations is limited |
+| **TablesDB** (tables, row permissions, indexes) | ✅ use | All data |
+| **TablesDB transactions** | ✅ in the Function `changes` | Several rows (e.g. removing a position and moving the ones below up) all or nothing |
+| **TablesDB bulk operations / upsert** | ✅ for import, SCIM, test data | Many rows in one call |
+| **TablesDB relationships** | ❌ on purpose not | "Remove and move the ones below up" fits none of the delete rules; flat rows are easier for offline work |
+| **TablesDB full-text index** | ❌ not for now | Search runs offline in the browser through the core; the data of one organization fits in memory |
+| **Database engine under Appwrite** | ✅ **PostgreSQL** (`_APP_DB_ADAPTER=postgresql`, the default for self-hosted Appwrite; do not use MariaDB/MongoDB) | Rule from the client: PostgreSQL, because it works well with many tools. TablesDB runs on it unchanged; the app notices no difference. |
+| **Managed PostgreSQL (raw engine, without the Appwrite layer)** | ❌ on purpose not | It has no row permissions per team, no Appwrite SDK, no Realtime and no link to Auth – exactly what we use Appwrite for. We would need our own security-critical permission code. Only needed if, for example, SQL reports are wanted later. |
+| **DocumentsDB, VectorsDB, MySQL** | ❌ not needed | One database is enough (CLAUDE.md: as few moving parts as possible) |
+| **Storage** buckets with size/file endings/virus scan/encryption | ✅ use | Photos, logo, fonts |
+| **Storage** preview/conversion | ✅ use | Photos in the right size as WebP |
+| **Storage** file tokens | ⏳ later | Photos in public links, without opening the file to everyone |
+| **Functions** (Rust) | ✅ use | `changes`, `share`, `scim`, `create-organization`, `cleanup` |
+| **Functions** event triggers | ✅ use | `teams.*.create` → create the rows of the new organization |
+| **Functions** schedule (cron) | ✅ use | `cleanup`: expired links, old logs (data protection deletion periods), uploads that belong to nothing |
+| **Realtime** | ✅ use | Other devices see changes at once |
+| **Sites** | ✅ use | Website (Astro) and app (Next.js SSR) |
+| **Messaging** (email) | ⏳ later, optional | Message to admins when a SCIM sync fails |
+| **Messaging** SMS/push | ❌ not needed | – |
+| **Avatars** | ⏳ optional | Initials instead of a silhouette, if wanted |
+| **Locale** | ❌ not needed | The language comes from the browser or the account preferences |
+| **Webhooks** | ❌ not needed | Function events cover this |
+| **GraphQL** | ❌ not needed | The SDKs are enough |
+| **Backups** | ✅ set up | Cloud: backup rules; self-hosted: see roadmap phase 10 |
+| **Migrations** (from Firebase/CSV …) | ❌ not needed | Our own SCIM/CSV import, because the tree structure must be checked |
+| **Domains, firewall** | ✅ when running it | Own address, rate limits (Cloud) |
 
-## 4. Bausteine und Verantwortung
+## 4. Building blocks and who is responsible
 
 ```
  Browser                                   Appwrite
 ┌──────────────────────────────┐          ┌──────────────────────────────────────┐
-│ App (Next.js, über Sites)     │  lesen   │ TablesDB  (Zeilenrechte je Team)     │
-│  ├─ liest direkt ───────────────────────►│ Storage   (Fotos, Logo, Schriften)   │
-│  ├─ Realtime-Abo ◄──────────────────────│ Realtime                              │
-│  ├─ Erscheinungsbild/Fotos ─────────────►│ Teams     (Einrichtung, Rollen)      │
-│  │   direkt (Appwrite prüft Rolle)      │                                       │
-│  ├─ kern.wasm: Vorabprüfung,  │ Änderung │ Function aenderungen (Rust + kern)    │
-│  │   Suche, Layout            ├─────────►│   prüft Rechte + Baum, schreibt in    │
-│  └─ IndexedDB: Daten+Ausgang  │          │   einer Transaktion, protokolliert    │
-└──────────────────────────────┘          │ Functions teilen, scim, aufraeumen …  │
+│ App (Next.js, via Sites)      │  read    │ TablesDB  (row permissions per team) │
+│  ├─ reads directly ─────────────────────►│ Storage   (photos, logo, fonts)      │
+│  ├─ Realtime subscription ◄─────────────│ Realtime                              │
+│  ├─ appearance/photos ──────────────────►│ Teams     (organization, roles)      │
+│  │   directly (Appwrite checks role)    │                                       │
+│  ├─ core.wasm: pre-check,     │ change   │ Function changes (Rust + core)        │
+│  │   search, layout           ├─────────►│   checks permissions + tree, writes   │
+│  └─ IndexedDB: data + outbox  │          │   in one transaction, logs            │
+└──────────────────────────────┘          │ Functions share, scim, cleanup …      │
                                            └──────────────────────────────────────┘
 ```
 
-Regel: **Der Kern (`kern/`) spricht nie mit Netz oder Datenbank.** Er bekommt Daten und gibt
-eine Entscheidung zurück. Anschluss-Code (Function, Browser) ist dünn und enthält keine
-Fachregeln. So lässt sich der Kern vollständig ohne Appwrite testen.
+Rule: **The core (`core/`) never talks to the network or the database.** It gets data and
+returns a decision. The connecting code (Function, browser) is thin and holds no business
+rules. This way the core can be fully tested without Appwrite.
 
-### Der Kern im Browser (`kern-wasm/`)
+### The core in the browser (`core-wasm/`)
 
-- Dünne Hülle um den Kern mit `wasm-bindgen`. Drei Funktionen, Ein- und Ausgabe als JSON-Text:
-  `wende_an` (Änderungen vorab prüfen), `darf` (Knöpfe nach Recht), `pruefe_farben` (Kontrast).
-- `scripts/kern_wasm_bauen.ts` baut mit Rust 1.83 und `wasm-bindgen-cli` 0.2.130. Das Ergebnis ist
-  **eingecheckt** (`anwendung/public/kern/kern_bg.wasm`, `anwendung/src/lib/kern-wasm/kern.js` mit Typbeschreibung `kern.d.ts`),
-  weil Appwrite Sites die App nur mit Bun baut. Lokale Pfade werden beim Bauen durch feste Namen
-  ersetzt; so ist die Datei überall Byte für Byte gleich, und die automatische Prüfung baut sie nach
-  und vergleicht.
-- `anwendung/src/lib/kern.ts` lädt den Kern erst bei Bedarf (`ladeKern()`), Tests laden ihn ohne Netz
-  (`ladeKernAusBytes`).
+- A thin wrapper around the core, made with `wasm-bindgen`. Three functions, input and output as
+  JSON text: `apply` (check changes in advance), `can` (show buttons by permission),
+  `check_colors` (contrast).
+- `scripts/build-core-wasm.ts` builds it with Rust 1.83 and `wasm-bindgen-cli` 0.2.130. The result
+  is **checked in** (`app/public/core/core_bg.wasm`, `app/src/lib/core-wasm/core.js` with the type
+  description `core.d.ts`), because Appwrite Sites builds the app only with Bun. Local paths are
+  replaced by fixed names while building; so the file is the same byte for byte everywhere, and
+  the automatic check builds it again and compares.
+- `app/src/lib/core.ts` loads the core only when it is needed (`loadCore()`); tests load it without
+  the network (`loadCoreFromBytes`).
 
-### Die Function `aenderungen` (`funktionen/aenderungen/`)
+### The Function `changes` (`functions/changes/`)
 
-- `src/logik.rs`: reine Logik ohne Netz – Anfrage prüfen (Größe, Form, Kennungen), Zeilen ↔
-  `Stelle`, Schreibplan (nur geänderte Spalten), Protokollzeile, Antwort. Mit Unit-Tests.
-- `src/lib.rs`: dünner Anschluss an Appwrite – Aufrufer aus `x-appwrite-user-id`, bestätigte
-  Mitgliedschaft im Team der Einrichtung → `Rolle::aus_team_rollen`, Einrichtung und Stellen laden,
-  `kern::aenderung::wende_alle_an`, dann **eine** Transaktion: Stellen, Protokoll in `aenderungen`
-  und die Einrichtungszeile (unverändert „berührt“, damit gleichzeitige Änderungen derselben
-  Einrichtung als Konflikt erkannt werden; dann wird bis zu dreimal neu geladen und geprüft).
-- Anfrage: `{"einrichtung_id":"…","aenderungen":[…],"titel":{"neu1":{"de":"…"}}}`; Antwort:
-  `{"ergebnisse":[{"ok":true},{"ok":false,"grund":{"code":"kreis",…}}]}` oder bei einem Fehler der
-  ganzen Anfrage `{"fehler":{"code":"kein_mitglied"}}` (Codes in `kern::aenderung::Anfragefehler`).
-- Appwrite baut Functions nur aus ihrem eigenen Ordner. `scripts/function_packen.ts` legt deshalb
-  eine Kopie des Kerns hinein (`dist/funktionen/aenderungen/`). Laufzeit: **rust-1.83** (die einzige
-  Rust-Version bei Appwrite); die automatische Prüfung baut den gepackten Ordner mit Rust 1.83.
+- `src/logic.rs`: pure logic without network – checks the request (size, form, IDs), turns rows
+  into a `Position` and back, makes the write plan (only changed columns), the log row and the
+  answer. With unit tests.
+- `src/lib.rs`: thin connection to Appwrite – caller from `x-appwrite-user-id`, confirmed
+  membership in the organization's team → `Role::from_team_roles`, loads the organization and the
+  positions, `core::change::apply_all`, then **one** transaction: positions, log entry in
+  `change_log`, and the organization row (it is "touched" without changes, so that changes to the
+  same organization at the same time are detected as a conflict; then it reloads and checks
+  again, up to three times).
+- Request: `{"organization_id":"…","changes":[…],"title":{"new1":{"de":"…"}}}`; answer:
+  `{"results":[{"ok":true},{"ok":false,"reason":{"code":"cycle",…}}]}`, or, if the whole request
+  fails, `{"error":{"code":"not_a_member"}}` (codes in `core::change::RequestError`).
+- Appwrite builds Functions only from their own folder. So `scripts/package-function.ts` puts a
+  copy of the core into it (`dist/functions/changes/`). Runtime: **rust-1.83** (the only Rust
+  version Appwrite offers); the automatic check builds the packaged folder with Rust 1.83.
 
-## 5. Der Kern (`kern/`)
+## 5. The core (`core/`)
 
-| Modul | Aufgabe | Wichtigste Teile |
+| Module | Job | Most important parts |
 |---|---|---|
-| `baum` | Umgekehrter Baum, Wurzel „Jesus“, Kennungen, Kreisschutz | `pruefe_baum`, `verschiebe`, `fuege_ein`, `entferne_stelle` |
-| `rechte` | Wer darf was; Übersetzung der Appwrite-Team-Rollen | `pruefe`, `Rolle::aus_team_rollen`, `Recht::team_rolle` |
-| `aenderung` | **Der eine Schreibweg**: Rechte prüfen, dann Baum-Regeln, dann ändern | `Aenderung`, `wende_an`, `wende_alle_an` |
-| `berechtigungen` | Welche Appwrite-Berechtigungen jede neue Zeile/Datei bekommt | `zeilenrechte`, `dateirechte`, `Tabelle`, `Bucket` |
-| `erscheinungsbild` | Farben prüfen: Kontrast nach WCAG AA (Text 4,5 : 1, Akzent 3 : 1, weiße Knopfschrift 4,5 : 1) | `pruefe_farben`, `kontrast`, `Farbe::aus_hex` |
-| `freigabe` | Was ein öffentlicher Link zeigen darf: nur freigegebene Felder, Namen/Fotos nur mit Einwilligung | `oeffentliche_ansicht`, `Freigabe`, `Felder` |
-| `abgleich` | Offline-Abgleich: hybride logische Uhr, Konfliktregeln, Ergebnis unabhängig von der Reihenfolge | `Uhr`, `Zeitstempel`, `fuehre_zusammen`, `Konflikt` |
-| `codes` | Liste aller Codes für die Übersetzung in der App (`cargo run -p rooted-kern --example fehlercodes`) | `alle` |
+| `tree` | Upside-down tree, root "Jesus", IDs, protection against cycles | `check_tree`, `move_position`, `insert`, `remove_position` |
+| `permissions` | Who may do what; translation of the Appwrite team roles | `check`, `Role::from_team_roles`, `Permission::team_role` |
+| `change` | **The one way to write**: check permissions, then tree rules, then change | `Change`, `apply`, `apply_all` |
+| `access` | Which Appwrite permissions each new row or file gets | `row_permissions`, `file_permissions`, `Table`, `Bucket` |
+| `appearance` | Checks colors: contrast after WCAG AA (text 4.5 : 1, accent 3 : 1, white button text 4.5 : 1) | `check_colors`, `contrast`, `Color::from_hex` |
+| `share` | What a public link may show: only the shared fields, names and photos only with consent | `public_view`, `Share`, `Fields` |
+| `sync` | Offline sync: hybrid logical clock, conflict rules, the result does not depend on the order | `Clock`, `Timestamp`, `merge`, `Conflict` |
+| `codes` | List of all codes, so the app can translate them (`cargo run -p rooted-core --example error_codes`) | `all` |
 
-Fehler und Ablehnungen kommen als **Codes** zurück (`{"code":"kreis","wert":"gf"}`); die
-Oberfläche übersetzt sie in die Sprache des Nutzers. Deutsche Texte im Kern sind nur für
-Protokolle gedacht.
+Errors and rejections come back as **codes** (`{"code":"cycle","value":"gf"}`); the user
+interface translates them into the user's language. Texts in the core are meant only for logs.
 
-## 6. Rechte = Appwrite-Team-Rollen
+## 6. Permissions = Appwrite team roles
 
-| Team-Rolle | Bedeutung |
+| Team role | Meaning |
 |---|---|
-| *(keine)* | Mitglied: darf lesen (Standard für jedes eingeladene Konto) |
-| `owner` | Admin: alle Rechte; nur `owner` darf in Appwrite einladen und Rollen ändern |
-| `struktur_bearbeiten`, `abteilungen_verwalten`, `fotos_bearbeiten`, `links_verwalten`, `datenquelle_umschalten`, `erscheinungsbild_bearbeiten`, `uebersetzungen_bearbeiten` | je ein Recht (Namen = `Recht` im Kern) |
-| `abt_<abteilung>` | Beschränkung auf diese Abteilung(en), z. B. `abt_kita` |
+| *(none)* | Member: may read (the default for every invited account) |
+| `owner` | Admin: all permissions; in Appwrite only `owner` may invite people and change roles |
+| `edit_structure`, `manage_departments`, `edit_photos`, `manage_links`, `switch_data_source`, `edit_appearance`, `edit_translations` | one permission each (names = `Permission` in the core) |
+| `dept_<department>` | Limits the permissions to this department (or these departments), e.g. `dept_kita` |
 
-„Rollen“ wie *Bearbeitung* oder *Kitaleitung* sind in der Oberfläche nur **Vorlagen**, die
-mehrere Team-Rollen auf einmal setzen. `Rolle::team_rollen()` liefert die passende Liste.
+"Roles" such as *Editing* or *Kindergarten lead* are only **templates** in the user interface.
+They set several team roles at once. `Role::team_roles()` returns the matching list.
 
-## 7. Datenbank (`appwrite.config.json`)
+## 7. Database (`appwrite.config.json`)
 
-- Format der offiziellen **Appwrite-CLI**. Anlegen/Ändern im Testprojekt:
-  `appwrite push tables` und `appwrite push buckets` (CLI-Nutzung wartet noch auf Zustimmung,
-  siehe Roadmap).
-- `projectId` ist immer `rooted-test`. Ein Test erzwingt das. Live-Projekte werden nur auf dem
-  Server mit ausdrücklicher Angabe des Projekts beschickt.
-- Alle Tabellen: `rowSecurity: true`, **keine** Tabellenrechte. Zugriff nur über Zeilenrechte aus
-  `kern::berechtigungen`.
-- `einrichtungen` und `erscheinungsbild` haben genau eine Zeile je Einrichtung; deren Zeilen-ID
-  ist die **Team-ID**. Alle anderen Tabellen tragen `einrichtung_id` (Pflicht + Index).
-- Mehrsprachige Texte stehen als JSON-Text in Spalten mit der Endung `_i18n`
-  (z. B. `{"de":"Lehrkraft","en":"Teacher"}`), Listen als Appwrite-Listenspalten (`array`).
-- **Ist-Stand (14.12.2026, Issue #11):** `appwrite.config.json` beschreibt das Zielschema: keine
-  Tabelle `rollen` (Rechte nur über Teams), Listenspalten `sprachen` und `symbole`, Protokoll mit
-  `geraet` und `ergebnis`. Je Einrichtung gibt es ein Appwrite-Team mit derselben Kennung; jede
-  Zeile trägt die Rechte aus `kern::berechtigungen`. Ältere Testprojekte bringt
-  `appwrite/migrationen/002_zielschema.ts` auf diesen Stand (erst „erweitern“, nach dem
-  Ausrollen der App „aufraeumen“).
-  `projectId` bleibt `rooted-test`: ein versehentlicher `push` trifft damit kein echtes Projekt;
-  wer ins Testprojekt überträgt, gibt dessen ID ausdrücklich an.
-- **Migrationen:** Das Schema ist *deklarativ* – eine Änderung ist eine Änderung dieser Datei
-  (nachvollziehbar in Git) und wird zuerst ins Testprojekt übertragen. Müssen dabei vorhandene
-  Daten umgebaut werden, kommt dafür ein nummeriertes Skript nach `appwrite/migrationen/`.
+- Format of the official **Appwrite CLI**. To create or change the tables in the test project:
+  `appwrite push tables` and `appwrite push buckets` (using the CLI still waits for approval,
+  see roadmap).
+- `projectId` is always `rooted-test`. A test makes sure of this. Live projects are only updated on
+  the server, with the project named explicitly.
+- All tables: `rowSecurity: true`, **no** table permissions. Access only through row permissions
+  from `core::access`.
+- `organizations` and `appearance` have exactly one row per organization; the row ID is the
+  **team ID**. All other tables have `organization_id` (required + index).
+- Texts in several languages are stored as JSON text in columns that end with `_i18n`
+  (e.g. `{"de":"Lehrkraft","en":"Teacher"}`), lists as Appwrite list columns (`array`).
+- **Current state (14 Dec 2026, issue #11):** `appwrite.config.json` describes the target schema:
+  no table for roles (permissions only through teams), list columns `languages` and `symbols`,
+  log with `device` and `result`. For each organization there is an Appwrite team with the same
+  ID; every row has the permissions from `core::access`. Older test projects are brought to this
+  state by `appwrite/migrations/002-target-schema.ts` (first "expand", then, after the app is
+  rolled out, "contract").
+  `projectId` stays `rooted-test`: so an accidental `push` never hits a real project; whoever
+  pushes to the test project names its ID explicitly.
+- **Migrations:** The schema is *declarative* – a change is a change of this file (easy to follow
+  in Git) and is first pushed to the test project. If existing data must be rebuilt for it, a
+  numbered script goes into `appwrite/migrations/`.
 
-## 8. So erweitert man rooted (Rezepte)
+## 8. How to extend rooted (recipes)
 
-**Neue Art von Änderung** (z. B. „Person einer Stelle zuordnen“):
-1. Variante in `kern/src/aenderung.rs` → `enum Aenderung` ergänzen.
-2. Der Compiler zeigt alle Stellen, die sie behandeln müssen (`aktion`, `betroffene_abteilungen`,
-   `wende_an`). Test daneben schreiben.
-3. Die Function `aenderungen` braucht nur noch das Speichern der betroffenen Zeilen.
+**New kind of change** (e.g. "assign a person to a position"):
+1. Add a variant to `enum Change` in `core/src/change.rs`.
+2. The compiler shows every place that must handle it (`action`, `affected_departments`,
+   `apply`). Write a test next to it.
+3. The Function `changes` then only needs to save the affected rows.
 
-**Neues Recht:**
-1. Variante in `Recht` + `Recht::ALLE` + `team_rolle()` + deutscher Name ergänzen.
-2. Zuordnung in `Aktion::benoetigtes_recht`. Die Vollständigkeits- und Sicherheitstests prüfen
-   automatisch alle Kombinationen mit.
+**New permission:**
+1. Add a variant to `Permission`, to `Permission::ALL`, to `team_role()`, and add a display name.
+2. Map it in `Action::required_permission`. The completeness and security tests then check all
+   combinations automatically.
 
-**Neue Tabelle:**
-1. In `appwrite.config.json` eintragen (mit `einrichtung_id`, `rowSecurity: true`).
-2. In `kern::berechtigungen::Tabelle` ergänzen und Zeilenrechte festlegen.
-3. `cargo test` prüft, dass beide Listen übereinstimmen.
+**New table:**
+1. Add it to `appwrite.config.json` (with `organization_id`, `rowSecurity: true`).
+2. Add it to `core::access::Table` and decide its row permissions.
+3. `cargo test` checks that both lists match.
 
-## 9. Was bewusst nicht umgebaut wurde
+## 9. What we did not rebuild on purpose
 
-- **Baum-Funktionen** (`baum.rs`) bleiben freie Funktionen auf einer Liste. Ein eigener
-  Datentyp „Baum“ wäre etwas eleganter, hätte aber 500 Zeilen erprobter Tests umgeworfen,
-  ohne etwas Neues zu können.
-- **Offline-Abgleich** bleibt eigener Code: Appwrite hat (Stand heute) keinen Offline-Abgleich
-  für Web-Apps.
-- **SCIM und öffentliche Links** bleiben eigene Functions: Dafür gibt es in Appwrite nichts
-  Fertiges, und ausgeblendete Daten dürfen den Server nie verlassen.
-- **Datei-Uploads**: Angemeldete Nutzer dürfen in die Buckets hochladen; mit einer Person
-  verknüpft wird die Datei erst nach Rechteprüfung. Nicht verknüpfte Dateien räumt die
-  geplante Function `aufraeumen` weg (siehe Roadmap). Bis dahin ist das eine bekannte Grenze.
+- **Tree functions** (`tree.rs`) stay free functions on a list. An own data type "Tree" would be
+  a bit more elegant, but it would have thrown over 500 lines of proven tests without being able
+  to do anything new.
+- **Offline sync** stays our own code: Appwrite has (as of today) no offline sync for web apps.
+- **SCIM and public links** stay our own Functions: Appwrite has nothing ready for them, and
+  hidden data must never leave the server.
+- **File uploads**: Signed-in users may upload into the buckets; a file is linked to a person
+  only after the permissions are checked. Files that are not linked will be removed by the
+  planned Function `cleanup` (see roadmap). Until then this is a known limit.

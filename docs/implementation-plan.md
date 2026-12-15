@@ -1,22 +1,23 @@
-# Umsetzungsplan „rooted“
+# Implementation plan for "rooted"
 
-> Stand: 14.12.2026 · Status: **Version 3** – Fachkonzept abgestimmt; technische Umsetzung
-> auf Appwrite-Funktionen umgestellt (siehe [`architektur.md`](architektur.md)), nächste
-> Schritte in [`roadmap.md`](roadmap.md). Offene Fragen in Abschnitt 13 · Lizenz: EUPL 1.2
+> Last updated: 14 Dec 2026 · Status: **version 3** – functional concept agreed; the technical
+> design was moved to Appwrite features (see [`architecture.md`](architecture.md)), next steps in
+> [`roadmap.md`](roadmap.md). Open questions in section 13 · License: EUPL 1.2
 
-Dieses Dokument beschreibt, wie die Organigramm-Software gebaut wird. Es ist bewusst so
-geschrieben, dass auch Nicht-Entwickler den Aufbau nachvollziehen können.
+This document describes how the org chart software is built. It is written on purpose so that
+people who are not developers can follow how it is put together.
 
 ---
 
-## 1. Idee in einem Satz
+## 1. The idea in one sentence
 
-Ein Organigramm für christliche Einrichtungen, das **umgekehrt** aufgebaut ist: Die Wurzel
-ist **immer Jesus**, darauf stehen die Abteilungen und Mitarbeitenden, und Leitung steht
-**unter** den Menschen, denen sie dient (dienende Leitung, Mk 10,43–45). Es funktioniert auch
-**ohne Internet** und gleicht sich später ab.
+An org chart for Christian organizations that is built **upside down**: the root is
+**always Jesus**, the departments and staff stand on it, and leaders stand **below** the people
+they serve (servant leadership, Mark 10:43–45). It also works **without internet** and syncs
+later.
 
-**Name: rooted** – „in ihm verwurzelt und gegründet“ (Kol 2,7, engl. *rooted and built up in him*).
+**Name: rooted** – "rooted and built up in him" (Colossians 2:7; German: *in ihm verwurzelt und
+gegründet*).
 
 ```
    ┌─ Realschule ──────────────┐ ┌─ Kita ───────────────┐ ┌─ Verwaltung ─────────┐
@@ -27,385 +28,393 @@ ist **immer Jesus**, darauf stehen die Abteilungen und Mitarbeitenden, und Leitu
                  \__________________________|_________________________/
                                     Geschäftsführung
                                             |
-                                  ══════  Jesus  ══════        ← Wurzel, immer da
+                                  ══════  Jesus  ══════        ← root, always there
 ```
 
-## 2. Funktionsumfang (Version 1)
+(The example uses German sample data: *Realschule* = secondary school, *Kita* = kindergarten,
+*Verwaltung* = administration, *Geschäftsführung* = management.)
 
-1. **Umgekehrter Baum** mit fester, nicht löschbarer Wurzel „Jesus“.
-2. **Abteilungen** (z. B. Realschule, Kita, Verwaltung) als farbig umrahmte Gruppen im Baum –
-   auf einen Blick sichtbar, wer wem zugehört und wer wen leitet. Ein- und ausklappbar.
-3. **Personenkarte** nach Vorlage `docs/vorlagen/personenkarte.png`: rundes Bild
-   (Silhouette, wenn kein Foto), Vor- und Nachname fett, Position grau in Klammern.
-4. **Mitarbeitende anlegen** mit wenigen Klicks: „+“ an einer Karte → Person darüber einfügen.
-5. **Verschieben** per Ziehen oder „Neue Leitung wählen“ (mit Schutz gegen Kreise).
-6. **Rollen/Positionen** setzen (Schulleitung, Lehrkraft, Erzieherin, Hausmeister …).
-7. **Suche** nach Name, Position, Abteilung – sofort, auch offline.
-8. **Filter** nach Abteilung, Position, Standort, „unbesetzte Stellen“.
-9. **Offline-first**: Anlegen und Bearbeiten ohne Internet, späterer Abgleich.
-10. **Datenquelle umschaltbar**: *Manuell* **oder** *Synchronisiert* (SCIM-Schnittstelle,
-    siehe Abschnitt 6). Im synchronisierten Modus ist die Struktur nicht manuell änderbar.
-11. **Fein einstellbare Rechte**: Neue Konten dürfen standardmäßig **nur lesen**.
-12. **Öffentliches Teilen** per Link, mit Auswahl, was sichtbar ist (Abteilungen, Namen,
-    Rollen, Bilder …).
-13. **Website** (Astro) mit Vorstellung, Dokumentation und „Anmelden“-Knopf zur App.
-14. **Eigenes Erscheinungsbild (CI)** pro Einrichtung: Schriftarten für Überschriften
-    (Abteilungen) und für Namen/Texte, Farben, Logo – ohne Programmierkenntnisse einstellbar.
-15. **Mehrsprachigkeit**: Oberfläche und Inhalte (Positionen, Abteilungsnamen …) in mehreren
-    Sprachen; angezeigt wird die Standardsprache des jeweiligen Nutzers.
+## 2. Features (version 1)
 
-Nicht in Version 1: Druck/PDF-Export, Historie („Wie sah es vor einem Jahr aus?“).
+1. **Upside-down tree** with a fixed root "Jesus" that cannot be deleted.
+2. **Departments** (e.g. secondary school, kindergarten, administration) as groups with a colored
+   frame in the tree – you see at a glance who belongs to whom and who leads whom. They can be
+   folded in and out.
+3. **Person card** following the template `docs/templates/personenkarte.png`: round picture
+   (a silhouette if there is no photo), first and last name in bold, position in gray in
+   brackets.
+4. **Add staff** with a few clicks: "+" on a card → insert a person above it.
+5. **Move** by dragging or with "Choose new leader" (with protection against cycles).
+6. **Set roles/positions** (head of school, teacher, kindergarten teacher, caretaker …).
+7. **Search** by name, position, department – instant, also offline.
+8. **Filter** by department, position, location, "vacant positions".
+9. **Offline-first**: create and edit without internet, sync later.
+10. **Switchable data source**: *manual* **or** *synced* (SCIM interface, see section 6).
+    In synced mode the structure cannot be changed by hand.
+11. **Fine-grained permissions**: by default, new accounts may **only read**.
+12. **Public sharing** by link, with a choice of what is visible (departments, names, roles,
+    pictures …).
+13. **Website** (Astro) with an introduction, documentation and a "Sign in" button to the app.
+14. **Own look (corporate design)** per organization: fonts for headings (departments) and for
+    names/texts, colors, logo – can be set without programming skills.
+15. **Several languages**: user interface and content (positions, department names …) in several
+    languages; each user sees their own default language.
 
-## 3. Technik
+Not in version 1: printing/PDF export, history ("What did it look like a year ago?").
 
-| Teil | Technik | Aufgabe |
+## 3. Technology
+
+| Part | Technology | Job |
 |---|---|---|
-| Website | **Astro** (statisch erzeugt) | Vorstellung, Dokumentation, Anmelden |
-| App | **Next.js** (App Router, SSR) + React | Organigramm ansehen, bearbeiten, teilen |
-| Backend | **Appwrite** | Anmeldung, Teams/Rechte, Datenbank, Fotos, Realtime, Functions |
-| Eigene Logik | **Rust** (Appwrite-Functions + WebAssembly im Browser) | Regeln, Abgleich, SCIM, Freigaben |
-| Lokale Daten | **IndexedDB** im Browser | Offline-Arbeiten |
-| JavaScript-Laufzeit | **Bun** (lokal und in Appwrite) | Skripte, Tests, Bauen von App und Website (`bun install`, `bun.lock`) |
-| Sprache (außer Rust) | **TypeScript** (seit 14.12.2026) | App, Website (Astro), Tests und Hilfsskripte; Typprüfung beim Entwickeln |
+| Website | **Astro** (generated as static files) | Introduction, documentation, sign-in |
+| App | **Next.js** (App Router, SSR) + React | View, edit and share the org chart |
+| Backend | **Appwrite** | Sign-in, teams/permissions, database, photos, Realtime, Functions |
+| Own logic | **Rust** (Appwrite Functions + WebAssembly in the browser) | Rules, sync, SCIM, shares |
+| Local data | **IndexedDB** in the browser | Offline work |
+| JavaScript runtime | **Bun** (locally and in Appwrite) | Scripts, tests, building app and website (`bun install`, `bun.lock`) |
+| Language (except Rust) | **TypeScript** (since 14 Dec 2026) | App, website (Astro), tests and helper scripts; type check while developing |
 
-Der Auftraggeber hat diese Abweichung vom Standard der Projektregeln ausdrücklich freigegeben.
-Begründung und Vorteile stehen in `CLAUDE.md` (Abschnitt „Projektspezifische Abweichung“) und
-in `docs/entstehung.md`.
+The client explicitly approved this exception from the standard project rules. The reasons and
+benefits are in `CLAUDE.md` (section "Projektspezifische Abweichung", project-specific exception)
+and in `docs/entstehung.md`.
 
-### 3.1 Warum Rust zweimal läuft
+### 3.1 Why Rust runs twice
 
-Ein gemeinsames Rust-Modul **`kern`** enthält die gesamte Fachlogik:
+One shared Rust module, **`core`**, holds all business logic:
 
-- Baum-Regeln (genau eine Wurzel „Jesus“, keine Kreise, keine verwaisten Karten),
-- Anwenden und Zusammenführen von Änderungen (Konfliktlösung),
-- Rechteprüfung (wer darf was in welchem Modus),
-- Such-Index und Filter,
-- Berechnung der Baum-Anordnung inkl. Abteilungsrahmen (Layout),
-- Freigabe-Filter für öffentliche Links.
+- tree rules (exactly one root "Jesus", no cycles, no orphaned cards),
+- applying and merging changes (solving conflicts),
+- permission checks (who may do what in which mode),
+- search index and filters,
+- calculating the tree layout, including the department frames,
+- the share filter for public links.
 
-Es wird **zweimal übersetzt**: als **WebAssembly** für den Browser (läuft offline) und als Teil
-der **Appwrite-Functions** (prüft verbindlich auf dem Server). Browser und Server können sich so
-nie widersprechen.
+It is **compiled twice**: as **WebAssembly** for the browser (runs offline) and as part of the
+**Appwrite Functions** (the binding check on the server). So browser and server can never
+disagree.
 
-## 4. Architektur
+## 4. Architecture
 
 ```
   ┌──────────────────────┐        ┌───────────────────────────────────────────┐
-  │ Website (Astro)       │  Link  │ App (Next.js, SSR)                         │
+  │ Website (Astro)       │  link  │ App (Next.js, SSR)                         │
   │ www.<domain>          │ ─────► │ app.<domain>                               │
-  │ Vorstellung, Doku     │        │  ├─ Server: erste Seite fertig gerendert   │
-  └──────────────────────┘        │  ├─ Service Worker: App offline verfügbar   │
-                                  │  ├─ IndexedDB: lokale Daten + Ausgang       │
-  Öffentlicher Link  ───────────► │  ├─ /teilen/<code>: öffentliche Ansicht     │
-  (ohne Anmeldung)                │  └─ kern.wasm (Rust)                        │
+  │ Introduction, docs    │        │  ├─ Server: first page rendered ready      │
+  └──────────────────────┘        │  ├─ Service worker: app available offline   │
+                                  │  ├─ IndexedDB: local data + outbox          │
+  Public link  ─────────────────► │  ├─ /share/<code>: public view              │
+  (without sign-in)               │  └─ core.wasm (Rust)                        │
                                   └──────────────┬──────────────────────────────┘
                                                  ▼
                                   ┌───────────────────────────────────────────┐
                                   │ Appwrite                                   │
-                                  │  ├─ Auth + Teams (Rollen)                  │
-                                  │  ├─ TablesDB (Daten)                       │
-                                  │  ├─ Storage (Fotos, Logo, Schriften)       │
-                                  │  ├─ Sites (hostet Website und App)         │
-                                  │  ├─ Realtime (Live-Aktualisierung)         │
+                                  │  ├─ Auth + Teams (roles)                   │
+                                  │  ├─ TablesDB (data)                        │
+                                  │  ├─ Storage (photos, logo, fonts)          │
+                                  │  ├─ Sites (hosts website and app)          │
+                                  │  ├─ Realtime (live updates)                │
                                   │  └─ Functions (Rust):                      │
-                                  │       • aenderungen – jede Strukturänderung (online + offline)
-                                  │       • scim     – SCIM-2.0-Schnittstelle   │
-                                  │       • import   – Dateien/Abruf (CSV, JSON)│
-                                  │       • teilen   – öffentliche Ansicht filtern
+                                  │       • changes – every structure change (online + offline)
+                                  │       • scim    – SCIM 2.0 interface        │
+                                  │       • import  – files/fetching (CSV, JSON)│
+                                  │       • share   – filter the public view    │
                                   └──────────────▲─────────────────────────────┘
-                                                 │ SCIM 2.0 (Standard)
+                                                 │ SCIM 2.0 (standard)
                         ┌────────────────────────┴───────────────────────┐
-                        │ HR-/Verwaltungssoftware, z. B. Atlantis,        │
-                        │ Identitätsdienste, oder ein Umwandlungsskript   │
+                        │ HR/administration software, e.g. Atlantis,      │
+                        │ identity services, or a conversion script       │
                         └────────────────────────────────────────────────┘
 ```
 
-### 4.1 Schnell laden (SSR + lokal)
+### 4.1 Fast loading (SSR + local)
 
-- **Erster Besuch**: Next.js rendert das Organigramm auf dem Server (Anmeldung über
-  Appwrite-Sitzungs-Cookie) → sofort sichtbar. Öffentliche Links werden ebenfalls per SSR
-  ausgeliefert und sind damit auch ohne JavaScript lesbar.
-- **Jeder weitere Besuch**: App aus dem Service-Worker-Zwischenspeicher, Daten aus IndexedDB →
-  praktisch ohne Wartezeit, auch ohne Netz. Abgleich im Hintergrund.
+- **First visit**: Next.js renders the org chart on the server (sign-in through the Appwrite
+  session cookie) → visible at once. Public links are also delivered by SSR (server-side
+  rendering), so they can be read even without JavaScript.
+- **Every later visit**: the app comes from the service worker cache, the data from IndexedDB →
+  almost no waiting, even without network. Sync runs in the background.
 
-### 4.2 Offline-first und Abgleich
+### 4.2 Offline-first and sync
 
-Appwrite bietet (Stand heute) **keinen fertigen Offline-Abgleich für Web-Apps**. Er wird deshalb
-einfach und nachvollziehbar selbst gebaut – auf Basis von Appwrite-Functions und Realtime:
+Appwrite offers (as of today) **no ready-made offline sync for web apps**. So we build it
+ourselves, simple and easy to follow – based on Appwrite Functions and Realtime:
 
-1. Jede Bearbeitung wird **sofort lokal** gespeichert und zusätzlich als **Änderung** in eine
-   Warteschlange („Ausgang“) geschrieben, z. B. `{ "art": "stelle_verschieben", "id": "X", "neue_leitung": "Y" }` (Typ `Aenderung` im Kern).
-2. Jede Änderung bekommt einen **Zeitstempel** (hybride logische Uhr) und die Geräte-ID.
-3. Sobald Internet da ist, schickt die App den Ausgang an die Function **`aenderungen`** (Rust).
-   Online passiert genau dasselbe, nur sofort – es gibt keinen zweiten Schreibweg.
-4. `aenderungen` prüft Rechte und Regeln (mit `kern`), übernimmt gültige Änderungen und antwortet mit
-   allen Änderungen, die das Gerät noch nicht kennt.
-5. Über **Appwrite Realtime** erfahren andere geöffnete Geräte sofort davon.
+1. Every edit is saved **locally at once** and also written as a **change** into a queue
+   ("outbox"), e.g. `{ "type": "move_position", "id": "X", "new_leader": "Y" }` (type `Change`
+   in the core).
+2. Every change gets a **timestamp** (hybrid logical clock) and the device ID.
+3. As soon as there is internet, the app sends the outbox to the Function **`changes`** (Rust).
+   Online exactly the same happens, only at once – there is no second way to write.
+4. `changes` checks permissions and rules (with `core`), accepts valid changes and answers with
+   all changes the device does not know yet.
+5. Through **Appwrite Realtime**, other open devices learn about it at once.
 
-**Konfliktregeln:**
+**Conflict rules:**
 
-| Fall | Regel |
+| Case | Rule |
 |---|---|
-| Zwei Personen ändern **verschiedene Felder** derselben Karte | Beide Änderungen bleiben. |
-| Zwei Personen ändern **dasselbe Feld** | Die spätere Änderung gewinnt; die andere erscheint unter „Nicht übernommen“. |
-| Verschieben würde einen **Kreis** erzeugen | Spätere Verschiebung wird abgelehnt, mit Hinweis. |
-| Karte gelöscht, offline aber noch bearbeitet | Löschen gewinnt; Bearbeitung erscheint unter „Nicht übernommen“. |
-| Synchronisierter Modus aktiv, offline wurde Struktur geändert | Änderung wird abgelehnt. |
+| Two people change **different fields** of the same card | Both changes stay. |
+| Two people change **the same field** | The later change wins; the other one appears under "Not applied". |
+| A move would create a **cycle** | The later move is rejected, with a message. |
+| A card was deleted, but was still edited offline | Deleting wins; the edit appears under "Not applied". |
+| Synced mode is on, but the structure was changed offline | The change is rejected. |
 
-## 5. Abteilungen und Darstellung
+## 5. Departments and display
 
-- Eine **Abteilung** (Realschule, Kita, Verwaltung …) hat Name, Farbe, Reihenfolge und
-  optional eine Leitungsstelle.
-- Jede Stelle gehört zu genau einer Abteilung (oder zu keiner, z. B. die Geschäftsführung).
-- Darstellung: Jede Abteilung erscheint als **farbiger Rahmen** um ihren Zweig, mit
-  Überschrift. Abteilungen lassen sich einklappen (zeigt dann nur Leitung + Anzahl Personen).
-- Die Leitungsbeziehung (wer leitet wen) ist unabhängig von der Abteilung gespeichert. So sind
-  auch abteilungsübergreifende Leitungen möglich (z. B. die Verwaltungsleitung leitet die
-  Hausmeister beider Standorte); sie werden als Linie über den Rahmen hinweg gezeichnet.
-- Das Layout (umgekehrter Baum, Abstände, Rahmen) berechnet `kern` – ohne Zusatzbibliothek.
+- A **department** (secondary school, kindergarten, administration …) has a name, a color, a sort
+  order and, optionally, a leader position.
+- Every position belongs to exactly one department (or to none, e.g. the management).
+- Display: every department appears as a **colored frame** around its branch, with a heading.
+  Departments can be folded in (then only the leader and the number of people are shown).
+- Who leads whom is stored separately from the department. So a leader can also lead across
+  departments (e.g. the head of administration leads the caretakers of both locations); this is
+  drawn as a line across the frames.
+- The layout (upside-down tree, spacing, frames) is calculated by `core` – without an extra
+  library.
 
-## 6. Datenquelle: Manuell oder Synchronisiert (SCIM)
+## 6. Data source: manual or synced (SCIM)
 
-Pro Einrichtung gibt es eine Einstellung `datenquelle = manuell | synchronisiert`.
-Umschalten dürfen nur Admins, mit Vorschau („Was würde sich ändern?“).
+Each organization has a setting `data_source = manual | synced`.
+Only admins may switch it, with a preview ("What would change?").
 
-### 6.1 Offener Standard statt Einzelanbindung
+### 6.1 An open standard instead of one connection per product
 
-Statt für jede Software eine eigene Anbindung zu bauen, bietet rooted eine
-**SCIM-2.0-Schnittstelle** an (RFC 7643/7644, offener Standard für den Austausch von
-Personen- und Gruppendaten). Damit lässt sich praktisch alles anschließen:
+Instead of building its own connection for every software product, rooted offers a
+**SCIM 2.0 interface** (RFC 7643/7644, an open standard for exchanging data about people and
+groups). With it, almost anything can be connected:
 
-| Weg | Für wen |
+| Way | For whom |
 |---|---|
-| **Direkt per SCIM** | Systeme, die SCIM bereits sprechen (z. B. viele Identitätsdienste und HR-Systeme). |
-| **Umwandlungsskript** | Systeme ohne SCIM (z. B. Atlantis vom Softwarehaus Heiner – Exportmöglichkeiten noch zu prüfen): Export → kleines Skript wandelt in SCIM um → sendet an rooted. Wir liefern ein Beispielskript mit. |
-| **Datei-Import** (CSV/JSON) | Einmalige Übernahme oder Systeme, die nur Dateien exportieren. Nutzt intern dieselbe Logik. |
+| **Directly via SCIM** | Systems that already speak SCIM (e.g. many identity services and HR systems). |
+| **Conversion script** | Systems without SCIM (e.g. Atlantis by Softwarehaus Heiner – export options still to be checked): export → a small script converts it to SCIM → sends it to rooted. We provide an example script. |
+| **File import** (CSV/JSON) | One-time import, or systems that can only export files. Uses the same logic inside. |
 
-So bleibt rooted offen, und Anpassungen an eine bestimmte Software passieren **außerhalb** der
-Anwendung – jede Einrichtung kann ihr eigenes Umwandlungsskript (auch mit KI) schreiben.
+This keeps rooted open, and adjustments for a certain software happen **outside** the
+application – every organization can write its own conversion script (also with AI).
 
-### 6.2 Was über SCIM übertragen wird
+### 6.2 What is sent through SCIM
 
-| SCIM-Feld | Bedeutung in rooted |
+| SCIM field | Meaning in rooted |
 |---|---|
-| `User` (`name.givenName`, `name.familyName`, `title`) | Person mit Vor-/Nachname und Position |
-| `externalId` | Eindeutige Kennung aus dem Quellsystem (Zuordnung beim Abgleich) |
-| `enterprise:manager` | **Wer leitet diese Person** → Baumstruktur |
-| `enterprise:department` bzw. `Group` | **Abteilung** (Realschule, Kita …) |
-| `photos` | **Foto** – wird abgerufen und in Appwrite Storage gespeichert |
-| `active` | Ausgeschiedene Personen werden ausgeblendet statt hart gelöscht |
+| `User` (`name.givenName`, `name.familyName`, `title`) | Person with first/last name and position |
+| `externalId` | Unique ID from the source system (used to match records during sync) |
+| `enterprise:manager` | **Who leads this person** → tree structure |
+| `enterprise:department` or `Group` | **Department** (secondary school, kindergarten …) |
+| `photos` | **Photo** – is fetched and saved in Appwrite Storage |
+| `active` | People who have left are hidden instead of being deleted for good |
 
-- Die Function **`scim`** (Rust) stellt die Endpunkte `/Users` und `/Groups` bereit, geschützt
-  durch einen geheimen Schlüssel pro Einrichtung (wird nur einmal angezeigt, jederzeit erneuerbar).
-- Personen ohne Leitung im Quellsystem werden an die oberste Stelle (z. B. Geschäftsführung)
-  bzw. direkt auf die Wurzel „Jesus“ gesetzt.
-- Ein **Abgleich-Protokoll** zeigt Admins, was wann übernommen oder abgelehnt wurde.
+- The Function **`scim`** (Rust) offers the endpoints `/Users` and `/Groups`, protected by a
+  secret key per organization (shown only once, can be renewed at any time).
+- People without a leader in the source system are placed under the top position (e.g. the
+  management) or directly on the root "Jesus".
+- A **sync log** shows admins what was accepted or rejected, and when.
 
-### 6.3 Was im synchronisierten Modus noch bearbeitet werden darf
+### 6.3 What can still be edited in synced mode
 
-- **Struktur, Personen, Positionen, Abteilungen**: nur über die Schnittstelle. Die Sperre gilt
-  **auf dem Server** (Appwrite-Zeilenrechte + Prüfung in der Function `aenderungen`), nicht nur in der Oberfläche.
-- **Fotos**: kommen über die Schnittstelle, können aber **zusätzlich** in rooted geändert werden –
-  sofern die Rolle das Recht „Fotos bearbeiten“ hat. Eine manuelle Foto-Änderung wird markiert und
-  vom nächsten Abgleich nicht überschrieben (einstellbar).
-- **Darstellung** (Erscheinungsbild, Reihenfolge der Abteilungen) und **Übersetzungen**:
-  bleiben bearbeitbar.
+- **Structure, people, positions, departments**: only through the interface. The lock applies
+  **on the server** (Appwrite row permissions + check in the Function `changes`), not only in the
+  user interface.
+- **Photos**: come through the interface, but can **also** be changed in rooted – if the role has
+  the permission "Edit photos". A photo changed by hand is marked and is not overwritten by the
+  next sync (can be set).
+- **Display** (appearance, sort order of departments) and **translations**: stay editable.
 
-## 7. Rechte
+## 7. Permissions
 
-Rechte werden pro **Rolle** vergeben; Admins können eigene Rollen anlegen und Häkchen setzen.
-**Jedes neue Konto bekommt automatisch die Rolle „Lesen“** – sonst nichts.
+Permissions are given per **role**; admins can create their own roles and tick boxes.
+**Every new account automatically gets the role "Read"** – nothing else.
 
-| Recht | Lesen (Standard) | Bearbeitung | Admin |
+| Permission | Read (default) | Editing | Admin |
 |---|:-:|:-:|:-:|
-| Organigramm ansehen, suchen, filtern | ✔ | ✔ | ✔ |
-| Personen/Stellen anlegen, ändern, verschieben (nur manueller Modus) | | ✔ | ✔ |
-| Abteilungen verwalten (nur manueller Modus) | | ✔ | ✔ |
-| Fotos bearbeiten (in beiden Modi) | | einstellbar | ✔ |
-| Öffentliche Links erstellen/widerrufen | | einstellbar | ✔ |
-| Nutzer einladen, Rollen vergeben | | | ✔ |
-| Datenquelle umschalten, SCIM-Schlüssel verwalten | | | ✔ |
-| Erscheinungsbild (Schriften, Farben, Logo) bearbeiten | | einstellbar | ✔ |
-| Übersetzungen bearbeiten | | einstellbar | ✔ |
-| Eigene Sprache wählen | ✔ | ✔ | ✔ |
+| View, search and filter the org chart | ✔ | ✔ | ✔ |
+| Create, change and move people/positions (manual mode only) | | ✔ | ✔ |
+| Manage departments (manual mode only) | | ✔ | ✔ |
+| Edit photos (in both modes) | | can be set | ✔ |
+| Create/revoke public links | | can be set | ✔ |
+| Invite users, give roles | | | ✔ |
+| Switch data source, manage SCIM keys | | | ✔ |
+| Edit appearance (fonts, colors, logo) | | can be set | ✔ |
+| Edit translations | | can be set | ✔ |
+| Choose own language | ✔ | ✔ | ✔ |
 
-Technisch: **Appwrite Teams** – eine Einrichtung = ein Team, jedes Recht = eine **Team-Rolle**
-(z. B. `fotos_bearbeiten`), `owner` = Admin. Einladen und Rollen vergeben übernimmt Appwrite.
-„Rollen“ wie *Bearbeitung* sind in der Oberfläche Vorlagen, die mehrere Team-Rollen setzen.
-Die Struktur wird nur über die Function `aenderungen` geschrieben, die **bei jedem Aufruf** mit
-dem Kern prüft. Erscheinungsbild und Fotos schreibt die App direkt; Appwrite prüft dabei die
-Team-Rolle über Zeilen- bzw. Dateirechte. Rechte können auf einzelne Abteilungen beschränkt
-werden (Team-Rolle `abt_<abteilung>`, z. B. Kitaleitung darf nur die Kita bearbeiten).
-Einzelheiten: [`architektur.md`](architektur.md), Abschnitt 6.
+Technically: **Appwrite Teams** – one organization = one team, every permission = one **team role**
+(e.g. `edit_photos`), `owner` = admin. Appwrite handles inviting and giving roles.
+"Roles" such as *Editing* are templates in the user interface that set several team roles.
+The structure is only written through the Function `changes`, which checks with the core **on
+every call**. The app writes appearance and photos directly; Appwrite then checks the team role
+through row or file permissions. Permissions can be limited to single departments
+(team role `dept_<department>`, e.g. the kindergarten lead may only edit the kindergarten).
+Details: [`architecture.md`](architecture.md), section 6.
 
-## 8. Öffentliches Teilen
+## 8. Public sharing
 
-- Berechtigte erstellen einen **Freigabe-Link** (`app.<domain>/teilen/<zufälliger Code>`).
-- Pro Link wird ausgewählt:
-  - **welche Abteilungen** sichtbar sind (alle oder Auswahl),
-  - **welche Felder**: Namen (voll / nur Vorname / ausblenden), Positionen/Rollen, Bilder,
-    Abteilungsnamen, unbesetzte Stellen,
-  - optional ein **Ablaufdatum**.
-- Links sind jederzeit **widerrufbar**; mehrere Links mit unterschiedlicher Auswahl sind möglich
-  (z. B. einer für die Website mit Abteilungen und Rollen, einer für Eltern mit Namen und Bildern).
-- **Datenschutz-Grundsatz**: Der Server (Function `teilen`) schickt **nur** die freigegebenen
-  Felder – ausgeblendete Daten verlassen den Server nie, auch nicht versteckt im Quelltext.
-- **Einwilligung pro Person**: Name und Bild einer Person erscheinen öffentlich nur, wenn bei ihr
-  „Öffentliche Anzeige erlaubt“ gesetzt ist (Standard: aus). Sonst erscheint die Karte nur mit
-  Position und Silhouette.
-- Optional: Einbetten auf der eigenen Website per `<iframe>`.
+- People with the permission create a **share link** (`app.<domain>/share/<random code>`).
+- For each link they choose:
+  - **which departments** are visible (all or a selection),
+  - **which fields**: names (full / first name only / hidden), positions/roles, pictures,
+    department names, vacant positions,
+  - optionally an **expiry date**.
+- Links can be **revoked** at any time; several links with different choices are possible
+  (e.g. one for the website with departments and roles, one for parents with names and pictures).
+- **Data protection principle**: the server (Function `share`) sends **only** the shared fields –
+  hidden data never leaves the server, not even hidden in the page source.
+- **Consent per person**: a person's name and picture appear in public only if "Public display
+  allowed" is set for them (default: off). Otherwise the card appears only with the position and a
+  silhouette.
+- Optional: embed it in your own website with an `<iframe>`.
 
-## 8a. Erscheinungsbild (CI) pro Einrichtung
+## 8a. Appearance (corporate design) per organization
 
-Admins (bzw. Rollen mit dem Recht „Erscheinungsbild bearbeiten“) passen unter
-**Einstellungen → Erscheinungsbild** alles an die CI ihrer Organisation an, mit Live-Vorschau:
+Admins (or roles with the permission "Edit appearance") adapt everything to their organization's
+corporate design under **Settings → Appearance**, with a live preview:
 
-| Einstellung | Beispiel |
+| Setting | Example |
 |---|---|
-| **Schrift für Überschriften** (Abteilungen, Wurzel, große Namen) | eigene Schrift der Organisation |
-| **Schrift für Namen und Texte** (Personenkarten, Positionen) | z. B. Roboto (Standard) |
-| **Farben**: Hauptfarbe, Akzentfarbe, Hintergrund, Text, Linien, Karten-Hintergrund | Hex-Werte oder Farbwähler |
-| **Abteilungsfarben** | je Abteilung eine Farbe für Rahmen und Überschrift |
-| **Logo** | erscheint in der Kopfzeile und in öffentlichen Ansichten |
+| **Font for headings** (departments, root, large names) | the organization's own font |
+| **Font for names and texts** (person cards, positions) | e.g. Roboto (default) |
+| **Colors**: main color, accent color, background, text, lines, card background | hex values or color picker |
+| **Department colors** | one color per department for its frame and heading |
+| **Logo** | appears in the header and in public views |
 
-Umsetzung:
-- Schriften werden als Datei (**WOFF2**, alternativ TTF/OTF) hochgeladen und in **Appwrite
-  Storage** abgelegt – geladen vom eigenen Server, **nie von Google Fonts o. Ä.** (Datenschutz).
-  Mitgeliefert werden einige freie Schriften (z. B. Roboto, Source Sans 3, Merriweather), damit es
-  ohne Upload gleich funktioniert.
-- Hinweis beim Upload: Die Einrichtung muss die **Lizenz für die Webnutzung** der Schrift besitzen.
-- Technisch werden die Einstellungen als **CSS-Variablen** gesetzt (z. B. `--farbe-haupt`,
-  `--schrift-ueberschrift`) – schon beim Server-Rendering, damit nichts „aufblitzt“.
-- `kern` prüft den **Kontrast** zwischen Text- und Hintergrundfarbe (Barrierefreiheit, WCAG AA)
-  und warnt, wenn Texte schlecht lesbar wären.
-- Öffentliche Links verwenden dasselbe Erscheinungsbild – passend zur Website der Einrichtung.
-- Das Erscheinungsbild bleibt auch im synchronisierten Modus frei einstellbar und funktioniert
-  offline (Schriften werden vom Service Worker zwischengespeichert).
+How it is done:
+- Fonts are uploaded as a file (**WOFF2**, or TTF/OTF) and stored in **Appwrite Storage** –
+  loaded from our own server, **never from Google Fonts or similar** (data protection).
+  Some free fonts come with rooted (e.g. Roboto, Source Sans 3, Merriweather), so it works at once
+  without an upload.
+- Note at upload: the organization must own the **license for web use** of the font.
+- Technically, the settings are set as **CSS variables** (e.g. `--color-main`,
+  `--font-heading`) – already during server rendering, so nothing "flashes".
+- `core` checks the **contrast** between text and background color (accessibility, WCAG AA)
+  and warns when texts would be hard to read.
+- Public links use the same appearance – matching the organization's website.
+- The appearance stays freely adjustable in synced mode too, and it works offline (fonts are
+  cached by the service worker).
 
-## 8b. Mehrsprachigkeit
+## 8b. Several languages
 
-Zwei Ebenen:
+Two levels:
 
-1. **Oberfläche** (Knöpfe, Menüs, Hinweise): Übersetzungsdateien je Sprache
-   (`app/sprachen/de.json`, `en.json` …). Start mit **Deutsch und Englisch**; weitere Sprachen
-   kann jede Einrichtung durch eine neue Datei ergänzen (gut mit KI übersetzbar). Ohne
-   Zusatzbibliothek, in wenigen Zeilen selbst gebaut.
-2. **Inhalte** (Positionen wie „Schulleitung“, Abteilungsnamen, Beschriftung der Wurzel):
-   Jedes dieser Felder kann pro Sprache einen eigenen Text haben, z. B.
+1. **User interface** (buttons, menus, messages): translation files per language
+   (`app/sprachen/de.json`, `en.json` … in the original plan). Start with **German and English**;
+   every organization can add more languages with a new file (easy to translate with AI). Built
+   by ourselves in a few lines, without an extra library.
+2. **Content** (positions such as "Head of school", department names, the label of the root):
+   each of these fields can have its own text per language, e.g.
    `{ "de": "Schulleitung", "en": "Head of School", "uk": "Директор школи" }`.
 
-Regeln:
-- Die Einrichtung legt fest, **welche Sprachen** aktiv sind und welche die **Standardsprache** ist.
-- Angezeigt wird die **Sprache des Nutzers** (in seinem Profil gespeichert, beim ersten Mal aus
-  dem Browser übernommen). Fehlt eine Übersetzung, erscheint die Standardsprache der Einrichtung.
-- Personennamen werden nie übersetzt.
-- Die Suche findet Begriffe in allen aktiven Sprachen.
-- Öffentliche Links zeigen die Sprache des Betrachters (Browser) mit Umschalter; die verfügbaren
-  Sprachen lassen sich pro Link einschränken.
-- Im synchronisierten Modus kommt der Text der Standardsprache aus der Schnittstelle;
-  **Übersetzungen dürfen zusätzlich in rooted gepflegt werden** (Recht „Übersetzungen bearbeiten“),
-  denn HR-Systeme liefern meist nur eine Sprache. *(Annahme – bitte bestätigen)*
-- Ein Übersichtsbildschirm „Fehlende Übersetzungen“ hilft beim Nachpflegen.
+Rules:
+- The organization decides **which languages** are active and which is the **default language**.
+- The app shows the **user's language** (saved in their profile, taken from the browser the first
+  time). If a translation is missing, the organization's default language appears.
+- Names of people are never translated.
+- Search finds words in all active languages.
+- Public links show the viewer's language (from the browser) with a switch; the available
+  languages can be limited per link.
+- In synced mode, the text in the default language comes from the interface;
+  **translations may also be maintained in rooted** (permission "Edit translations"),
+  because HR systems usually deliver only one language. *(Assumption – please confirm)*
+- An overview screen "Missing translations" helps to fill in the gaps.
 
-## 9. Datenmodell (Appwrite TablesDB)
+## 9. Data model (Appwrite TablesDB)
 
-| Tabelle | Wichtige Felder |
+| Table | Important fields |
 |---|---|
-| `einrichtungen` (Zeilen-ID = Team-ID) | name, datenquelle (manuell/synchronisiert), fotos_manuell_ueberschreibbar, sprachen, standardsprache, wurzel_beschriftung (je Sprache, Standard „Jesus“) |
-| `erscheinungsbild` (Zeilen-ID = Team-ID) | schrift_ueberschrift (Datei-ID), schrift_text (Datei-ID), logo (Datei-ID), farbe_haupt, _akzent, _hintergrund, _text, _linien, _karte |
-| `abteilungen` | einrichtung, name (je Sprache), farbe, reihenfolge, externe_id |
-| `stellen` (Karten im Baum) | einrichtung, titel (je Sprache), **geleitet_von** (Stelle darunter oder Wurzel), abteilung, standort, sortierung, quelle, externe_id |
-| `personen` | vorname, nachname, foto (Datei-ID), foto_manuell, e-mail (optional), externe_id, aktiv, oeffentlich_erlaubt |
-| `besetzungen` | stelle, person, anteil (optional) |
-| `freigaben` | einrichtung, code (nur als Hash gespeichert), abteilungen, felder, ablauf, widerrufen |
-| `aenderungen` | Protokoll aller Änderungen (wer, wann, was, Quelle, Gerät, übernommen/abgelehnt mit Grund) |
+| `organizations` (row ID = team ID) | name, data_source (manual/synced), photos_manual_override, languages, default_language, root label (per language, default "Jesus") |
+| `appearance` (row ID = team ID) | heading font (file ID), body font (file ID), logo (file ID), colors: main, accent, background, text, lines, card |
+| `departments` | organization, name (per language), color, sort_order, external_id |
+| `positions` (cards in the tree) | organization, title (per language), **led_by** (the position below, or the root), department, location, sort_order, source, external_id |
+| `people` | first_name, last_name, photo (file ID), photo_manual, email (optional), external_id, active, public_allowed |
+| `assignments` | position, person, percentage (optional) |
+| `shares` | organization, code (stored only as a hash), departments, fields, expires_at, revoked |
+| `change_log` | log of all changes (who, when, what, source, device, accepted/rejected with reason) |
 
-Rollen und Rechte stehen **nicht** in einer Tabelle, sondern sind Team-Rollen in Appwrite.
-Die vollständige Definition steht in `appwrite.config.json`.
+Roles and permissions are **not** stored in a table; they are team roles in Appwrite.
+The full definition is in `appwrite.config.json`.
 
-Die Wurzel „Jesus“ ist **kein** Datensatz, der gelöscht werden könnte, sondern fest im `kern`
-verankert. Mehrere Einrichtungen (z. B. Träger mit Schule und Kita an verschiedenen Orten) sind
-über Appwrite Teams möglich; der Normalfall ist **eine Einrichtung mit mehreren Abteilungen**.
+The root "Jesus" is **not** a record that could be deleted; it is fixed in `core`. Several
+organizations (e.g. a provider with a school and a kindergarten in different places) are possible
+through Appwrite Teams; the normal case is **one organization with several departments**.
 
-Datenbank-Änderungen nur über `appwrite.config.json` (Format der Appwrite-CLI), zuerst im
-Test-Projekt übertragen; Datenumbauten zusätzlich als nummeriertes Skript in `appwrite/migrationen/`.
+Database changes only through `appwrite.config.json` (format of the Appwrite CLI), pushed to the
+test project first; data rebuilds also as a numbered script in `appwrite/migrations/`.
 
-## 10. Projektaufbau (ein Repository)
+## 10. Project layout (one repository)
 
 ```
 rooted/
-├─ kern/                    Rust: Fachregeln (→ WebAssembly + Functions)   [vorhanden]
-├─ appwrite.config.json     Datenbank und Speicher (Appwrite-CLI)          [vorhanden]
-├─ scripts/                 Testdaten und Prüfungen                       [vorhanden]
-├─ docs/                    Plan, Architektur, Roadmap, Entstehung         [vorhanden]
-├─ .github/workflows/       automatische Prüfung bei jedem Push           [vorhanden]
-├─ funktionen/              Rust-Functions: aenderungen, teilen, scim …   [Roadmap Phase 3+]
-├─ app/                     Next.js: die eigentliche Anwendung            [Roadmap Phase 4]
-├─ website/                 Astro: Vorstellung + Dokumentation            [Roadmap Phase 10]
-└─ beispiele/umwandlung/    Beispielskript: Export → SCIM                 [Roadmap Phase 9]
+├─ core/                    Rust: business rules (→ WebAssembly + Functions)  [exists]
+├─ appwrite.config.json     Database and storage (Appwrite CLI)               [exists]
+├─ scripts/                 Test data and checks                              [exists]
+├─ docs/                    Plan, architecture, roadmap, history              [exists]
+├─ .github/workflows/       Automatic check on every push                     [exists]
+├─ functions/               Rust Functions: changes, share, scim …            [roadmap phase 3+]
+├─ app/                     Next.js: the actual application                   [roadmap phase 4]
+├─ website/                 Astro: introduction + documentation               [roadmap phase 10]
+└─ examples/conversion/     Example script: export → SCIM                     [roadmap phase 9]
 ```
 
-Ordner entstehen erst, wenn es Inhalt für sie gibt – keine leeren Platzhalter.
+Folders are only created when there is content for them – no empty placeholders.
 
-## 11. Test- und Live-Daten, Datenschutz, Sicherheit
+## 11. Test and live data, data protection, security
 
-**Test/Live**
-- Zwei getrennte **Appwrite-Projekte**: `rooted-test` und `rooted-live`. Live-Zugangsdaten
-  existieren nur auf dem Server.
-- Steuerung nur über Umgebungsvariablen. **Ohne `UMGEBUNG=live` verweigert die App jede
-  Projekt-ID, die nicht auf `-test` endet** → Standard ist immer Test.
-- `scripts/testdaten_erzeugen`: erfundene „Evangelische Musterschule Beispielstadt“ mit
-  Abteilungen Grundschule, Realschule, Kita, Verwaltung, ca. 60 erfundenen Personen,
-  Platzhalter-Bildern und unbesetzten Stellen; dazu ein erfundener SCIM-Datensatz und eine
-  erfundene CSV zum Testen des synchronisierten Modus.
+**Test/live**
+- Two separate **Appwrite projects**: `rooted-test` and `rooted-live`. Live credentials exist only
+  on the server.
+- Controlled only through environment variables. **Without `ROOTED_ENVIRONMENT=live`, the app
+  refuses every project ID that does not end in `-test`** → the default is always test.
+- `scripts/create-test-data.ts`: the made-up "Evangelische Musterschule Beispielstadt" with the
+  departments primary school, secondary school, kindergarten and administration, about 60
+  made-up people, placeholder pictures and vacant positions; plus a made-up SCIM data set and a
+  made-up CSV to test synced mode.
 
-**Datenschutz**
-- Appwrite **selbst gehostet** (empfohlen) oder Appwrite Cloud mit Region **Frankfurt** und
-  Auftragsverarbeitungsvertrag – keine Daten in die USA. Wird in der README erklärt.
-- Keine externen Nachladungen: Schriften (z. B. Roboto, Apache-2.0) und Symbole liegen im Projekt.
-- Offline-Daten liegen im Browser → nur dienstliche Geräte; beim Abmelden werden lokale Daten
-  gelöscht.
-- Fotos nur mit Einwilligung; öffentliche Anzeige nur mit gesonderter Einwilligung (Abschnitt 8).
+**Data protection**
+- Appwrite **self-hosted** (recommended) or Appwrite Cloud in the **Frankfurt** region with a
+  data processing agreement – no data goes to the USA. This is explained in the README.
+- Nothing is loaded from outside: fonts (e.g. Roboto, Apache-2.0) and icons are in the project.
+- Offline data is stored in the browser → work devices only; signing out deletes the local data.
+- Photos only with consent; public display only with a separate consent (section 8).
 
-**Sicherheit**
-- Rechte bei **jedem** Aufruf auf dem Server prüfen: Struktur nur über die Function (Kern prüft),
-  alles andere über Appwrite-Zeilen- und Dateirechte. Keine Tabellenrechte für Nutzer.
-- SCIM-Schlüssel und Freigabe-Codes nur als Hash speichern, lange Zufallswerte.
-- Eingaben begrenzen (Längen, Bildgröße 5 MB, nur JPEG/PNG/WebP), Ausgaben maskieren (React
-  standardmäßig, kein `dangerouslySetInnerHTML`), Schutz gegen fremde Formulare (CSRF).
-- Begrenzung der Aufrufe (Rate-Limit) für SCIM und öffentliche Links: eingebaute
-  Missbrauchsgrenzen von Appwrite (Cloud zusätzlich Firewall-Regeln), kein eigener Zähler.
-- Sicherheitsdurchgang (Agent *sicherheits-pruefer* bzw. Auftrag C) nach jeder Phase.
+**Security**
+- Check permissions on the server for **every** call: structure only through the Function (the
+  core checks), everything else through Appwrite row and file permissions. No table permissions
+  for users.
+- Store SCIM keys and share codes only as a hash; use long random values.
+- Limit input (lengths, image size 5 MB, only JPEG/PNG/WebP), escape output (React does it by
+  default, no `dangerouslySetInnerHTML`), protect against forms from other sites (CSRF).
+- Limit the number of calls (rate limit) for SCIM and public links: Appwrite's built-in abuse
+  limits (Appwrite Cloud also has firewall rules), no own counter.
+- Security review (agent *sicherheits-pruefer*, or task C of the security recommendation) after
+  every phase.
 
-## 12. Umsetzung in kleinen, ausprobierbaren Schritten
+## 12. Building it in small steps that can be tried out
 
-Die Phasen mit Stand und nächsten Schritten stehen in [`roadmap.md`](roadmap.md).
+The phases, with their state and the next steps, are in [`roadmap.md`](roadmap.md).
 
-### 12.1 Voraussichtlich nötige Bibliotheken (zur Zustimmung, noch nicht eingebaut)
+### 12.1 Libraries that will probably be needed (for approval, not added yet)
 
-| Bibliothek | Wofür | Lizenz |
+| Library | What for | License |
 |---|---|---|
 | astro | Website | MIT |
 | next, react, react-dom | App | MIT |
-| appwrite (Web-SDK), node-appwrite (Server-SDK für SSR, läuft auch unter Bun) | Verbindung zu Appwrite | BSD-3-Clause |
-| appwrite-cli (Werkzeug, nicht in der App) | `appwrite.config.json` ins Projekt übertragen | BSD-3-Clause |
-| openruntimes, appwrite (Rust) | Rust-Functions: Laufzeit und offizielles SDK | BSD-3-Clause |
-| serde, serde_json (Rust) | Daten lesen/schreiben | MIT/Apache-2.0 |
-| wasm-bindgen (Rust) | Rust im Browser | MIT/Apache-2.0 |
-| reqwest (Rust) | Fotos aus SCIM abrufen (nur falls das Appwrite-SDK nicht reicht) | MIT/Apache-2.0 |
-| csv (Rust) | CSV-Import | MIT/Unlicense |
-| sha2, rand (Rust) | Schlüssel/Codes erzeugen und hashen (Krypto nie selbst bauen) | MIT/Apache-2.0 |
+| appwrite (web SDK), node-appwrite (server SDK for SSR, also runs on Bun) | Connection to Appwrite | BSD-3-Clause |
+| appwrite-cli (tool, not part of the app) | Push `appwrite.config.json` into the project | BSD-3-Clause |
+| openruntimes, appwrite (Rust) | Rust Functions: runtime and official SDK | BSD-3-Clause |
+| serde, serde_json (Rust) | Read/write data | MIT/Apache-2.0 |
+| wasm-bindgen (Rust) | Rust in the browser | MIT/Apache-2.0 |
+| reqwest (Rust) | Fetch photos from SCIM (only if the Appwrite SDK is not enough) | MIT/Apache-2.0 |
+| csv (Rust) | CSV import | MIT/Unlicense |
+| sha2, rand (Rust) | Create and hash keys/codes (never build cryptography yourself) | MIT/Apache-2.0 |
 
-Bewusst **ohne** Zusatzbibliothek: IndexedDB-Zugriff, Service Worker, Baum-Layout, Suche und
-SCIM-Verarbeitung (das Format ist einfaches JSON). Alle Lizenzen sind mit der EUPL 1.2 vereinbar.
-Jede Bibliothek wird vor dem Einbau einzeln vorgeschlagen.
+On purpose **without** an extra library: IndexedDB access, service worker, tree layout, search and
+SCIM processing (the format is simple JSON). All licenses are compatible with the EUPL 1.2.
+Every library is proposed on its own before it is added.
 
-## 13. Verbleibende Fragen
+## 13. Remaining questions
 
-1. **Appwrite selbst hosten oder Appwrite Cloud (Frankfurt)?** Beides funktioniert mit demselben
-   Code (nur andere Adresse in der `.env`). Empfehlung: selbst hosten.
-2. **Atlantis**: Welche Exportmöglichkeiten (Datei, Schnittstelle) habt ihr dort? Danach richtet
-   sich das Beispiel-Umwandlungsskript. Ein erfundener Beispiel-Export genügt (keine echten Daten!).
-3. **Übersetzungen im synchronisierten Modus** zusätzlich in rooted pflegbar (Abschnitt 8b)?
-4. **Startsprachen**: Deutsch und Englisch – weitere von Anfang an (z. B. Ukrainisch, Arabisch)?
-   Arabisch würde zusätzlich Schreibrichtung rechts-nach-links erfordern.
+1. **Host Appwrite yourself or use Appwrite Cloud (Frankfurt)?** Both work with the same code
+   (only a different address in `.env`). Recommendation: host it yourself.
+2. **Atlantis**: Which export options (file, interface) do you have there? The example conversion
+   script depends on this. A made-up example export is enough (no real data!).
+3. **Translations in synced mode**: may they also be maintained in rooted (section 8b)?
+4. **Starting languages**: German and English – more from the start (e.g. Ukrainian, Arabic)?
+   Arabic would also need right-to-left writing.

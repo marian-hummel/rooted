@@ -1,9 +1,11 @@
-# Entstehung von „rooted“
+# How rooted was made (history)
 
-Dieses Dokument hält Anforderungen, Prompts und Entscheidungen fest, damit andere Einrichtungen
-das Projekt mit KI nachbauen oder anpassen können. Lizenz: EUPL 1.2
+This document records the requirements, prompts and decisions, so that other organizations can
+rebuild or adapt the project with AI. License: EUPL 1.2
 
-## 14.12.2026 – Ausgangsauftrag (Prompt, sinngemäß vollständig)
+The client's prompts are quoted in the German original and followed by an English translation.
+
+## 14 Dec 2026 – Starting task (prompt, complete in meaning)
 
 > Ich will eine Organigramm-Software für christliche Organisationen erstellen. Dabei soll das
 > System verfolgt werden, dass der Leiter unter dem Mitarbeiter steht, also das Organigramm soll
@@ -18,26 +20,38 @@ das Projekt mit KI nachbauen oder anpassen können. Lizenz: EUPL 1.2
 > umschaltbare Integration einer HR-Software wäre toll: entweder alles manuell oder alles von
 > außen eingespeist. Erstelle einen Plan zur Umsetzung und überlege dir einen guten Namen.
 
-Beigefügt: Gestaltungsvorlage für eine Personenkarte → `docs/vorlagen/personenkarte.png`
-(Platzhalter, keine echten Personendaten).
+English: "I want to build org chart software for Christian organizations. It should follow the
+idea that the leader stands below the staff member, so the org chart should be built like a tree,
+with a root called Jesus and things standing above it. It should be very easy to add new staff,
+set roles, and search and filter staff. It should load really fast, ideally with SSR, and run only
+on the web (no desktop or mobile app). To present it there should be a website made with Astro,
+with documentation and a login to the actual app, which is programmed with Next.js. As BaaS
+(backend as a service), an Appwrite instance. Everything else that is backend should be programmed
+in Rust – as Appwrite Functions, but also locally. A local-first approach is important: create and
+edit without internet, sync later, using Appwrite features. A switchable integration of HR software
+would be great: either everything manual or everything fed in from outside. Make a plan for
+building it and think of a good name."
 
-## 14.12.2026 – Antworten des Auftraggebers auf die Rückfragen
+Attached: design template for a person card → `docs/templates/personenkarte.png`
+(placeholder, no real personal data).
 
-1. HR-Anbindung: z. B. Atlantis (Softwarehaus Heiner), aber so offen, dass praktisch alles
-   angeschlossen werden kann – standardisiert, etwa über **SCIM**; andere Systeme werden vorher
-   in das passende Format gebracht.
-2. Betrieb auf **Appwrite**.
-3. Abweichung vom Technik-Standard der CLAUDE.md **ausdrücklich gewünscht**; CLAUDE.md darf
-   entsprechend geändert und begründet werden, auch die Nutzung von Appwrite als Backend.
-4. **Jesus als Wurzel ist immer da.**
-5. Es gibt **Abteilungen/Gruppen** (Realschule, Kita, Verwaltung …); schön darstellen, wer wem
-   zugehört und wer wen leitet.
-6. **Fotos** dürfen synchronisiert werden, zusätzliches Bearbeiten ist per Recht einstellbar.
-   **Standardrecht: nur lesen.**
-7. **Öffentlich teilen** mit Auswahl, was angezeigt wird (Abteilungen, Namen, Rollen, Bilder …).
+## 14 Dec 2026 – The client's answers to the follow-up questions
+
+1. HR connection: e.g. Atlantis (Softwarehaus Heiner), but so open that practically anything can
+   be connected – standardized, for example through **SCIM**; other systems are converted into the
+   right format first.
+2. Runs on **Appwrite**.
+3. An exception from the technology standard in CLAUDE.md is **explicitly wanted**; CLAUDE.md may
+   be changed and the reasons written down, including the use of Appwrite as the backend.
+4. **Jesus as the root is always there.**
+5. There are **departments/groups** (secondary school, kindergarten, administration …); show
+   nicely who belongs to whom and who leads whom.
+6. **Photos** may be synced; editing them in addition can be allowed by permission.
+   **Default permission: read only.**
+7. **Share publicly**, with a choice of what is shown (departments, names, roles, pictures …).
 8. Name: **rooted**.
 
-Nachtrag desselben Tages:
+Addition on the same day:
 
 > Man soll organisationsspezifisch festlegen können, welche Schriftart für die großen Namen
 > wie Abteilungen etc. und für die Namen benutzt wird, genauso die Farben, damit es ganz
@@ -45,96 +59,132 @@ Nachtrag desselben Tages:
 > Mehrsprachigkeit einstellen können, sodass Titel usw. in verschiedenen Sprachen verfügbar
 > sind, je nachdem, was der Nutzer als Standard hat.
 
-## Ergebnis
+English: "Each organization should be able to decide which font is used for the large names such
+as departments etc. and for the names, and the same for the colors, so that it can be adapted very
+easily to the corporate design of every organization. It should also be possible to set up several
+languages, so that titles etc. are available in different languages, depending on what the user
+has as their default."
 
-- Umsetzungsplan: `docs/umsetzungsplan.md` (Version 2)
-- Technik-Abweichung mit Begründung in `CLAUDE.md` eingetragen.
+## Result
 
-## Entscheidungen
+- Implementation plan: `docs/implementation-plan.md` (version 2)
+- The technology exception, with reasons, was added to `CLAUDE.md`.
 
-| Thema | Entscheidung | Begründung |
+## Decisions
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Name | **rooted** | Wunsch des Auftraggebers; Kol 2,7 „rooted and built up in him“. |
-| Technik | Astro, Next.js, Appwrite, Rust | Ausdrücklich freigegeben. Vorteile: Anmeldung, Rechte, Dateien, Realtime fertig in Appwrite; SSR + Offline mit Next.js; gleiche Regeln in Browser und Server durch Rust. |
-| Rust zweimal | Ein Modul `kern` → WebAssembly (Browser) + Appwrite-Functions | Offline und Server prüfen identisch. |
-| Offline-Abgleich | Eigene Änderungs-Warteschlange + Function `sync`, „spätere Änderung gewinnt“ pro Feld, Kreis-Schutz | Appwrite hat keinen fertigen Offline-Abgleich fürs Web; einfache eigene Lösung ist verständlicher als ein CRDT-Framework. |
-| HR-Anbindung | **SCIM 2.0** als Eingangsschnittstelle + CSV/JSON-Import + Beispiel-Umwandlungsskript | Offener Standard statt Einzelanbindungen; Anpassung an eine konkrete Software liegt außerhalb der App. |
-| Baumstruktur aus HR | SCIM-Feld `manager` → Leitung, `department`/Gruppen → Abteilung | Im SCIM-Standard (Enterprise-Erweiterung) bereits vorgesehen. |
-| Sperre im Sync-Modus | Server-seitig; Fotos, Darstellung und Übersetzungen bleiben per Recht bearbeitbar | Sperre darf nicht nur in der Oberfläche liegen. |
-| Rechte | Rollen mit einzelnen Rechten, neue Konten automatisch „Lesen“ | Wunsch des Auftraggebers; sicherer Standard. |
-| Öffentliches Teilen | Widerrufbare Links mit Feld- und Abteilungsauswahl; Server filtert; Einwilligung pro Person | Ausgeblendete Daten dürfen den Server nie verlassen (Datenschutz). |
-| Wurzel | Fest im `kern`, kein löschbarer Datensatz | „Jesus als Wurzel soll immer da sein.“ |
-| CI | Schriften als Upload in Appwrite Storage, Farben/Logo, CSS-Variablen, Kontrastprüfung | Keine externen Schriftdienste (Datenschutz); einfach ohne Programmierung anpassbar. |
-| Mehrsprachigkeit | Oberfläche über JSON-Dateien je Sprache; Inhalte als Text je Sprache; Nutzersprache im Profil mit Rückfall auf Standardsprache | Ohne Zusatzbibliothek, leicht um weitere Sprachen erweiterbar. |
+| Name | **rooted** | The client's wish; Colossians 2:7 "rooted and built up in him". |
+| Technology | Astro, Next.js, Appwrite, Rust | Explicitly approved. Benefits: sign-in, permissions, files, Realtime ready in Appwrite; SSR + offline with Next.js; the same rules in browser and server thanks to Rust. |
+| Rust twice | One module `core` → WebAssembly (browser) + Appwrite Functions | Offline and server check in exactly the same way. |
+| Offline sync | Own queue of changes + Function `sync`, "the later change wins" per field, protection against cycles | Appwrite has no ready-made offline sync for the web; a simple own solution is easier to understand than a CRDT framework. |
+| HR connection | **SCIM 2.0** as the input interface + CSV/JSON import + an example conversion script | An open standard instead of single connections; adapting to a specific software happens outside the app. |
+| Tree structure from HR | SCIM field `manager` → leader, `department`/groups → department | Already part of the SCIM standard (enterprise extension). |
+| Lock in sync mode | On the server; photos, display and translations stay editable by permission | The lock must not exist only in the user interface. |
+| Permissions | Roles with single permissions, new accounts automatically "Read" | The client's wish; a safe default. |
+| Public sharing | Revocable links with a choice of fields and departments; the server filters; consent per person | Hidden data must never leave the server (data protection). |
+| Root | Fixed in `core`, not a record that can be deleted | „Jesus als Wurzel soll immer da sein.“ (English: "Jesus as the root should always be there.") |
+| Corporate design | Fonts uploaded to Appwrite Storage, colors/logo, CSS variables, contrast check | No external font services (data protection); easy to adapt without programming. |
+| Several languages | User interface through one JSON file per language; content as text per language; user language in the profile, falling back to the default language | No extra library, easy to add more languages. |
 
-## Annahmen (bitte widersprechen, falls falsch)
+## Assumptions (please say so if they are wrong)
 
-- Normalfall: **eine Einrichtung mit mehreren Abteilungen**; mehrere Einrichtungen sind über
-  Appwrite Teams möglich.
-- Appwrite wird bevorzugt **selbst gehostet**; Appwrite Cloud (Frankfurt) ist ohne Codeänderung möglich.
-- Öffentliche Anzeige von Name und Foto nur mit gesonderter Einwilligung der Person (Standard: aus).
-- Übersetzungen dürfen auch im synchronisierten Modus in rooted gepflegt werden.
-- Startsprachen der Oberfläche: Deutsch und Englisch.
+- Normal case: **one organization with several departments**; several organizations are possible
+  through Appwrite Teams.
+- Appwrite is preferably **self-hosted**; Appwrite Cloud (Frankfurt) works without changing code.
+- Name and photo are shown in public only with the person's separate consent (default: off).
+- Translations may be maintained in rooted also in synced mode.
+- Starting languages of the user interface: German and English.
 
-## 14.12.2026 – Baubeginn (Prompt: „Fange an zu bauen. Nutze das Appwrite online MCP …
-## Arbeite ganz gründlich“; danach „arbeite immer weiter, ohne Rückfragen“ und „erstelle auch gleich Tests für Sicherheit und mehr“)
+## 14 Dec 2026 – Start of building
 
-Umgesetzt: Phase 1 (Rust-Kern) und Vorarbeiten für Phase 2 (Schema, Testdaten).
+Prompts:
 
-| Thema | Entscheidung | Begründung |
+> Fange an zu bauen. Nutze das Appwrite online MCP … Arbeite ganz gründlich
+
+English: "Start building. Use the Appwrite online MCP … Work very thoroughly"
+
+Afterwards:
+
+> arbeite immer weiter, ohne Rückfragen
+
+English: "keep working, without asking questions"
+
+> erstelle auch gleich Tests für Sicherheit und mehr
+
+English: "also create tests for security and more right away"
+
+Done: phase 1 (Rust core) and groundwork for phase 2 (schema, test data).
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Kennungen | Nur `a-z A-Z 0-9 . - _`, 1–36 Zeichen, erstes Zeichen Buchstabe/Ziffer | Gleiche Form wie Appwrite-Kennungen; schließt Steuer-, Leer- und Täuschungszeichen aus. |
-| „jesus“ | In jeder Groß-/Kleinschreibung für die Wurzel reserviert | Keine Stelle darf mit der Wurzel verwechselt werden. |
-| Kreisprüfung | Linear (jede Stelle einmal besucht) | Quadratischer Aufwand wäre mit absichtlich riesigen Eingaben ausnutzbar. |
-| Entfernen einer Stelle | Unterstellte rücken zur Leitung der entfernten Stelle auf | Es entstehen nie „Waisen“. |
-| Schnittstelle (SCIM) | Darf nur im synchronisierten Modus schreiben, nur Struktur und Fotos | Kleinste nötige Rechte. |
-| Mehrsprachige Felder | JSON-Text in einer Spalte (`…_i18n`) | Appwrite-Tabellen ohne Extra-Tabelle je Sprache; einfach zu erweitern. |
-| Testdaten-Skript | JavaScript ohne Bibliothek (heute mit Bun, siehe unten), Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
-| Tests | Zusicherungen für *alle* Kombinationen statt Einzelbeispiele; Gegenprobe durch absichtlich eingebaute Fehler | Zeigt, dass die Tests wirklich Fehler finden. |
-| Bibliotheken | serde 1.0.228, serde_json 1.0.154 | Freigabe wurde mit der Baufreigabe angenommen (Annahme); neueste Versionen <14 Tage alt, daher ältere. |
+| IDs | Only `a-z A-Z 0-9 . - _`, 1–36 characters, first character a letter or digit | The same form as Appwrite IDs; rules out control characters, spaces and look-alike characters. |
+| "jesus" | Reserved for the root, in any upper/lower case | No position may be confused with the root. |
+| Cycle check | Linear (every position is visited once) | Quadratic effort could be abused with huge inputs on purpose. |
+| Removing a position | The people below move up to the leader of the removed position | There are never any "orphans". |
+| Interface (SCIM) | May only write in synced mode, and only structure and photos | Smallest permissions needed. |
+| Fields in several languages | JSON text in one column (`…_i18n`) | Appwrite tables without an extra table per language; easy to extend. |
+| Test data script | JavaScript without a library (today TypeScript with Bun, see below), the result is always the same | Tests that are easy to follow, no extra dependency. |
+| Tests | Assertions for *all* combinations instead of single examples; counter-check with bugs built in on purpose | Shows that the tests really find bugs. |
+| Libraries | serde 1.0.228, serde_json 1.0.154 | Approval was assumed together with the approval to build (assumption); the newest versions were less than 14 days old, so older ones were used. |
 
-Erkenntnis aus der Arbeit: Das Appwrite-MCP kann Tabellen, Funktionen und Speicher in einem
-bestehenden Projekt verwalten, aber **kein neues Projekt anlegen**. Im Konto der Auftraggeberin
-gab es nur ein fremdes Projekt („Beloved“), das bewusst nicht angefasst wurde (Trennung von
-Test- und Live-Daten).
+Learned while working: the Appwrite MCP can manage tables, Functions and storage in an existing
+project, but it **cannot create a new project**. The client's account had only one other project
+("Beloved"), which was on purpose not touched (separation of test and live data).
 
-## Erste Anwendung und Veröffentlichung auf Appwrite (14.12.2026)
+## First application and publication on Appwrite (14 Dec 2026)
 
-| Entscheidung | Wahl | Begründung |
+| Decision | Choice | Reason |
 |---|---|---|
-| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. **Am 14.12.2026 durch TypeScript ersetzt** (siehe Abschnitt „Umstellung auf TypeScript“). |
-| Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
-| Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
-| Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig ist `main` (seit 14.12.2026). Andere Zweige erzeugen nur Vorschau-Deployments. |
-| Baum | Reines CSS (verschachtelte Listen), Blattgruppen ab 5 Personen im Rahmen | Kein Skript nötig, sehr schnelles Laden; breite Ebenen bleiben lesbar. |
-| Analytik der Site | Abgeschaltet | Keine Statistik-Dienste (Datenschutz-Regel). |
+| Language of the app | JavaScript (not TypeScript), REST with `fetch` instead of `node-appwrite` | Fewer libraries and build steps; the Rust core covers the strict rules. **Replaced by TypeScript on 14 Dec 2026** (see section "Switch to TypeScript"). |
+| How the site reaches Appwrite | A short-lived key that Appwrite Sites sends with every request in the header `x-appwrite-key` (read scopes only) | No permanent secret in the project or in variables. |
+| Environment | The project "rooted" counts as the **test environment** (it holds only made-up data); the default is always `ROOTED_ENVIRONMENT=test` | Rule "without explicit live configuration, always the test database". Real data belongs in a separate project. |
+| Automatic deploy | Appwrite Site with GitHub connection, root folder `app` (then `anwendung`), framework Next.js (SSR) | Every push starts a deployment. The production branch is `main` (since 14 Dec 2026). Other branches only create preview deployments. |
+| Tree | Pure CSS (nested lists), leaf groups of 5 or more people in a frame | No script needed, very fast loading; wide levels stay readable. |
+| Site analytics | Turned off | No statistics services (data protection rule). |
 
-Lehre aus dem ersten fehlgeschlagenen Deployment: Eine Appwrite-Site, die ohne Angabe von
-Framework und Unterordner angelegt wird, baut im Repository-Stamm (Framework „other“, statisch) und
-findet kein `package.json`. Nötig sind Framework **Next.js**, Adapter **SSR**, Root-Verzeichnis
-**`anwendung`** und lesende Scopes (`databases.read`, `tables.read`, `rows.read`).
+Lesson from the first failed deployment: an Appwrite Site that is created without a framework and
+a subfolder builds in the repository root (framework "other", static) and finds no
+`package.json`. It needs framework **Next.js**, adapter **SSR**, root folder **`app`** (then
+`anwendung`) and read scopes (`databases.read`, `tables.read`, `rows.read`).
 
-## Redesign der Arbeitsfläche (14.12.2026)
-Prompt (sinngemäß): „Kein Header, nur der Canvas. Oben Mitte eine magische Suchleiste mit Glow, die auch
-filtert und Treffer markiert. Legende unten rechts, ausblendbar. Oben rechts Einstellungen (Schrift, Logo,
-Farben, verfügbare Sprachen; Anzeigesprache automatisch aus dem Browser). Unten links Bearbeiten, wenn man
-das Recht hat, dynamisch gelöst. Modern, smooth, intuitiv.“ Davor: Symbole, Markierungen (neu/hört auf/gesucht),
-Aufgaben je Stelle, Zoom wie Figma, Ein-/Ausklappen, FES-Dummy-Daten.
+## Redesign of the workspace (14 Dec 2026)
 
-Entscheidungen:
-- **Canvas per CSS-Transform direkt am Element** (kein React-Neuzeichnen beim Ziehen/Zoomen), weicher Flug
-  zu Karten per kurzer CSS-Animation. Detailgrad je Zoomstufe.
-- **Sprache automatisch aus dem Browser**, Umschalter entfällt (war langsam und ist nicht gewünscht).
-  Server schickt reduzierte Rohdaten, Baum entsteht im Browser (`reduziere()`, `baueBaum`).
-- **Suche als reine Funktion** (`lib/suche.js`), getestet; Umlaute (ä/ae) werden beide gefunden.
-- **Einstellungen nur auf dem Gerät** (localStorage, streng validiert: Hex-Farben, bekannte Schrift-Schlüssel,
-  Logo nur als geprüfte Bild-Datenadresse ≤ 300 KB). Org-weit speichern folgt mit der Anmeldung (Phase 6a).
-- **Bearbeiten als Entwurf** (`lib/bearbeiten.js`, unveränderliche Funktionen), weil Speichern Rechteprüfung auf
-  dem Server braucht (Appwrite-Function + Rust-Kern). Sichtbar nur mit `ROOTED_BEARBEITEN_VORSCHAU=ja` (Test).
-- **Profilbilder erzeugt** statt Unsplash: keine fremden Server, keine Bildrechte, keine echten Personen.
-- Kennungen je Tabelle sind projektweit eindeutig, daher tragen die FES-Daten die Vorsilbe `fes_`.
+Prompt (in meaning):
 
-## 14.12.2026 – Umbau auf Appwrite-Funktionen (Prompt, wörtlich)
+> „Kein Header, nur der Canvas. Oben Mitte eine magische Suchleiste mit Glow, die auch
+> filtert und Treffer markiert. Legende unten rechts, ausblendbar. Oben rechts Einstellungen (Schrift, Logo,
+> Farben, verfügbare Sprachen; Anzeigesprache automatisch aus dem Browser). Unten links Bearbeiten, wenn man
+> das Recht hat, dynamisch gelöst. Modern, smooth, intuitiv.“
+
+English: "No header, only the canvas. Top center a magic search bar with a glow that also filters
+and highlights matches. Legend bottom right, can be hidden. Top right settings (font, logo, colors,
+available languages; display language automatically from the browser). Bottom left editing, if you
+have the permission, solved dynamically. Modern, smooth, intuitive."
+
+Before that: symbols, markers (new / leaving / wanted), tasks per position, zoom like Figma,
+folding in and out, FES dummy data.
+
+Decisions:
+- **Canvas moved by a CSS transform directly on the element** (React does not redraw while
+  dragging/zooming), a smooth flight to cards with a short CSS animation. Level of detail per zoom
+  level.
+- **Language automatically from the browser**, the language switch was removed (it was slow and is
+  not wanted). The server sends reduced raw data; the tree is built in the browser (`reduce()`,
+  `buildTree`).
+- **Search as a pure function** (`lib/search.ts`), tested; both spellings of
+  umlauts (ä/ae) are found.
+- **Settings only on the device** (localStorage, strictly validated: hex colors, known font keys,
+  logo only as a checked image data URL ≤ 300 KB). Saving for the whole organization follows with
+  sign-in (phase 6a).
+- **Editing as a draft** (`lib/edit.ts`, with functions that do not change
+  their input), because saving needs a permission check on the server (Appwrite Function + Rust
+  core). Visible only with `ROOTED_EDIT_PREVIEW=yes` (test).
+- **Generated profile pictures** instead of Unsplash: no outside servers, no image rights, no real
+  people.
+- IDs are unique per table across the whole project, so the FES data has the prefix `fes_`.
+
+## 14 Dec 2026 – Move to Appwrite features (prompt, verbatim)
 
 > gehe den kompletten Code in Github durch und prüfe, was wirklich relevant ist.
 > Prüfe was gelöst wurde durch eigenen Code, obwohl man es viel einfacher in appwrite hätte
@@ -144,284 +194,354 @@ Entscheidungen:
 > erweiterbar ist. Prüfe die Sinnhaftigkeit von dem, was du gemacht hast, das das Repo einfach
 > richtig aufgeräumt und dokumentiert ist. Dann erstelle eine Roadmap, wie man weitermachen kann.
 
-Vorgehen: Den ganzen Code gelesen, die Appwrite-Dokumentation (über das Appwrite-MCP) zu
-CLI-Konfiguration, Teams, Functions (Rust-Laufzeit, kurzlebige Schlüssel), Storage und Sites
-geprüft, dann umgebaut. Vollständige Funktionsübersicht: `docs/architektur.md`, Abschnitt 3.
+English: "go through the complete code on GitHub and check what is really relevant. Check what was
+solved with our own code although it could have been solved much more easily in Appwrite. Check
+all features of Appwrite in general and use them all, so that development keeps getting better.
+Now rebuild the basic framework so that it can be developed further really well. Plan things so
+that everything follows the clean code principle and is easy to extend. Check that what you did
+makes sense, so that the repo is simply properly tidied up and documented. Then create a roadmap
+for how to continue."
 
-| Thema | Entscheidung | Begründung |
+How we worked: read all the code, checked the Appwrite documentation (through the Appwrite MCP) on
+CLI configuration, Teams, Functions (Rust runtime, short-lived keys), Storage and Sites, then
+rebuilt. Full overview of features: `docs/architecture.md`, section 3.
+
+| Topic | Decision | Reason |
 |---|---|---|
-| „Alle Appwrite-Funktionen nutzen“ | Jede Funktion geprüft; genutzt wird, was eigenen Code ersetzt oder Datenschutz/Sicherheit verbessert. Bewusst nicht: Relationships, Team-Prefs, weitere Datenbank-Arten, SMS/Push, GraphQL, Webhooks. | Jede zusätzliche Funktion ist ein beweglicher Teil mehr (CLAUDE.md). Begründung je Funktion in der Architektur. |
-| Rechte | Appwrite-Team-Rollen statt Tabelle `rollen`; Rollen-Namen = Rechte-Namen im Kern | Einladungen und Rollenvergabe fertig in Appwrite; dieselben Namen in Kern und Appwrite-Berechtigungen. |
-| Admin | Team-Rolle `owner` = alle Rechte | Nur `owner` darf in Appwrite einladen; so passt das Modell ohne Sonderweg. |
-| Lesen | Direkt aus Appwrite über Zeilenrechte `read("team:<id>")` | SSR und Realtime ohne eigene Lese-Function. |
-| Schreiben | Struktur nur über Function + Kern; Erscheinungsbild/Fotos direkt mit Team-Rollen-Rechten | Kreisschutz und Sync-Sperre kann Appwrite nicht prüfen; einfache Einstellungen schon. |
-| Ein Schreibweg | `kern::aenderung::Aenderung` für online *und* offline | Kein doppelter Code; neue Änderungsart = eine Enum-Variante, der Compiler zeigt den Rest. |
-| Berechtigungen | Zentral in `kern::berechtigungen` erzeugt, Test gleicht mit `appwrite.config.json` ab | Keine zweite, abweichende Liste; Schutz gegen eingeschleuste Rechte über Team-Kennungen. |
-| Schema | `appwrite.config.json` (CLI-Format) statt eigenem Migrationsformat | Mit einem Befehl übertragbar; deklarativ, Änderungen in Git nachvollziehbar. |
-| Fehler | JSON-Codes statt deutscher Texte als Schnittstelle | Mehrsprachigkeit: Die Oberfläche übersetzt. |
-| Relationships | Nicht genutzt | „Entfernen mit Nachrücken“ passt zu keiner Lösch-Regel; flache Zeilen sind offline einfacher. |
-| Hosting | Appwrite Sites für Website und App | Eine Plattform statt eigenem Docker-Betrieb. |
-| CI | GitHub Actions mit vorhandenen Werkzeugen, nur `actions/checkout` | Prüfungen laufen automatisch, keine neue Bibliothek im Projekt. |
-| Baum-Code | Nicht umgebaut | Funktioniert, ist getestet; ein Umbau hätte nur Tests umgeworfen. |
-| Vorhandenes Appwrite-Projekt „rooted“ | Nicht angefasst | ID endet nicht auf `-test`; ob es Test oder Live ist, entscheidet die Auftraggeberin. |
+| "Use all Appwrite features" | Every feature was checked; we use what replaces our own code or improves data protection/security. On purpose not: relationships, team preferences, other database types, SMS/push, GraphQL, webhooks. | Every extra feature is one more moving part (CLAUDE.md). Reasons per feature are in the architecture document. |
+| Permissions | Appwrite team roles instead of a roles table; role names = permission names in the core | Invitations and giving roles are ready in Appwrite; the same names in the core and in Appwrite permissions. |
+| Admin | Team role `owner` = all permissions | Only `owner` may invite in Appwrite; so the model fits without a special case. |
+| Reading | Directly from Appwrite through row permissions `read("team:<id>")` | SSR and Realtime without our own read Function. |
+| Writing | Structure only through the Function + core; appearance/photos directly with team role permissions | Appwrite cannot check the cycle protection and the sync lock; simple settings it can. |
+| One way to write | `core::change::Change` for online *and* offline | No duplicate code; a new kind of change = one enum variant, the compiler shows the rest. |
+| Access permissions | Created in one place in `core::access`; a test compares them with `appwrite.config.json` | No second list that could differ; protection against permissions smuggled in through team IDs. |
+| Schema | `appwrite.config.json` (CLI format) instead of our own migration format | Can be pushed with one command; declarative, changes are easy to follow in Git. |
+| Errors | JSON codes instead of German texts in the interface | Several languages: the user interface translates. |
+| Relationships | Not used | "Remove and move the ones below up" fits none of the delete rules; flat rows are easier offline. |
+| Hosting | Appwrite Sites for website and app | One platform instead of running our own Docker. |
+| CI (automatic checks) | GitHub Actions with tools that are already there, only `actions/checkout` | Checks run automatically, no new library in the project. |
+| Tree code | Not rebuilt | It works and is tested; rebuilding it would only have thrown over the tests. |
+| Existing Appwrite project "rooted" | Not touched | Its ID does not end in `-test`; the client decides whether it is test or live. |
 
-Annahmen (bitte widersprechen, falls falsch):
-- Team-Rollen dürfen die Namen der Rechte tragen (`fotos_bearbeiten` …) und `abt_<id>` für
-  Abteilungen; Admins sind Team-`owner`.
-- Für Appwrite wird eine aktuelle Version vorausgesetzt (Spaltentyp `varchar`, TablesDB).
+Assumptions (please say so if they are wrong):
+- Team roles may have the names of the permissions (`edit_photos` …) and `dept_<id>` for
+  departments; admins are team `owner`s.
+- A current Appwrite version is required (column type `varchar`, TablesDB).
 
-Lehre aus dem ausbleibenden Auto-Deploy (14.12.2026): Wird der Produktionszweig der Site auf
-`main` umgestellt, muss der Ordner `anwendung/` vorher auf `main` zusammengeführt sein. Sonst
-findet Appwrite dort nichts zu bauen, und neue Versionen gehen nicht mehr live – ohne
-Fehlermeldung, weil gar kein Deployment entsteht.
+Lesson from the automatic deploy that did not happen (14 Dec 2026): if the production branch of
+the Site is switched to `main`, the app folder (then `anwendung/`, now `app/`) must be merged into
+`main` first. Otherwise Appwrite finds nothing to build there, and new versions no longer go live –
+without an error message, because no deployment is created at all.
 
-## 14.12.2026 – Umstellung auf Bun (Prompt: „ich habe jetzt bun benutzt in appwrite und es
-## umgestellt wegen der Performance. Stelle das im projekt um, wenn nötig, dass es mit bun läuft alles.“)
+## 14 Dec 2026 – Switch to Bun (prompt, verbatim)
 
-| Thema | Entscheidung | Begründung |
+> ich habe jetzt bun benutzt in appwrite und es umgestellt wegen der Performance. Stelle das im
+> projekt um, wenn nötig, dass es mit bun läuft alles.
+
+English: "I have now used Bun in Appwrite and switched to it because of performance. Change the
+project, if needed, so that everything runs with Bun."
+
+| Topic | Decision | Reason |
 |---|---|---|
-| JavaScript-Laufzeit | **Bun** statt Node.js – lokal für Skripte/Tests und in Appwrite (Functions/Sites) | Entscheidung der Auftraggeberin wegen Geschwindigkeit; gleiche Laufzeit lokal und auf dem Server. |
-| Anpassung am Code | Keine nötig | Die Skripte nutzen nur `node:`-Standardmodule, die Bun mitbringt. Geprüft: `bun scripts/testdaten_erzeugen.mjs` erzeugt byte-gleiche Testdaten, `bun test scripts/tests/` → 17 von 17 Tests bestanden (Bun 1.4.4). |
-| Node.js | Bleibt als Alternative lauffähig – **am 14.12.2026 aufgehoben: nur noch Bun** (siehe unten) | Wer kein Bun hat (andere Schulen), kann dieselben Befehle mit `node` ausführen. |
-| Spätere App/Website | Pakete mit `bun install`, Lock-Datei `bun.lock` wird versioniert | Exakte Versionen (Projektregel); eine Lock-Datei statt `package-lock.json`. |
-| Rust-Functions | Unverändert Rust-Laufzeit in Appwrite | Eigene Backend-Logik bleibt laut Projektregel ausschließlich Rust; Bun betrifft nur JavaScript-Teile. |
+| JavaScript runtime | **Bun** instead of Node.js – locally for scripts/tests and in Appwrite (Functions/Sites) | The client's decision because of speed; the same runtime locally and on the server. |
+| Changes to the code | None needed | The scripts only use `node:` standard modules, which Bun includes. Checked: `bun scripts/testdaten_erzeugen.mjs` (today `scripts/create-test-data.ts`) creates byte-identical test data, `bun test scripts/tests/` → 17 of 17 tests passed (Bun 1.4.4). |
+| Node.js | Stays usable as an alternative – **cancelled on 14 Dec 2026: only Bun** (see below) | Whoever has no Bun (other schools) can run the same commands with `node`. |
+| Later app/website | Packages with `bun install`; the lock file `bun.lock` is kept in version control | Exact versions (project rule); one lock file instead of `package-lock.json`. |
+| Rust Functions | Rust runtime in Appwrite, unchanged | By project rule, our own backend logic stays Rust only; Bun only concerns the JavaScript parts. |
 
-## 14.12.2026 – Auto-Deploy repariert, Anwendung mit Bun (Prompt: „irgendwie werden die neuesten
-## versionen nicht mehr in appwrite automatisch deployed fixe das“ / „mache alles so, dass es mit bun geht“)
+## 14 Dec 2026 – Automatic deploy fixed, application with Bun (prompts, verbatim)
 
-| Thema | Entscheidung | Begründung |
+> irgendwie werden die neuesten versionen nicht mehr in appwrite automatisch deployed fixe das
+
+English: "somehow the newest versions are no longer deployed automatically in Appwrite, fix that"
+
+> mache alles so, dass es mit bun geht
+
+English: "make everything work with Bun"
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Ursache | Ordner `anwendung/` fehlte auf `main` | Site baut nur `main` live; ohne den Ordner entsteht kein Deployment (ohne Fehlermeldung). |
-| Root-Verzeichnis | Bleibt `anwendung` | Auf dem Repo-Stamm gibt es kein `package.json`; die Einstellung war richtig. |
-| Lock-Datei | `bun.lock` statt `package-lock.json`, per `bun install` übernommen | Gleiche Versionen und Prüfsummen (54 Pakete geprüft); genau eine Lock-Datei. |
-| Appwrite-Befehle | `bun install --frozen-lockfile`, `bun --bun run build` | `--frozen-lockfile` baut nur, was in der Lock-Datei steht; `--bun` lässt auch Next.js unter Bun laufen (lokal geprüft). |
-| Site-Statistik | Abgeschaltet | War entgegen der Doku eingeschaltet; Regel „keine Statistik-Dienste“. |
-| Namen öffentlich | Standard: nur mit Einwilligung (`oeffentlich_erlaubt`), nur die Testumgebung zeigt alle | Die Seite hat noch keine Anmeldung, ist also öffentlich. Sicherer Standard statt Abschalten von Hand. |
+| Cause | The app folder (then `anwendung/`) was missing on `main` | The Site only builds `main` live; without the folder no deployment is created (no error message). |
+| Root folder | Stays the app folder (then `anwendung`, now `app`) | There is no `package.json` in the repository root; the setting was right. |
+| Lock file | `bun.lock` instead of `package-lock.json`, taken over with `bun install` | The same versions and checksums (54 packages checked); exactly one lock file. |
+| Appwrite commands | `bun install --frozen-lockfile`, `bun --bun run build` | `--frozen-lockfile` only builds what is in the lock file; `--bun` makes Next.js run under Bun too (checked locally). |
+| Site statistics | Turned off | It was on, against the documentation; rule "no statistics services". |
+| Names in public | Default: only with consent (`public_allowed`); only the test environment shows everyone | The page has no sign-in yet, so it is public. A safe default instead of turning it off by hand. |
 
-## 14.12.2026 – Zusammenführen, Feature-Issues, Umsetzung (Prompt, wörtlich)
+## 14 Dec 2026 – Merging, feature issues, building (prompt, verbatim)
 
 > merge alle pull requests in github, sodass es funktioniert. erstelle dann issues mit feature
 > request, die umgesetzt werden sollen und dann eine roadmap und führe dann eins nach dem
 > anderen aus.
 
-Entscheidungen:
-- Es gab keine offenen Pull Requests, aber drei nicht gemergte Entwicklungszweige. Diese wurden
-  in einen Zweig zusammengeführt und dann per Pull Request nach `main` gebracht.
-- **Schema = Wirklichkeit:** Bei Widersprüchen zwischen dem geplanten Zielschema und dem
-  vorhandenen Testprojekt gewinnt das Testprojekt, weil die App darauf läuft und ein `push` sonst
-  Daten löschen würde. Das Schema wurde dafür nur gelesen (Tabellenliste), keine Zeilen.
-- Das Appwrite-Projekt „rooted“ ist laut Auftraggeberin die **Testumgebung** (nur erfundene Daten).
-- Die Arbeit danach ist als GitHub-Issues (Feature-Requests) geplant; `docs/roadmap.md` verweist
-  auf sie in der Reihenfolge der Umsetzung.
+English: "merge all pull requests on GitHub so that it works. Then create issues with feature
+requests that should be built, then a roadmap, and then do them one after the other."
 
-### Umsetzung der Issues (14.12.2026)
-- **#4 Kontrastprüfung:** Geprüft werden Text/Hintergrund (4,5 : 1, WCAG 1.4.3) und
-  Akzent/Hintergrund (3 : 1, WCAG 1.4.11). **Annahme:** Die Linien des Baums werden nicht geprüft,
-  weil die Zuordnung auch ohne sie aus der Anordnung erkennbar ist und dezente Linien gewollt sind
-  (die Vorlage „Hell“ hätte sonst nur 2,4 : 1). Werte werden abgerundet gemeldet, damit 4,499 nie
-  als „4,5“ erscheint. Die Anzeige in der App folgt mit dem Kern als WebAssembly (#12).
-  Nach dem Code-Review von Appwrite ergänzt: weiße Schrift auf Akzent (4,5 : 1), weil die App
-  ihre Akzent-Knöpfe weiß beschriftet; die Vorlage „Abend“ wurde dafür angepasst.
-- **#5 Freigabe-Filter:** Die öffentliche Ansicht wird **neu aufgebaut** statt aus den vollen Daten
-  herausgelöscht – was nicht ausdrücklich hineinkommt, kann nicht durchrutschen. Fehlt die Angabe
-  zur Einwilligung, gilt sie als **nicht** erteilt; fehlen Feld-Angaben, wird so wenig wie möglich
-  gezeigt. Der Kern liest keine Uhr: die Function übergibt die aktuelle Zeit (testbar).
-  **Annahme:** Ist eine Abteilungsauswahl gesetzt, erscheinen Stellen ohne Abteilung (z. B.
-  Gesamtleitung) nicht; ihre Unterstellten hängen dann direkt an der Wurzel.
-- **#6 Abgleich:** Hybride logische Uhr statt reiner Geräte-Uhrzeit, weil Geräte-Uhren falsch
-  gehen können; die Ordnung (Zeit, Zähler, Gerät) ist vollständig, daher entscheidet nie der
-  Zufall. „Dasselbe Feld“ wird nach dem Anwenden entschieden: Gewinner ist die letzte
-  **übernommene** Änderung; wird die spätere abgelehnt (z. B. Kreis), bleibt die frühere gültig.
-  „Löschen gewinnt“ gilt auch rückwirkend für frühere Bearbeitungen derselben Stelle.
-  **Annahme:** 5 Minuten Vorlauf gegenüber der Server-Uhr sind erlaubt; was darüber liegt,
-  wird abgelehnt (Schutz vor manipulierten Zeitstempeln). Als „doppelt gesendet“ gilt nur ein
-  Vorgang mit gleichem Zeitstempel, Inhalt **und** Kontext (Code-Review). Die App sollte trotzdem
-  je Tab eine eigene Geräte-Kennung verwenden (Hinweis für #13).
-- **#7 Fehlercodes:** Die Codeliste wird **aus dem Kern erzeugt** (Beispielprogramm), nicht von
-  Hand gepflegt; die Übersetzungen liegen in der App (`lib/fehlertexte.js`), weil sie
-  Oberflächentexte sind. Die Schreibweise der Codes kommt direkt aus der JSON-Ausgabe der
-  Rust-Typen – es gibt keine zweite Liste, die abweichen könnte.
-- **#8 Testdaten hochladen:** Hochgeladen werden die FES-Beispieldaten, weil sie schon im
-  Zeilenformat der Appwrite-Tabellen vorliegen; die Musterschule bleibt Prüfgrundlage für den Kern.
-  Das Skript verlangt `UMGEBUNG=test` **ausdrücklich** (strenger als die App, die ohne Angabe
-  „test“ annimmt), weil es schreibt. Den echten Lauf startet die Auftraggeberin mit dem Schlüssel
-  des Testprojekts; ich habe nur den Probelauf ausgeführt.
-  Nach dem Code-Review ergänzt: Projekt-ID ausdrücklich bestätigen (`--projekt=<ID>`) und vor dem
-  Schreiben prüfen, dass im Zielprojekt nur erfundene Einrichtungen stehen (braucht `rows.read`).
-  Eine noch festere Bindung – die ID eines bestimmten Testprojekts fest im Code – wurde bewusst
-  **nicht** gebaut: Einrichtungsspezifische Kennungen dürfen nicht ins geteilte Projekt
-  (Teilbarkeit). Letzte Sicherung bleibt: Live-Schlüssel existieren nur auf dem Server.
+Decisions:
+- There were no open pull requests, but three development branches that were not merged. They were
+  merged into one branch and then brought to `main` with a pull request.
+- **Schema = reality:** where the planned target schema and the existing test project disagree, the
+  test project wins, because the app runs on it and a `push` would otherwise delete data. For this
+  the schema was only read (list of tables), no rows.
+- According to the client, the Appwrite project "rooted" is the **test environment** (made-up data
+  only).
+- The work after that is planned as GitHub issues (feature requests); `docs/roadmap.md` points to
+  them in the order of the work.
 
-## 14.12.2026 – Nächste Issues umsetzen (Prompt, wörtlich)
+### Building the issues (14 Dec 2026)
+- **#4 Contrast check:** checks text/background (4.5 : 1, WCAG 1.4.3) and accent/background
+  (3 : 1, WCAG 1.4.11). **Assumption:** the lines of the tree are not checked, because the
+  structure can be seen from the layout even without them, and soft lines are wanted (the "Light"
+  template would otherwise have only 2.4 : 1). Values are rounded down when reported, so 4.499 never
+  shows as "4.5". The display in the app follows with the core as WebAssembly (#12).
+  Added after Appwrite's code review: white text on the accent color (4.5 : 1), because the app
+  labels its accent buttons in white; the "Evening" template was adjusted for this.
+- **#5 Share filter:** the public view is **built up fresh** instead of deleting things out of the
+  full data – what is not put in explicitly cannot slip through. If the consent information is
+  missing, consent counts as **not** given; if field settings are missing, as little as possible is
+  shown. The core does not read a clock: the Function passes in the current time (testable).
+  **Assumption:** if a selection of departments is set, positions without a department (e.g. the
+  overall management) do not appear; the people below them then hang directly on the root.
+- **#6 Sync:** a hybrid logical clock instead of plain device time, because device clocks can be
+  wrong; the order (time, counter, device) is complete, so chance never decides. "The same field" is
+  decided after applying: the winner is the last **accepted** change; if the later one is rejected
+  (e.g. cycle), the earlier one stays valid. "Deleting wins" also applies backwards to earlier edits
+  of the same position.
+  **Assumption:** being 5 minutes ahead of the server clock is allowed; anything more is rejected
+  (protection against manipulated timestamps). Only an operation with the same timestamp, content
+  **and** context counts as "sent twice" (code review). The app should still use its own device ID
+  per browser tab (note for #13).
+- **#7 Error codes:** the list of codes is **generated from the core** (an example program), not
+  kept by hand; the translations are in the app (`lib/error-texts.ts`),
+  because they are user interface texts. The spelling of the codes comes directly from the JSON
+  output of the Rust types – there is no second list that could differ.
+- **#8 Upload test data:** the FES sample data is uploaded, because it is already in the row format
+  of the Appwrite tables; the Musterschule stays the basis for checking the core.
+  The script requires `ROOTED_ENVIRONMENT=test` **explicitly** (stricter than the app, which assumes
+  "test" when nothing is set), because it writes. The client starts the real run with the key of
+  the test project; I only ran the dry run.
+  Added after the code review: confirm the project ID explicitly (`--project=<ID>`) and, before
+  writing, check that the target project holds only made-up organizations (needs `rows.read`).
+  An even tighter binding – the ID of one specific test project fixed in the code – was on purpose
+  **not** built: organization-specific IDs must not go into the shared project (shareability).
+  The last safeguard stays: live keys exist only on the server.
+
+## 14 Dec 2026 – Build the next issues (prompt, verbatim)
 
 > setze die nächsten issues um
 
-Rückfragen und Antworten: #9 Rust-Bibliotheken für die Function – „Ja, beide“ (openruntimes,
-appwrite); #12 WebAssembly – „wasm-bindgen“; #11 Testprojekt umbauen – „Ja, per fetch-Skript“;
-#10/#15 Anmeldung – „E-Mail/Passwort, Label betreiber“ (nur Nutzer mit dem Appwrite-Label
-`betreiber` dürfen Einrichtungen anlegen). Reihenfolge: #9 → #12 → #11 → #10 → #15.
+English: "build the next issues"
 
-Entscheidungen zu #9 (Function `aenderungen`):
-- **Logik und Anschluss getrennt:** `logik.rs` ohne Netz (vollständig getestet), `lib.rs` nur
-  Appwrite-Aufrufe. Fachregeln bleiben ausschließlich im Kern.
-- **Rust 1.83:** Appwrite bietet nur diese Rust-Laufzeit an. Deshalb appwrite 0.20.0 statt 0.28.0 und
-  tokio 1.53.3 statt 1.54.1 (beide verlangen sonst neuere Rust-Versionen). `resolver = "3"` geht
-  nicht, weil Cargo 1.83 ihn nicht kennt; stattdessen `.cargo/config.toml`. Geprüft mit echtem
-  Rust 1.83 lokal und in der automatischen Prüfung.
-- **Paketname:** Die Bibliothek heißt `openruntimes-types-for-rust` (von Appwrite/Open Runtimes
-  gepflegt). Das Paket mit dem Namen `openruntimes` ist zurückgezogen und hat nichts damit zu tun –
-  ein Beispiel dafür, warum Paketnamen genau geprüft werden.
-- **tokio direkt:** Das SDK arbeitet asynchron; die Appwrite-Laufzeit ruft `main` aber synchron auf.
-  tokio steckt ohnehin im SDK, die Function startet damit nur eine kleine Laufzeit.
-- **Gleichzeitige Änderungen:** Appwrite erkennt Konflikte nur an Zeilen, die eine Transaktion
-  selbst ändert. Zwei Anfragen, die verschiedene Stellen verschieben, könnten zusammen einen Kreis
-  bilden. Darum „berührt“ jede Transaktion die Einrichtungszeile (gleicher Wert). **Annahme:** auch
-  ein Schreiben mit unverändertem Wert gilt bei Appwrite als Änderung; wird mit #11 im Testprojekt
-  geprüft, sonst kommt eine Zählerspalte dazu.
-- **Packen statt Umbau:** Appwrite baut nur den Function-Ordner; ein kleines Node-Skript legt den Kern
-  hinein. So bleibt der Kern an einer Stelle im Projekt.
-- **Protokoll ohne Namen:** In `aenderungen` steht nur die Nutzer-Kennung (`user:<id>`).
-- **Höchstens 40 Änderungen je Anfrage**, weil der kleinste Appwrite-Tarif 100 Vorgänge je
-  Transaktion erlaubt; die Function zählt vor dem Schreiben noch einmal genau nach.
+Questions and answers: #9 Rust libraries for the Function – „Ja, beide“ (English: "Yes, both";
+openruntimes, appwrite); #12 WebAssembly – „wasm-bindgen“; #11 rebuild the test project – „Ja, per
+fetch-Skript“ (English: "Yes, with a fetch script"); #10/#15 sign-in – „E-Mail/Passwort, Label
+betreiber“ (English: "email/password, label operator"; only users with the Appwrite label
+`operator` – then `betreiber` – may create organizations). Order: #9 → #12 → #11 → #10 → #15.
 
-Entscheidungen zu #12 (Kern als WebAssembly):
-- **Eigene kleine Hülle `kern-wasm`** statt `wasm-bindgen` im Kern selbst: Der Kern bleibt frei von
-  Browser-Technik und wird auf dem Server unverändert genutzt.
-- **JSON-Texte als Schnittstelle:** keine weitere Bibliothek (etwa `serde-wasm-bindgen`) nötig; in
-  JavaScript reicht `JSON.parse`. Fehlerhafte Eingaben liefern den Code `anfrage_ungueltig`.
-- **Ergebnis eingecheckt:** Appwrite Sites baut nur mit Bun. Damit niemand eine veraltete Datei
-  übersieht, baut die automatische Prüfung nach und vergleicht Byte für Byte. Dafür feste Versionen
-  (Rust 1.83, wasm-bindgen-cli 0.2.130) und `--remap-path-prefix` gegen lokale Pfade in der Datei.
-- **Laden bei Bedarf** vom eigenen Server (`public/kern/`), nichts von fremden Servern.
-- **Erste sichtbare Nutzung: Kontrastwarnung** in den Einstellungen. Knöpfe nach Recht brauchen
-  die Anmeldung (#10), die Vorabprüfung beim Bearbeiten das Speichern über die Function (#10/#13).
-- Beim Ausprobieren gefunden: Die Warnung stand zuerst in der (schlecht lesbaren) Textfarbe – jetzt
-  feste Farben.
+Decisions on #9 (Function `changes`, then called `aenderungen`):
+- **Logic and connection kept apart:** `logic.rs` without network (fully tested), `lib.rs` only
+  Appwrite calls. Business rules stay only in the core.
+- **Rust 1.83:** Appwrite offers only this Rust runtime. So appwrite 0.20.0 instead of 0.28.0 and
+  tokio 1.53.3 instead of 1.54.1 (both would otherwise need newer Rust versions). `resolver = "3"`
+  does not work, because Cargo 1.83 does not know it; `.cargo/config.toml` is used instead. Checked
+  with real Rust 1.83 locally and in the automatic check.
+- **Package name:** the library is called `openruntimes-types-for-rust` (maintained by
+  Appwrite/Open Runtimes). The package named `openruntimes` was withdrawn and has nothing to do with
+  it – an example of why package names are checked carefully.
+- **tokio directly:** the SDK works asynchronously, but the Appwrite runtime calls `main`
+  synchronously. tokio is in the SDK anyway; the Function only starts a small runtime with it.
+- **Changes at the same time:** Appwrite detects conflicts only on rows that a transaction itself
+  changes. Two requests that move different positions could together make a cycle. So every
+  transaction "touches" the organization row (same value). **Assumption:** writing an unchanged
+  value also counts as a change for Appwrite; this is checked with #11 in the test project, otherwise
+  a counter column is added.
+- **Packaging instead of rebuilding:** Appwrite only builds the Function folder; a small script puts
+  the core into it. So the core stays in one place in the project.
+- **Log without names:** `change_log` only holds the user ID (`user:<id>`).
+- **At most 40 changes per request**, because the smallest Appwrite plan allows 100 operations per
+  transaction; the Function counts exactly once more before writing.
 
-Entscheidungen zu #11 (Zielschema im Testprojekt, Antwort „Ja, per fetch-Skript“):
-- **Zwei Schritte statt einem:** „erweitern“ fügt nur hinzu (neue Spalten, Teams, Rechte, kopierte
-  Daten), „aufraeumen“ löscht erst, wenn die App die neuen Spalten liest. So ist die App auf `main`
-  zu keinem Zeitpunkt kaputt. „aufraeumen“ prüft vor dem Löschen, dass jede Zeile übertragen ist,
-  und löscht `rollen` nur, wenn die Tabelle leer ist.
-- **Team-ID = Einrichtungs-ID:** keine zusätzliche Zuordnungstabelle; `ROOTED_TEAM_ID` entfällt.
-- **Ungültige Listeneinträge** (keine Kennung, keine Sprache) werden beim Kopieren weggelassen.
-- **Ausführung in dieser Sitzung über das Appwrite-MCP**, weil hier kein API-Schlüssel vorliegt
-  (Geheimnisse werden bewusst nicht angezeigt). Die Schritte entsprechen dem Skript; Sammel-
-  Aktualisierungen je Einrichtung bzw. je gleicher Symbolliste. Vorher geprüft: im Projekt stehen nur
-  die erfundenen Einrichtungen `musterschule` und `fes`.
-- **Beobachtet:** Die FES-Stellen im Testprojekt verweisen auf Symbole ohne `fes_`-Vorsilbe (Stand
-  eines älteren Uploads); die Symboltabelle passt dazu. Übernommen wie vorgefunden.
-- Prompt dazwischen (wörtlich): „kannst du nicht einfach machen, dass alle aktionen in appwrite mcp
-  automatisch immer erlaubt werden, ich will nicht jedesmal drücken..“ und „es gibt aber keine
-  live-datenbank, deshalb kannst du das jetzt problemlos machen...“ → `.claude/settings.json` erlaubt
-  das Appwrite-MCP; die README rät, das bei einer Live-Datenbank zu entfernen.
+Decisions on #12 (core as WebAssembly):
+- **Own small wrapper `core-wasm`** instead of `wasm-bindgen` in the core itself: the core stays
+  free of browser technology and is used unchanged on the server.
+- **JSON texts as the interface:** no extra library (such as `serde-wasm-bindgen`) needed; in
+  JavaScript `JSON.parse` is enough. Faulty input returns the code `invalid_request`.
+- **Result checked in:** Appwrite Sites only builds with Bun. So that nobody misses an outdated
+  file, the automatic check builds it again and compares byte by byte. This needs fixed versions
+  (Rust 1.83, wasm-bindgen-cli 0.2.130) and `--remap-path-prefix` against local paths in the file.
+- **Loaded when needed** from our own server (`public/core/`), nothing from outside servers.
+- **First visible use: contrast warning** in the settings. Buttons by permission need sign-in
+  (#10), the pre-check while editing needs saving through the Function (#10/#13).
+- Found while trying it out: the warning was first shown in the (hard to read) text color – now it
+  uses fixed colors.
 
-## 14.12.2026 – Suchleiste ruhiger (Prompt, wörtlich)
+Decisions on #11 (target schema in the test project, answer „Ja, per fetch-Skript“):
+- **Two steps instead of one:** "expand" only adds (new columns, teams, permissions, copied data);
+  "contract" deletes only when the app reads the new columns. So the app on `main` is never broken.
+  Before deleting, "contract" checks that every row was copied, and it deletes the roles table only
+  if it is empty.
+- **Team ID = organization ID:** no extra mapping table; `ROOTED_TEAM_ID` is no longer needed.
+- **Invalid list entries** (not an ID, not a language) are left out when copying.
+- **Run in this session through the Appwrite MCP**, because no API key is available here (secrets
+  are on purpose not shown). The steps match the script; bulk updates per organization or per
+  identical symbol list. Checked before: the project holds only the made-up organizations
+  `musterschule` and `fes`.
+- **Observed:** the FES positions in the test project point to symbols without the `fes_` prefix
+  (state of an older upload); the symbols table matches this. Taken over as found.
+- Prompts in between (verbatim):
+
+  > kannst du nicht einfach machen, dass alle aktionen in appwrite mcp automatisch immer erlaubt
+  > werden, ich will nicht jedesmal drücken..
+
+  English: "can't you just make all actions in the Appwrite MCP always allowed automatically, I
+  don't want to click every time.."
+
+  > es gibt aber keine live-datenbank, deshalb kannst du das jetzt problemlos machen...
+
+  English: "but there is no live database, so you can do that now without any problem..."
+
+  → `.claude/settings.json` allows the Appwrite MCP; the README advises removing this when there is
+  a live database.
+
+## 14 Dec 2026 – Calmer search bar (prompt, verbatim)
 
 > mir gefällt nicht, dass die farbe um die suchleiste so bunt sind. etwas weniger penetrant und
 > leichtere farbe, einfarbig, so wie bei apple of mit effekts, dass es einfach gut aussieht,
 > leicht transparent usw.
 
-Entscheidungen: Regenbogen-Verlauf und Drehanimation entfernt. Glasfläche aus `--papier` mit
-72 % Deckkraft und `backdrop-filter: blur(20px) saturate(1.6)`; die Kante als **Innenlinien**
-(`inset box-shadow`), weil ein Verlauf hinter durchscheinendem Glas die ganze Fläche einfärbt.
-Fokus: 4-px-Ring in der Akzentfarbe mit 12 % Deckkraft – passt sich jeder Einrichtungsfarbe an.
-Geprüft hell und dunkel mit einer lokalen Vorschau auf erfundenen FES-Daten.
+English: "I don't like that the colors around the search bar are so colorful. A bit less
+intrusive and a lighter color, one color, like Apple often does with effects, so that it simply
+looks good, slightly transparent etc."
 
-## 14.12.2026 – Umstellung auf TypeScript (Prompts, wörtlich)
+Decisions: removed the rainbow gradient and the turning animation. A glass surface made from
+`--papier` (the paper color) with 72 % opacity and `backdrop-filter: blur(20px) saturate(1.6)`;
+the edge as **inner lines** (`inset box-shadow`), because a gradient behind see-through glass colors
+the whole surface. Focus: a 4 px ring in the accent color with 12 % opacity – it adapts to every
+organization's color. Checked light and dark with a local preview on made-up FES data.
+
+## 14 Dec 2026 – Switch to TypeScript (prompts, verbatim)
 
 > warum wurde sich für javascript anstatt typescript entschieden bei nextjs?
+
+English: "why was JavaScript chosen instead of TypeScript for Next.js?"
 
 > typescript basiert auf python, richtig? ist das kritisch? ist es gut gewartet? was ist sicherer
 > javascript oder typescript?
 
+English: "TypeScript is based on Python, right? Is that critical? Is it well maintained? What is
+safer, JavaScript or TypeScript?"
+
 > Dann baue alles in typescript um, das will ich dann auch in astro nutzen. halte das fest
 
-Klargestellt vor der Entscheidung: TypeScript hat nichts mit Python zu tun. Es ist JavaScript mit
-Typangaben (Microsoft, Apache-2.0, gut gepflegt) und wird vor der Ausführung zu JavaScript. Im
-Betrieb ist es darum genauso sicher wie JavaScript. Es hilft beim Entwickeln, weil es
-Flüchtigkeitsfehler früh findet. Daten von außen prüft es im Betrieb **nicht**.
+English: "Then rebuild everything in TypeScript, I want to use that in Astro too. Write that down."
 
-| Thema | Entscheidung | Begründung |
+Made clear before the decision: TypeScript has nothing to do with Python. It is JavaScript with
+type information (Microsoft, Apache-2.0, well maintained) and is turned into JavaScript before it
+runs. So when running it is exactly as safe as JavaScript. It helps while developing, because it
+finds careless mistakes early. It does **not** check data from outside while running.
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Sprache | **TypeScript** für App (`anwendung/`), App-Tests und Hilfsskripte (`scripts/`); verbindlich auch für die geplante **Website (Astro)** | Entscheidung der Auftraggeberin. Fehler an der Grenze App ↔ Rust-Kern (Feldnamen, Antwortformen) fallen schon beim Schreiben auf; eine Sprache für alle JavaScript-Teile. Astro unterstützt TypeScript von sich aus. |
-| Version | `typescript` **6.0.3** (nicht 7.x) | 6.0 ist die letzte in JavaScript geschriebene Fassung: keine weiteren Pakete, von Next.js direkt unterstützt, seit April 2026 erprobt. TypeScript 7 (in Go neu geschrieben) bringt je Betriebssystem ein eigenes Programmpaket mit; ob Next.js damit schon prüft, war offen. Umstieg später als eigener Schritt. |
-| Typbeschreibungen | `@types/react` 19.2.18, `@types/react-dom` 19.2.7 (passend zu React 19.2), `@types/node` 22.20.7 (passend zu Node 22) | Für React und Node nötig. Alle älter als 14 Tage. Nur Entwicklung, nicht im Betrieb. |
-| Strenge | App: `strict` + `noUncheckedIndexedAccess`; App-Tests und Skripte: `strict` ohne `noUncheckedIndexedAccess` | In der App soll jeder fehlende Wert bedacht werden. In Tests prüft `assert` ohnehin jeden Wert; dort würde die Regel nur Ausrufezeichen erzwingen. |
-| Gemeinsame Typen | `anwendung/src/lib/typen.ts` (Tabellenzeilen, Knoten, Filter); Antworten des Kerns in `lib/kern.ts` | Eine Stelle statt verstreuter Annahmen. Felder aus der Datenbank sind bewusst fast alle optional – die Anzeige muss mit unvollständigen Zeilen zurechtkommen. |
-| Kern-Typen | wasm-bindgen erzeugt `kern-wasm/kern.d.ts` (Schalter `--no-typescript` entfernt) | Typen kommen aus dem Rust-Code selbst und können nicht veralten; die automatische Prüfung vergleicht sie mit. Der Kern (`.wasm`) blieb byte-gleich. |
-| Skripte | `.ts`, laufen direkt mit Bun (zunächst auch mit Node.js ≥ 22.18 – am selben Tag gestrichen, siehe unten) | Kein Übersetzungsschritt, keine zusätzliche Datei. |
-| Typprüfung der Skripte | Mit dem TypeScript der App (`cd anwendung && bun run typen`), Typen für Node über `typeRoots` | Keine zweite `package.json`/Lock-Datei im Projektstamm. |
-| Automatische Prüfung | Neuer Schritt „Typen prüfen“; Skripte laufen dort mit Bun statt Node | Node auf den GitHub-Runnern ist nicht sicher ≥ 22.18; Bun ist die Projekt-Laufzeit. |
-| Prüfregel | Suche nach `eval`, `innerHTML` … in `repo_sicherheit.test.ts` erfasst `.ts`/`.tsx` | Sonst wäre die App nach dem Umbenennen ungeprüft geblieben (die Regel suchte nur `.js`/`.mjs`). |
-| Nicht geändert | Rust-Kern und Functions (bleiben Rust); erzeugte `kern-wasm/kern.js` (bleibt JavaScript, mit `kern.d.ts` daneben) | Projektregel: eigene Backend-Logik nur in Rust. |
+| Language | **TypeScript** for the app (`app/`), app tests and helper scripts (`scripts/`); also binding for the planned **website (Astro)** | The client's decision. Mistakes at the border between app and Rust core (field names, answer shapes) show up while writing; one language for all JavaScript parts. Astro supports TypeScript out of the box. |
+| Version | `typescript` **6.0.3** (not 7.x) | 6.0 is the last version written in JavaScript: no extra packages, directly supported by Next.js, proven since April 2026. TypeScript 7 (rewritten in Go) brings its own program package per operating system; whether Next.js already checks with it was unclear. Switching later as a separate step. |
+| Type descriptions | `@types/react` 19.2.18, `@types/react-dom` 19.2.7 (matching React 19.2), `@types/node` 22.20.7 (matching Node 22) | Needed for React and Node. All older than 14 days. Development only, not used when running. |
+| Strictness | App: `strict` + `noUncheckedIndexedAccess`; app tests and scripts: `strict` without `noUncheckedIndexedAccess` | In the app every missing value should be thought about. In tests `assert` checks every value anyway; there the rule would only force exclamation marks. |
+| Shared types | `app/src/lib/types.ts` (table rows, nodes, filters); answers of the core in `lib/core.ts` | One place instead of scattered assumptions. Fields from the database are on purpose almost all optional – the display must cope with incomplete rows. |
+| Core types | wasm-bindgen creates `core-wasm/core.d.ts` (switch `--no-typescript` removed) | The types come from the Rust code itself and cannot go out of date; the automatic check compares them too. The core (`.wasm`) stayed byte-identical. |
+| Scripts | `.ts`, run directly with Bun (at first also with Node.js ≥ 22.18 – dropped the same day, see below) | No translation step, no extra file. |
+| Type check of the scripts | With the app's TypeScript (`cd app && bun run typecheck`), types for Node through `typeRoots` | No second `package.json`/lock file in the project root. |
+| Automatic check | New step "check types"; scripts run there with Bun instead of Node | Node on the GitHub runners is not surely ≥ 22.18; Bun is the project runtime. |
+| Check rule | The search for `eval`, `innerHTML` … in the repository security test also covers `.ts`/`.tsx` | Otherwise the app would have gone unchecked after renaming (the rule only looked at `.js`/`.mjs`). |
+| Not changed | Rust core and Functions (stay Rust); the generated `core-wasm/core.js` (stays JavaScript, with `core.d.ts` next to it) | Project rule: our own backend logic only in Rust. |
 
-Erkenntnisse beim Umbau:
-- Next.js trägt beim ersten Bauen selbst Pfade in `tsconfig.json` ein und legt `next-env.d.ts` an;
-  diese Datei und `*.tsbuildinfo` stehen in `.gitignore`.
-- TypeScript prüft auch die Tests. Dabei fiel auf, dass Testdaten teils ohne `$id` gebaut waren –
-  ergänzt, damit sie der echten Tabellenform entsprechen.
+Learned during the rebuild:
+- On the first build, Next.js adds paths to `tsconfig.json` by itself and creates `next-env.d.ts`;
+  this file and `*.tsbuildinfo` are in `.gitignore`.
+- TypeScript also checks the tests. This showed that some test data was built without `$id` – added,
+  so that it matches the real table shape.
 
-## 14.12.2026 – Nur Bun, kein Node.js (Prompt, wörtlich)
+## 14 Dec 2026 – Only Bun, no Node.js (prompt, verbatim)
 
 > ich will kein nodejs! ich will einfach nur alles auf bun laufen lassen geht das nicht typescript in bun allein?
 
-| Thema | Entscheidung | Begründung |
+English: "I don't want Node.js! I just want to run everything on Bun, doesn't TypeScript work in
+Bun alone?"
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Laufzeit | **Ausschließlich Bun** – Skripte, Tests, Typprüfung, Next.js (Entwickeln, Bauen, Starten). Node.js wird nirgends mehr genannt oder gebraucht. | Entscheidung der Auftraggeberin. Bun führt TypeScript selbst aus. |
-| `package.json` | Befehle mit `bun --bun …` (`next dev/build/start`, `tsc`); `engines` nennt nur noch Bun | Die Programme `next` und `tsc` sind als Node-Programme gekennzeichnet. Ohne `--bun` würde `bun run` ein installiertes Node.js vorziehen. Geprüft auf einem Rechner ohne erreichbares Node.js. |
-| `node:`-Module, `node:test` | Bleiben | Das sind die Namen der Standardmodule (Dateien, Pfade, Tests), die Bun selbst mitbringt – kein Node.js. Ein Wechsel auf `bun:test` bräuchte ein weiteres Typpaket. |
-| `@types/node` | Bleibt | Reine Typbeschreibung dieser Standardmodule; auch das Bun-eigene Typpaket baut darauf auf. |
-| GitHub-Prüfung | Bun wird dort weiterhin über `npm install --global bun@1.4.4` installiert | Auf den GitHub-Rechnern ist npm vorinstalliert; danach läuft alles mit Bun. Ein Wechsel auf die Aktion `oven-sh/setup-bun` wäre eine neue Abhängigkeit (wartet auf Zustimmung). |
+| Runtime | **Only Bun** – scripts, tests, type check, Next.js (develop, build, start). Node.js is no longer named or needed anywhere. | The client's decision. Bun runs TypeScript by itself. |
+| `package.json` | Commands with `bun --bun …` (`next dev/build/start`, `tsc`); `engines` names only Bun | The programs `next` and `tsc` are marked as Node programs. Without `--bun`, `bun run` would prefer an installed Node.js. Checked on a computer without a reachable Node.js. |
+| `node:` modules, `node:test` | Stay | These are the names of the standard modules (files, paths, tests) that Bun itself includes – not Node.js. A switch to `bun:test` would need another type package. |
+| `@types/node` | Stays | Only a type description of these standard modules; Bun's own type package also builds on it. |
+| GitHub check | Bun is still installed there with `npm install --global bun@1.4.4` | npm is pre-installed on the GitHub computers; after that everything runs with Bun. Switching to the action `oven-sh/setup-bun` would be a new dependency (waiting for approval). |
 
 
-## 14.12.2026 – Pull Requests zusammengeführt, Vorgaben geprüft (Prompt, wörtlich)
+## 14 Dec 2026 – Pull requests merged, rules checked (prompt, verbatim)
 
 > „merge danach alle pull requests zusammen und schaue, dass wirklich alles eingehalten ist wie
 > gewünscht mit typescript, bun usw."
 
-| Thema | Entscheidung | Begründung |
+English: "after that, merge all pull requests together and make sure that everything is really
+followed as wanted, with TypeScript, Bun etc."
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Zielschema-PR (#11) | Mit der TypeScript/Bun-Umstellung zusammengeführt; Migration und ihre Tests als `.ts`, Aufruf mit `bun` | Die PR war noch in JavaScript (`.mjs`, `node …`) geschrieben. |
-| Typen | `sprachen` und `symbole` als `string[]` in `typen.ts`; die Typprüfung erfasst `appwrite/migrationen/` | Schema = Wirklichkeit; auch Migrationen sollen geprüft sein. |
-| Neue Prüfregel | `repo_sicherheit.test.ts` meldet jede `.js`/`.mjs`/`.cjs`/`.jsx`-Datei; einzige Ausnahme ist das von wasm-bindgen erzeugte `kern-wasm/kern.js` | So kann JavaScript nicht unbemerkt zurückkommen. |
-| Geprüft ohne Node.js | Typprüfung, App-Tests (55), Skript-Tests (40), Rust-Tests, `cargo fmt`/`clippy`, Testdaten (unverändert), Bauen der App | Nachweis, dass wirklich nur Bun nötig ist. |
+| Target schema PR (#11) | Merged together with the switch to TypeScript/Bun; migration and its tests as `.ts`, run with `bun` | The PR was still written in JavaScript (`.mjs`, `node …`). |
+| Types | `languages` and `symbols` as `string[]` in `types.ts`; the type check covers `appwrite/migrations/` | Schema = reality; migrations should be checked too. |
+| New check rule | The repository security test reports every `.js`/`.mjs`/`.cjs`/`.jsx` file; the only exception is `core-wasm/core.js`, generated by wasm-bindgen | So JavaScript cannot come back unnoticed. |
+| Checked without Node.js | Type check, app tests (55), script tests (40), Rust tests, `cargo fmt`/`clippy`, test data (unchanged), building the app | Proof that really only Bun is needed. |
 
 
-## 14.12.2026 – Anmeldung (#10) (Prompts: „setze die nächsten issues um“, „mach weiter“)
+## 14 Dec 2026 – Sign-in (#10)
 
-| Thema | Entscheidung | Begründung |
+Prompts:
+
+> setze die nächsten issues um
+
+English: "build the next issues"
+
+> mach weiter
+
+English: "keep going"
+
+| Topic | Decision | Reason |
 |---|---|---|
-| Verfahren | E-Mail/Passwort, kein Microsoft-Login (Antwort der Auftraggeberin) | Weniger Abhängigkeiten, kein Fremddienst |
-| Umsetzung | Appwrite-REST per `fetch`, Server-Aktionen von Next.js, keine neue Bibliothek | Regel „keine Bibliothek ohne Zustimmung“; Next.js prüft die Herkunft von Aktionen selbst |
-| Sitzung | Geheimnis aus der Antwort (Anmeldung mit Server-Schlüssel) in `httpOnly`-Cookie | Für Skripte im Browser unlesbar; Appwrite Sites liefert den Schlüssel je Anfrage |
-| Rollen | Bei jedem Aufruf aus der bestätigten Team-Mitgliedschaft (Team-ID = Einrichtungs-ID), mit Server-Schlüssel gelesen | Rechte nie dem Browser glauben; unabhängig von Datenschutz-Einstellungen der Mitgliederliste |
-| Knöpfe | Rust-Kern (`darf`, WebAssembly) entscheidet, ob „Bearbeiten“ erscheint | Dieselbe Regel wie auf dem Server |
-| Abmelden | Löscht localStorage, sessionStorage und IndexedDB | Gemeinsam genutzte Geräte |
-| Teilumfang | Speichern und Erscheinungsbild folgen separat | Function `aenderungen` ist noch nicht im Testprojekt eingerichtet |
+| Method | Email/password, no Microsoft login (the client's answer) | Fewer dependencies, no outside service |
+| How | Appwrite REST with `fetch`, Next.js server actions, no new library | Rule "no library without approval"; Next.js checks where actions come from by itself |
+| Session | The secret from the answer (sign-in with the server key) in an `httpOnly` cookie | Scripts in the browser cannot read it; Appwrite Sites delivers the key with every request |
+| Roles | On every call, from the confirmed team membership (team ID = organization ID), read with the server key | Never trust the browser about permissions; independent of the privacy settings of the member list |
+| Buttons | The Rust core (`can`, WebAssembly) decides whether "Edit" appears | The same rule as on the server |
+| Signing out | Deletes localStorage, sessionStorage and IndexedDB | Shared devices |
+| Partial scope | Saving and appearance follow separately | The Function `changes` is not set up in the test project yet |
 
-## 14.12.2026 – Speichern, Git-Deployment, Arbeitsweise (Prompts, wörtlich)
+## 14 Dec 2026 – Saving, Git deployment, way of working (prompts, verbatim)
 
 > ich will, dass du mich nie mehr fragst, wenn du etwas in appwrite machst, bis wir die ersten offiziellen releases haben [...] jetzt haben wir dummy daten usw. du darfst also einfach alles in appwrite machen. mache einfach und höre nicht auf. frage mich allgemein nichts mehr, sondern implementiere einfach ein feature nach dem anderen. wenn dir zwischendrin bugs, sicherheitslücken o.ä. auffallen erstelle sie als issues und setze auch sie um...
 
-| Thema | Entscheidung | Begründung |
-|---|---|---|
-| Datenbank-Engine | **PostgreSQL** als Engine unter Appwrite (`_APP_DB_ADAPTER=postgresql`); Zugriff weiter über TablesDB. Nicht die rohe „Managed PostgreSQL“. | Auftraggeber (14.12.2026, Prompt sinngemäß: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“). Die rohe Managed PostgreSQL hat laut Appwrite-Dokumentation keine Appwrite-Schicht (Zeilenrechte, Realtime, SDK) – das ist der dokumentierte Grund, dafür TablesDB auf PostgreSQL zu nutzen. Am Schema ändert sich nichts. |
-| Arbeitsweise | Bis zu den ersten Releases: freie Hand im Appwrite-**Testprojekt**, keine Rückfragen; Funde als Issues anlegen und umsetzen | Auftraggeberin; es gibt nur Testdaten. Vor dem ersten Release wird die Architektur neu abgesichert. Live-Zugriff bleibt ausgeschlossen. |
-| Function-Deployment | Git-Anbindung an `main` mit Build-Befehl, der ein eigenständiges Paket baut | Der MCP-Zugang kann keine Dateien hochladen; das Repo ist privat. Die Laufzeit verlangt das Paket `handler` und verträgt keinen eigenen `[workspace]`. |
-| Speichern | Entwurf-Vergleich in der App → Änderungsliste → Server-Aktion → Function (Sitzung des Nutzers) | Die Function bleibt der eine Schreibweg; die App vertraut dem Browser nicht (Einrichtung wird serverseitig gesetzt). |
+English: "I want you never to ask me again when you do something in Appwrite, until we have the
+first official releases [...] now we have dummy data etc., so you may simply do everything in
+Appwrite. Just do it and don't stop. In general, don't ask me anything any more, just implement one
+feature after the other. If you notice bugs, security holes or similar along the way, create them
+as issues and fix them too..."
 
-## 14.12.2026 – Einrichtung anlegen und Erscheinungsbild (#15, #43)
-
-| Thema | Entscheidung | Begründung |
+| Topic | Decision | Reason |
 |---|---|---|
-| #15 Wer darf anlegen? | Nur Nutzer mit dem Label `betreiber` (Antwort der Auftraggeberin) | Der Betreiber setzt das Label in der Konsole; kein Selbstbedienungs-Anlegen |
-| #15 Eine oder zwei Functions? | Zweiter Weg (`/einrichtung-anlegen`) in der Function `aenderungen`, Logik in eigener Datei | Der Appwrite-Tarif erlaubt nur zwei Functions; getrennt werden kann später |
-| #43 Wo liegt das Aussehen? | `erscheinungsbild.farben_json` (Schriften, Farben, Sprachen); Logo bleibt lokal | Spaltengröße 2000 Zeichen; Logo gehört in den Dateispeicher (#42) |
-| #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
-| GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
-| #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
-| #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
+| Database engine | **PostgreSQL** as the engine under Appwrite (`_APP_DB_ADAPTER=postgresql`); access still through TablesDB. Not the raw "Managed PostgreSQL". | The client (14 Dec 2026, prompt in meaning: „Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist. Wenn nichts aus Leistung, Sicherheit o. Ä. dagegen spricht, nutze in Appwrite nur Postgres. Setz das um, frag nicht nach.“ – English: "As a rule I want Postgres as the database, because the compatibility is so good. If nothing in performance, security or similar speaks against it, use only Postgres in Appwrite. Do it, don't ask."). According to the Appwrite documentation, the raw Managed PostgreSQL has no Appwrite layer (row permissions, Realtime, SDK) – this is the documented reason for using TablesDB on PostgreSQL instead. Nothing changes in the schema. |
+| Way of working | Until the first releases: free hand in the Appwrite **test project**, no questions; findings are created as issues and fixed | The client; there is only test data. Before the first release the architecture will be secured again. Live access stays ruled out. |
+| Function deployment | Git connection to `main` with a build command that builds a self-contained package | The MCP access cannot upload files; the repo is private. The runtime requires the package `handler` and does not accept its own `[workspace]`. |
+| Saving | The app compares the draft → list of changes → server action → Function (with the user's session) | The Function stays the one way to write; the app does not trust the browser (the organization is set on the server). |
+
+## 14 Dec 2026 – Create organization and appearance (#15, #43)
+
+| Topic | Decision | Reason |
+|---|---|---|
+| #15 Who may create? | Only users with the label `operator` (then `betreiber`) (the client's answer) | The operator sets the label in the console; no self-service creation |
+| #15 One or two Functions? | A second path (`/create-organization`) in the Function `changes`, logic in its own file | The Appwrite plan allows only two Functions; they can be split later |
+| #43 Where is the look stored? | `appearance.theme_json` (fonts, colors, languages); the logo stays local | Column size 2000 characters; the logo belongs in file storage (#42) |
+| #43 Who writes? | The app with the user's session, not with the server key; the core checks permission and contrast beforehand | Appwrite's row permissions are the last layer; "directly through Appwrite" as the architecture says |
+| GitHub releases | This session may not create releases (403); the text is in `docs/releases/` | A limit of this kind of session, not worked around |
+| #40 Save content | New change type `position_content` (title/tasks as complete language maps, symbols, marker); limits in the core (`limits`) | One check for browser and server; maps are replaced as a whole, so the offline sync stays clear |
+| #40 Save people | Change type `position_person` (first/last name, one person per position); the Function creates, changes or deletes the person + assignment; removed positions also clean up their assignments | The smallest step that covers the edit window; the IDs `p_<position>`/`b_<position>` are predictable and never collide |
 
 ## 15 Dec 2026 – Project language English, license and liability (prompt, verbatim)
 > „setze ab jetzt in rooted alles so um, dass es auf englisch ist, also dass es so gecoded wird,
@@ -468,4 +588,3 @@ Result: `docs/renaming-plan.md`. Key decisions in the plan:
 - A fixed glossary German → English, so the same word is always translated the same way.
 - Recommendation to rename Appwrite names now, while there is only test data.
 - Open decisions are listed at the end of the plan and wait for the client.
-
