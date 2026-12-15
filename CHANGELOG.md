@@ -29,6 +29,16 @@
     reine Vektorgrafik, nichts wird nachgeladen. Im Stil „schlicht“ mit Serifen-Namen und goldener Linie, im
     Stil „baum“ mit dem Schreibschrift-Namen.
 - Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
+## 15.12.2026 (30) – Änderungsprotokoll für Verwalter (#46)
+- **Neu:** Seite `/protokoll` zeigt die letzten 100 Änderungen (Zeit, Art, Objekt, Nutzer-Kennung, Quelle).
+  Der Link „Protokoll“ erscheint nur für Verwalter (Eigentümer oder Recht „Nutzer verwalten“).
+- **Sicherheit:** Das Leserecht der Tabelle `aenderungen` ist jetzt auf Eigentümer und Nutzer-Verwalter
+  beschränkt (vorher alle Mitglieder). Die Seite liest mit der Sitzung des Nutzers, nicht mit dem
+  Server-Schlüssel; zusätzlich prüft der Rust-Kern das Recht. Es wird nur eine Nutzer-Kennung gezeigt.
+- **Hinweis Testprojekt:** Schon vorhandene Protokollzeilen behalten ihre alten (weiteren) Leserechte;
+  neue Zeilen bekommen die engeren.
+- Tests: Kern (Leserecht), App (strenges Lesen, Sitzung statt Schlüssel).
+
 ## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
 - **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
   „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);

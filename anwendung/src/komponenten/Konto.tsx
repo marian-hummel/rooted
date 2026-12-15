@@ -22,11 +22,14 @@ export async function loescheLokaleDaten(): Promise<void> {
   }
 }
 
-export default function Konto({ texte, name }: { texte: Texte; name: string | null }) {
+export default function Konto({ texte, name, verwalter = false }: { texte: Texte; name: string | null; verwalter?: boolean }) {
   if (name === null) return <a className="glas konto" href="/anmelden">{texte.anmelden}</a>;
   return (
-    <form action={abmelden} onSubmit={() => loescheLokaleDaten()}>
-      <button type="submit" className="glas konto" title={name}>{texte.abmelden}</button>
-    </form>
+    <>
+      {verwalter && <a className="glas konto" href="/protokoll">{texte.protokoll}</a>}
+      <form action={abmelden} onSubmit={() => loescheLokaleDaten()}>
+        <button type="submit" className="glas konto" title={name}>{texte.abmelden}</button>
+      </form>
+    </>
   );
 }
