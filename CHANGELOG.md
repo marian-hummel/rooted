@@ -1,5 +1,34 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
+- **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.
+  Ihre Änderungen waren deshalb nicht im Projekt (Regel „Ideen zuerst als Issue“, KI-Review, Roadmap,
+  README-Grafiken, Wurzel-Emblem, Ein-/Ausklappen ohne Verrutschen).
+- **Nachgetragen (dieser Pull Request):** `intelligent-ramanujan-c3p6w7`, `focused-euler-u7mqdg`,
+  `zealous-hamilton-0v1hgt`, `zealous-mayer-uuyx0t`. Doppelte Nummern im CHANGELOG haben ein „a“ bekommen.
+- **Neu in der CLAUDE.md:** Eine Änderung ist erst fertig, wenn ein Pull Request nach `main` existiert; zu Beginn
+  einer Sitzung wird auf liegengebliebene Zweige geprüft.
+- **Bewusst nicht angefasst:** `serene-carson-vsstxy` (Live-Prüfung, Aufräum-Function, Sicherheits-Header; Sitzung läuft noch),
+  `funny-mccarthy-ojtxfc` und `quirky-heisenberg-bh9xjq` (ältere Fassungen der Aufräum-Function, von `serene-carson` ersetzt),
+  `eloquent-noether-ib0gl2` (Umbenennung des Projekts ins Englische – wartet auf Entscheidung).
+## 15.12.2026 (30) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
+- **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
+  geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk
+  und der Vers aus Offenbarung 22,16 (Luther 1912 bzw. KJV – beide gemeinfrei). Die Leitungen sind braune
+  Äste, an jeder Verbindung sitzen zwei kleine Blätter.
+- **Neu:** Einstellung „Aussehen des Organigramms“ (Einstellungen, oben rechts): *Wie ein Baum* (Standard)
+  oder *Schlicht* (wie bisher: Linien, Wurzel als dunkle Kapsel, kein Vers). Gespeichert wie die übrigen
+  Einstellungen auf dem Gerät; ungültige Werte fallen auf den Standard zurück.
+- **Warum:** Der Name „rooted“ soll sichtbar werden; der Baum-Stil ist reine Optik (CSS/SVG), ändert keine Daten
+  und keine Rechte.
+- Vers und Quellenangabe stehen in `lib/texte.ts` (`wurzelVers`, `wurzelStelle`) und lassen sich dort anpassen.
+- **Nachgetragen aus dem Branch `claude/amazing-cannon-nyzpei` (wurde nie in `main` übernommen), jetzt in TypeScript:**
+  - **Ein-/Ausklappen ohne Verrutschen:** Die angeklickte Karte (bei „alle ein/aus“ die Wurzel) bleibt an derselben
+    Stelle im Bild, statt zur Seite wegzurutschen, weil sich die Breite des zentrierten Baums ändert.
+  - **Wurzel-Emblem:** rundes Zeichen (Kreuz auf dem Hügel, offenes Grab, aufgehende Sonne) über dem Namen – als
+    reine Vektorgrafik, nichts wird nachgeladen. Im Stil „schlicht“ mit Serifen-Namen und goldener Linie, im
+    Stil „baum“ mit dem Schreibschrift-Namen.
+- Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
 ## 15.12.2026 (29) – Neue Leitung wählen (#41, erster Teil)
 - **Neu:** Im Bearbeiten-Fenster gibt es das Feld „Leitung“: Auswahl der direkten Vorgesetzten oder
   „Direkt unter Jesus“. Nicht wählbar sind die Stelle selbst und alle ihre Unterstellten (kein Kreis);
@@ -139,6 +168,8 @@
 - Tests: Hin-und-Zurück des gespeicherten Texts, Rechtefrage im Kern.
 
 ## 14.12.2026 (25) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
+
+## 14.12.2026 (25a) – Statusanzeigen von GitHub, Live-Widgets vorbereitet
 - **Neu:** Kopf der README mit den Statusanzeigen „Prüfen“ und „README-Grafiken“ (von GitHub selbst,
   aktualisieren sich bei jedem Lauf von allein, kein Drittdienst).
 - **Vorbereitet, aber auskommentiert:** shields.io (letzter Commit, Commits/Monat, Release, Issues, Sterne)
@@ -147,6 +178,8 @@
   (Hinweis im README-Kopf). Eintrag zu externen Diensten im Datenschutzhinweis ergänzt.
 
 ## 14.12.2026 (24) – Interaktive Grafiken („Widgets“) in der README
+
+## 14.12.2026 (24a) – Interaktive Grafiken („Widgets“) in der README
 - **Neu:** Abschnitt „Auf einen Blick“ in der README mit vier Grafiken: **Teststand** (Tests je
   Bereich), **Testanteil am Code**, **Commit-Heatmap** (53 Wochen, aus der Git-Geschichte) und
   **Roadmap und Releases** (Fortschritt aus `docs/roadmap.md`, Versionen aus `docs/releases/`).
@@ -227,6 +260,8 @@
 - Tests: Prüfung der neuen Einstellung in `tests/suche_bearbeiten.test.ts`.
 
 ## 14.12.2026 (22) – KI-Review und Freigabeprüfung auf GitHub
+
+## 14.12.2026 (22a) – KI-Review und Freigabeprüfung auf GitHub
 - **Neu:** `.github/workflows/review.yml` – bei jedem Pull Request (nicht Entwurf, nicht Fork) kommentiert
   Claude den PR gegen `CLAUDE.md` und Appwrite-Besonderheiten (Rechte, Scopes, Test/Live, Pflege). Es ändert
   nichts am Code. Warum: Das Review soll auch laufen, wenn das Appwrite-Guthaben aufgebraucht ist.
@@ -365,6 +400,8 @@
 - **Noch offen:** Einrichten im Testprojekt und Speichern aus der App (folgt mit #11 und #10).
 
 ## 14.12.2026 (15) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
+
+## 14.12.2026 (15a) – Roadmap erweitert: Qualität, Sicherheit, Local-First, Desktop und Mobil
 - **Neu auf GitHub:** 46 Issues (#26–#71), Meilensteine „6 – Desktop und Mobil“, „7 – Betrieb und
   Pflege“, „Q – Qualität und Sicherheit (laufend)“, „Später (nach Version 1)“ und die Labels
   `qualität`, `sicherheit`, `datenschutz`, `offline`, `desktop/mobil`, `betrieb`.
