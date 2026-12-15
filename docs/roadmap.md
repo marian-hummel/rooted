@@ -141,6 +141,18 @@ Sicherheitsfallstricke). Vergleichstabelle im Issue.
 **Vorschlag für die nächsten Schritte ohne neue Bibliothek:** #48, #55, #56, #59, #60, #61, #62
 (Einstellungen), #36, #27 – sie machen alles Spätere sicherer und leichter.
 
+### G. Logik in Rust, fertige Oberflächen-Bausteine (Grundsatz vom 15.12.2026)
+
+| Issue | Warum |
+|---|---|
+| [#119](https://github.com/marian-hummel/rooted/issues/119) Anzeige-Aufbereitung und Einwilligungsfilter in den Kern | Datenschutz-Regel gehört an eine Stelle |
+| [#120](https://github.com/marian-hummel/rooted/issues/120) Bearbeiten und Änderungsliste im Kern | Grundlage für Offline (#13) und Bearbeiten (#40) |
+| [#121](https://github.com/marian-hummel/rooted/issues/121) Suche und Einstellungen prüfen im Kern | klein, gleiche Regeln für Apps |
+| [#122](https://github.com/marian-hummel/rooted/issues/122) Komponentenbibliothek auswählen | wartet auf Entscheidung (Vorschlag React Aria Components) |
+| [#123](https://github.com/marian-hummel/rooted/issues/123) React Flow für die Organigramm-Fläche prüfen | wartet auf Entscheidung |
+
+Reihenfolge innerhalb von G wird vor dem Start mit der Auftraggeberin abgestimmt.
+
 ### Später (nach Version 1)
 [#70](https://github.com/marian-hummel/rooted/issues/70) Druck/PDF-Export ·
 [#71](https://github.com/marian-hummel/rooted/issues/71) Historie

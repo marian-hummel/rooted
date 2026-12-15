@@ -682,3 +682,21 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Fehlerhafte `main`-Version | Von Hand auf die letzte funktionierende zurückgestellt | Ein PR mit der Korrektur folgt; bis dahin bleibt die Hauptadresse lauffähig |
 
 > Entscheidungen im Einzelnen: siehe `docs/entscheidungen/` (Vorlage und Übersicht dort).
+
+## 15.12.2026 – Grundsatz „Logik in Rust, Aussehen in Next.js“ und fertige Bausteine (Prompt, wörtlich)
+> „ich will einfach gerne, dass alles was mit logik zu tun hat, also jede Backend-Aufgabe im Grunde
+> über Rust abgebildet wird, weil es stabil und sehr sicher und zukunftsrelevant ist. Alles was mit
+> aussehen zu tun hat darf uns soll gerne next.js sein. was auch immer dafür am besten ist: nutze es.
+> Bevor du übrigens in Next.Js alles selbst baust und das Rad neu erfindest: Nutze die vorgefertigten
+> Komponeten von Appwrite bzw. öffentlichen bibliotheken, die bekannt sind und unsere erwartungen
+> voll erfüllen“
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Logik | Alle Fachlogik in den Rust-Kern; in TypeScript bleibt nur Darstellung und Verbindungstechnik | Eine Regel an einer Stelle: Browser, Server und spätere Apps können sich nicht widersprechen. Rust ist streng, sicher und läuft überall (WebAssembly, Function, Tauri). |
+| Noch in TypeScript gefunden | Einwilligungsfilter und Baum-Aufbereitung (#119), Bearbeiten und Änderungsliste (#120), Suche und Prüfung der Einstellungen (#121) | Bestandsaufnahme von `anwendung/src/lib/` am 15.12.2026. |
+| Bleibt in Next.js | `sitzung.ts` (Cookie), `sicherheit.ts` (CSP), `protokoll.ts` (Abruf), Texte, Komponenten, `alsStil` | Verbindung zu Webserver und Appwrite, keine Fachregel. |
+| Appwrite-Komponenten | Gibt es für React/Next.js nicht; Designsystem „Pink“ nur für Svelte | Von Appwrite nutzen wir die fertigen Dienste (Anmeldung, Teams, Speicher, Realtime). |
+| Oberflächen-Bausteine | Vorschlag React Aria Components (Apache-2.0) für Dialoge, Listen, Menüs (#122); React Flow (MIT) für die Organigramm-Fläche prüfen (#123) | Barrierefreiheit fertig und geprüft, ohne fremdes Aussehen (eigene Farbvorlagen bleiben). Einbau erst nach Zustimmung. |
+| Bibliotheksregel | „Fertiges vor Eigenbau“ ergänzt die Regel „so wenig Bibliotheken wie möglich“; Zustimmung je Bibliothek bleibt | Annahme: „nutze es“ meint die Richtung, nicht den Verzicht auf die Prüfung einzelner Pakete. |
+

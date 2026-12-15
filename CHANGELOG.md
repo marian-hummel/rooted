@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (36) – Grundsatz „Logik in Rust, Aussehen in Next.js“ und „Fertiges vor Eigenbau“
+- **Was:** Neuer Grundsatz in der `CLAUDE.md`: Alle Fachlogik gehört in den Rust-Kern, Next.js macht nur das
+  Aussehen. Vor jedem Eigenbau wird geprüft, ob Appwrite oder eine bekannte Bibliothek es fertig kann.
+- **Warum:** Wunsch der Auftraggeberin (Rust ist stabil, sicher und zukunftsfähig; nicht das Rad neu erfinden).
+- **Folge:** Bestandsaufnahme der Logik, die noch in TypeScript liegt, als Issues #119, #120, #121; Vorschläge
+  für fertige Oberflächen-Bausteine als #122 (React Aria Components) und #123 (React Flow), beide warten auf
+  Zustimmung. Roadmap Abschnitt G, `docs/entstehung.md` ergänzt. Code noch nicht geändert.
+
 ## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
 - **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
   Sitzungen hatten parallel viele Arbeitszweige gepusht; jede Site-Version belegt rund 160 MB, der
