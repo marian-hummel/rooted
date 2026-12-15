@@ -392,3 +392,19 @@ Only for users with the label `operator` (old: `betreiber`).
 | Error codes | `nicht_angemeldet`, `kein_betreiber`, `anfrage_ungueltig`, `id_vergeben`, `serverfehler` | `not_signed_in`, `not_an_operator`, `invalid_request`, `id_taken`, `server_error` |
 
 Environment variable: `ROOTED_DATENBANK_ID` → `ROOTED_DATABASE_ID` (default `rooted`).
+
+## Stored JSON inside columns, and the `/status` page
+
+Used by migration 003 (`appwrite/migrations/003-english-names.ts`, constant `MAPPING`), which
+translates the stored data; the app and scripts must use the new names.
+
+| What | Old | New |
+|---|---|---|
+| `appearance.theme_json` keys | `schriftTitel`, `schriftNamen`, `farben`, `sprachen` | `title_font`, `name_font`, `colors`, `languages` |
+| `theme_json.colors` keys | `akzent`, `hintergrund`, `linien`, `text`, `knopf_schrift` | `accent`, `background`, `lines`, `text`, `button_text` |
+| Font IDs in `theme_json` | `rund`, `schmal`, `hand` (others unchanged) | `rounded`, `narrow`, `handwriting` |
+| `change_log.details` (the change as JSON) | keys and `art` values as in section 5; `{"gekuerzt":true}` | English keys and `type` values; `{"truncated":true}` |
+| `change_log.type` for an unreadable change | `unbekannt` | `unknown` |
+| User label of operators | `betreiber` | `operator` (expand adds it, contract removes `betreiber`) |
+| Answer of `GET /status` (read by `scripts/check-live.ts`) | `{"ok","anwendung","umgebung"}` | `{"ok","app","environment"}` |
+| Sign-in page (checked by `scripts/check-live.ts`) | `/anmelden` | `/sign-in` |

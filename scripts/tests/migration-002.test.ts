@@ -1,132 +1,135 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Tests für appwrite/migrationen/002_zielschema.ts gegen ein nachgebautes Appwrite im Speicher.
+// Tests for appwrite/migrations/002-target-schema.ts against a fake Appwrite in memory.
+// Migration 002 works on the OLD German schema, so the table and column names here stay German.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Abbruch } from "../testdaten_hochladen.ts";
-import { fuehreAus, planeZeile, wandleListe } from "../../appwrite/migrationen/002_zielschema.ts";
-import type { Api, Zeile } from "../../appwrite/migrationen/002_zielschema.ts";
+import { Abort } from "../upload-test-data.ts";
+import { convertList, planRow, runStep } from "../../appwrite/migrations/002-target-schema.ts";
+import type { Api, Row } from "../../appwrite/migrations/002-target-schema.ts";
 
-const vorlage = JSON.parse(readFileSync(new URL("../zeilenrechte.json", import.meta.url), "utf8"));
+const template = JSON.parse(readFileSync(new URL("../row-permissions.json", import.meta.url), "utf8"));
 
-/** Eine nachgebaute Tabelle: vorhandene Spalten und Zeilen. */
-interface Tabelle {
-  spalten: Set<string>;
-  zeilen: Zeile[];
+/** A fake table: existing columns and rows. */
+interface FakeTable {
+  columns: Set<string>;
+  rows: Row[];
 }
 
-/** Ein sehr kleines Appwrite: Tabellen mit Spalten und Zeilen, Teams. */
-function fakeAppwrite({ einrichtungen = [{ $id: "fes", name: "FES Beispiel", sprachen_json: '["de","en"]' }] as Zeile[] } = {}) {
-  const tabellen: Record<string, Tabelle> = {
-    einrichtungen: { spalten: new Set(["name", "sprachen_json"]), zeilen: einrichtungen },
-    stellen: { spalten: new Set(["symbole_json"]), zeilen: [{ $id: "s1", einrichtung_id: "fes", symbole_json: '["kreuz","x y"]' }] },
-    freigaben: { spalten: new Set(["abteilungen_json", "sprachen_json"]), zeilen: [] },
-    aenderungen: { spalten: new Set<string>(), zeilen: [] },
-    rollen: { spalten: new Set<string>(), zeilen: [] },
+/** A very small Appwrite: tables with columns and rows, teams. */
+function fakeAppwrite({ organizations = [{ $id: "fes", name: "FES Example", sprachen_json: '["de","en"]' }] as Row[] } = {}) {
+  const tables: Record<string, FakeTable> = {
+    einrichtungen: { columns: new Set(["name", "sprachen_json"]), rows: organizations },
+    stellen: { columns: new Set(["symbole_json"]), rows: [{ $id: "s1", einrichtung_id: "fes", symbole_json: '["kreuz","x y"]' }] },
+    freigaben: { columns: new Set(["abteilungen_json", "sprachen_json"]), rows: [] },
+    aenderungen: { columns: new Set<string>(), rows: [] },
+    rollen: { columns: new Set<string>(), rows: [] },
   };
   for (const t of ["erscheinungsbild", "abteilungen", "symbole", "markierungen", "personen", "besetzungen"]) {
-    tabellen[t] = { spalten: new Set<string>(), zeilen: [] };
+    tables[t] = { columns: new Set<string>(), rows: [] };
   }
   const teams = new Map<string, { $id: string; name: string }>();
-  const aufrufe: string[] = [];
-  // Im Test reicht ein lockerer Körper-Typ; die echten Aufrufe prüft die Migration selbst.
-  const api: Api = async (methode, pfad, koerperRoh) => {
-    const koerper = koerperRoh as any;
-    if (methode !== "GET") aufrufe.push(`${methode} ${pfad}`);
-    const teile = (pfad.split("?")[0] ?? "").split("/").filter(Boolean);
-    if (teile[0] === "teams") {
-      if (methode === "GET") return teams.get(teile[1] ?? "") ?? null;
-      teams.set(koerper.teamId, { $id: koerper.teamId, name: koerper.name });
+  const calls: string[] = [];
+  // In the test a loose body type is enough; the migration checks the real calls itself.
+  const api: Api = async (method, path, rawBody) => {
+    const body = rawBody as any;
+    if (method !== "GET") calls.push(`${method} ${path}`);
+    const parts = (path.split("?")[0] ?? "").split("/").filter(Boolean);
+    if (parts[0] === "teams") {
+      if (method === "GET") return teams.get(parts[1] ?? "") ?? null;
+      teams.set(body.teamId, { $id: body.teamId, name: body.name });
       return {};
     }
-    const t = tabellen[teile[3] ?? ""];
+    const t = tables[parts[3] ?? ""];
     if (!t) return null;
-    if (teile.length === 4 && methode === "DELETE") {
-      delete tabellen[teile[3] ?? ""];
+    if (parts.length === 4 && method === "DELETE") {
+      delete tables[parts[3] ?? ""];
       return {};
     }
-    if (teile[4] === "columns") {
-      if (methode === "GET") return t.spalten.has(teile[5] ?? "") ? { key: teile[5], status: "available" } : null;
-      if (methode === "POST") t.spalten.add(koerper.key);
-      if (methode === "DELETE") {
-        t.spalten.delete(teile[5] ?? "");
-        for (const z of t.zeilen) delete z[teile[5] ?? ""];
+    if (parts[4] === "columns") {
+      if (method === "GET") return t.columns.has(parts[5] ?? "") ? { key: parts[5], status: "available" } : null;
+      if (method === "POST") t.columns.add(body.key);
+      if (method === "DELETE") {
+        t.columns.delete(parts[5] ?? "");
+        for (const r of t.rows) delete r[parts[5] ?? ""];
       }
       return {};
     }
-    if (teile[4] === "rows") {
-      if (methode === "GET") {
-        // Seiten wie bei Appwrite: cursorAfter auswerten
-        const cursor = /cursorAfter[^"]*"values":\["([^"]+)"/.exec(decodeURIComponent(pfad))?.[1];
-        const ab = cursor ? t.zeilen.findIndex((z) => z.$id === cursor) + 1 : 0;
-        const rows = t.zeilen.slice(ab, ab + 100).map((z) => ({ $permissions: [], ...z }));
-        return { total: t.zeilen.length, rows };
+    if (parts[4] === "rows") {
+      if (method === "GET") {
+        // Pages like in Appwrite: read cursorAfter
+        const cursor = /"cursorAfter","values":\["([^"]+)"/.exec(decodeURIComponent(path))?.[1];
+        const start = cursor ? t.rows.findIndex((r) => r.$id === cursor) + 1 : 0;
+        const rows = t.rows.slice(start, start + 100).map((r) => ({ $permissions: [], ...r }));
+        return { total: t.rows.length, rows };
       }
-      const zeile = t.zeilen.find((z) => z.$id === teile[5]);
-      for (const k of Object.keys(koerper.data)) assert.ok(t.spalten.has(k), `Spalte ${k} fehlt`);
-      Object.assign(zeile ?? {}, koerper.data, { $permissions: koerper.permissions });
+      const row = t.rows.find((r) => r.$id === parts[5]);
+      for (const k of Object.keys(body.data)) assert.ok(t.columns.has(k), `column ${k} is missing`);
+      Object.assign(row ?? {}, body.data, { $permissions: body.permissions });
       return {};
     }
-    throw new Error(`unerwartet: ${methode} ${pfad}`);
+    throw new Error(`unexpected: ${method} ${path}`);
   };
-  return { api, tabellen, teams, aufrufe };
+  return { api, tables, teams, calls };
 }
 
-test("wandleListe übernimmt nur gültige Werte", () => {
-  assert.deepEqual(wandleListe('["de","en","de","<b>"]', "sprache"), ["de", "en"]);
-  assert.deepEqual(wandleListe('["kreuz","x y",3]', "kennung"), ["kreuz"]);
-  assert.deepEqual(wandleListe("kaputt", "kennung"), []);
-  assert.deepEqual(wandleListe(null, "kennung"), []);
+test("convertList takes over only valid values", () => {
+  assert.deepEqual(convertList('["de","en","de","<b>"]', "language"), ["de", "en"]);
+  assert.deepEqual(convertList('["kreuz","x y",3]', "id"), ["kreuz"]);
+  assert.deepEqual(convertList("broken", "id"), []);
+  assert.deepEqual(convertList(null, "id"), []);
 });
 
-test("planeZeile setzt Rechte mit der Einrichtung als Team", () => {
-  const plan = planeZeile("stellen", { $id: "s1", einrichtung_id: "fes", symbole_json: '["kreuz"]' }, vorlage, "einrichtung_id");
-  assert.deepEqual(plan?.daten, { symbole: ["kreuz"] });
-  assert.ok(plan && plan.rechte.length > 0 && plan.rechte.every((r) => !r.includes("TEAM__PLATZHALTER")));
-  assert.ok(plan.rechte.some((r) => r.includes("team:fes")));
-  assert.throws(() => planeZeile("stellen", { $id: "s2", einrichtung_id: "../x" }, vorlage, "einrichtung_id"), Abbruch);
+test("planRow sets permissions with the organization as team", () => {
+  const plan = planRow("stellen", { $id: "s1", einrichtung_id: "fes", symbole_json: '["kreuz"]' }, template, "einrichtung_id");
+  assert.deepEqual(plan?.data, { symbole: ["kreuz"] });
+  assert.ok(plan && plan.permissions.length > 0 && plan.permissions.every((p) => !p.includes("TEAM__PLACEHOLDER")));
+  assert.ok(plan.permissions.some((p) => p.includes("team:fes")));
+  assert.throws(() => planRow("stellen", { $id: "s2", einrichtung_id: "../x" }, template, "einrichtung_id"), Abort);
 });
 
-test("Probelauf schreibt nichts", async () => {
+test("dry run writes nothing", async () => {
   const f = fakeAppwrite();
-  const log = await fuehreAus(f.api, { db: "rooted", schritt: "erweitern", wirklich: false, vorlage });
+  const log = await runStep(f.api, { db: "rooted", step: "expand", write: false, template });
   assert.ok(log.length > 0);
-  assert.deepEqual(f.aufrufe, []);
+  assert.deepEqual(f.calls, []);
 });
 
-test("erweitern, dann aufräumen – und beides wiederholbar", async () => {
+test("expand, then contract – and both can be repeated", async () => {
   const f = fakeAppwrite();
-  await fuehreAus(f.api, { db: "rooted", schritt: "erweitern", wirklich: true, vorlage, pause: 0 });
-  assert.deepEqual(f.tabellen.einrichtungen!.zeilen[0]?.sprachen, ["de", "en"]);
-  assert.deepEqual(f.tabellen.stellen!.zeilen[0]?.symbole, ["kreuz"]);
-  assert.ok(f.tabellen.aenderungen!.spalten.has("ergebnis"));
-  assert.equal(f.teams.get("fes")?.name, "FES Beispiel");
-  assert.ok(f.tabellen.einrichtungen!.zeilen[0]?.$permissions?.some((r) => r.includes("team:fes")));
-  assert.deepEqual(await fuehreAus(f.api, { db: "rooted", schritt: "erweitern", wirklich: true, vorlage }), []);
+  await runStep(f.api, { db: "rooted", step: "expand", write: true, template, pause: 0 });
+  assert.deepEqual(f.tables.einrichtungen!.rows[0]?.sprachen, ["de", "en"]);
+  assert.deepEqual(f.tables.stellen!.rows[0]?.symbole, ["kreuz"]);
+  assert.ok(f.tables.aenderungen!.columns.has("ergebnis"));
+  assert.equal(f.teams.get("fes")?.name, "FES Example");
+  assert.ok(f.tables.einrichtungen!.rows[0]?.$permissions?.some((p) => p.includes("team:fes")));
+  assert.deepEqual(await runStep(f.api, { db: "rooted", step: "expand", write: true, template }), []);
 
-  await fuehreAus(f.api, { db: "rooted", schritt: "aufraeumen", wirklich: true, vorlage });
-  assert.ok(!f.tabellen.einrichtungen!.spalten.has("sprachen_json"));
-  assert.equal(f.tabellen.rollen, undefined);
-  assert.deepEqual(f.tabellen.einrichtungen!.zeilen[0]?.sprachen, ["de", "en"]);
-  assert.deepEqual(await fuehreAus(f.api, { db: "rooted", schritt: "aufraeumen", wirklich: true, vorlage }), []);
+  await runStep(f.api, { db: "rooted", step: "contract", write: true, template });
+  assert.ok(!f.tables.einrichtungen!.columns.has("sprachen_json"));
+  assert.equal(f.tables.rollen, undefined);
+  assert.deepEqual(f.tables.einrichtungen!.rows[0]?.sprachen, ["de", "en"]);
+  assert.deepEqual(await runStep(f.api, { db: "rooted", step: "contract", write: true, template }), []);
 });
 
-test("aufräumen vor erweitern bricht ab, ohne zu löschen", async () => {
+test("contract before expand stops without deleting", async () => {
   const f = fakeAppwrite();
-  await assert.rejects(fuehreAus(f.api, { db: "rooted", schritt: "aufraeumen", wirklich: true, vorlage }), Abbruch);
-  assert.deepEqual(f.aufrufe, []);
+  await assert.rejects(runStep(f.api, { db: "rooted", step: "contract", write: true, template }), Abort);
+  assert.deepEqual(f.calls, []);
 });
 
-test("fremde Einrichtung im Zielprojekt: Abbruch vor jedem Schreiben", async () => {
-  const f = fakeAppwrite({ einrichtungen: [{ $id: "echte-schule", name: "x" }] });
-  await assert.rejects(fuehreAus(f.api, { db: "rooted", schritt: "erweitern", wirklich: true, vorlage }), Abbruch);
-  assert.deepEqual(f.aufrufe, []);
+test("foreign organization in the target project: stop before any write", async () => {
+  const f = fakeAppwrite({ organizations: [{ $id: "real-school", name: "x" }] });
+  await assert.rejects(runStep(f.api, { db: "rooted", step: "expand", write: true, template }), Abort);
+  assert.deepEqual(f.calls, []);
 });
 
-test("unbekannter Schritt", async () => {
+test("unknown step", async () => {
   const f = fakeAppwrite();
-  await assert.rejects(fuehreAus(f.api, { db: "rooted", schritt: "alles", wirklich: true, vorlage }), Abbruch);
+  await assert.rejects(runStep(f.api, { db: "rooted", step: "all", write: true, template }), Abort);
+  // The old German step names are unknown now.
+  await assert.rejects(runStep(f.api, { db: "rooted", step: "erweitern", write: true, template }), Abort);
 });
