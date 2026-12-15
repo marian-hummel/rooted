@@ -1,5 +1,27 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (29) – Aufräumen: 5 Deployments behalten, `main` und `dev` bleiben immer online
+- **Auftrag:** „Es soll immer die letzten 5 Deploys behalten … und trotzdem dev und main branch immer
+  online stellen, damit sie getestet werden kann.“
+- **Geändert:** `BEHALTEN` = 5 (statt 3). Neu geschützt: je Zweig `main` und `dev` das neueste
+  *fertige* Deployment (`GESCHUETZTE_ZWEIGE`), auch wenn es älter ist als die 5 neuesten. Ältere
+  Stände dieser Zweige werden normal gelöscht. Vier neue Tests (u. a. der Fall vom 15.12.2026).
+- **Warum:** Nur `main` wird in Appwrite aktiviert; der Dev-Stand ist nie „aktiv“ und wäre nach fünf
+  Pushes auf Arbeitszweige gelöscht worden – die Dev-Adresse wäre wieder leer.
+
+## 15.12.2026 (28) – Speicher frei halten: Deployments je Site und Function begrenzen (zuerst 3)
+- **Anlass:** Appwrite meldete „plan limit for Storage … API access to this project is suspended“.
+  Jeder Push erzeugt ein Deployment (Site rund 160 MB); die Speicher-Anzeige stand zeitweise bei 2,8 GB.
+- **Neu:** Appwrite-Function `aufraeumen` (Rust, `funktionen/aufraeumen`), alle 60 Minuten: löscht bei
+  jeder Site **und jeder Function** alle Deployments außer den 3 neuesten. Aktives Deployment und
+  laufende Bauten bleiben immer. Übernommen aus einem nie gemergten Zweig (dort 5, nur Sites).
+- **Warum bisher nichts aufgeräumt wurde:** Die Function war in Appwrite angelegt, ihr Code aber nicht
+  auf `main` und ohne Build-Befehl – alle 16 Bauten schlugen fehl. Build-Befehl, Scopes
+  (`functions.read`/`functions.write` neu) und „nur aus `main` bauen“ sind in Appwrite jetzt gesetzt.
+- **Einmalig bereinigt:** 6 fehlgeschlagene Deployments der Function `aufraeumen` gelöscht.
+- **Geändert:** `scripts/function_packen.ts` packt auch Functions ohne Kern; CI baut die neue Function mit.
+- **Bibliotheken:** keine neuen (dieselben wie `aenderungen`).
+
 ## 15.12.2026 (27) – Dev-Adresse repariert: `dev` auf Stand von `main`
 - **Fehler:** `https://rooted-dev.appwrite.network` zeigte nur „This page is empty, activate a deployment“.
   Die Domainregel in Appwrite verweist auf ein Deployment des Zweigs `dev`, das gelöscht wurde

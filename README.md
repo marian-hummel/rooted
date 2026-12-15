@@ -242,6 +242,24 @@ Per Git-Anbindung (Appwrite baut bei jedem Push auf `main`):
    `dist/funktionen/aenderungen/` hochladen.
 Hinweis: Ohne `Cargo.lock` löst der Bau die Unterabhängigkeiten frisch auf (die direkten sind exakt festgelegt).
 
+### Function `aufraeumen` (Speicher frei halten)
+Jeder Push erzeugt in Appwrite ein neues Deployment (eine Version der Site belegt rund 160 MB).
+Ist der Speicher des Tarifs voll, sperrt Appwrite den API-Zugang des ganzen Projekts
+(„plan limit for Storage … API access to this project is suspended“). Darum hält die Function
+`aufraeumen` bei **jeder Site und jeder Function** des Projekts nur die **5 neuesten
+Deployments** und löscht ältere automatisch. Immer erhalten bleiben: das **aktive** Deployment,
+**laufende Bauten** und je Zweig **`main` und `dev` der neueste fertige Stand** – so zeigen
+`rooted.appwrite.network` und `rooted-dev.appwrite.network` immer eine Version zum Testen. Sie läuft alle 60 Minuten (der kostenlose Tarif erlaubt nur Intervalle,
+keine Cron-Ausdrücke), braucht nur die Rechte `sites.read`, `sites.write`, `functions.read`,
+`functions.write` und sendet keine Daten an fremde Dienste. Die Zahl 5 steht als `BEHALTEN`, die geschützten Zweige als
+`GESCHUETZTE_ZWEIGE` in `funktionen/aufraeumen/src/logik.rs`.
+
+Einrichtung per Git-Anbindung (wie `aenderungen`): Laufzeit **Rust 1.83**, Einstiegspunkt
+`src/lib.rs`, Ausführen: niemand, Zeitplan „Intervall 60 Minuten“, Branch `main`, nur aus `main`
+bauen, Root-Ordner leer, Scopes wie oben. **Build-Befehl:**
+`sed -e 's#^name = "rooted-aufraeumen"#name = "handler"#' funktionen/aufraeumen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aufraeumen/src src && rm -rf anwendung kern-wasm kern docs scripts dist target appwrite funktionen Cargo.lock`
+Alternativ von Hand: `bun scripts/function_packen.ts aufraeumen` und `dist/funktionen/aufraeumen/` hochladen.
+
 ### Einrichtung anlegen (`/einrichtung-anlegen`)
 Läuft in derselben Function `aenderungen` (Appwrite-Tarife begrenzen die Zahl der Functions). Zusätzliche
 Scopes: `users.read`, `teams.write`. Wer anlegen darf, bestimmt das Label `betreiber` am Nutzerkonto
@@ -352,7 +370,7 @@ Für die automatische Prüfung auf GitHub werden `actions/checkout` (MIT) und Bu
 offiziellen npm-Paket `bun` (MIT) verwendet; beides läuft nur auf GitHub, nicht in der Anwendung.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Dev-Adresse repariert, `dev` auf Stand von `main`; zwei Live-Adressen dev/main mit Live-Prüfung; PostgreSQL als Datenbank-Engine festgelegt; Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Function aufraeumen: 5 Deployments je Site/Function, `dev` und `main` bleiben immer online; Dev-Adresse repariert; zwei Live-Adressen dev/main mit Live-Prüfung; PostgreSQL als Datenbank-Engine festgelegt; Inhalte von Stellen speichern; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

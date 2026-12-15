@@ -451,3 +451,30 @@ Erkenntnisse beim Umbau:
 | Konflikte | Beide Seiten behalten (Doku zu Live-Prüfung und zu den Features von `main`) | Nichts von beiden Zweigen sollte verloren gehen. |
 | Aufräumen | Function `aufraeumen` muss Deployments schützen, auf die eine Domainregel zeigt | Sonst löscht sie den Dev-Stand, weil er nie „aktiv“ ist (nur `main` wird aktiviert). |
 
+## 15.12.2026 – Function `aufraeumen`: Deployments begrenzen
+- **Prompt (wörtlich):** „Ein Problem ist: This organization has reached its plan limit for Storage. API
+  access to this project is suspended. … Um das zu vermeiden muss irgendwie automatisch bei Sites immer
+  alles gelöscht werden außer die letzten 3-4 Deployments. Setze das um.“
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wie automatisch? | Rust-Function mit Intervall 60 Minuten | Appwrites `deploymentRetention` kennt nur Tage, keine Anzahl; eigene Logik nur in Rust (CLAUDE.md); kein Geheimnis nötig (kurzlebiger Function-Schlüssel) |
+| Wie viele behalten? | 3 (`BEHALTEN`) | Auftrag „3–4“; 3, weil der Speicher knapp ist |
+| Nur Sites? | Sites **und** Functions | Auch Function-Bauten belegen Speicher (aenderungen 12 × 6 MB, aufraeumen 16 fehlgeschlagene) |
+| Was nie löschen? | Aktives Deployment, laufende Bauten | Sonst wäre die Website weg bzw. ein Bau bräche ab; dadurch kurzzeitig mehr als 3 möglich |
+| Warum lief der erste Versuch nie? | Code nicht auf `main`, kein Build-Befehl | Build-Befehl wie bei `aenderungen`, Paket heißt beim Bauen `handler`; nur `main` baut |
+| Annahme | Gelöschte Deployments geben ihren Build-Speicher frei; die Anzeige von Appwrite kann verzögert sein | Laut Liste lagen nur ~0,4 GB vor, die Anzeige zeigte zeitweise 2,8 GB |
+
+## 15.12.2026 – Aufräumen ohne die Test-Adressen zu leeren (Prompt, wörtlich)
+
+> schaue, dass das nicht gemacht wird. es soll immer die letzten 5 deploys nur behalten, damit der
+> storage nicht voll läuft und sonst alles aufräumen und trotzdem dev und main branch immer online
+> stellen, damit sie getestet werden kann.
+
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Wie viele behalten? | 5 (`BEHALTEN`) | Vorgabe des Auftraggebers; ersetzt die 3 von vorher |
+| Wie `dev`/`main` schützen? | Je Zweig das neueste Deployment mit Status „ready“ | Die Domainregel folgt dem neuesten fertigen Stand des Zweigs; ein fehlgeschlagener Bau ersetzt ihn nicht. Kein zusätzlicher Scope nötig (der Zweig steht am Deployment). |
+| Warum nicht über die Domainregeln? | Zweigname statt Regel-Abfrage | Bräuchte den zusätzlichen Scope `rules.read`; der Zweigname reicht und ist leicht testbar. |
+| Feste Zweignamen im Code? | Ja, `main` und `dev` | Teil des dokumentierten Ablaufs (CLAUDE.md), nicht einrichtungsspezifisch. |
+
