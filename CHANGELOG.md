@@ -8,7 +8,79 @@
 - **Why:** Some names are shared between app, Function and database; renaming them carelessly
   would break the app. Doing it now is cheapest, because only made-up test data exists.
 - No code changed yet. README links the plan.
-<!-- DEV-MERGE CHANGELOG.md #1 -->
+
+## 15 Dec 2026 (branch dev, 33) – One check command for local work and CI (#56)
+- **New:** `bun scripts/check.ts` runs all checks of the CI (automatic checks on GitHub), with the
+  options `--fast` and `--part=core|app`. The CI (`.github/workflows/check.yml`) calls the same
+  script; a test makes sure of this.
+- **Why:** Local checks and CI can no longer drift apart. The first run found a bug from (32) at
+  once: the project rule test still looked for the headers in `next.config.ts` and found "eval(" in
+  a comment. The test was adjusted (it now checks `security.ts` and `proxy.ts`, stricter than
+  before), and the comment was reworded.
+
+## 15 Dec 2026 (branch dev, 32) – Security headers and Content Security Policy (#61)
+- **New:** `app/src/proxy.ts` gives every page its own CSP (Content Security Policy: rules for what
+  the browser may load) with a one-time number (nonce): scripts only from our own server and with
+  the nonce (`strict-dynamic`), WebAssembly allowed, no `eval`, `connect-src 'self'`,
+  `frame-ancestors 'none'`, `object-src`/`base-uri 'none'`, https required.
+- **Changed:** fixed headers from `app/src/lib/security.ts`: `Referrer-Policy: no-referrer` (before
+  `same-origin`), HSTS (one year), `Cross-Origin-Opener-Policy`, a wider `Permissions-Policy`.
+- **Changed:** all pages are created per request (`dynamic = "force-dynamic"` in the layout), so that
+  they carry the nonce. `/sign-in` used to be static.
+- **Why:** protection against injected scripts, click tricks (clickjacking) and data leaks (security
+  recommendation).
+- Tests: 6 new (policy, nonce, headers). Checked in Chromium: no CSP errors in the console.
+- **Libraries:** none new.
+
+## 15 Dec 2026 (branch dev, 31) – Live check for `dev` fixed (#88, #91)
+- **Bug 1:** The workflow "Live check" counted the Appwrite check result "neutral" as an error.
+  Appwrite reports this for the Function `changes`, which only builds from `main`, on every push to
+  `dev`. Now only "failure", "cancelled" and "timed_out" count.
+- **Bug 2:** `scripts/tests/check-live.test.ts` used `bun:test`; the app's type check does not know
+  these types (CI job "app" red). Switched to `node:test` like the other script tests.
+
+## 15 Dec 2026 (branch dev, 30) – Clean-up: keep 5 deployments, `main` and `dev` always stay online
+- **Task from the client:**
+
+  > „Es soll immer die letzten 5 Deploys behalten … und trotzdem dev und main branch immer online
+  > stellen, damit sie getestet werden kann.“
+
+  English: "It should always keep the last 5 deploys … and still keep the dev and main branch
+  online, so that it can be tested."
+- **Changed:** `KEEP` = 5 (instead of 3). Newly protected: for each of the branches `main` and `dev`,
+  the newest *finished* deployment (`PROTECTED_BRANCHES`), even if it is older than the 5 newest.
+  Older states of these branches are deleted as usual. Four new tests (among them the case from
+  15 Dec 2026).
+- **Why:** Only `main` is activated in Appwrite; the dev state is never "active" and would have been
+  deleted after five pushes to work branches – the dev address would have been empty again.
+
+## 15 Dec 2026 (branch dev, 29) – Keep storage free: limit deployments per Site and Function (first 3)
+- **Reason:** Appwrite reported "plan limit for Storage … API access to this project is suspended".
+  Every push creates a deployment (the Site is about 160 MB); storage use was at 2.8 GB for a while.
+- **New:** Appwrite Function `cleanup` (Rust, `functions/cleanup`), every 60 minutes: for every Site
+  **and every Function** it deletes all deployments except the 3 newest. The active deployment and
+  running builds always stay. Taken over from a branch that was never merged (there: 5, Sites only).
+- **Why nothing was cleaned up so far:** the Function existed in Appwrite, but its code was not on
+  `main` and it had no build command – all 16 builds failed. Build command, scopes (new:
+  `functions.read`/`functions.write`) and "build only from `main`" are now set in Appwrite.
+- **Cleaned up once:** 6 failed deployments of the Function `cleanup` deleted.
+- **Changed:** `scripts/package-function.ts` also packages Functions without the core; the CI also
+  builds the new Function.
+- **Libraries:** none new (the same as for `changes`).
+
+## 15 Dec 2026 (branch dev, 28) – Dev address fixed: `dev` brought up to `main`
+- **Bug:** `https://rooted-dev.appwrite.network` only showed "This page is empty, activate a
+  deployment". The domain rule in Appwrite points to a deployment of the branch `dev` that had been
+  deleted (the plan's storage was full, deployments were removed). Since the evening of 14 Dec,
+  nothing had been pushed to `dev`, so no new deployment existed that the rule could follow.
+- **Also:** `dev` was 3 merges behind `main` and contained an unsolved merge conflict in the README.
+  The live check (workflow, script, test) was only on `dev`, not on `main`.
+- **Fixed:** merged `main` and `dev` (conflicts in README, CHANGELOG and `docs/entstehung.md`
+  solved, both sides kept) and pushed to `dev` → Appwrite builds again, and the domain follows.
+- **Note:** the planned Function `cleanup` (branch `claude/quirky-heisenberg-bh9xjq`, not yet on
+  `main`) keeps only the active deployment and the 3 newest ones. The dev deployment is never
+  "active" and would be deleted again after three pushes to other branches. Before the merge, it
+  must spare deployments that a domain rule points to. (Solved in entry "branch dev, 30".)
 
 ## 15 Dec 2026 (27) – Project language: English; license explained
 - **Decision (client):** From now on, everything in rooted is written in English – code, comments,
@@ -68,7 +140,28 @@
 - **Not yet:** the logo stays on the device (it does not fit into the column; file storage follows,
   #42).
 - Tests: round trip of the saved text, permission question in the core.
-<!-- DEV-MERGE CHANGELOG.md #2 -->
+
+## 14 Dec 2026 (branch dev, 2) – Two live addresses: dev and main
+- **New:** `rooted-dev.appwrite.network` shows the latest state of the branch `dev`,
+  `rooted.appwrite.network` shows only `main` (Appwrite domain rules, each bound to one branch – a
+  domain can follow only one branch, so `dev` is a fixed branch). The live check runs for both
+  (workflow on push to `dev` and `main`; script with the address). Why: try changes in practice on
+  the dev state first, before they reach `main`.
+
+## 14 Dec 2026 (branch dev, 1) – Automatic deploy checked, live check after every update
+- **Checked:** the newest deployment of `main` is active in Appwrite, and the Site's domain follows
+  it. Deployments of development branches stay previews (`activate: false`) – this is how Appwrite
+  works, and it is wanted: what is live is what lands on `main` after the checks. The client
+  confirmed on 14 Dec 2026 that it stays this way (issue #78).
+- **New:** `scripts/check-live.ts` calls the start page, the sign-in page and `/status` of the Site
+  after an update and checks that the environment is "test". With a small test
+  (`scripts/tests/check-live.test.ts`). Why: after every update it should be confirmed in practice
+  that the site really works.
+- **New:** the workflow "Live check" (`.github/workflows/check-live.yml`) automatically checks the
+  site through its URL on every push to `main` (after the tests and security checks, which run
+  before); if it fails, an issue is created.
+- **Rule:** `CLAUDE.md` says that the live check runs after every update and that an issue is
+  created when something is wrong.
 
 ## 14 Dec 2026 (23) – Create an organization (#15)
 - **New:** `POST /create-organization` in the Function `changes`

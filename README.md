@@ -112,8 +112,17 @@ Planned steps (will be completed with the next steps of the roadmap):
 4. Deploy the app with Appwrite Sites from the branch `main` (folder `anwendung`).
 
 ## Development and testing
-Run all commands in the project folder:
-<!-- DEV-MERGE README.md #1 -->
+Run all commands in the project folder.
+
+**One command for everything (#56):** it runs the same checks as the CI (the automatic checks on
+GitHub). If it passes, the CI will pass too.
+
+```bash
+bun scripts/check.ts
+```
+With `--fast` it skips the slow builds with Rust 1.83 and WebAssembly; with `--part=core` or
+`--part=app` it checks only one part. The full run needs Rust 1.83 with the target
+`wasm32-unknown-unknown` and `wasm-bindgen-cli` 0.2.130. The single steps:
 
 ```bash
 cargo test
@@ -205,9 +214,13 @@ All these checks also run automatically on every push to GitHub (tab "Actions").
 - **Appwrite configuration:** The core and `appwrite.config.json` know the same tables and buckets;
   all tables only use row permissions; no dangerous file types (SVG, HTML); virus scan and
   encryption are on; the project ID always ends with `-test`.
+- **Security headers (#61):** every page gets a Content Security Policy (rules for what the browser
+  may load) with a one-time number, a "nonce" (`app/src/proxy.ts`): scripts only from our own
+  server with this number, no `eval`, no embedding in other sites, the browser only talks to our
+  own server. Plus `nosniff`, `Referrer-Policy: no-referrer`, HSTS and a strict
+  `Permissions-Policy` (`app/src/lib/security.ts`, test `app/tests/security.test.ts`).
 - **Project:** No `.env` or key files, no secrets in the source code, nothing loaded from other
   servers, `.env.example` only with placeholders and the test environment as the default.
-<!-- DEV-MERGE README.md #2 -->
 
 These tests do **not** replace the security review before a release (see CLAUDE.md). They only
 make sure the basic rules keep holding.
@@ -226,6 +239,26 @@ deployments in Appwrite. Branches that do not contain the folder `anwendung/` fa
 "No files found … at the configured root directory" – in that case, first merge the current state
 of `main` into the branch.
 
+### Check after every update (live check)
+After every publication, the Site is checked through its public address (start page, sign-in,
+`/status`, environment "test"):
+```bash
+ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts   # dev state
+ROOTED_SITE_URL=https://rooted.appwrite.network bun scripts/check-live.ts       # main only
+```
+The script waits up to 4 minutes for the deployment. **Automatically:** the GitHub workflow
+"Live check" (`.github/workflows/check-live.yml`) does this by itself on every push to `dev` (dev
+address) and `main` (main address): it waits until Appwrite has built the new state, checks the
+Site and creates an issue if something fails. The addresses can be changed with the repository
+variables `ROOTED_SITE_URL` (main) and `ROOTED_DEV_URL` (dev); otherwise the default addresses in
+the workflow apply. In Appwrite, `rooted-dev.appwrite.network` is bound to the branch `dev` and
+`rooted.appwrite.network` to the branch `main`. The check only fetches public pages.
+If the dev address shows "This page is empty, activate a deployment", there is no finished
+deployment for `dev` any more (e.g. it was deleted). Fix: push the current state to `dev` again
+(`git push origin HEAD:dev`) and wait for the build in Appwrite.
+When the AI assistant runs the check, the Site's host must be allowed in the network settings of
+its environment.
+
 ### Setting up the Function `aenderungen` (test project)
 With the Git connection (Appwrite builds on every push to `main`):
 1. In the Appwrite console, create the Function `aenderungen` (runtime **Rust 1.83**, entry point
@@ -234,7 +267,6 @@ With the Git connection (Appwrite builds on every push to `main`):
    to the repository (branch `main`, leave the root folder empty).
 2. Enter this as the **build command** (it builds a standalone package from the repo: the core is
    in the repo root, and the runtime expects the package `handler`):
-<!-- DEV-MERGE README.md #3 -->
    `sed -e 's#\.\./\.\./kern#kern#' -e 's#^name = "rooted-aenderungen"#name = "handler"#' funktionen/aenderungen/Cargo.toml > Cargo.toml.neu && mv Cargo.toml.neu Cargo.toml && rm -rf src && cp -r funktionen/aenderungen/src src && rm -rf anwendung kern-wasm docs scripts dist target appwrite funktionen kern/tests Cargo.lock`
 3. Or by hand: `bun scripts/function_packen.ts aenderungen` and upload the folder
    `dist/funktionen/aenderungen/`.
@@ -246,7 +278,25 @@ Runs in the same Function `aenderungen` (Appwrite plans limit the number of Func
 scopes: `users.read`, `teams.write`. Who may create organizations is decided by the label
 `betreiber` (operator) on the user account (console → Auth → Users → Labels). There is no user
 interface for this yet.
-<!-- DEV-MERGE README.md #4 -->
+
+### Function `cleanup` (keep storage free)
+Every push creates a new deployment in Appwrite (one version of the Site takes about 160 MB).
+When the storage of the plan is full, Appwrite blocks API access for the whole project
+("plan limit for Storage … API access to this project is suspended"). So the Function `cleanup`
+keeps only the **5 newest deployments** of **every Site and every Function** in the project and
+deletes older ones automatically. These always stay: the **active** deployment, **running builds**
+and, for each of the branches **`main` and `dev`, the newest finished state** – so
+`rooted.appwrite.network` and `rooted-dev.appwrite.network` always show a version to test. It runs
+every 60 minutes (the free plan only allows intervals, no cron expressions), needs only the
+permissions `sites.read`, `sites.write`, `functions.read`, `functions.write` and sends no data to
+outside services. The number 5 is the constant `KEEP`, the protected branches are
+`PROTECTED_BRANCHES`, both in `functions/cleanup/src/logic.rs`.
+
+Setup with the Git connection (like the Function `changes`): runtime **Rust 1.83**, entry point
+`src/lib.rs`, execute access: nobody, schedule "interval 60 minutes", branch `main`, build only
+from `main`, leave the root folder empty, scopes as above. **Build command:**
+`sed -e 's#^name = "rooted-cleanup"#name = "handler"#' functions/cleanup/Cargo.toml > Cargo.toml.new && mv Cargo.toml.new Cargo.toml && rm -rf src && cp -r functions/cleanup/src src && rm -rf app core-wasm core docs scripts dist target appwrite functions Cargo.lock`
+Or by hand: `bun scripts/package-function.ts cleanup` and upload `dist/functions/cleanup/`.
 
 ## Configuration
 Only through environment variables, see `.env.example`. Without an explicit live setting, the test
@@ -315,8 +365,10 @@ At the moment (development stage) only **made-up test data** is used.
   therefore only shown for people with "public display allowed"; all other cards only show the
   position.
 - Signed-in users could upload files to the storage buckets, even without linking them to a
-  person. Cleaning up such files will come with the Function `aufraeumen`.
-<!-- DEV-MERGE README.md #5 -->
+  person. Cleaning up such files will come with the Function `cleanup` (today it only removes
+  old deployments).
+- The organization's colors are set as a `style` attribute; so the Content Security Policy allows
+  inline styles (`style-src 'unsafe-inline'`). Scripts stay strictly blocked.
 
 ## Libraries used
 | Library | Version | Used for | License |
@@ -360,8 +412,9 @@ package `bun` (MIT); both only run on GitHub, not in the app.
 ## Maintenance status
 Actively developed. Last updated: 15 Dec 2026 (saving people and position content; plan for renaming into English; project language
 switched to English; README translated; license section with disclaimer and invitation to
-contribute).
-<!-- DEV-MERGE README.md #6 -->
+contribute; merged from `dev`: one check command for local work and CI, security headers and CSP
+with nonce, Function `cleanup` that keeps 5 deployments per Site/Function with `dev` and `main`
+always online, live check after every update, two live addresses for `dev` and `main`).
 
 ## License
 rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).

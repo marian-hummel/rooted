@@ -588,4 +588,121 @@ Result: `docs/renaming-plan.md`. Key decisions in the plan:
 - A fixed glossary German → English, so the same word is always translated the same way.
 - Recommendation to rename Appwrite names now, while there is only test data.
 - Open decisions are listed at the end of the plan and wait for the client.
-<!-- DEV-MERGE docs/entstehung.md #1 -->
+## 14 Dec 2026 – Automatic deploy and live check (prompt, in meaning; from branch `dev`)
+
+> Irgendwie wird nicht mehr automatisch die neueste Version in Appwrite aktiviert. Stelle es so ein, dass das immer passiert. Prüfe bei jedem Update praktisch über die Site-URL, ob alles funktioniert. Wenn etwas nicht klappt wie erwartet, erstelle ein Issue.
+
+English: "Somehow the newest version is no longer activated automatically in Appwrite. Set it up so
+that this always happens. With every update, check in practice through the Site URL that
+everything works. If something does not work as expected, create an issue."
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Activation | Stays "only `main` goes live automatically" (follow-up question answered) | Appwrite Sites only activates pushes to the production branch. Putting every branch live would make unchecked code public at once (and the combined check could be bypassed). The domain followed the active deployment; that was correct. |
+| Live check | `scripts/check-live.ts`, address only from an environment variable or argument | No organization-specific address in the code; it only checks public pages and that the environment is "test". |
+| Network | The Site's host allowed in the cloud environment | Without this, the check could not run (issue #78). |
+
+## 14 Dec 2026 – Two addresses: dev and main (prompt, in meaning)
+
+> rooted-dev.appwrite.network (letzter Dev-Stand), rooted.appwrite.network (nur main). Hier kannst du live testen, ob alles funktioniert. Implementiere, dass das immer so gemacht wird.
+
+English: "rooted-dev.appwrite.network (latest dev state), rooted.appwrite.network (main only).
+Here you can test live whether everything works. Make sure it is always done this way."
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Dev state | A fixed branch `dev`; the domain rule in Appwrite is bound to `dev` | An Appwrite domain can follow only one branch; changing work branches could not be bound. The client's answer. |
+| Workflow | Work branch → push to `dev` → test live → merge into `main` → test the main address | Bugs show up on the dev state, not on the main address. |
+| Automation | Workflow "Live check" for `dev` and `main`, an issue on failure | The check should not depend on someone remembering it. |
+
+## 15 Dec 2026 – Dev address empty
+
+Prompt:
+
+> irgendwie klappt das testen von der dev branch noch nicht in appwrite
+
+English: "somehow testing the dev branch in Appwrite does not work yet"
+
+| Topic | Finding / decision | Reason |
+|---|---|---|
+| Cause | The domain rule `rooted-dev…` pointed to a deleted deployment; nothing had been pushed to `dev` since 14 Dec | A domain bound to a branch only switches at the next finished deployment of that branch. Without a push it stays empty. |
+| Fix | Merged `main` into `dev` and pushed to `dev` (no change to the domain rule) | A push starts the deployment; the rule follows by itself. So the documented workflow stays the only way. |
+| Conflicts | Both sides kept (docs on the live check and on the features from `main`) | Nothing from either branch should get lost. |
+| Clean-up | The Function `cleanup` must protect deployments that a domain rule points to | Otherwise it deletes the dev state, because it is never "active" (only `main` is activated). |
+
+## 15 Dec 2026 – Function `cleanup`: limit deployments
+
+Prompt (verbatim):
+
+> „Ein Problem ist: This organization has reached its plan limit for Storage. API
+> access to this project is suspended. … Um das zu vermeiden muss irgendwie automatisch bei Sites immer
+> alles gelöscht werden außer die letzten 3-4 Deployments. Setze das um.“
+
+English: "One problem is: This organization has reached its plan limit for Storage. API access to
+this project is suspended. … To avoid this, somehow everything in Sites must always be deleted
+automatically except the last 3–4 deployments. Do it."
+
+| Question | Decision | Reason |
+|---|---|---|
+| How automatically? | Rust Function with a 60-minute interval | Appwrite's `deploymentRetention` only knows days, not a number; own logic only in Rust (CLAUDE.md); no secret needed (short-lived Function key) |
+| How many to keep? | 3 (`KEEP`) | The task said "3–4"; 3, because storage is tight |
+| Only Sites? | Sites **and** Functions | Function builds also take storage (`changes` 12 × 6 MB, `cleanup` 16 failed builds) |
+| What is never deleted? | The active deployment, running builds | Otherwise the website would be gone or a build would be cut off; so for a short time there can be more than 3 |
+| Why did the first try never run? | Code not on `main`, no build command | Build command like for `changes`; the package is called `handler` while building; only `main` builds |
+| Assumption | Deleted deployments free their build storage; Appwrite's display can lag behind | According to the list there were only about 0.4 GB, while the display showed 2.8 GB for a while |
+
+## 15 Dec 2026 – Clean up without emptying the test addresses (prompt, verbatim)
+
+> schaue, dass das nicht gemacht wird. es soll immer die letzten 5 deploys nur behalten, damit der
+> storage nicht voll läuft und sonst alles aufräumen und trotzdem dev und main branch immer online
+> stellen, damit sie getestet werden kann.
+
+English: "make sure that this does not happen. It should always keep only the last 5 deploys, so
+that the storage does not fill up, and clean up everything else, and still keep the dev and main
+branch online, so that it can be tested."
+
+| Question | Decision | Reason |
+|---|---|---|
+| How many to keep? | 5 (`KEEP`) | The client's rule; replaces the 3 from before |
+| How to protect `dev`/`main`? | For each branch, the newest deployment with the status "ready" | The domain rule follows the newest finished state of the branch; a failed build does not replace it. No extra scope needed (the branch is stored on the deployment). |
+| Why not through the domain rules? | Branch name instead of asking for the rules | That would need the extra scope `rules.read`; the branch name is enough and easy to test. |
+| Fixed branch names in the code? | Yes, `main` and `dev` (`PROTECTED_BRANCHES`) | Part of the documented workflow (CLAUDE.md), not organization-specific. |
+
+## 15 Dec 2026 – Security headers and CSP (#61)
+
+Task (in meaning):
+
+> „Arbeite Vollgas in Richtung Fertigstellung, alle Issues abarbeiten.“
+
+English: "Work full speed towards finishing, work through all issues."
+
+#61 came first, because it matters for security and needs no new library.
+
+| Question | Decision | Reason |
+|---|---|---|
+| Where to set them? | CSP with nonce in `app/src/proxy.ts` (Next.js 16), fixed headers at first in `next.config.ts` (later moved to `app/src/lib/security.ts`, see CHANGELOG) | The nonce must be new for every request; fixed headers also apply to static files |
+| Static pages? | All dynamic (`force-dynamic`) | Pre-built pages would have no nonce; the pages are small, and SSR is the default anyway |
+| Inline styles | Allowed (`style-src 'unsafe-inline'`) | Department and marker colors come as a `style` attribute. Styles do not run code; switching to classes would have meant creating a CSS rule for every color |
+| WebAssembly | `'wasm-unsafe-eval'` | Only for compiling Wasm (the Rust core), no `eval()` for JavaScript |
+| connect-src | Only `'self'` | All Appwrite calls run on the server; the browser needs no outside address |
+| Development | `'unsafe-eval'` and no HSTS/https requirement only with `next dev` | React's development mode needs `eval`; localhost has no https |
+
+## 15 Dec 2026 – One check command (#56)
+
+| Question | Decision | Reason |
+|---|---|---|
+| Language | TypeScript with Bun (`scripts/check.ts`), only `node:` modules | Project rule; no library |
+| CI | The CI installs the tools itself; the checks run through the script | Installing is the job of the environment; the list of checks exists only once |
+| Slow steps | `--fast` skips the Rust 1.83 and WebAssembly builds | These tools are often missing locally; the CI always checks them |
+| Commands | Started as lists, without a shell | No problems with spaces or placeholders |
+
+## 15 Dec 2026 – Clean-up: wish confirmed
+
+> falls es weiterhin zu problemen kommt, soll es so umgsetzt werden bei den aufräumarbeiten, dass einfach
+> immer die letzte Version von der Main branch und die letzte Version von der dev branch behalten wird
+
+English: "if there are still problems, the clean-up should simply always keep the last version of
+the main branch and the last version of the dev branch"
+
+Already done this way (`PROTECTED_BRANCHES`): the newest finished version of `main` and `dev` is
+never deleted.
