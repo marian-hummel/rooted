@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## 15.12.2026 (3) – Testdaten mit Sonderfällen, vollständig im Testprojekt
+- **Neu in den FES-Testdaten** (`scripts/testdaten_fes.ts`, jetzt 110 Stellen, 103 Personen, 107 Besetzungen):
+  eine Person mit mehreren Stellen (Datenschutz 30 %, Referent 30 %, MINT 40 %), Leitung mit zwei Stellen
+  (60/40), **eine Person auf vier Stellen zu je 25 %**, geteilte Stelle (Jobsharing 50/50), Teilzeit,
+  inaktive Person, Personen ohne Stelle, Sonderzeichen und sehr lange Namen/Titel (ä, ç, å, 伟 张),
+  neun Ebenen tiefe Kette, Stelle ohne Abteilung, 14 Honorarkräfte unter einer Leitung (Breite),
+  zweite Wurzel (Elternbeirat), Stelle mit allen 12 Symbolen.
+- **Tests:** Die App-Tests lesen die Zahlen aus den Daten statt sie festzuschreiben; neuer Test für die
+  Sonderfälle.
+- **Hochgeladen** ins Testprojekt (alle Tabellen jetzt vollständig). Der Upload lief über den
+  Appwrite-MCP, weil dieser Sitzung kein API-Schlüssel für `testdaten_hochladen.ts` zur Verfügung steht;
+  Transaktionen liefen bei Neustarts ab, daher direktes Einfügen.
+- Die Einrichtung `musterschule` ist weiterhin nicht wiederhergestellt (wird nicht gebraucht).
 ## 15.12.2026 (36) – Installierbare Web-App (PWA), Stufe 1 (#27, Teil von #13)
 **Was:** rooted lässt sich auf Handy, Tablet und Desktop wie eine App installieren (Manifest, Symbole,
 `/offline.html`). Ein Service Worker (`anwendung/src/sw/`, TypeScript, beim Bauen zu `public/sw.js`)
