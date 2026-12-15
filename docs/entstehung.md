@@ -411,3 +411,5 @@ Erkenntnisse beim Umbau:
 | Bibelstelle | Offenbarung 22,16: „Ich bin die Wurzel des Geschlechtes David, der helle Morgenstern.“ (Luther 1912; englisch KJV) | Eindeutigste Stelle für „Jesus ist die Wurzel“; beide Übersetzungen sind gemeinfrei (die Lutherbibel 2017 ist es nicht) |
 | Blätter | Zwei CSS-Blätter je Verbindung (`.blatt`), in Gruppen von Mitarbeitenden weggelassen | Gruppen haben schon einen Rahmen; sonst wird es unruhig |
 | Annahme | Vers/Quelle stehen in `lib/texte.ts`, noch nicht pro Einrichtung einstellbar | Erst bei Bedarf in die Einrichtungs-Daten verlagern |
+| Wurzel-Emblem | Rundes Emblem (Kreuz, offenes Grab, Sonne) über dem Namen, in beiden Stilen | Früherer Wunsch („Wurzel-Emblem Jesus“) war nur auf einem Arbeitszweig und nie in `main`; mit dem Baum-Stil zusammengeführt |
+| Ein-/Ausklappen | Die angeklickte Karte bleibt im Bild an Ort und Stelle (Anker vor dem Neuzeichnen merken, danach Ansicht nachschieben) | Früherer Wunsch („User-Position beim Ein-/Ausfahren“), ebenfalls nie in `main` angekommen |
