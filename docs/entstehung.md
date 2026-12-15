@@ -663,3 +663,4 @@ Bereits so umgesetzt (`GESCHUETZTE_ZWEIGE`): Die neueste fertige Version von `ma
 
 | #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
 | #46 Protokoll | Seite `/protokoll`, Leserecht der Tabelle auf Eigentümer + Nutzer-Verwalter verengt; Anzeige liest mit Nutzer-Sitzung | Datensparsam (nur Kennung) und doppelt abgesichert: Kern + Zeilenrechte |
+| #64 Anmeldung härten (Teil 1) | Nur Einstellungen im Testprojekt per MCP, nicht im Code; nur E-Mail/Passwort + Einladungen | Freie Hand im Testprojekt; für Produktion als Empfehlung in der README |

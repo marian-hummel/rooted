@@ -11,6 +11,13 @@
 - **Bewusst nicht angefasst:** `serene-carson-vsstxy` (Live-Prüfung, Aufräum-Function, Sicherheits-Header; Sitzung läuft noch),
   `funny-mccarthy-ojtxfc` und `quirky-heisenberg-bh9xjq` (ältere Fassungen der Aufräum-Function, von `serene-carson` ersetzt),
   `eloquent-noether-ib0gl2` (Umbenennung des Projekts ins Englische – wartet auf Entscheidung).
+## 15.12.2026 (31) – Anmeldung gehärtet (#64, erster Teil)
+- **Testprojekt (Appwrite):** Wörterbuch- und Personendaten-Prüfung für Passwörter, Passwort-Verlauf (5),
+  Sitzungsdauer 7 Tage, höchstens 5 Sitzungen, Passwortwechsel beendet alle Sitzungen; anonyme, Telefon-,
+  Magic-URL- und E-Mail-Code-Anmeldung abgeschaltet (nur E-Mail/Passwort und Einladungen bleiben).
+- **Warum:** Weniger Angriffsfläche und bessere Passwörter, ohne Änderung am Code.
+- **Noch offen:** Zwei-Faktor für Verwalter (braucht Oberfläche), Abgleich mit den Einstellungen beim Selbst-Hosting.
+
 ## 15.12.2026 (30) – Baum-Stil: Jesus als Wurzel mit Wurzelwerk und Bibelvers
 - **Neu:** Das Organigramm kann wie ein echter Baum aussehen: Die Wurzel „Jesus“ steht in einem
   geschwungenen Schriftzug (Systemschrift, nichts wird nachgeladen), darunter ein gezeichnetes Wurzelwerk

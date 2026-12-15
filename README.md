@@ -400,6 +400,18 @@ Scopes: `users.read`, `teams.write`. Wer anlegen darf, bestimmt das Label `betre
 Ausschließlich über Umgebungsvariablen, siehe `.env.example`. Ohne ausdrückliche
 Live-Einstellung wird immer die Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
 
+
+### Anmeldung härten (Appwrite-Einstellungen)
+Diese Einstellungen gelten im Testprojekt und werden für jede Einrichtung empfohlen
+(Appwrite-Konsole → Auth → Sicherheit bzw. Einstellungen):
+- Häufige Passwörter sperren (Wörterbuch), Passwörter ohne Namen/E-Mail/Kennung.
+- Passwort-Verlauf: die letzten 5 Passwörter nicht wiederverwenden.
+- Sitzungsdauer 7 Tage (wie das Cookie der App), höchstens 5 Sitzungen je Nutzer; ein
+  Passwortwechsel beendet alle Sitzungen.
+- Nur der Weg „E-Mail und Passwort“ (plus Einladungen) bleibt an; anonym, Telefon, Magic-URL
+  und E-Mail-Code sind aus, weil die App sie nicht nutzt (weniger Angriffsfläche).
+- Noch offen (Issue #64): Zwei-Faktor-Anmeldung für Verwalter in der App.
+
 ## Bedienung
 - **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
 - **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
@@ -529,7 +541,7 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
