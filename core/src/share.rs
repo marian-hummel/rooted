@@ -3,7 +3,7 @@
 //
 //! Public share links: what may a link show?
 //!
-//! Privacy principle (implementation plan, section 8): through a link, **only** data
+//! Privacy principle (implementation plan, "Public sharing"): through a link, **only** data
 //! that was shared on purpose leaves the server – nothing is "just hidden".
 //! That is why [`public_view`] builds a **new**, small data structure instead of
 //! deleting things from the full one. What does not go in here (email, person IDs,

@@ -5,7 +5,7 @@
 //   test-status.svg – number of tests per area and number of automatic check steps
 //   test-share.svg  – share of test code in the code per area (NOT line coverage, see below)
 //   commits.svg     – commit heatmap of the last 53 weeks (from the Git history)
-//   progress.svg    – roadmap progress (from the GitHub milestones) and releases
+//   progress.svg    – roadmap progress (from the GitHub milestones) and versions (Git tags)
 //
 // Why SVG files in the project and not a service like shields.io? GitHub runs no JavaScript in
 // the README, and rooted loads nothing from other servers (CLAUDE.md). So the pictures are made
@@ -20,7 +20,7 @@
 // last commit. Runs regularly in .github/workflows/widgets.yml.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -141,10 +141,10 @@ try {
 }
 
 // --- Releases ---------------------------------------------------------------
-// Release texts are in docs/releases/vX.Y.Z.md (see CHANGELOG).
-const releasesFolder = resolve(root, "docs/releases");
-const versions = (existsSync(releasesFolder) ? readdirSync(releasesFolder) : [])
-  .map((n) => /^v(\d+)\.(\d+)\.(\d+)\.md$/.exec(n))
+// Versions = Git tags of the form vX.Y.Z.
+const versions = git("tag", "--list", "v*")
+  .split("\n")
+  .map((n) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(n))
   .filter((m): m is RegExpExecArray => m !== null)
   .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]) || Number(a[3]) - Number(b[3]))
   .map((m) => `v${m[1]}.${m[2]}.${m[3]}`);
@@ -392,7 +392,7 @@ ${segments}  <text x="20" y="144" class="small quiet">Latest version</text>
     CARD_WIDTH,
     190,
     "Roadmap and releases",
-    "Counted from the GitHub milestones and docs/releases/",
+    "Counted from the GitHub milestones and the Git tags",
     `${roadmapDone} of ${roadmapTotal} roadmap steps done, ${phasesDone} phases finished. Versions: ${versions.join(", ") || "none"}.`,
     content,
   );

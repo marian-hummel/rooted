@@ -21,5 +21,5 @@ The project is in early development (version 0.x). Fixes are made only for the *
 ## What is already built in
 The server checks permissions (Rust core), inputs are limited, Appwrite row permissions (rules for
 who may read or change a row) per organization, security headers with a Content Security Policy, no
-other servers when the page loads, tests against hostile inputs (`core/tests/security.rs`). Details
-are in `README.md` and in `docs/architecture.md`.
+other servers when the page loads, tests against hostile inputs (`core/tests/security.rs`). Details:
+`docs/architecture.md` and the comments in the security tests.

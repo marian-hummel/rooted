@@ -20,7 +20,7 @@
   </style>
   <rect x=".5" y=".5" width="599" height="189" rx="12" fill="#10241b" stroke="#2c4a3b"/>
   <text x="20" y="30" class="title">Roadmap and releases</text>
-  <text x="20" y="48" class="subtitle quiet">Counted from the GitHub milestones and docs/releases/</text>
+  <text x="20" y="48" class="subtitle quiet">Counted from the GitHub milestones and the Git tags</text>
   <text x="580" y="44" class="big" text-anchor="end">25 %</text>
   <text x="580" y="62" class="small quiet" text-anchor="end">of the roadmap steps done</text>
   <text x="20" y="84" class="small">17 of 67 steps (issues) · 1 phases finished</text>

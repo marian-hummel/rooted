@@ -61,6 +61,13 @@ bleiben. Regeln im Einzelnen: `docs/conventions.md`.
   und mit englischer Übersetzung).
 - Kommentiere den Code auf Englisch dort, wo die Absicht nicht offensichtlich ist.
 - Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
+- **Projektspezifisch „rooted“ (Auftraggeber, 15.12.2026): ein Ort je Thema, kurz halten.**
+  Was wo steht, regelt die Tabelle „Where is what?“ in der README – nichts doppelt festhalten,
+  sondern verlinken. CHANGELOG: ein kurzer Eintrag je Änderung (was, warum, Issue); entstehung.md:
+  Prompt (wörtlich mit Übersetzung) + Entscheidungen in Stichpunkten; grundsätzliche Entscheidungen
+  nur in docs/decisions/; Betrieb in docs/operations.md, Entwickeln und Testen in CONTRIBUTING.md.
+  Keine temporären Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im
+  Repository lassen.
 
 ### Externe KI-Dienste
 - Gib in der README an, ob und wohin Daten an externe Dienste fließen
@@ -135,7 +142,7 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entstehung.md und docs/postgresql-database.md). Ohne
+  ein Grund dokumentiert ist (siehe docs/decisions/0007-postgresql.md und docs/operations.md). Ohne
   Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
   rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
@@ -264,8 +271,9 @@ Kleinigkeiten (Tippfehler, eine Zeile Doku) und Änderungen, die ich ausdrückli
   - **Hängt ab von:** andere Issues (`#Nummer`), sonst „nichts“.
   - **Hinweise:** betroffene Teile (`core`, App, Website, Appwrite-Function, Schema),
     Datenschutz, neue Bibliotheken (brauchen meine Zustimmung), Annahmen.
-- Labels passend setzen (z. B. `feature`, `fehler`, `idee`, `doku`, `sicherheit`)
-  und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
+- Nur vorhandene Labels setzen (z. B. `enhancement` für Wünsche, `bug` für Fehler,
+  `doku`, `sicherheit`, `datenschutz`, `accessibility`, `offline`,
+  `wartet auf Entscheidung`); neue Labels nur nach Rückfrage. Und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
 - Vorher nach doppelten Issues suchen; gibt es schon eins, dort ergänzen statt neu anlegen.
 - Große Wünsche in mehrere kleine Issues teilen, die jeweils einzeln ausprobierbar sind.
 - Geht ein Wunsch über den Umfang in docs/steckbrief.md hinaus, im Issue vermerken

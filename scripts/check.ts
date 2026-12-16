@@ -12,7 +12,7 @@
 //   bun scripts/check.ts --fast        without the slow builds with Rust 1.83 and WebAssembly
 //
 // Needed for the full run: Rust 1.83 (`rustup toolchain install 1.83`), the target
-// wasm32 and `wasm-bindgen-cli` 0.2.130 (see README, "Develop and test").
+// wasm32 and `wasm-bindgen-cli` 0.2.130 (see CONTRIBUTING.md, "Development and testing").
 
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
