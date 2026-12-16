@@ -2,6 +2,7 @@
 <!-- In einfachen Worten. Verweis auf das Issue: Closes #… -->
 
 ## Prüfliste
+- [ ] Entwurf in Penpot freigegeben (`design: approved`) und genau so gebaut – oder `design: not needed`
 - [ ] `bun scripts/pruefen.ts` ist grün (Tests, Typen, Bauen)
 - [ ] Nur erfundene Testdaten; keine Zugangsdaten oder Personendaten im Code oder in der Beschreibung
 - [ ] `CHANGELOG.md` ergänzt (eine Zeile: was, warum, Issue)

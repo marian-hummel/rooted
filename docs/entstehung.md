@@ -229,3 +229,16 @@ Entscheidungen: Kanban statt Scrum (kein Termin, WIP-Grenze); Stufen als Labels,
 Schnittstelle nicht änderbar ist (Spiegelung optional per Token); keine Drittanbieter-Actions, nur `gh`/`jq`;
 Releases aus Meilensteinen; Prüfungen laufen doppelt (Push und Pull Request) – Zusammenlegung und Englisch
 gehören zum Umbenennungs-PR (#125), nicht hier, um Konflikte zu vermeiden.
+
+## 16.12.2026 – Erst Entwurf in Penpot, dann bauen (Prompt, sinngemäß)
+
+> Ich habe Penpot als MCP hinzugefügt. Dort sollen alle Designs erst erstellt und von mir verifiziert werden,
+> bevor neue Features umgesetzt werden – so sparen wir Tokens. Penpot ist die Mockup-Plattform, auf der wir erst das
+> Design besprechen. Das ist immer der erste Schritt und braucht den Human in the Loop. Claude darf alles in Penpot
+> über das MCP ohne Rückfrage nutzen.
+
+- Neue Stufe `status: design` zwischen Triage und Ready; Freigabe nur durch die Auftraggeberin per Label
+  `design: approved` (automatisch → Ready). Ausnahmen mit `design: not needed` (Fehler ohne neue Oberfläche, Technik, Doku).
+- Eine Penpot-Datei „rooted – Entwürfe“, eine Seite je Issue, Boards je Bildschirm/Zustand, Board „Verhalten“.
+- Technisch nicht erzwingbar, wer das Label setzt (Agenten-Token handelt als Nutzerkonto) – Regel in `CLAUDE.md`;
+  der Pull-Request-Hinweis macht Verstöße sichtbar.

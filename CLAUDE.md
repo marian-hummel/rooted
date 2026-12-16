@@ -178,6 +178,9 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   Einwilligung ausgeführt werden, auch schreibend/löschend – es ist eine Testumgebung. Technisch
   hinterlegt in `.claude/settings.json` (`mcp__Appwrite_MCP__*`). Gilt nur fürs Testprojekt;
   die Live-Datenbank bleibt tabu.
+- **Penpot ohne Rückfrage (Auftraggeber, 16.12.2026):** Alles in Penpot über das MCP
+  (`mcp__Penpot_MCP__*`: Dateien, Seiten, Entwürfe anlegen, ändern, löschen, exportieren) darfst du
+  ohne Nachfrage tun. Technisch hinterlegt in `.claude/settings.json`. Nur erfundene Daten in Entwürfen.
 - **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
   letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
   Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
@@ -202,6 +205,24 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   Zusammenführen in `main` macht der Workflow `auto-merge.yml`, sobald die Prüfungen grün sind;
   prüfe vorher, dass der Zweig auf dem aktuellen `main` aufbaut. Zu Beginn jeder Sitzung kurz prüfen, ob noch
   Zweige mit Commits existieren, die nicht in `main` sind, und mich darauf hinweisen.
+
+### Erst Entwurf in Penpot, dann bauen (verpflichtend, Auftraggeber, 16.12.2026)
+Penpot ist die Entwurfs-Plattform (Mockups). Bevor ein Feature mit sichtbarer Oberfläche oder
+neuem Verhalten programmiert wird, entsteht **zuerst der Entwurf in Penpot** und wird **von mir
+freigegeben** (Mensch in der Schleife). So ist vorher klar, wie es aussieht und sich verhält, und
+beim Programmieren wird nichts doppelt gebaut. Ablauf und Aufbau der Penpot-Datei: `docs/workflow.md`
+(„Design first“), Begründung: `docs/entscheidungen/0008-entwurf-zuerst-in-penpot.md`.
+- Nach der Triage kommt das Issue auf `status: design`. Du legst den Entwurf in Penpot an (eine Seite
+  je Issue `#Nummer Titel`; Zustände wie leer, Laden, Fehler, offline, Handy/Desktop; Verhalten als
+  Notiz daneben), schreibst den Link und ein Bild-Export-Fazit ins Issue und **wartest**.
+- **Freigabe gebe nur ich:** Label `design: approved` (dann geht das Issue automatisch auf
+  `status: ready`) oder „freigegeben“ im Issue. Änderungswünsche setzt du im Entwurf um, nicht im Code.
+- Erst nach der Freigabe programmieren – genau nach Entwurf. Weicht etwas beim Bauen ab, zuerst
+  den Entwurf anpassen und neu freigeben lassen.
+- **Kein Entwurf nötig** (Label `design: not needed`, Begründung ins Issue): Fehler ohne neue
+  Oberfläche, reine Technik/Sicherheit, Doku, Kleinigkeiten.
+- Ist Penpot nicht verbunden (MCP-Plugin in Penpot nicht geöffnet), sag mir Bescheid und arbeite an
+  einem anderen Issue weiter – nie ohne Freigabe drauflosbauen.
 
 ### Ideen und Wünsche: erst Issue, dann bauen (verpflichtend)
 Jeder neue Feature-Wunsch, jede Idee und jeder gefundene Fehler wird **zuerst als
@@ -259,7 +280,8 @@ Die Roadmap gibt es **nur auf GitHub** (Issues, Meilensteine, Projekt-Tafel), ni
   Der Stand steht in Labels `status: …`; der Workflow `kanban.yml` setzt sie bei Issues und Pull Requests
   selbst (Pull Request mit `Closes #Nummer` verknüpfen!). Geschlossenes Issue = fertig und geprüft.
 - **Du bewertest neue Issues (Triage):** relevant? wirklich ein Fehler (mit Testdaten nachstellen)? doppelt?
-  im Umfang des Steckbriefs? klein genug? Begründung ins Issue schreiben, Meilenstein setzen, dann `status: ready`.
+  im Umfang des Steckbriefs? klein genug? Begründung ins Issue schreiben, Meilenstein setzen, dann `status: design`
+  (Entwurf in Penpot, siehe oben) oder mit `design: not needed` direkt `status: ready`.
   Nicht Relevantes mit Begründung schließen (`triage: rejected`), nie still.
 - **WIP-Grenze:** höchstens ein Issue `status: in progress` je Agent. Bevor du eins holst: `gh api` auf offene
   Issues mit `status: in progress` ansehen, damit zwei Agenten nicht dasselbe bauen.

@@ -18,7 +18,7 @@ test("the script is valid bash", () => {
 
 test("every stage of the board has a label in the script", () => {
   const script = read(".github/scripts/kanban.sh");
-  for (const stage of ["backlog", "triage", "ready", "in progress", "in review", "blocked", "done"]) {
+  for (const stage of ["backlog", "triage", "design", "ready", "in progress", "in review", "blocked", "done"]) {
     assert.ok(script.includes(`status: ${stage}`), stage);
   }
 });
@@ -29,6 +29,13 @@ test("workflows use no third-party actions and never put issue text into command
     for (const m of text.matchAll(/uses:\s*(\S+)/g)) assert.ok(m[1].startsWith("actions/"), `${f}: ${m[1]}`);
     assert.doesNotMatch(text, /run:[^\n]*\$\{\{\s*github\.event\.(issue|pull_request)\.(title|body)/);
   }
+});
+
+test("design first: approval label releases the issue, early pull requests are flagged", () => {
+  const script = read(".github/scripts/kanban.sh");
+  assert.ok(script.includes("design: approved") && script.includes("design: not needed"));
+  assert.ok(script.includes("issue-labeled) on_issue_labeled"));
+  assert.match(read(".github/workflows/kanban.yml"), /types: \[opened, reopened, closed, labeled\]/);
 });
 
 test("only version-like milestone titles produce releases", () => {

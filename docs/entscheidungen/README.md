@@ -16,3 +16,4 @@ nicht gelöscht, sondern durch eine neue „ersetzt“ (Status ändern).
 | [0005](0005-team-rollen-statt-rollentabelle.md) | Team-Rollen in Appwrite statt eigener Rollentabelle | angenommen |
 | [0006](0006-desktop-und-mobil-spaeter.md) | Desktop und Mobil später (Tauri 2 als Empfehlung) | vorgeschlagen |
 | [0007](0007-postgresql.md) | PostgreSQL als Datenbank-Engine unter Appwrite | angenommen |
+| [0008](0008-entwurf-zuerst-in-penpot.md) | Erst Entwurf in Penpot, dann bauen | angenommen |

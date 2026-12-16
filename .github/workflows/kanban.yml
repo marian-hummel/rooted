@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
 # Kanban automation for issues and pull requests, from whoever opens them (people or agents).
-# Stages: backlog -> triage -> ready -> in progress -> in review -> done (issue closed).
+# Stages: backlog -> triage -> design (Penpot mockup, human approval) -> ready -> in progress -> in review -> done (issue closed).
 # Details and rules: docs/workflow.md. Logic: .github/scripts/kanban.sh (no third-party actions).
 #
 # Optional, for mirroring into the GitHub Project board: secret PROJECT_TOKEN (scope "project")
@@ -11,7 +11,7 @@ name: Kanban
 
 on:
   issues:
-    types: [opened, reopened, closed]
+    types: [opened, reopened, closed, labeled]
   pull_request_target:
     types: [opened, reopened, ready_for_review, converted_to_draft, closed]
 
@@ -39,6 +39,7 @@ jobs:
       ISSUE_TITLE: ${{ github.event.issue.title }}
       ISSUE_BODY: ${{ github.event.issue.body }}
       ISSUE_STATE_REASON: ${{ github.event.issue.state_reason }}
+      LABEL_NAME: ${{ github.event.label.name }}
     steps:
       # Only the script is needed. Nothing from the issue is ever executed.
       - uses: actions/checkout@v4
@@ -50,6 +51,9 @@ jobs:
       - name: Closed issue is done (or rejected)
         if: github.event.action == 'closed'
         run: .github/scripts/kanban.sh issue-closed
+      - name: Approved Penpot mockup releases the issue for building
+        if: github.event.action == 'labeled'
+        run: .github/scripts/kanban.sh issue-labeled
 
   pull-request:
     # Never for forks' code: this job only reads the PR description and moves labels.

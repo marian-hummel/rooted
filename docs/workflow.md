@@ -10,6 +10,7 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
 | Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (steckbrief)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+| Design | `status: design` | Mockup in Penpot; **waits for the client's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
 | In review | `status: in review` | Built; pull request open; quality gate running | automatic when the pull request is ready |
@@ -27,7 +28,27 @@ The evaluating agent then decides and writes the reason into the issue:
 2. **Duplicate?** Close and point to the other issue.
 3. **In scope?** Anything beyond `docs/steckbrief.md` is reported to the client before building.
 4. **Sized small enough?** Split big wishes into issues that can each be tried out.
-5. **Version?** Assign a milestone (see below). Then `status: ready`.
+5. **Version?** Assign a milestone (see below).
+6. **Mockup needed?** Anything with new screens or new behaviour goes to `status: design` (next
+   section). Otherwise add `design: not needed` with a reason; the issue moves to `status: ready`.
+
+## Design first (Penpot)
+Since 16.12.2026 every feature with visible UI or new behaviour is **designed and approved in
+Penpot before any code is written**: it is cheaper to discuss a mockup than to rebuild code.
+Reason: [decision 0008](entscheidungen/0008-entwurf-zuerst-in-penpot.md).
+1. The agent builds the mockup through the Penpot MCP (allowed without asking, see `CLAUDE.md`).
+   Penpot project `rooted`, file `rooted – Entwürfe`: **one page per issue**, named `#123 Title`.
+   On the page: one board per screen and state (empty, loading, error, offline, phone, desktop)
+   and a board `Verhalten` with short notes on behaviour (what happens on click, which rules apply).
+   Only made-up data. Shared colours and fonts live in the file's library (tokens).
+2. The agent posts the link to the page and a short summary in the issue and waits.
+3. **Only the client approves**: label `design: approved` (the issue moves to `status: ready`
+   automatically) or a comment "freigegeben". Change requests are made in the mockup, not in code.
+4. Build exactly what was approved. If something must differ, update the mockup and ask again.
+   A pull request that names an issue still in design gets a warning comment.
+5. `design: not needed`: bugs without new UI, purely technical or security work, docs, small fixes.
+If Penpot is not connected (the MCP plugin is not open in Penpot), the agent says so and works on
+another issue instead.
 
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
@@ -46,7 +67,8 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 ## Who may do what
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
-- **Today no human is in the loop.** Planned places for a human, once wanted:
+- **A human is in the loop for designs:** only the client approves Penpot mockups (see above).
+  Further planned places for a human, once wanted:
   decisions (`wartet auf Entscheidung`), new libraries, scope beyond the steckbrief, changes to
   `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
@@ -55,7 +77,7 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 The labels are the source of truth the automation can write. To mirror them into the board:
 1. Create a token (fine-grained, scope *Projects: read and write*) and store it as repository
    secret `PROJECT_TOKEN`; store the board's number as repository variable `PROJECT_NUMBER`.
-2. Give the board's **Status** field the options `Backlog`, `Triage`, `Ready`, `In progress`,
+2. Give the board's **Status** field the options `Backlog`, `Triage`, `Design`, `Ready`, `In progress`,
    `In review`, `Blocked`, `Done`. Group the board view by Status and by Milestone.
 3. Turn on the board's own workflows "Item added", "Item closed" and "Pull request merged".
 Without the secret the automation still works; only the board is then moved by hand.

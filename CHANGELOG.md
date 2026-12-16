@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 16.12.2026 (41) – Erst Entwurf in Penpot, dann bauen
+- **Was:** Neue Kanban-Stufe `status: design` und Labels `design: approved` / `design: not needed`. Features mit Oberfläche
+  oder neuem Verhalten werden zuerst in Penpot entworfen und von der Auftraggeberin freigegeben; das Label `design: approved`
+  schiebt das Issue automatisch auf `status: ready`, ein zu früher Pull Request bekommt einen Hinweis. Penpot-MCP ohne Rückfrage
+  freigegeben (`.claude/settings.json`). Regeln: `CLAUDE.md`, Ablauf: `docs/workflow.md`, Entscheidung 0008.
+- **Warum:** Erst klären, wie es aussieht und sich verhält, dann bauen – spart Umbauten und KI-Tokens; Mensch in der Schleife.
+
 ## 16.12.2026 (40) – Roadmap auf GitHub, Kanban, Releases aus Meilensteinen
 - **Was:** `docs/roadmap.md` entfällt; Roadmap = GitHub-Issues, Meilensteine und Tafel. Neu: Kanban-Stufen als Labels
   (`status: backlog/triage/ready/in progress/in review/blocked/done`, `priority: urgent`, `needs info`), Workflow

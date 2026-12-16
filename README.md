@@ -45,6 +45,7 @@ Jede Frage hat genau einen Ort:
 | Was hat sich wann geändert? | [`CHANGELOG.md`](CHANGELOG.md) |
 | Was kommt als Nächstes? | [GitHub-Issues](https://github.com/marian-hummel/rooted/issues), Reihenfolge und Stand in der [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones) (Tafel „Projects“) |
 | Wie laufen Issues, Prüfung und Releases? | [`docs/workflow.md`](docs/workflow.md) |
+| Wie soll ein neues Feature aussehen? | Entwurf in Penpot, Ablauf in [`docs/workflow.md`](docs/workflow.md) („Design first“) |
 | Sicherheitslücke melden | [`SECURITY.md`](SECURITY.md) |
 | Regeln für die KI-Mitarbeit | [`CLAUDE.md`](CLAUDE.md) |
 
@@ -125,6 +126,8 @@ Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
   im Projekt liegen nur erfundene Testdaten. Abschalten: `.github/workflows/review.yml` löschen.
 - Die auskommentierten Anzeigen (shields.io, star-history.com) übermitteln eingeschaltet nur den
   öffentlichen Repository-Namen; GitHub lädt sie über einen eigenen Proxy.
+- **Entwürfe in Penpot** (Mockups vor dem Programmieren) enthalten nur erfundene Daten; sie liegen
+  dort, wo die Einrichtung Penpot betreibt (selbst gehostet oder penpot.app).
 - Aktuell werden ausschließlich **erfundene Testdaten** verwendet.
 
 ## Bekannte Grenzen
@@ -174,7 +177,7 @@ alt. Für die Functions sind ältere Versionen gewählt, die noch mit Rust 1.83 
 </details>
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (Projekt aufgeräumt, #126; Installierbare Web-App, #27).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (Erst Entwurf in Penpot, dann bauen).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
