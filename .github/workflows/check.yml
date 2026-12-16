@@ -5,7 +5,7 @@
 # Pushes to work branches are not checked twice: their pull request runs the same checks.
 # Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
 # Uses the tools that GitHub runners already have (Rust, Node), actions/checkout and Bun
-# (from the official npm package). The helper scripts are TypeScript and run directly with Bun.
+# (official action oven-sh/setup-bun). The helper scripts are TypeScript and run directly with Bun.
 name: Check
 
 on:
@@ -26,8 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
       - name: Tools like Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
         # The same tool versions as on your computer, so that generated files are identical byte for byte.
         run: |
@@ -47,8 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
       - name: All checks of the app (the same script as locally, issue #56)
         run: bun scripts/check.ts --part=app
 
@@ -62,8 +66,10 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
       - name: Look for known security holes in app packages
         run: bun audit --audit-level=high
 
