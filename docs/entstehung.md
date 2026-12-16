@@ -754,7 +754,7 @@ Entscheidungen:
 - **Store-Kosten** (Apple, Google, Windows-Signatur) bleiben ausgeklammert, bis sie anstehen (#35).
 - **Testgeräte in der Cloud:** Ohne native Apps gibt es für Android und iOS noch keine Pakete, also
   nichts Sinnvolles zu testen. Umgesetzt wurde deshalb nur, was es jetzt gibt: Rust-Kern und App-Tests
-  laufen auf Linux, Windows und macOS (Job `plattformen`). Android-Emulator und iOS-Simulator folgen
+  laufen auf Linux, Windows und macOS (Job `platforms` in `check.yml`). Android-Emulator und iOS-Simulator folgen
   mit der Tauri-Entscheidung (#26) und dem Mobil-Issue (#32).
 - **Echte Geräte:** Die Prüfung auf echten Geräten erfolgt manuell bei der Auftraggeberin. Dafür
   liefern wir Installationsanleitungen, sobald Pakete existieren. Nichts wird in Stores hochgeladen.

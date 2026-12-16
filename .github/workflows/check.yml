@@ -73,11 +73,38 @@ jobs:
       - name: Look for known security holes in app packages
         run: bun audit --audit-level=high
 
+  platforms:
+    # The same tests on three operating systems (Linux, Windows, macOS). The rules in the core and
+    # the app must behave the same everywhere – paths, line endings and file names are the usual traps.
+    # Android and iOS follow once there are native apps (roadmap, version 1.1).
+    # Note: the repository is private; macOS and Windows minutes count several times against the quota,
+    # so only the fast tests run here, no builds.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.83 (like Appwrite)
+        run: rustup toolchain install 1.83 --profile minimal
+      - name: Core tests on ${{ matrix.os }}
+        run: cargo +1.83 test --locked -p rooted-core
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: App tests on ${{ matrix.os }}
+        working-directory: app
+        run: |
+          bun install --frozen-lockfile
+          bun test tests/
+
   approval:
     # Summary check for the branch protection: passes only if ALL jobs above have passed.
     # Add new check jobs here under "needs" (a test in scripts/tests/ reminds you).
     if: always()
-    needs: [core, app, dependencies]
+    needs: [core, app, dependencies, platforms]
     runs-on: ubuntu-latest
     steps:
       - name: All checks must have passed

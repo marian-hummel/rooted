@@ -4,6 +4,15 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 49) – Tests on Linux, Windows and macOS in the automatic checks
+- **New:** The job `platforms` in `.github/workflows/check.yml` runs the core tests and the app tests
+  on three operating systems. It is part of the `approval` check that the branch protection uses.
+  Why: paths, line endings and file names differ per system; errors should show up there, not at users.
+- **Not included:** Android and iOS. They need native apps (roadmap #26, #32). Builds on macOS and
+  Windows follow with the apps.
+- **Cost:** The repository is private; Windows and macOS minutes count several times against the
+  quota, so only fast tests run there and nothing is built.
+
 ## 16 Dec 2026 (main, 48) – Test project: old German names removed (contract step of migration 003)
 - **Done in the Appwrite test project** (only made-up data): the 10 German tables (`einrichtungen` …
   `markierungen`) are deleted; the app has read the English tables since #125. The old Site variables
