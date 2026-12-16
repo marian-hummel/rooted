@@ -737,3 +737,13 @@ Decisions: Kanban instead of Scrum (no dates, WIP limit); stages as labels, beca
 cannot be changed through the API (mirroring optional with a token); no third-party actions, only
 `gh`/`jq`; releases from milestones.
 
+
+## 16 Dec 2026 – Bun without npm in the GitHub checks (prompt, verbatim, translated)
+
+> "I only want to use Bun; all other dependencies on npm or similar should be removed if possible.
+> Bun is simply the fastest and therefore the best in my eyes."
+
+Decision: `oven-sh/setup-bun` v2.2.0 pinned to commit `0c5077e`, Bun 1.4.4, replaces `npm install --global bun`.
+This is a third-party action, approved by the owner with this request (it overrides the earlier note
+"no third-party actions" for this one official Bun action). Packages stay on the npm registry, installed only by
+Bun. The `typescript` package stays: Bun runs TypeScript but does not check types.

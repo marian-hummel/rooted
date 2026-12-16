@@ -9,6 +9,8 @@ the pull request and the Git history (`git log`); prompts and decisions are in
   done); the final table and column names and the environment variables with the switch-over guide
   are now in [`docs/contract-mapping.md`](docs/contract-mapping.md). This changelog and
   `docs/entstehung.md` shortened. Why: one place per topic, less to read.
+- **Bun without npm in the GitHub checks (#136):** workflows install Bun with `oven-sh/setup-bun`
+  (pinned commit, Bun 1.4.4) instead of `npm install --global bun`. Why: Bun only, no npm tool.
 - **Checks no longer run twice:** `check.yml` runs on pull requests and on pushes to `main`/`dev`
   only. Why: saves run time, same result.
 - **Kanban and releases (PR #135):** stages as labels (`status: …`, `priority: urgent`, …),
