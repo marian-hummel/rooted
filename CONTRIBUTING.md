@@ -53,6 +53,7 @@ cargo install wasm-bindgen-cli --version =0.2.130 --locked
 - `review.yml`: KI-Review jedes Pull Requests (nur Kommentare, nicht blockierend).
 - `live-pruefen.yml`: prüft nach jedem Push auf `dev`/`main` die veröffentlichte Seite.
 - `widgets.yml`: hält die README-Grafiken aktuell (Pull Request statt direktem Schreiben).
+- `auto-merge.yml`: führt Pull Requests aus `claude/*`-Zweigen zusammen, sobald alle Prüfungen grün sind.
 
 Was die Sicherheitstests absichern, steht als Kommentar am Anfang von `kern/tests/sicherheit.rs`
 und `scripts/tests/repo_sicherheit.test.ts`. Sie ersetzen nicht den Sicherheitsdurchgang vor
