@@ -20,3 +20,6 @@ pkg/
 
 # Service worker built from app/src/sw/sw.ts (do not edit, do not commit)
 app/public/sw.js
+
+# Temporary work folders of Claude Code helpers (never commit)
+.claude/worktrees/

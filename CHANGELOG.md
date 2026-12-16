@@ -1,5 +1,10 @@
 # Changelog
 
+## 16 Dec 2026 (main, 39) – Auto-merge starts the live check
+- **Fixed:** when `auto-merge.yml` merges, it then starts the live check for `main`
+  (`check-live.yml`). Why: a merge done with the workflow token does not start push workflows, so
+  the main address would otherwise stay unchecked. (Brought over from `main` to the English names.)
+
 ## 16 Dec 2026 (main, 38) – Appwrite actions in the test project without asking; auto-merge (#115)
 - **What:** `.claude/settings.json` allows all Appwrite MCP tools (`mcp__Appwrite_MCP__*`) for good;
   a note about it in `CLAUDE.md`.

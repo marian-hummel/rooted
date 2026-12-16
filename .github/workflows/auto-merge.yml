@@ -23,6 +23,7 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: write # to start the live check for main afterwards
 
 concurrency:
   group: auto-merge-${{ github.event.workflow_run.head_sha }}
@@ -64,3 +65,7 @@ jobs:
             echo "::warning::Pull request $pr is '$state' – please bring in main."; exit 0
           fi
           gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'
+
+          # A merge done with the workflow token does not start push workflows –
+          # so start the live check for main here on purpose.
+          gh workflow run check-live.yml --repo "$REPO" --ref main
