@@ -201,6 +201,8 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
   };
   const dataRef = useRef(data);
   dataRef.current = data;
+  // Drag and drop (issue #41): `movePosition` refuses invalid moves (cycles) and changes nothing then.
+  const onMove = useCallback((id: string, leaderId: string | null) => setData((old) => movePosition(old, id, leaderId)), []);
   const onPlus = useCallback(
     (parentId: string | null) => {
       const { data: changed, id } = insertPosition(dataRef.current, { parentId, language, title: texts.newPositionTitle });
@@ -251,6 +253,7 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
         onCard={onCard}
         onDetails={onDetails}
         onPlus={onPlus}
+        onMove={onMove}
         control={canvasControl}
       />
 

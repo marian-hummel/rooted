@@ -77,10 +77,11 @@ interface Props {
   onCard: (id: string) => void;
   onDetails: (id: string) => void;
   onPlus: (parentId: string | null) => void;
+  onMove: (id: string, leaderId: string | null) => void;
   control: Ref<CanvasControl>;
 }
 
-export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, control }: Props) {
+export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, onMove, control }: Props) {
   const frame = useRef<HTMLDivElement>(null); // the visible section
   const surface = useRef<HTMLDivElement>(null); // the moved and scaled surface
   const percentDisplay = useRef<HTMLButtonElement>(null);
@@ -422,6 +423,7 @@ export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, 
             onCounter={toggle}
             onDetails={onCardDetails}
             onPlus={onCardPlus}
+            onMove={onMove}
           />
         </div>
 

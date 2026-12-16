@@ -4,6 +4,11 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 51) – Move positions by drag and drop (#41)
+- **Added:** In edit mode a card can be dragged onto another card (new leader) or onto the root (directly under
+  Jesus). Invalid moves (cycles) change nothing. The "Leader" select in the editor stays as the keyboard and
+  touch way. Why: second half of #41; the first half (select) was done on 15 Dec.
+
 ## 16 Dec 2026 (main, 50) – Smaller answer for big organizations (#146, first part)
 - **Changed:** Tree nodes carry only symbol keys; text, path and color are listed once in the result. The
   display refuses more than 10,000 positions or 10,000 people with `request_too_large`.
