@@ -1,0 +1,21 @@
+# rooted – der Rust-Kern als WebAssembly für den Browser. Lizenz: EUPL-1.2
+# Dünne Hülle: dieselben Fachregeln wie auf dem Server (Function aenderungen), damit die
+# App sofort und auch ohne Internet Rückmeldung geben kann. Bauen: scripts/kern_wasm_bauen.ts
+[package]
+name = "rooted-kern-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rooted-kern = { path = "../kern" }
+# Zustimmung vom 14.12.2026 (Issue #12). Muss exakt zur Version des Werkzeugs
+# wasm-bindgen-cli passen, das die JavaScript-Anbindung erzeugt.
+wasm-bindgen = "=0.2.130"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.154"

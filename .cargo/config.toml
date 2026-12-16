@@ -1,0 +1,6 @@
+# rooted – Cargo-Einstellungen. Lizenz: EUPL-1.2
+# Appwrite bietet für Functions nur die Laufzeit rust-1.83 an. Damit `cargo update`
+# keine Bibliotheksversionen wählt, die eine neuere Rust-Version verlangen, beachtet
+# Cargo die Angabe `rust-version` der eigenen Pakete (Cargo ab 1.84; ältere ignorieren das).
+[resolver]
+incompatible-rust-versions = "fallback"

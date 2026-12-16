@@ -1,0 +1,47 @@
+# rooted – README-Grafiken aktuell halten. Lizenz: EUPL-1.2
+# Erzeugt docs/widgets/*.svg neu (Tests, Heatmap, Roadmap; siehe scripts/readme_widgets.ts).
+# Schreibt NIE direkt auf main: Änderungen landen im Zweig „automatik/widgets“ und werden
+# per Pull Request übernommen (Projektregel: jede Änderung über einen Pull Request).
+name: README-Grafiken
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # täglich früh morgens (UTC)
+  workflow_dispatch: # per Hand im Reiter „Actions“ startbar
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  widgets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # die ganze Git-Geschichte, sonst stimmt die Heatmap nicht
+      - name: Bun installieren (offizielles npm-Paket, Version fest)
+        run: npm install --global bun@1.4.4
+      - name: Grafiken neu erzeugen
+        env:
+          GH_TOKEN: ${{ github.token }} # liest die Meilensteine für den Roadmap-Fortschritt
+        run: bun scripts/readme_widgets.ts
+      - name: Änderungen in Zweig und Pull Request legen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- docs/widgets; then
+            echo "Nichts zu tun."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B automatik/widgets
+          git add docs/widgets
+          git commit -m "README-Grafiken aktualisiert (automatisch)"
+          git push --force origin automatik/widgets
+          # Gibt es schon einen offenen Pull Request für den Zweig, bleibt er bestehen.
+          gh pr create --base main --head automatik/widgets \
+            --title "README-Grafiken aktualisiert" \
+            --body "Automatisch erzeugt mit scripts/readme_widgets.ts." || true

@@ -3,7 +3,7 @@
 //
 // Prüft die erfundenen Testdaten (scripts/testdaten/musterschule.json) gegen den
 // Kern. So fällt sofort auf, wenn das Testdaten-Skript einen ungültigen Baum erzeugt.
-// Neu erzeugen mit: node scripts/testdaten_erzeugen.mjs
+// Neu erzeugen mit: bun scripts/testdaten_erzeugen.ts
 
 use rooted_kern::baum::{anzahl_unterstellte, kinder, pruefe_baum, tiefe, Stelle};
 use serde::Deserialize;
@@ -35,8 +35,8 @@ fn lade() -> Testdaten {
         env!("CARGO_MANIFEST_DIR"),
         "/../scripts/testdaten/musterschule.json"
     );
-    let text = std::fs::read_to_string(pfad)
-        .expect("Testdaten fehlen: node scripts/testdaten_erzeugen.mjs");
+    let text =
+        std::fs::read_to_string(pfad).expect("Testdaten fehlen: bun scripts/testdaten_erzeugen.ts");
     serde_json::from_str(&text).expect("Testdaten nicht lesbar")
 }
 

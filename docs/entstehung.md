@@ -1,10 +1,12 @@
 # Entstehung von „rooted“
 
-Dieses Dokument hält Anforderungen, Prompts und Entscheidungen fest, damit andere Einrichtungen
-das Projekt mit KI nachbauen oder anpassen können. Lizenz: EUPL 1.2
+Lizenz: EUPL 1.2 · Die Aufträge (Prompts) an die KI und die dabei getroffenen Entscheidungen, damit
+andere Einrichtungen rooted mit KI nachbauen oder anpassen können. Je Auftrag: Prompt, dann die
+Entscheidungen in Stichpunkten. Grundsätzliche Entscheidungen stehen ausführlich in
+[`entscheidungen/`](entscheidungen/), Einzelheiten jeder Änderung im [CHANGELOG](../CHANGELOG.md)
+und in der Git-Geschichte.
 
-## 14.12.2026 – Ausgangsauftrag (Prompt, sinngemäß vollständig)
-
+## 14.12.2026 – Ausgangsauftrag
 > Ich will eine Organigramm-Software für christliche Organisationen erstellen. Dabei soll das
 > System verfolgt werden, dass der Leiter unter dem Mitarbeiter steht, also das Organigramm soll
 > wie ein Baum aufgebaut sein mit einer Wurzel, die Jesus heißt, und dann Dingen, die darüber
@@ -18,118 +20,212 @@ das Projekt mit KI nachbauen oder anpassen können. Lizenz: EUPL 1.2
 > umschaltbare Integration einer HR-Software wäre toll: entweder alles manuell oder alles von
 > außen eingespeist. Erstelle einen Plan zur Umsetzung und überlege dir einen guten Namen.
 
-Beigefügt: Gestaltungsvorlage für eine Personenkarte → `docs/vorlagen/personenkarte.png`
-(Platzhalter, keine echten Personendaten).
+Beigefügt: Gestaltungsvorlage einer Personenkarte (`docs/vorlagen/personenkarte.png`, Platzhalter).
 
-## 14.12.2026 – Antworten des Auftraggebers auf die Rückfragen
+**Antworten auf Rückfragen:** HR-Anbindung offen und standardisiert (SCIM; z. B. Atlantis wird vorher
+umgewandelt) · Betrieb auf Appwrite, Abweichung vom Technik-Standard der CLAUDE.md ausdrücklich
+gewünscht · Jesus als Wurzel ist immer da · Abteilungen/Gruppen schön darstellen · Fotos dürfen
+synchronisiert und per Recht bearbeitet werden · Standardrecht: nur lesen · öffentlich teilen mit
+Auswahl der Inhalte · Name: **rooted** (Kol 2,7).
+**Nachtrag:** Schriften und Farben je Organisation (CI) und Mehrsprachigkeit der Inhalte.
 
-1. HR-Anbindung: z. B. Atlantis (Softwarehaus Heiner), aber so offen, dass praktisch alles
-   angeschlossen werden kann – standardisiert, etwa über **SCIM**; andere Systeme werden vorher
-   in das passende Format gebracht.
-2. Betrieb auf **Appwrite**.
-3. Abweichung vom Technik-Standard der CLAUDE.md **ausdrücklich gewünscht**; CLAUDE.md darf
-   entsprechend geändert und begründet werden, auch die Nutzung von Appwrite als Backend.
-4. **Jesus als Wurzel ist immer da.**
-5. Es gibt **Abteilungen/Gruppen** (Realschule, Kita, Verwaltung …); schön darstellen, wer wem
-   zugehört und wer wen leitet.
-6. **Fotos** dürfen synchronisiert werden, zusätzliches Bearbeiten ist per Recht einstellbar.
-   **Standardrecht: nur lesen.**
-7. **Öffentlich teilen** mit Auswahl, was angezeigt wird (Abteilungen, Namen, Rollen, Bilder …).
-8. Name: **rooted**.
+**Entscheidungen:** Fachkonzept in [`umsetzungsplan.md`](umsetzungsplan.md); Technik Astro, Next.js,
+Appwrite, Rust ([0001](entscheidungen/0001-appwrite-als-backend.md),
+[0002](entscheidungen/0002-rust-kern-doppelt-uebersetzt.md)); SCIM 2.0 statt Einzelanbindungen
+(`manager` → Leitung, `department` → Abteilung); Sperre im Sync-Modus auf dem Server; öffentliche
+Links filtert der Server, Einwilligung je Person (Standard aus); Schriften aus dem eigenen
+Dateispeicher; Mehrsprachigkeit ohne Bibliothek.
+**Annahmen:** Normalfall eine Einrichtung mit mehreren Abteilungen; Appwrite bevorzugt selbst
+gehostet; Übersetzungen auch im Sync-Modus pflegbar; Startsprachen Deutsch und Englisch.
 
-Nachtrag desselben Tages:
+## 14.12.2026 – Baubeginn
+> Fange an zu bauen. Nutze das Appwrite online MCP … Arbeite ganz gründlich. / arbeite immer weiter,
+> ohne Rückfragen / erstelle auch gleich Tests für Sicherheit und mehr
 
-> Man soll organisationsspezifisch festlegen können, welche Schriftart für die großen Namen
-> wie Abteilungen etc. und für die Namen benutzt wird, genauso die Farben, damit es ganz
-> einfach an die CI jeder Organisation angepasst werden kann. Außerdem soll man
-> Mehrsprachigkeit einstellen können, sodass Titel usw. in verschiedenen Sprachen verfügbar
-> sind, je nachdem, was der Nutzer als Standard hat.
+- Kennungen nur `a-z A-Z 0-9 . - _`, 1–36 Zeichen; „jesus“ in jeder Schreibweise reserviert.
+- Kreisprüfung linear (gegen absichtlich riesige Eingaben); Entfernen lässt Unterstellte aufrücken.
+- SCIM darf nur im synchronisierten Modus schreiben; mehrsprachige Felder als JSON-Spalte `…_i18n`.
+- Tests prüfen Zusicherungen für *alle* Kombinationen, mit Gegenprobe durch eingebaute Fehler.
+- Das Appwrite-MCP kann kein Projekt anlegen; ein fremdes Projekt im Konto blieb unberührt.
 
-## Ergebnis
+## 14.12.2026 – Erste Anwendung und Auto-Deploy
+- Appwrite-Site mit GitHub-Anbindung (Next.js, SSR, Root `anwendung`, nur Lese-Scopes); Zugang über
+  den kurzlebigen Schlüssel, den Sites je Anfrage mitschickt; Site-Statistik aus.
+- Projekt „rooted“ gilt als Testumgebung; Standard ist immer `UMGEBUNG=test`.
+- Lehre: Ohne Framework und Root-Verzeichnis baut die Site im Repo-Stamm und findet nichts.
 
-- Umsetzungsplan: `docs/umsetzungsplan.md` (Version 2)
-- Technik-Abweichung mit Begründung in `CLAUDE.md` eingetragen.
+## 14.12.2026 – Redesign der Arbeitsfläche
+> Kein Header, nur der Canvas. Oben Mitte eine magische Suchleiste … Legende unten rechts …
+> Einstellungen oben rechts … Bearbeiten unten links, wenn man das Recht hat. Modern, smooth, intuitiv.
 
-## Entscheidungen
+- Zoomen/Ziehen per CSS-Transform am Element (kein Neuzeichnen); Detailgrad je Zoomstufe.
+- Sprache automatisch aus dem Browser; Suche als reine, getestete Funktion (ä/ae gleichwertig).
+- Einstellungen zunächst nur auf dem Gerät, streng geprüft; Profilbilder erzeugt (keine fremden Server).
 
-| Thema | Entscheidung | Begründung |
-|---|---|---|
-| Name | **rooted** | Wunsch des Auftraggebers; Kol 2,7 „rooted and built up in him“. |
-| Technik | Astro, Next.js, Appwrite, Rust | Ausdrücklich freigegeben. Vorteile: Anmeldung, Rechte, Dateien, Realtime fertig in Appwrite; SSR + Offline mit Next.js; gleiche Regeln in Browser und Server durch Rust. |
-| Rust zweimal | Ein Modul `kern` → WebAssembly (Browser) + Appwrite-Functions | Offline und Server prüfen identisch. |
-| Offline-Abgleich | Eigene Änderungs-Warteschlange + Function `sync`, „spätere Änderung gewinnt“ pro Feld, Kreis-Schutz | Appwrite hat keinen fertigen Offline-Abgleich fürs Web; einfache eigene Lösung ist verständlicher als ein CRDT-Framework. |
-| HR-Anbindung | **SCIM 2.0** als Eingangsschnittstelle + CSV/JSON-Import + Beispiel-Umwandlungsskript | Offener Standard statt Einzelanbindungen; Anpassung an eine konkrete Software liegt außerhalb der App. |
-| Baumstruktur aus HR | SCIM-Feld `manager` → Leitung, `department`/Gruppen → Abteilung | Im SCIM-Standard (Enterprise-Erweiterung) bereits vorgesehen. |
-| Sperre im Sync-Modus | Server-seitig; Fotos, Darstellung und Übersetzungen bleiben per Recht bearbeitbar | Sperre darf nicht nur in der Oberfläche liegen. |
-| Rechte | Rollen mit einzelnen Rechten, neue Konten automatisch „Lesen“ | Wunsch des Auftraggebers; sicherer Standard. |
-| Öffentliches Teilen | Widerrufbare Links mit Feld- und Abteilungsauswahl; Server filtert; Einwilligung pro Person | Ausgeblendete Daten dürfen den Server nie verlassen (Datenschutz). |
-| Wurzel | Fest im `kern`, kein löschbarer Datensatz | „Jesus als Wurzel soll immer da sein.“ |
-| CI | Schriften als Upload in Appwrite Storage, Farben/Logo, CSS-Variablen, Kontrastprüfung | Keine externen Schriftdienste (Datenschutz); einfach ohne Programmierung anpassbar. |
-| Mehrsprachigkeit | Oberfläche über JSON-Dateien je Sprache; Inhalte als Text je Sprache; Nutzersprache im Profil mit Rückfall auf Standardsprache | Ohne Zusatzbibliothek, leicht um weitere Sprachen erweiterbar. |
+## 14.12.2026 – Umbau auf Appwrite-Funktionen
+> gehe den kompletten Code in Github durch und prüfe, was wirklich relevant ist. Prüfe was gelöst
+> wurde durch eigenen Code, obwohl man es viel einfacher in appwrite hätte lösen können. Prüfe
+> allgemein alle funktionen von Appwrite und nutze sie alle … Baue jetzt das Grundgerüst so um, dass
+> man richtig gut weiterentwickeln kann … Clean-Code … Dann erstelle eine Roadmap.
 
-## Annahmen (bitte widersprechen, falls falsch)
+- Jede Appwrite-Funktion geprüft; genutzt wird, was eigenen Code ersetzt (Übersicht:
+  [`architektur.md`](architektur.md), Abschnitt 6).
+- Rechte = Team-Rollen ([0005](entscheidungen/0005-team-rollen-statt-rollentabelle.md)); ein
+  Schreibweg ([0003](entscheidungen/0003-ein-schreibweg-aenderung.md)); Zeilenrechte zentral aus dem
+  Kern; Schema als `appwrite.config.json`; Fehler als Codes; keine Relationships.
+- Lehre: Wird der Produktionszweig umgestellt, muss `anwendung/` dort schon liegen – sonst entsteht
+  ohne Fehlermeldung kein Deployment.
 
-- Normalfall: **eine Einrichtung mit mehreren Abteilungen**; mehrere Einrichtungen sind über
-  Appwrite Teams möglich.
-- Appwrite wird bevorzugt **selbst gehostet**; Appwrite Cloud (Frankfurt) ist ohne Codeänderung möglich.
-- Öffentliche Anzeige von Name und Foto nur mit gesonderter Einwilligung der Person (Standard: aus).
-- Übersetzungen dürfen auch im synchronisierten Modus in rooted gepflegt werden.
-- Startsprachen der Oberfläche: Deutsch und Englisch.
+## 14.12.2026 – Bun, TypeScript, nur Bun
+> ich habe jetzt bun benutzt in appwrite … Stelle das im projekt um / Dann baue alles in typescript
+> um, das will ich dann auch in astro nutzen / ich will kein nodejs!
 
-## 14.12.2026 – Baubeginn (Prompt: „Fange an zu bauen. Nutze das Appwrite online MCP …
-## Arbeite ganz gründlich“; danach „arbeite immer weiter, ohne Rückfragen“ und „erstelle auch gleich Tests für Sicherheit und mehr“)
+- [0004](entscheidungen/0004-bun-und-typescript.md). TypeScript 6.0.3 (letzte JS-basierte Fassung,
+  keine Zusatzpakete) statt 7.x; App mit `strict` + `noUncheckedIndexedAccess`.
+- Befehle als `bun --bun …`, sonst zöge `bun run` ein installiertes Node.js vor; `node:`-Module sind
+  Bun-eigen. Ein Test meldet jede neue `.js`-Datei (Ausnahme: erzeugtes `kern.js`).
 
-Umgesetzt: Phase 1 (Rust-Kern) und Vorarbeiten für Phase 2 (Schema, Testdaten).
+## 14.12.2026 – Zusammenführen, Feature-Issues, Umsetzung
+> merge alle pull requests in github, sodass es funktioniert. erstelle dann issues mit feature
+> request … und dann eine roadmap und führe dann eins nach dem anderen aus.
 
-| Thema | Entscheidung | Begründung |
-|---|---|---|
-| Kennungen | Nur `a-z A-Z 0-9 . - _`, 1–36 Zeichen, erstes Zeichen Buchstabe/Ziffer | Gleiche Form wie Appwrite-Kennungen; schließt Steuer-, Leer- und Täuschungszeichen aus. |
-| „jesus“ | In jeder Groß-/Kleinschreibung für die Wurzel reserviert | Keine Stelle darf mit der Wurzel verwechselt werden. |
-| Kreisprüfung | Linear (jede Stelle einmal besucht) | Quadratischer Aufwand wäre mit absichtlich riesigen Eingaben ausnutzbar. |
-| Entfernen einer Stelle | Unterstellte rücken zur Leitung der entfernten Stelle auf | Es entstehen nie „Waisen“. |
-| Schnittstelle (SCIM) | Darf nur im synchronisierten Modus schreiben, nur Struktur und Fotos | Kleinste nötige Rechte. |
-| Mehrsprachige Felder | JSON-Text in einer Spalte (`…_i18n`) | Appwrite-Tabellen ohne Extra-Tabelle je Sprache; einfach zu erweitern. |
-| Testdaten-Skript | Node ohne Bibliothek, Ergebnis immer gleich | Nachvollziehbare Tests, keine zusätzliche Abhängigkeit. |
-| Tests | Zusicherungen für *alle* Kombinationen statt Einzelbeispiele; Gegenprobe durch absichtlich eingebaute Fehler | Zeigt, dass die Tests wirklich Fehler finden. |
-| Bibliotheken | serde 1.0.228, serde_json 1.0.154 | Freigabe wurde mit der Baufreigabe angenommen (Annahme); neueste Versionen <14 Tage alt, daher ältere. |
+- Schema = Wirklichkeit: Bei Widerspruch gewinnt das Testprojekt (ein `push` würde sonst Daten löschen).
+- #4 Kontrast: Linien des Baums werden nicht geprüft (Annahme); Werte abgerundet gemeldet.
+- #5 Freigabe: öffentliche Ansicht wird neu aufgebaut statt gefiltert; fehlende Einwilligung = keine.
+- #6 Abgleich: hybride logische Uhr, höchstens 5 Minuten Vorlauf (Annahme); „Löschen gewinnt“.
+- #7 Fehlercodes aus dem Kern erzeugt, Übersetzungen in der App.
+- #8 Testdaten-Upload verlangt `UMGEBUNG=test` ausdrücklich und die bestätigte Projekt-ID; keine
+  feste Projekt-ID im Code (Teilbarkeit).
 
-Erkenntnis aus der Arbeit: Das Appwrite-MCP kann Tabellen, Funktionen und Speicher in einem
-bestehenden Projekt verwalten, aber **kein neues Projekt anlegen**. Im Konto der Auftraggeberin
-gab es nur ein fremdes Projekt („Beloved“), das bewusst nicht angefasst wurde (Trennung von
-Test- und Live-Daten).
+## 14.12.2026 – Nächste Issues (#9, #12, #11, #10, #15)
+> setze die nächsten issues um
 
-## Erste Anwendung und Veröffentlichung auf Appwrite (14.12.2026)
+Antworten: Rust-Bibliotheken `openruntimes-types-for-rust` und `appwrite` „Ja, beide“; WebAssembly
+mit `wasm-bindgen`; Testprojekt per Skript umbauen; Anmeldung E-Mail/Passwort; Einrichtungen anlegen
+nur mit Label `betreiber`.
 
-| Entscheidung | Wahl | Begründung |
-|---|---|---|
-| Sprache der App | JavaScript (kein TypeScript), REST per `fetch` statt `node-appwrite` | Weniger Bibliotheken und Build-Schritte; Rust-Kern deckt die strengen Regeln ab. |
-| Zugang der Site zu Appwrite | Kurzlebiger Schlüssel, den Appwrite Sites bei jeder Anfrage im Header `x-appwrite-key` mitschickt (nur Lese-Scopes) | Kein dauerhaftes Geheimnis im Projekt oder in Variablen. |
-| Umgebung | Projekt „rooted“ gilt als **Testumgebung** (enthält nur erfundene Daten); Standard ist immer `UMGEBUNG=test` | Regel „ohne ausdrückliche Live-Konfiguration immer Testdatenbank“. Echte Daten gehören in ein eigenes Projekt. |
-| Auto-Deploy | Appwrite-Site mit GitHub-Anbindung, Root-Verzeichnis `anwendung`, Framework Next.js (SSR) | Jeder Push löst ein Deployment aus. Produktionszweig vorläufig der Entwicklungszweig; nach dem Zusammenführen auf `main` umstellen. |
-| Baum | Reines CSS (verschachtelte Listen), Blattgruppen ab 5 Personen im Rahmen | Kein Skript nötig, sehr schnelles Laden; breite Ebenen bleiben lesbar. |
-| Analytik der Site | Abgeschaltet | Keine Statistik-Dienste (Datenschutz-Regel). |
+- Function: Logik (`logik.rs`) und Anschluss (`lib.rs`) getrennt; Rust 1.83 (einzige Version bei
+  Appwrite) → ältere `appwrite`/`tokio`; Kern wird beim Packen kopiert; höchstens 40 Änderungen.
+- Paketname genau geprüft: `openruntimes` ist ein anderes, zurückgezogenes Paket.
+- Gleichzeitige Änderungen: jede Transaktion „berührt“ die Einrichtungszeile (Annahme: Appwrite
+  meldet dann einen Konflikt).
+- WebAssembly: eigene Hülle `kern-wasm`, JSON als Schnittstelle, Ergebnis eingecheckt und in der CI
+  byte-genau nachgebaut.
+- Zielschema in zwei Schritten (erst erweitern, dann aufräumen); Team-ID = Einrichtungs-ID.
+- Anmeldung per `fetch` und Server-Aktionen, Sitzung im `httpOnly`-Cookie, Rollen bei jedem Aufruf
+  aus der Mitgliedschaft; Abmelden löscht lokale Daten.
+- Prompt dazu: „mache, dass alle aktionen in appwrite mcp automatisch immer erlaubt werden“ →
+  `.claude/settings.json` (bei Live-Datenbank entfernen).
 
-Lehre aus dem ersten fehlgeschlagenen Deployment: Eine Appwrite-Site, die ohne Angabe von
-Framework und Unterordner angelegt wird, baut im Repository-Stamm (Framework „other“, statisch) und
-findet kein `package.json`. Nötig sind Framework **Next.js**, Adapter **SSR**, Root-Verzeichnis
-**`anwendung`** und lesende Scopes (`databases.read`, `tables.read`, `rows.read`).
+## 14.12.2026 – Freie Hand, Speichern, PostgreSQL
+> ich will, dass du mich nie mehr fragst, wenn du etwas in appwrite machst, bis wir die ersten
+> offiziellen releases haben … implementiere einfach ein feature nach dem anderen …
 
-## Redesign der Arbeitsfläche (14.12.2026)
-Prompt (sinngemäß): „Kein Header, nur der Canvas. Oben Mitte eine magische Suchleiste mit Glow, die auch
-filtert und Treffer markiert. Legende unten rechts, ausblendbar. Oben rechts Einstellungen (Schrift, Logo,
-Farben, verfügbare Sprachen; Anzeigesprache automatisch aus dem Browser). Unten links Bearbeiten, wenn man
-das Recht hat, dynamisch gelöst. Modern, smooth, intuitiv.“ Davor: Symbole, Markierungen (neu/hört auf/gesucht),
-Aufgaben je Stelle, Zoom wie Figma, Ein-/Ausklappen, FES-Dummy-Daten.
+> Ich will grundsätzlich Postgres als Datenbank, weil die Kompatibilität so gut ist … (sinngemäß)
 
-Entscheidungen:
-- **Canvas per CSS-Transform direkt am Element** (kein React-Neuzeichnen beim Ziehen/Zoomen), weicher Flug
-  zu Karten per kurzer CSS-Animation. Detailgrad je Zoomstufe.
-- **Sprache automatisch aus dem Browser**, Umschalter entfällt (war langsam und ist nicht gewünscht).
-  Server schickt reduzierte Rohdaten, Baum entsteht im Browser (`reduziere()`, `baueBaum`).
-- **Suche als reine Funktion** (`lib/suche.js`), getestet; Umlaute (ä/ae) werden beide gefunden.
-- **Einstellungen nur auf dem Gerät** (localStorage, streng validiert: Hex-Farben, bekannte Schrift-Schlüssel,
-  Logo nur als geprüfte Bild-Datenadresse ≤ 300 KB). Org-weit speichern folgt mit der Anmeldung (Phase 6a).
-- **Bearbeiten als Entwurf** (`lib/bearbeiten.js`, unveränderliche Funktionen), weil Speichern Rechteprüfung auf
-  dem Server braucht (Appwrite-Function + Rust-Kern). Sichtbar nur mit `ROOTED_BEARBEITEN_VORSCHAU=ja` (Test).
-- **Profilbilder erzeugt** statt Unsplash: keine fremden Server, keine Bildrechte, keine echten Personen.
-- Kennungen je Tabelle sind projektweit eindeutig, daher tragen die FES-Daten die Vorsilbe `fes_`.
+- Freie Hand im **Testprojekt**; Live-Zugriff bleibt ausgeschlossen.
+- PostgreSQL unter TablesDB, nicht die rohe Managed PostgreSQL ([0007](entscheidungen/0007-postgresql.md)).
+- Functions per Git-Anbindung mit Build-Befehl, der ein eigenständiges Paket `handler` baut.
+- #15 zweiter Weg in derselben Function (Tarif: zwei Functions); #43 Aussehen in
+  `erscheinungsbild.farben_json`, geschrieben mit der Nutzersitzung; #40 Änderungsarten
+  `stelle_inhalt` und `stelle_person` (eine Person je Stelle).
+
+## 14.12.2026 – Ideen zuerst als Issue
+> Verändere das CLAUDE.md so, dass jeder neue Feature-Wunsch oder eine Idee erstmal als sinnvolles
+> Issue in Github angelegt wird …
+
+- Neuer Abschnitt in `CLAUDE.md`; Kleinigkeiten und „sofort“-Wünsche ohne Issue (Annahme);
+  Reihenfolge erst nach Zustimmung.
+
+## 14.12.2026 – KI-Review und Freigabeprüfung
+> ich will das appwrite review von claude machen lassen für jeden PR … auch wenn die credits bei
+> appwrite aus sind … baue in github außerdem sonst noch wichtige tests …
+
+- Review auf GitHub (`anthropics/claude-code-action`, feste Version), nur kommentierend, nie für
+  Forks; blockieren dürfen nur wiederholbare Prüfungen.
+- Sammelprüfung **Freigabe** + Zweigschutz auf `main`, weil Appwrite nicht auf GitHub wartet;
+  neu `bun audit --audit-level=high`.
+
+## 14.12.2026 – Roadmap mit Best Practices, Desktop und Mobil
+> erstelle in github die rooted roadmap … Tests, Clean Code, gute Dokumentation, Security by Design,
+> Local-First … Desktop und Mobile support … Tauri … oder React Native … ionic …
+
+- Roadmap = Issues + Meilensteine. Desktop/Mobil: erst PWA, dann Tauri 2 (Empfehlung,
+  [0006](entscheidungen/0006-desktop-und-mobil-spaeter.md), Entscheidung in #26).
+- Vorbereitend: Speicher-Schnittstelle (#36), statischer Export (#28); zusätzlich für wichtig
+  gehalten: #38, #51, #47, #66, #69, #59.
+
+## 14.12.2026 – README-Widgets
+> baue in das readme file coole interaktive widgets ein … / ich will die widgets als richtige widgets
+> wie in anderen projekten wo man die star-history sieht …
+
+- Eigene SVGs aus `scripts/readme_widgets.ts` (nichts von fremden Servern); „Testanteil“ statt
+  „Testabdeckung“, weil echte Abdeckung ein neues Werkzeug bräuchte.
+- shields.io/star-history vorbereitet, aber auskommentiert, bis das Repository öffentlich ist.
+
+## 14.12.2026 – Auto-Deploy, Live-Prüfung, zwei Adressen
+> Prüfe bei jedem Update praktisch über die Site-URL, ob alles funktioniert … erstelle ein Issue. /
+> rooted-dev.appwrite.network (letzter Dev-Stand), rooted.appwrite.network (nur main) …
+
+- Nur `main` wird live; Zweig `dev` hat eine eigene Adresse. Ablauf: Arbeitszweig → `dev` → prüfen
+  → `main` (CLAUDE.md, „Arbeitsweise“). Workflow „Live-Prüfung“ legt bei Fehlern ein Issue an.
+
+## 14.12.2026 – Baum-Stil
+> … das ganze Organigramm vom Stil her etwas einem Baum ähnlich, die Wurzel Jesus in einem schönen
+> Schriftzug und die Bibelstelle darunter … einstellbar: wirklich wie ein Baum oder ganz normal
+
+- Einstellung `baumstil` (`baum`/`schlicht`), nur CSS und ein kleines SVG; Schreibschrift aus
+  Systemschriften; Offenbarung 22,16 (Luther 1912, KJV – gemeinfrei); Emblem über der Wurzel.
+
+## 15.12.2026 – Speicher voll, Function `aufraeumen`
+> … plan limit for Storage. API access to this project is suspended … automatisch bei Sites immer
+> alles gelöscht werden außer die letzten 3-4 Deployments. / … es soll immer die letzten 5 deploys
+> nur behalten … und trotzdem dev und main branch immer online stellen …
+
+- Rust-Function im 60-Minuten-Intervall (Appwrite kennt nur eine Aufbewahrung in Tagen); behält 5
+  Deployments je Site und Function, nie das aktive, laufende oder das neueste von `main`/`dev`.
+- Zusätzlich baut Appwrite nur noch `main` und `dev` – bei vollem Speicher sperrt Appwrite auch die API
+  der Function, darum vorbeugen.
+
+## 15.12.2026 – Weiter Richtung Fertigstellung
+> Arbeite Vollgas in Richtung Fertigstellung, alle Issues abarbeiten. (sinngemäß)
+
+- #61 CSP mit Nonce in `src/proxy.ts`, alle Seiten dynamisch; Inline-**Stile** erlaubt (Farben als
+  `style`-Attribut, kein Code), `'wasm-unsafe-eval'` nur für den Kern, `connect-src 'self'`.
+- #56 ein Prüfbefehl `scripts/pruefen.ts` für lokal und CI; `--schnell` ohne langsame Bauten.
+- #41 zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später; #46 Protokoll nur für
+  Verwalter (Zeilenrechte + Kern); #64 Anmeldung über Appwrite-Einstellungen gehärtet.
+- #27 installierbare Web-App: Service Worker speichert nur Programmdateien, nie HTML oder Daten.
+- Lehre: `next.config.ts` darf nichts aus `src/` importieren (Absturz 502 auf Appwrite).
+
+## 15.12.2026 – Testdaten mit Sonderfällen
+> Lade die restlichen Testdaten per Skript hoch … denke bei den Testdaten auch an ganz spannende
+> Fälle, die eintreten können, sodass eine person viele positionen hat uvm.
+
+- `testdaten_fes.ts` erweitert (Mehrfachstellen, Jobsharing, 9 Ebenen, Sonderzeichen …); App-Tests
+  leiten Zahlen aus den Daten ab. Upload über das MCP, weil kein API-Schlüssel in der Sitzung lag.
+
+## 15.12.2026 – Aufräumen (#126)
+> Sei mein cleaning-agent. Ich will nicht, dass das Projekt sich riesig aufbläht … Es soll außerdem
+> ganz klare Orte geben, wo Entscheidungen usw. festgehalten werden und keine Redundanzen … große
+> lange files, die nur viel kontext fressen für die KI sollen vermieden werden …
+
+- Je Frage genau ein Ort (README, „Wo steht was?“). Entscheidungen: grundsätzliche in
+  `entscheidungen/`, Auftrag und kleine Entscheidungen hier, Änderungen im CHANGELOG.
+- Betrieb in `betrieb.md`, Entwickeln in `CONTRIBUTING.md`; doppelte Abschnitte aus Merges entfernt;
+  CHANGELOG je Eintrag auf das Wesentliche gekürzt (Details in Git).
+- Entfernt: Migration 002 (Testprojekt ist umgestellt, Skript in Git erhalten), unveröffentlichter
+  Release-Text (Versionen kommen künftig aus Git-Tags), `datenbank-postgresql.md` (→ `betrieb.md`, 0007).
+
+## 16.12.2026 – Roadmap nur auf GitHub, Kanban, Releases (Prompt, sinngemäß)
+
+> Die Roadmap soll nicht als .md im Projekt liegen, sondern in GitHub unter Projects (Kanban). Ich will es
+> professionell: Backlog, Bewertung (ist es relevant/richtig?), To-do, Umsetzung, Qualitätssicherung, Abschluss,
+> verbunden mit Meilensteinen, die erreicht werden müssen. Maximal automatisiert und transparent, egal wer Issues
+> oder Pull Requests einbringt; erstmal kein Mensch in der Schleife, später an relevanten Stellen. Meilensteine
+> wie Versionen (1.0 …) benennen; Release immer, wenn alles fertig ist. Doppelte Actions zusammenführen, alles Englisch.
+
+Entscheidungen: Kanban statt Scrum (kein Termin, WIP-Grenze); Stufen als Labels, weil die Projekt-Tafel per
+Schnittstelle nicht änderbar ist (Spiegelung optional per Token); keine Drittanbieter-Actions, nur `gh`/`jq`;
+Releases aus Meilensteinen; Prüfungen laufen doppelt (Push und Pull Request) – Zusammenlegung und Englisch
+gehören zum Umbenennungs-PR (#125), nicht hier, um Konflikte zu vermeiden.

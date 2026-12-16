@@ -5,6 +5,7 @@
 name = "rooted-kern"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.83"
 license = "EUPL-1.2"
 description = "Fachregeln von rooted: umgekehrter Organigramm-Baum mit Wurzel Jesus, Rechteprüfung"
 publish = false

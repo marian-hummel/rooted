@@ -76,8 +76,10 @@ fn normalisiere(leitung: Option<&str>) -> Option<&str> {
     leitung.filter(|l| *l != WURZEL_ID)
 }
 
-/// Alles, was bei Baum-Änderungen schiefgehen kann.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Alles, was bei Baum-Änderungen schiefgehen kann. Als JSON ein Code (z. B.
+/// `{"code":"kreis","wert":"gf"}`), den die Oberfläche übersetzt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "code", content = "wert", rename_all = "snake_case")]
 pub enum Fehler {
     /// Eine Stelle hat keine (oder nur eine leere) Kennung.
     LeereId,
@@ -97,6 +99,9 @@ pub enum Fehler {
     Kreis(String),
     /// Die Wurzel „Jesus“ darf nicht verändert werden.
     WurzelUnveraenderlich,
+    /// Ein Textfeld einer Stelle ist unzulässig (zu lang, Steuerzeichen, ungültige Sprache …).
+    /// Der Wert nennt das Feld, z. B. `titel`.
+    UngueltigerInhalt(String),
 }
 
 impl fmt::Display for Fehler {
@@ -126,6 +131,9 @@ impl fmt::Display for Fehler {
             ),
             Fehler::WurzelUnveraenderlich => {
                 write!(f, "Die Wurzel „Jesus“ kann nicht verändert werden.")
+            }
+            Fehler::UngueltigerInhalt(feld) => {
+                write!(f, "Der Inhalt des Feldes „{feld}“ ist unzulässig.")
             }
         }
     }
@@ -586,5 +594,17 @@ mod tests {
     fn fehlermeldungen_sind_deutsch_und_verstaendlich() {
         let text = Fehler::Kreis("gf".into()).to_string();
         assert!(text.contains("Kreis") && text.contains("gf"));
+    }
+
+    #[test]
+    fn fehler_als_json_code() {
+        assert_eq!(
+            serde_json::to_string(&Fehler::Kreis("gf".into())).unwrap(),
+            r#"{"code":"kreis","wert":"gf"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&Fehler::WurzelUnveraenderlich).unwrap(),
+            r#"{"code":"wurzel_unveraenderlich"}"#
+        );
     }
 }

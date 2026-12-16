@@ -1,0 +1,69 @@
+# rooted – automatisches Zusammenführen in main. Lizenz: EUPL-1.2
+#
+# Warum es das gibt: Der Auftraggeber will, dass ein Pull Request nach `main` von selbst
+# zusammengeführt wird, sobald die Prüfungen auf GitHub bestanden sind (Entscheidung 15.12.2026).
+# Die GitHub-Einstellung „Auto-Merge“ ist im Repository nicht eingeschaltet; dieser Workflow
+# erledigt dasselbe ohne Einstellungsänderung.
+#
+# Ablauf: Läuft nach „Prüfen“ und nach „KI-Review“. Wer zuletzt fertig wird, merkt, dass jetzt
+# ALLE Prüfungen des Stands durch sind, und führt zusammen. Ist noch eine Prüfung offen oder
+# fehlgeschlagen, passiert nichts.
+# Sicherheit: Es wird kein Code aus dem Pull Request ausgeführt oder ausgecheckt. Nur eigene
+# Zweige `claude/*` aus diesem Repository, nie Forks, nie Entwürfe.
+name: Auto-Merge
+
+on:
+  workflow_run:
+    workflows: ["Prüfen", "KI-Review"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write # um danach die Live-Prüfung für main zu starten
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  zusammenfuehren:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'claude/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Alle Prüfungen bestanden? Dann zusammenführen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          ZWEIG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          # Offener Pull Request dieses Zweigs gegen main (kein Entwurf)
+          pr=$(gh api "repos/$REPO/pulls?state=open&base=main&head=${REPO%%/*}:$ZWEIG" \
+            --jq '[.[] | select(.draft == false and .head.sha == "'"$SHA"'")][0].number // empty')
+          if [ -z "$pr" ]; then echo "Kein passender offener Pull Request – nichts zu tun."; exit 0; fi
+
+          # Prüfungen dieses Stands: keine offen, keine fehlgeschlagen (Auto-Merge selbst ausgenommen)
+          offen=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name != "zusammenfuehren" and .status != "completed")] | length')
+          schlecht=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length')
+          if [ "$offen" != "0" ]; then echo "Noch $offen Prüfung(en) offen – der letzte Lauf führt zusammen."; exit 0; fi
+          if [ "$schlecht" != "0" ]; then echo "::warning::$schlecht Prüfung(en) nicht bestanden – kein Zusammenführen."; exit 0; fi
+
+          # Zweig muss auf dem aktuellen main aufbauen (sonst zuerst main einarbeiten)
+          stand=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable_state')
+          if [ "$stand" = "behind" ] || [ "$stand" = "dirty" ]; then
+            echo "::warning::Pull Request $pr ist '$stand' – bitte main einarbeiten."; exit 0
+          fi
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'
+
+          # Ein Zusammenführen mit dem Workflow-Schlüssel löst keine Push-Workflows aus –
+          # darum die Live-Prüfung für main hier ausdrücklich starten.
+          gh workflow run live-pruefen.yml --repo "$REPO" --ref main

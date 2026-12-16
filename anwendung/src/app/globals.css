@@ -4,7 +4,7 @@
    Alles liegt im Projekt: keine Schriften, Skripte oder Bilder von fremden Servern.
    Schriften sind Systemschriften (eigene Schriften pro Einrichtung folgen später aus dem
    eigenen Dateispeicher). Farben und Schriften kommen als CSS-Variablen von der Bühne
-   (.buehne, siehe lib/einstellungen.js: alsStil) und sind pro Einrichtung einstellbar. */
+   (.buehne, siehe lib/einstellungen.ts: alsStil) und sind pro Einrichtung einstellbar. */
 
 :root {
   --akzent: #4f46e5; --canvas-bg: #fafafa; --linie: #9ca3af; --text: #000000; --leise: #6b7280;
@@ -65,24 +65,37 @@ h1, h2, h3 { font-family: var(--schrift-titel); }
 }
 .oben > * { pointer-events: auto; }
 .oben-links { display: flex; align-items: center; gap: .6rem; min-width: 0; }
-.oben-rechts { display: flex; justify-content: flex-end; }
+.oben-rechts { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; }
 .logo { max-height: 2.6rem; max-width: 9rem; object-fit: contain; }
 .testchip { padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #8a5a00; background: #fff3cd; border-color: #e6d48a; }
 
-/* ---------- Die magische Suchleiste ---------- */
-@property --winkel { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+/* ---------- Die Suchleiste: ruhiges Glas ----------
+   Einfarbig und dezent: milchig-transparente Fläche mit Unschärfe dahinter, eine feine
+   helle Kante (wie geschliffenes Glas) und ein weicher Schatten. Im Fokus nur ein leichter
+   Schimmer in der Akzentfarbe der Einrichtung – kein Farbverlauf, keine Animation im Ruhezustand. */
 .suche { position: relative; isolation: isolate; width: 100%; }
 .suche-aura {
-  position: absolute; inset: -3px; z-index: -1; border-radius: 999px; filter: blur(14px); opacity: .55;
-  background: conic-gradient(from var(--winkel), #ff6ec7, #7c5cff, #38bdf8, #34d399, #fde047, #ff6ec7);
-  animation: drehen 7s linear infinite; transition: opacity .3s, inset .3s;
+  position: absolute; inset: 0; z-index: -1; border-radius: 999px; pointer-events: none;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .18), 0 2px 6px -2px rgba(0, 0, 0, .08);
+  transition: box-shadow .35s ease;
 }
-.suche:focus-within .suche-aura { opacity: .95; inset: -5px; }
-.suche-rand {
-  padding: 2px; border-radius: 999px;
-  background: conic-gradient(from var(--winkel), #ff6ec7, #7c5cff, #38bdf8, #34d399, #fde047, #ff6ec7); animation: drehen 7s linear infinite;
+.suche:focus-within .suche-aura {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--akzent) 12%, transparent),
+    0 12px 32px -8px rgba(0, 0, 0, .2), 0 2px 6px -2px rgba(0, 0, 0, .08);
 }
-.suche-innen { display: flex; align-items: center; gap: .4rem; padding: .15rem .35rem .15rem .9rem; border-radius: 999px; background: var(--papier); }
+.suche-rand { border-radius: 999px; } /* nur noch Hülle; die Kante sitzt am Glas selbst */
+.suche-innen {
+  display: flex; align-items: center; gap: .4rem; padding: .15rem .35rem .15rem .9rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--papier) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  /* Feine Glaskante als Innenlinien: oben ein heller Lichtstreif, ringsum eine zarte Kontur. */
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--text) 11%, transparent);
+  transition: background .35s ease, box-shadow .35s ease;
+}
+.suche:focus-within .suche-innen {
+  background: color-mix(in srgb, var(--papier) 82%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 50%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--akzent) 38%, transparent);
+}
 .suche-innen input {
   flex: 1; min-width: 0; height: 2.6rem; border: 0; outline: 0; background: transparent; font-size: 1rem; font-family: var(--schrift-titel);
 }
@@ -98,7 +111,6 @@ h1, h2, h3 { font-family: var(--schrift-titel); }
 }
 .suche-pfeile button:hover, .suche-leeren:hover, .suche-filter:hover, .suche-filter.an { background: color-mix(in srgb, var(--akzent) 14%, transparent); color: var(--akzent); }
 .suche-plakette { position: absolute; top: 0; right: 0; min-width: 1rem; height: 1rem; border-radius: 999px; background: var(--akzent); color: #fff; font-size: .65rem; font-weight: 700; display: grid; place-items: center; }
-@keyframes drehen { to { --winkel: 360deg; } }
 
 .filterfenster {
   position: absolute; left: 0; right: 0; top: calc(100% + .6rem); display: grid; gap: .75rem; padding: 1rem; border-radius: 18px;
@@ -122,6 +134,9 @@ h1, h2, h3 { font-family: var(--schrift-titel); }
 .textknopf:hover { background: color-mix(in srgb, var(--akzent) 12%, var(--papier)); }
 .textknopf.gefahr { color: #b91c1c; border-color: #fca5a5; }
 .klein { margin: .25rem 0 0; font-size: .75rem; color: var(--leise); }
+/* Feste Farben: Die Warnung muss gerade dann lesbar sein, wenn die eingestellten Farben es nicht sind. */
+.kontrastwarnung { padding: .45rem .7rem .45rem 1.6rem; border-radius: .6rem; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.kontrastwarnung li { margin-top: .2rem; }
 
 /* ---------- Runde und schwebende Knöpfe ---------- */
 .rund-knopf, .schweber {
@@ -217,18 +232,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Verbindungslinien (gespiegelte Version eines normalen Baums) */
 .baum li::before, .baum li::after {
   content: ""; position: absolute; bottom: 0; width: 50%; height: var(--abstand);
-  border-bottom: 2px solid var(--linie);
+  border-bottom: var(--dicke, 2px) solid var(--linie);
 }
 .baum li::before { right: 50%; }
-.baum li::after { left: 50%; border-left: 2px solid var(--linie); }
+.baum li::after { left: 50%; border-left: var(--dicke, 2px) solid var(--linie); }
 .baum li:only-child::before, .baum li:only-child::after { display: none; }
 .baum li:only-child { padding-bottom: var(--abstand); }
 .baum li:first-child::before, .baum li:last-child::after { border: 0 none; }
-.baum li:last-child::before { border-right: 2px solid var(--linie); border-radius: 0 0 8px 0; }
+.baum li:last-child::before { border-right: var(--dicke, 2px) solid var(--linie); border-radius: 0 0 8px 0; }
 .baum li:first-child::after { border-radius: 0 0 0 8px; }
 .baum ul ul::before {
   content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand);
-  border-left: 2px solid var(--linie);
+  border-left: var(--dicke, 2px) solid var(--linie);
 }
 /* Die Wurzel hat nichts unter sich */
 .baum > li.wurzel { padding-bottom: 0; }
@@ -236,13 +251,68 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Linie von den obersten Stellen zur Wurzel */
 .baum > li.wurzel > ul { padding-bottom: var(--abstand); }
 .baum > li.wurzel > ul::before {
-  content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand); border-left: 2px solid var(--linie);
+  content: ""; position: absolute; bottom: 0; left: 50%; height: var(--abstand); border-left: var(--dicke, 2px) solid var(--linie);
 }
 
-.wurzel-karte {
-  position: relative; padding: .6rem 2rem; border-radius: 999px; background: #3b2a1a; color: #fff; font-family: var(--schrift-titel);
-  font-weight: 700; font-size: 1.1rem; letter-spacing: .02em;
+/* Die Wurzel: rundes Emblem (Kreuz und offenes Grab) mit Schriftzug darunter.
+   Im Stil „schlicht“ klassische Serifenschrift mit goldener Linie, im Stil „baum“
+   Schreibschrift (siehe unten). Alles aus Systemschriften, nichts wird nachgeladen. */
+.wurzel-karte { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.wurzel-zeichen {
+  display: block; width: 96px; height: 96px; border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--canvas-bg), 0 6px 22px rgba(59, 42, 26, .35);
 }
+.wurzel-name {
+  position: relative; padding: 0 .9rem .55rem;
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, "Times New Roman", serif;
+  font-size: 1.75rem; font-weight: 600; letter-spacing: .14em; line-height: 1.1; color: var(--text);
+}
+/* feine goldene Linie mit Raute unter dem Schriftzug */
+.wurzel-name::after {
+  content: ""; position: absolute; left: 15%; right: 15%; bottom: 2px; height: 1.5px;
+  background: linear-gradient(90deg, transparent, #c9a227 25%, #c9a227 75%, transparent);
+}
+.wurzel-name::before {
+  content: ""; position: absolute; left: 50%; bottom: -1px; width: 7px; height: 7px;
+  background: #c9a227; transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---------- Baum-Stil: Äste, Blätter, Wurzelwerk und Bibelvers ----------
+   Nur Zeichnung per CSS/SVG, alles im Projekt. Im Stil „schlicht“ greift nichts davon. */
+.baum .blatt { display: none; }
+.baum.stil-baum {
+  --ast: #7a5638; --laub: #5a9a4a; --laub2: #3f7d3a;
+  --linie: var(--ast); --dicke: 3px;
+}
+.stil-baum .blatt { display: block; position: absolute; left: 50%; bottom: -1px; width: 0; height: 0; pointer-events: none; }
+/* Zwei Blätter pro Verbindung: eines nach links, eines nach rechts, leicht versetzt. */
+.stil-baum .blatt::before, .stil-baum .blatt::after {
+  content: ""; position: absolute; width: 24px; height: 12px; background: var(--laub);
+  border-radius: 0 100% 0 100%; transform-origin: 0 100%;
+}
+.stil-baum .blatt::before { left: 1px; bottom: 8px; transform: rotate(-34deg); }
+.stil-baum .blatt::after { right: -1px; bottom: 16px; background: var(--laub2); transform: scaleX(-1) rotate(-34deg); }
+.stil-baum li:nth-child(even) > .blatt::before { background: var(--laub2); }
+.stil-baum li:nth-child(even) > .blatt::after { background: var(--laub); }
+/* Gruppen: kein Blatt an den einzelnen Karten, der Rahmen reicht */
+.stil-baum ul.blattgruppe .blatt { display: none; }
+.stil-baum ul.blattgruppe { border-style: solid; border-color: color-mix(in srgb, var(--ring, #6b7280) 55%, var(--ast)); }
+
+/* Die Wurzel: Schriftzug, darunter das Wurzelwerk, darunter der Bibelvers */
+.stil-baum li.wurzel > .wurzel-karte { padding: 0 1rem; gap: .1rem; }
+.stil-baum .wurzel-zeichen { width: 80px; height: 80px; }
+.stil-baum .wurzel-name {
+  padding: 0 .5rem; color: var(--ast); letter-spacing: 0;
+  font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", "Apple Chancery", "URW Chancery L", "Z003", cursive;
+  font-style: italic; font-weight: 600; font-size: 5rem; line-height: 1.1;
+}
+.stil-baum .wurzel-name::before, .stil-baum .wurzel-name::after { display: none; }
+.stil-baum li.wurzel > .wurzelwerk { order: 3; display: block; width: 30rem; height: auto; color: var(--ast); margin-top: -.2rem;
+  -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.stil-baum li.wurzel > .wurzel-vers { order: 4; margin: .3rem 0 0; max-width: 24rem; text-align: center; }
+.stil-baum .wurzel-vers blockquote { margin: 0; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.3rem; line-height: 1.45; }
+.stil-baum .wurzel-vers figcaption { margin-top: .4rem; font-size: .95rem; color: var(--leise); letter-spacing: .04em; }
+.stil-schlicht .wurzelwerk, .stil-schlicht .wurzel-vers { display: none; }
 
 /* ---------- Gruppen von Mitarbeitenden ohne eigene Unterstellte ---------- */
 /* Rahmen in der Abteilungsfarbe (der Wert --ring wird von der Seite gesetzt). */
@@ -358,3 +428,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
 @media print { .oben, .werkzeuge, .legende-box, .unten-links { display: none; } .buehne { position: static; } }
+
+/* Anmeldeseite */
+.anmeldung { display: grid; gap: .75rem; }
+.anmeldung label { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; }
+.anmeldung input { padding: .5rem; border: 1px solid #9ca3af; border-radius: 6px; font: inherit; }
+.anmeldung button { padding: .55rem; border-radius: 6px; border: 0; background: #1f2937; color: #fff; font: inherit; cursor: pointer; }
+.konto { padding: .45rem .8rem; border-radius: 999px; font: inherit; font-size: .85rem; text-decoration: none; color: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+
+/* Änderungsprotokoll (Issue #46) */
+.protokoll { border-collapse: collapse; width: 100%; max-width: 60rem; font-size: .9rem; }
+.protokoll th, .protokoll td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }

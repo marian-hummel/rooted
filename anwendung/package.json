@@ -6,13 +6,15 @@
   "type": "module",
   "description": "rooted – die Anwendung (Next.js, serverseitig gerendert)",
   "engines": {
-    "node": ">=20.9.0"
+    "bun": ">=1.4.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "test": "node --test \"tests/*.test.mjs\""
+    "sw": "bun build src/sw/sw.ts --outfile public/sw.js --minify",
+    "dev": "bun run sw && bun --bun next dev",
+    "build": "bun run sw && bun --bun next build",
+    "start": "bun --bun next start",
+    "test": "bun test tests/",
+    "typen": "bun --bun tsc --noEmit && bun --bun tsc --noEmit -p tests && bun --bun tsc --noEmit -p ../scripts"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -22,5 +24,11 @@
   "overrides": {
     "baseline-browser-mapping": "2.11.41",
     "caniuse-lite": "1.0.30001829"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "typescript": "6.0.3"
   }
 }
