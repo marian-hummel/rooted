@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="266" viewBox="0 0 600 266" role="img" aria-labelledby="t d">
   <title id="t">Test status</title>
-  <desc id="d">310 tests. Rust core: 119; Functions: 23; Core in browser: 5; App: 89; Scripts, schema, rules: 74.</desc>
+  <desc id="d">321 tests. Rust core: 132; Functions: 23; Core in browser: 6; App: 87; Scripts, schema, rules: 73.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #e8f3ec; }
     .quiet { fill: #9ab8a8; }
@@ -21,28 +21,28 @@
   <rect x=".5" y=".5" width="599" height="265" rx="12" fill="#10241b" stroke="#2c4a3b"/>
   <text x="20" y="30" class="title">Test status</text>
   <text x="20" y="48" class="subtitle quiet">Number of test functions in the source code – counted, not run</text>
-  <text x="580" y="44" class="big" text-anchor="end">310</text>
+  <text x="580" y="44" class="big" text-anchor="end">321</text>
   <text x="580" y="62" class="small quiet" text-anchor="end">tests in total</text>
   <text x="20" y="97" class="small">Rust core</text>
   <rect x="170" y="84" width="330" height="16" rx="4" fill="#1d3a2c"/>
   <rect class="bar" style="animation-delay:0.00s" x="170" y="84" width="330.0" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="97" class="value">119</text>
+  <text x="512" y="97" class="value">132</text>
   <text x="20" y="127" class="small">Functions</text>
   <rect x="170" y="114" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="bar" style="animation-delay:0.12s" x="170" y="114" width="63.8" height="16" rx="4" fill="#5fd38d"/>
+  <rect class="bar" style="animation-delay:0.12s" x="170" y="114" width="57.5" height="16" rx="4" fill="#5fd38d"/>
   <text x="512" y="127" class="value">23</text>
   <text x="20" y="157" class="small">Core in browser</text>
   <rect x="170" y="144" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="bar" style="animation-delay:0.24s" x="170" y="144" width="13.9" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="157" class="value">5</text>
+  <rect class="bar" style="animation-delay:0.24s" x="170" y="144" width="15.0" height="16" rx="4" fill="#5fd38d"/>
+  <text x="512" y="157" class="value">6</text>
   <text x="20" y="187" class="small">App</text>
   <rect x="170" y="174" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="bar" style="animation-delay:0.36s" x="170" y="174" width="246.8" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="187" class="value">89</text>
+  <rect class="bar" style="animation-delay:0.36s" x="170" y="174" width="217.5" height="16" rx="4" fill="#5fd38d"/>
+  <text x="512" y="187" class="value">87</text>
   <text x="20" y="217" class="small">Scripts, schema, rules</text>
   <rect x="170" y="204" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="bar" style="animation-delay:0.48s" x="170" y="204" width="205.2" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="217" class="value">74</text>
+  <rect class="bar" style="animation-delay:0.48s" x="170" y="204" width="182.5" height="16" rx="4" fill="#5fd38d"/>
+  <text x="512" y="217" class="value">73</text>
   <circle class="pulse" cx="26" cy="240" r="4" fill="#5fd38d"/>
   <text x="38" y="244" class="small quiet">8 automatic check steps on every push (tests, clippy, format, types, build)</text>
 </svg>
