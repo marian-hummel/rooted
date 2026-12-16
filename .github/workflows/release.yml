@@ -16,7 +16,7 @@ on:
 
 permissions:
   contents: write
-  issues: read
+  issues: write # closes the milestone after the release
 
 concurrency:
   group: release

@@ -5,6 +5,11 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 16 Dec 2026
+- **Bucket uploads restricted (#171):** signed-in users can no longer upload files; migration
+  `appwrite/migrations/004-bucket-permissions.ts` updates existing projects. Why: the app has no
+  upload feature yet.
+- **Version rules and release fix:** `docs/workflow.md` now explains version numbers, and the release
+  workflow can close a milestone after creating its release.
 - **Tidied up after the English rename (#126):** `docs/renaming-plan.md` removed (the renaming is
   done); the final table and column names and the environment variables with the switch-over guide
   are now in [`docs/contract-mapping.md`](docs/contract-mapping.md). This changelog and
