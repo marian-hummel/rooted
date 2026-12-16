@@ -54,3 +54,10 @@ test("auto-merge: only own claude/* branches, no checkout of outside code", () =
   assert.ok(!/pull_request_target/.test(text));
   assert.match(text, /workflow_run\.conclusion == 'success'/);
 });
+
+test("auto-merge: requires 'approval' and leaves changes to the check rules to a person", () => {
+  const text = read(".github/workflows/auto-merge.yml");
+  assert.match(text, /\.name == "approval" and \.conclusion == "success"/, "'approval' must be required explicitly");
+  assert.match(text, /pulls\/\$pr\/files/, "the file list of the pull request must be checked");
+  assert.match(text, /\^\(\\\\\.github\//, "changes to .github/ must not be merged automatically");
+});
