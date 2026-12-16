@@ -29,8 +29,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (without Node.js/npm, fixed version)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Wait until Appwrite has released this state
         # Appwrite reports every build as a check run of the app "appwrite" on the commit.
         # Only when all of them are finished and successful is the page checked – otherwise the

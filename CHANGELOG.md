@@ -4,6 +4,11 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 47) – CI without Node.js/npm (issue #112)
+- **Changed:** `check.yml`, `check-live.yml` and `widgets.yml` install Bun with `oven-sh/setup-bun` (version 1.4.4)
+  instead of `npm install --global bun`. Why: the client wants no Node.js, only Bun. The action uses the major
+  tag `v2`; pin it to a commit later (issue #57). New test in `scripts/tests/workflows.test.ts`.
+
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
   push to a work branch with an open pull request ran all checks twice (push and pull request).

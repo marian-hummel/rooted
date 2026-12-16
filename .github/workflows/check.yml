@@ -26,8 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (without Node.js/npm, fixed version)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Tools like Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
         # The same tool versions as on your computer, so that generated files are identical byte for byte.
         run: |
@@ -47,8 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (without Node.js/npm, fixed version)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: All checks of the app (the same script as locally, issue #56)
         run: bun scripts/check.ts --part=app
 
@@ -62,8 +66,10 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
-      - name: Install Bun (official npm package, fixed version)
-        run: npm install --global bun@1.4.4
+      - name: Install Bun (without Node.js/npm, fixed version)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Look for known security holes in app packages
         run: bun audit --audit-level=high
 

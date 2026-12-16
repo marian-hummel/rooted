@@ -61,3 +61,12 @@ test("auto-merge: requires 'approval' and leaves changes to the check rules to a
   assert.match(text, /pulls\/\$pr\/files/, "the file list of the pull request must be checked");
   assert.match(text, /\^\(\\\\\.github\//, "changes to .github/ must not be merged automatically");
 });
+
+test("Bun is installed without Node.js/npm, with a fixed version (issue #112)", () => {
+  for (const file of ["check.yml", "check-live.yml", "widgets.yml"]) {
+    const text = read(`.github/workflows/${file}`);
+    assert.ok(!/\bnpm\s+(install|i|ci)\b/.test(text), `${file}: Bun must not be installed through npm`);
+    assert.match(text, /uses:\s*oven-sh\/setup-bun@v2/, `${file}: Bun comes from oven-sh/setup-bun`);
+    assert.match(text, /bun-version:\s*1\.4\.4/, `${file}: the Bun version must be fixed`);
+  }
+});
