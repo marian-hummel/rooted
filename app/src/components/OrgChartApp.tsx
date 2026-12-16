@@ -29,6 +29,7 @@ import { EditToolbar, PositionEditor } from "./EditPanel";
 import Legend from "./Legend";
 import OrgChart from "./OrgChart";
 import Search from "./Search";
+import { SymbolsContext } from "./symbols-context";
 import Settings from "./Settings";
 
 const emptyFilter = (): Filter => ({ text: "", departments: new Set(), markers: new Set(), symbols: new Set(), status: "" });
@@ -172,7 +173,9 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
   const nodes = useMemo(() => allNodes(tree.roots), [tree]);
   const parents = useMemo(() => parentMap(tree.roots), [tree]);
   const symbolList = tree.symbols;
-  const matches = useMemo(() => search(nodes, filter), [nodes, filter]);
+  const symbolsByKey = useMemo(() => new Map(symbolList.map((y) => [y.id, y])), [symbolList]);
+  const symbolTexts = useMemo(() => new Map(symbolList.map((y) => [y.id, y.text])), [symbolList]);
+  const matches = useMemo(() => search(nodes, filter, symbolTexts), [nodes, filter, symbolTexts]);
   const matchList = useMemo(() => (matches ? [...matches] : []), [matches]);
   const toExpand = useMemo(() => (matches ? ancestors(matches, parents) : null), [matches, parents]);
   useEffect(() => setMatchIndex(-1), [matches]);
@@ -234,6 +237,7 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
   };
 
   return (
+    <SymbolsContext.Provider value={symbolsByKey}>
     <main className="stage" style={toCssVariables(settings)}>
       <OrgChart
         roots={tree.roots}
@@ -300,5 +304,6 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
         />
       )}
     </main>
+    </SymbolsContext.Provider>
   );
 }

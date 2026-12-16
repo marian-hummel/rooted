@@ -111,13 +111,20 @@ pub fn check_colors(text: &str, background: &str, accent: &str) -> String {
 }
 
 /// The data of an organization (JSON object with the tables as lists).
-fn read_data(text: &str) -> Option<Value> {
+/// `Err` holds the finished error answer (`invalid_request` or `request_too_large`).
+fn read_data(text: &str) -> Result<Value, String> {
+    let too_large = || json!({ "error": RequestError::RequestTooLarge }).to_string();
     if text.len() > MAX_DATA_BYTES {
-        return None;
+        return Err(too_large());
     }
-    serde_json::from_str::<Value>(text)
+    let data = serde_json::from_str::<Value>(text)
         .ok()
         .filter(Value::is_object)
+        .ok_or_else(invalid)?;
+    if display::exceeds_limits(&data) {
+        return Err(too_large());
+    }
+    Ok(data)
 }
 
 /// Data minimization and consent (see `rooted_core::display::reduce_for_browser`). Answer:
@@ -125,8 +132,8 @@ fn read_data(text: &str) -> Option<Value> {
 #[wasm_bindgen]
 pub fn reduce_for_browser(data_json: &str, only_with_consent: bool) -> String {
     match read_data(data_json) {
-        Some(data) => display::reduce_for_browser(&data, only_with_consent).to_string(),
-        None => invalid(),
+        Ok(data) => display::reduce_for_browser(&data, only_with_consent).to_string(),
+        Err(answer) => answer,
     }
 }
 
@@ -135,11 +142,9 @@ pub fn reduce_for_browser(data_json: &str, only_with_consent: bool) -> String {
 #[wasm_bindgen]
 pub fn build_tree(data_json: &str, language: &str, default_language: &str) -> String {
     match read_data(data_json) {
-        Some(data) => {
-            serde_json::to_string(&display::build_tree(&data, language, default_language))
-                .unwrap_or_else(|_| invalid())
-        }
-        None => invalid(),
+        Ok(data) => serde_json::to_string(&display::build_tree(&data, language, default_language))
+            .unwrap_or_else(|_| invalid()),
+        Err(answer) => answer,
     }
 }
 
@@ -310,6 +315,22 @@ mod tests {
         assert_eq!(
             json(&check_colors("red", "#ffffff", "#2563eb"))[0]["code"],
             "invalid_color"
+        );
+    }
+
+    #[test]
+    fn too_many_positions_are_refused_with_a_clear_code() {
+        let positions: Vec<Value> = (0..=display::MAX_POSITIONS)
+            .map(|i| json!({ "$id": format!("s{i}") }))
+            .collect();
+        let data = json!({ "positions": positions }).to_string();
+        assert_eq!(
+            json(&build_tree(&data, "de", "de"))["error"]["code"],
+            "request_too_large"
+        );
+        assert_eq!(
+            json(&reduce_for_browser(&data, true))["error"]["code"],
+            "request_too_large"
         );
     }
 }

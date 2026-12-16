@@ -4,6 +4,12 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 49) – Smaller answer for big organizations (#146, first part)
+- **Changed:** Tree nodes carry only symbol keys; text, path and color are listed once in the result. The
+  display refuses more than 10,000 positions or 10,000 people with `request_too_large`.
+  Why: 5,000 positions with 12 symbols each used about 400 MB; now the answer stays small.
+  Still open in #146: select only needed columns on the server, check `startTree`, reload the server core after an error.
+
 ## 16 Dec 2026 (main, 48) – Names without consent are always hidden (#145)
 - **Changed:** The start page always filters by consent. Before, a missing `ROOTED_ENVIRONMENT`
   counted as "test" and showed every name. Now only `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test

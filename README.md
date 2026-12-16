@@ -161,6 +161,7 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
   consent and several people per position will follow.
 - A successful write with a real user session has not been tried yet; neither whether Appwrite
   reliably reports changes to the same organization at the same time as a conflict.
+- The display handles at most 10,000 positions and 10,000 people per organization; more is refused with a clear message (#146).
 - At most 40 changes per save (Appwrite: 100 operations per transaction in the smallest plan).
 - Profile pictures are generated placeholders.
 - Signed-in users could upload files without linking them to a person (cleanup: #18).
@@ -207,7 +208,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (names without consent always hidden, #145; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (smaller answer for big organizations, #146; names without consent always hidden, #145; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

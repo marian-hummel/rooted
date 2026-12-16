@@ -10,6 +10,7 @@
 // a position below this one (positions below stand above, after all).
 // During a search, matches are highlighted and everything else steps back.
 
+import { useNodeSymbols } from "./symbols-context";
 import { memo } from "react";
 import { insertNumber, type Texts } from "../lib/texts";
 import type { TreeNode } from "../lib/types";
@@ -46,6 +47,7 @@ interface Props extends CardActions {
 }
 
 function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onClick, onCounter, onDetails, onPlus, texts }: Props) {
+  const symbols = useNodeSymbols(node.symbols);
   const [first, ...others] = node.people;
   const isVacant = !first;
   const hasReports = node.children.length > 0;
@@ -94,10 +96,10 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
           {isCollapsed ? `+${node.count_below}` : "−"}
         </button>
       )}
-      {node.symbols.length > 0 && (
+      {symbols.length > 0 && (
         // span instead of ul/li: the line rules of the tree apply to all list items in the tree.
         <span className="symbols" role="list">
-          {node.symbols.map((y) => (
+          {symbols.map((y) => (
             <span key={y.id} role="listitem" className="symbol" data-tip={y.text} tabIndex={0} aria-label={y.text} style={{ color: y.color }}>
               <Icon path={y.path} />
             </span>
