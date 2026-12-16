@@ -52,13 +52,8 @@ fn access_only_through_row_and_file_permissions() {
     }
     for b in c["buckets"].as_array().unwrap() {
         assert_eq!(b["fileSecurity"], Value::Bool(true), "{}", b["$id"]);
-        // On bucket level at most "signed-in users may upload".
-        assert_eq!(
-            b["$permissions"],
-            serde_json::json!(["create(\"users\")"]),
-            "{}",
-            b["$id"]
-        );
+        // No bucket permissions: nobody may upload directly, only the server key (#171).
+        assert_eq!(b["$permissions"], serde_json::json!([]), "{}", b["$id"]);
         assert_eq!(b["antivirus"], Value::Bool(true));
         assert_eq!(b["encryption"], Value::Bool(true));
         let extensions: Vec<&str> = b["allowedFileExtensions"]
