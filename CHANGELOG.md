@@ -28,6 +28,10 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
   packages (Next.js, React, TypeScript) still come from the npm registry, installed by `bun install` from `bun.lock`.
   The commit is from 14 Mar 2026, older than 14 days.
 
+## 16 Dec 2026 – Version rules (SemVer) and release fix
+- **Added:** `docs/workflow.md` explains when major, minor and patch change (Semantic Versioning 2.0.0, made concrete for rooted); label `breaking change`.
+- **Fixed:** `release.yml` may close the milestone after creating the release (`issues: write`); the last step failed with 403 on the first run. Release `v0.1.0` was created.
+
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
   push to a work branch with an open pull request ran all checks twice (push and pull request).
