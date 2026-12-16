@@ -4,6 +4,10 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 – Releases are titled “Version X.Y.Z”
+- **Changed:** `.github/scripts/kanban.sh` names new releases “Version 0.2.0” instead of “rooted 0.2”. Why: the owner
+  wants every release called “Version x.x.x”, always with three numbers, like the first release “Version 0.1.0”.
+
 ## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
 - **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
   `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The

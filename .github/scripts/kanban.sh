@@ -148,7 +148,7 @@ release_check() { # release_check [milestone-number]  (without argument: all)
       # Release notes: GitHub lists the merged pull requests; the milestone text is the summary.
       local desc; desc=$(jq -r '.description // ""' <<<"$m")
       gh release create "$tag" --repo "$REPO" --target "${RELEASE_TARGET:-main}" \
-        --title "rooted $title" --notes "$desc"$'\n\n'"All $closed issues of milestone $title are done and quality-checked." --generate-notes
+        --title "Version ${tag#v}" --notes "$desc"$'\n\n'"All $closed issues of milestone $title are done and quality-checked." --generate-notes
       gh api -X PATCH "repos/$REPO/milestones/$num" -f state=closed --silent
       echo "Released $tag"
     done

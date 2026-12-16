@@ -40,7 +40,8 @@ silent extras. `auto-merge.yml` merges only when the required checks are green.
 Milestones are named like releases: `0.2`, `0.3`, `1.0`, `1.1`, `2.0`. The milestone `Quality
 (ongoing)` is not a release. When the **last open issue of a version milestone is closed**,
 `release.yml`/`kanban.yml` creates the release `vX.Y.0` on `main` (generated notes from the merged
-pull requests) and closes the milestone. A daily run and a manual start are the safety net.
+pull requests), titled **“Version X.Y.Z”** (for example “Version 0.2.0”; owner’s wish, 16 Dec 2026),
+and closes the milestone. A daily run and a manual start are the safety net.
 Fixes for a released version go into a new milestone such as `1.0.1`.
 
 ## Who may do what
