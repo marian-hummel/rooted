@@ -778,3 +778,14 @@ Decisions:
 - German labels renamed (renaming keeps them on all issues); `doku` merged into `documentation`.
 - German user-facing texts that are still outside `app/src/lib/texts.ts` became their own issue.
 
+## 16 Dec 2026 – AI review OIDC permission (PR #177)
+
+> Fix the failing GitHub Actions job "AI review / review (pull_request)".
+> Analyze the Actions logs, identify the root cause of the failure, and implement a fix.
+> Job ID: 153773317904
+> Job URL: /marian-hummel/rooted/actions/runs/49894996840/job/153773317904?pr=177
+
+Decision: the Claude action requests a GitHub OIDC token, so the review workflow needs
+`id-token: write`. The job log showed that the OIDC request failed because this permission was
+missing.
+

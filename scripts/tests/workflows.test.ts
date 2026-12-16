@@ -35,6 +35,7 @@ test("summary check \"approval\" waits for all other jobs in check.yml", () => {
 
 test("AI review: fixed version, key only as a secret, only own pull requests", () => {
   const text = read(".github/workflows/review.yml");
+  assert.match(text, /^  id-token: write$/m, "AI review needs id-token: write to request an OIDC token");
   for (const m of text.matchAll(/uses:\s*([^\s#]+)/g)) {
     const [, ref] = m[1].split("@");
     if (m[1].startsWith("actions/")) continue; // official GitHub actions with a major version are usual in check.yml
