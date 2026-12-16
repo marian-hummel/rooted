@@ -45,3 +45,12 @@ test("KI-Review: feste Version, Schlüssel nur als Secret, nur eigene PRs", () =
   assert.match(text, /head\.repo\.full_name == github\.repository/, "Forks dürfen den Schlüssel nie sehen");
   assert.ok(!/pull_request_target/.test(text), "pull_request_target gibt fremdem Code Zugriff auf Secrets");
 });
+
+test("Auto-Merge: nur eigene claude/*-Zweige, kein Auschecken von Fremdcode", () => {
+  const text = lies(".github/workflows/auto-merge.yml");
+  assert.match(text, /head_repository\.full_name == github\.repository/, "Forks dürfen nie zusammengeführt werden");
+  assert.match(text, /startsWith\(github\.event\.workflow_run\.head_branch, 'claude\/'\)/);
+  assert.ok(!/actions\/checkout/.test(text), "Auto-Merge darf keinen PR-Code auschecken");
+  assert.ok(!/pull_request_target/.test(text));
+  assert.match(text, /workflow_run\.conclusion == 'success'/);
+});
