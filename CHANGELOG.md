@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 16.12.2026 (35) – Kanban und Qualitätssicherung
+- **Neu:** Roadmap als Kanban (Backlog → Bereit → In Arbeit → Zur Prüfung → Geprüft), ohne Termine.
+  Regeln in `CLAUDE.md`; Status-Labels auf GitHub (`status: bereit/in arbeit/zur prüfung/blockiert`, `dringend`).
+- **Neu:** `.github/pull_request_template.md` mit Qualitätssicherungs-Checkliste und Issue-Vorlage `aufgabe.md`.
+- **Geändert:** Reihenfolge der Issues entscheidet Claude ohne Rückfrage (Ausnahmen: Bibliotheken, Entscheidungen).
+- **Warum:** „Was ist als Nächstes dran, was ist fertig, was ist geprüft“ statt Terminen.
+
 ## 15.12.2026 (34) – Roadmap nur noch auf GitHub
 - **Geändert:** `docs/roadmap.md` ist entfernt. Die Roadmap besteht aus GitHub-Issues, Meilensteinen und
   einer Projekt-Tafel; Verweise in README und Doku zeigen auf die GitHub-Meilensteine.

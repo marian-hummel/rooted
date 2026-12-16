@@ -194,8 +194,10 @@ sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
 5. Passend zur Phase (Meilenstein) und zum Umfang im Steckbrief.
 
-Zeige mir die Reihenfolge kurz mit Begründung je Issue und warte auf meine
-Zustimmung, bevor du anfängst. Halte sie **auf GitHub** fest (siehe „Roadmap liegt auf GitHub“).
+Die Reihenfolge entscheidest du (Auftraggeber, 16.12.2026) und nennst sie mir kurz mit
+Begründung; du musst nicht auf Zustimmung warten. Ausnahmen, bei denen du fragst: neue Bibliotheken,
+Entscheidungen (Label `wartet auf Entscheidung`) und Wünsche über den Steckbrief hinaus.
+Halte die Reihenfolge **auf GitHub** fest (siehe „Kanban“ unten).
 Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
 eigenmächtig.
 
@@ -219,3 +221,22 @@ eigenmächtig.
   fehlt oder Issues nicht darin sind; Auto-Add-Workflow der Tafel nimmt neue Issues selbst auf.
 - Nutze das Beste aus GitHub (Issues, Tafel, Actions), Appwrite (Anmeldung, Daten, Functions,
   Sites) und der Entwicklung (Tests, Kern in Rust) – jedes Werkzeug für das, was es am besten kann.
+
+### Kanban statt Termine (Auftraggeber, 16.12.2026)
+Die Roadmap wird als **Kanban** geführt, ohne Termine und Sprints: Es zählt, was als Nächstes dran,
+was fertig und was geprüft ist. Spalten der Projekt-Tafel (Feld „Status“), von links nach rechts:
+**Backlog → Bereit → In Arbeit → Zur Prüfung → Geprüft (Fertig)**. Ganz oben in „Bereit“ steht, was
+als Nächstes kommt; dringende Dinge (z. B. Sicherheitslücke, Label `dringend`) stehen ganz oben.
+- **Spiegel per Label** (damit du den Stand ohne Tafel-Zugriff pflegen kannst): `status: bereit`,
+  `status: in arbeit`, `status: zur prüfung`, `status: blockiert`. Backlog = kein Status-Label.
+  Beim Wechsel das alte Label entfernen. „Geprüft“ = Issue geschlossen.
+- **WIP-Grenze:** höchstens **ein** Issue `in arbeit`. Erst abschließen, dann das nächste holen.
+  Ausnahme: `dringend` darf vorgezogen werden; das unterbrochene Issue bleibt `in arbeit` sichtbar.
+- **Qualitätssicherung vor „Geprüft“** (Checkliste steht in `.github/pull_request_template.md`):
+  Tests und `bun scripts/pruefen.ts` grün; Rechte serverseitig; bei Sicherheits-/Rechte-Änderungen
+  Sicherheitsdurchgang (Agent sicherheits-pruefer oder Skill code-review); Doku im selben Schritt;
+  auf `dev` live geprüft. Erst dann Label `status: zur prüfung` entfernen und das Issue schließen
+  (der Pull Request mit `Closes #Nummer` tut das beim Merge). Fehler, die bei der Prüfung auffallen,
+  werden als neues Issue angelegt, nicht stillschweigend mitgebaut.
+- Die Tafel selbst (Spalten, Sortierung per Ziehen) pflegt der Auftraggeber im Browser; die
+  Projekt-Workflows „Item closed → Done“ und „Pull request merged → Done“ sollen eingeschaltet sein.

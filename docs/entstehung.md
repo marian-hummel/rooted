@@ -622,3 +622,13 @@ Entscheidungen:
 - Das README-Fortschritts-Widget zählt jetzt aus den GitHub-Meilensteinen (`gh api`), nicht mehr aus Markdown.
 - Annahme: Die Tafel selbst muss im Browser angelegt werden; die Schnittstelle dieser Umgebung
   erlaubt nur Issues, Meilensteine und Labels.
+
+## 16.12.2026 – Kanban und Qualitätssicherung (Prompt, sinngemäß)
+
+> Die Reihenfolge darfst du entscheiden. Ich will eine Qualitätssicherung einbauen und die Roadmap als
+> Kanban bzw. Scrum umsetzen – nicht an Termine gebunden, sondern: was als Nächstes dran ist, was fertig
+> ist, was geprüft ist.
+
+Entscheidungen: Kanban statt Scrum (keine festen Sprints, laufender Fluss, WIP-Grenze 1, passt zu einem
+kleinen Team mit KI). Spalten und Qualitätstor siehe `CLAUDE.md`; Status zusätzlich als Labels, weil die
+Projekt-Tafel von der Arbeitsumgebung aus nicht bedienbar ist.
