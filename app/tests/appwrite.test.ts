@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { type Fetcher, fetchRows, loadOrgChart } from "../src/lib/appwrite";
+import { type Fetcher, fetchRows, loadAppearance, loadOrgChart, readableByTeam } from "../src/lib/appwrite";
 
 /** One recorded request. */
 interface Call {
@@ -122,4 +122,25 @@ test("cache: separate per organization (no mixing of data)", async () => {
   const n = calls.length;
   await loadOrgChart({ ...config, organizationId: "two", cacheSeconds: 10 }, api, () => 1);
   assert.equal(calls.length, n * 2);
+});
+
+// #169: a member of another organization can change `organization_id` of their own appearance
+// row, but cannot give it the read permission of our team. Such a row must be ignored.
+const ourRead = 'read("team:sample")';
+const appearanceApi = (rows: unknown[]): Fetcher => async () => response(200, { total: rows.length, rows });
+
+test("appearance: a foreign row with our organization_id but without our team permission is ignored", async () => {
+  const foreign = { $id: "foreign", organization_id: "sample", $permissions: ['read("team:other")'], theme_json: "{\"evil\":1}" };
+  const ours = { $id: "ours", organization_id: "sample", $permissions: [ourRead], theme_json: "{}" };
+  assert.deepEqual(await loadAppearance(config, appearanceApi([foreign, ours])), { id: "ours", theme_json: "{}" });
+  assert.equal(await loadAppearance(config, appearanceApi([foreign])), null);
+});
+
+test("appearance: only the team-wide read permission counts, not a role of the team or a look-alike", () => {
+  assert.ok(readableByTeam({ $permissions: [ourRead] }, "sample"));
+  assert.ok(!readableByTeam({ $permissions: ['read("team:sample/owner")'] }, "sample"));
+  assert.ok(!readableByTeam({ $permissions: ['read("team:sample2")', 'update("team:sample")'] }, "sample"));
+  assert.ok(!readableByTeam({ $permissions: "read(\"team:sample\")" }, "sample"));
+  assert.ok(!readableByTeam({}, "sample"));
+  assert.ok(!readableByTeam({ $permissions: ['read("team:")'] }, ""));
 });
