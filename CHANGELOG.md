@@ -6,7 +6,7 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 
 ## 16 Dec 2026 – Releases are titled “Version X.Y.Z”
 - **Changed:** `.github/scripts/kanban.sh` names new releases “Version 0.2.0” instead of “rooted 0.2”. Why: the owner
-  wants every release called “Version x.x.x”, always with three numbers, like the first release “Version 0.1.0”.
+  wants every release called “Version x.x.x”, always with three numbers, like the first release “Version 0.1.0”. Issue #164.
 
 ## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
 - **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
