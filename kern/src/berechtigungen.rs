@@ -136,7 +136,6 @@ pub fn zeilenrechte(tabelle: Tabelle, team_id: &str) -> Result<Vec<String>, Ungu
         | Tabelle::Stellen
         | Tabelle::Personen
         | Tabelle::Besetzungen
-        | Tabelle::Aenderungen
         | Tabelle::Symbole
         | Tabelle::Markierungen => vec![lesen(t)],
         // Keine Baum-Regeln betroffen → die App schreibt direkt, Appwrite prüft.
@@ -145,6 +144,12 @@ pub fn zeilenrechte(tabelle: Tabelle, team_id: &str) -> Result<Vec<String>, Ungu
             v.extend(schreiben(t, Recht::ErscheinungsbildBearbeiten));
             v
         }
+        // Das Änderungsprotokoll sehen nur Verwalter (Eigentümer und Nutzer-Verwalter): Es nennt,
+        // wer wann was geändert hat. Geschrieben wird nur von der Function.
+        Tabelle::Aenderungen => vec![
+            format!("read(\"team:{t}/{OWNER_ROLLE}\")"),
+            format!("read(\"team:{t}/{}\")", Recht::NutzerVerwalten.team_rolle()),
+        ],
         // Freigaben sehen nur, die Links verwalten dürfen (nicht alle Mitglieder).
         Tabelle::Freigaben => vec![
             format!("read(\"team:{t}/{OWNER_ROLLE}\")"),
@@ -181,6 +186,14 @@ mod tests {
         assert!(r.contains(&r#"update("team:schule1/erscheinungsbild_bearbeiten")"#.to_string()));
         assert!(r.contains(&r#"update("team:schule1/owner")"#.to_string()));
         assert!(!r.iter().any(|x| x == r#"update("team:schule1")"#));
+    }
+
+    #[test]
+    fn protokoll_nur_fuer_verwalter_lesbar() {
+        let r = zeilenrechte(Tabelle::Aenderungen, "schule1").unwrap();
+        assert!(!r.contains(&r#"read("team:schule1")"#.to_string()));
+        assert!(r.contains(&r#"read("team:schule1/owner")"#.to_string()));
+        assert!(r.contains(&r#"read("team:schule1/nutzer_verwalten")"#.to_string()));
     }
 
     #[test]

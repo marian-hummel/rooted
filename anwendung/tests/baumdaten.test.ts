@@ -3,8 +3,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { aktiveSprachen, baueBaum, bestimmeSprache, leseI18n, sichereFarbe, waehleText } from "../src/lib/baumdaten";
+import { leseI18n } from "../src/lib/baumdaten";
+import { ladeKernAusBytes } from "../src/lib/kern";
 import type { Knoten, Tabellen } from "../src/lib/typen";
+
+// Die Aufbereitung liegt im Rust-Kern (Issue #119). Diese Tests prüfen ihn als WebAssembly –
+// also genau so, wie Server und Browser ihn nutzen. Einzelheiten (Texte, Farben, Symbole)
+// prüfen die Rust-Tests in kern/src/anzeige.rs.
+const kern = ladeKernAusBytes(readFileSync(new URL("../public/kern/kern_bg.wasm", import.meta.url)));
+const { baueBaum, bestimmeSprache, aktiveSprachen } = kern;
 
 /** Aufbau von scripts/testdaten/musterschule.json (nur die hier genutzten Felder). */
 interface Musterschule {
@@ -42,9 +49,6 @@ test("Mehrsprachigkeit: Wunschsprache, Rückfall auf Standardsprache", () => {
   assert.equal(en.wurzeln[0].titel, "Managing director");
   const fr = baueBaum(aus(), "fr", "de"); // Französisch gibt es nicht → Deutsch
   assert.equal(fr.wurzeln[0].titel, "Geschäftsführung");
-  assert.equal(waehleText('{"en":"Only English"}', "de", "de"), "Only English"); // irgendeine, besser als leer
-  assert.equal(waehleText(undefined, "de", "de"), "");
-  assert.equal(waehleText("Reiner Text", "en", "de"), "Reiner Text");
 });
 
 test("Sprachwahl: Wunsch vor Browser vor Standard, nur aktive Sprachen", () => {
@@ -65,14 +69,11 @@ test("aktive Sprachen: Standardsprache ist immer dabei, kaputtes JSON schadet ni
 });
 
 test("Farben aus der Datenbank: nur echte Hex-Farben (Schutz vor eingeschleustem CSS)", () => {
-  assert.equal(sichereFarbe("#2e7d32"), "#2e7d32");
-  for (const boese of ["red", "#fff", "url(http://x)", "#12345g", "#2e7d32;background:red", "expression(1)", null, 5, undefined]) {
-    assert.equal(sichereFarbe(boese), "#6b7280", String(boese));
-  }
   const d = aus();
   d.abteilungen![0].farbe = "red;} body{display:none";
   const b = baueBaum(d, "de", "de");
   assert.ok(b.abteilungen.every((a) => /^#[0-9a-f]{6}$/i.test(a.farbe)));
+  assert.ok(b.abteilungen.some((a) => a.farbe === "#6b7280"), "ungültige Farbe wird durch Grau ersetzt");
 });
 
 test("fehlerhafte Daten: Kreis, unbekannte Leitung, Selbstleitung – kein Absturz, nichts unsichtbar", () => {
@@ -123,28 +124,20 @@ test("leseI18n: nie ein Absturz, auch bei Unsinn", () => {
 });
 
 // ---------- Symbole, Markierungen, Aufgaben, Sprachwahl ----------
-import { symbolPfad, leseSchluessel, EINGEBAUTE_FORMEN } from "../src/lib/symbole";
 import { texteFuer, fmt } from "../src/lib/texte";
 
-test("Symbole: eigener Pfad wird nur bei strenger Form übernommen", () => {
-  assert.equal(symbolPfad({ pfad: "M1 1L5 5z" }), "M1 1L5 5z");
-  for (const boes of ['M1 1"><script>alert(1)</script>', "M1 1 <x>", 'M1" onload="x', "javascript:alert(1)", "M" + "1 ".repeat(600)]) {
-    assert.equal(symbolPfad({ pfad: boes, form: "cloud" }), EINGEBAUTE_FORMEN.cloud, `Pfad muss abgelehnt werden: ${boes.slice(0, 30)}`);
-  }
-});
-
-test("Symbole: unbekannte oder gefährliche Form fällt auf das Standardsymbol zurück", () => {
-  for (const f of ["__proto__", "constructor", "toString", "gibt-es-nicht", undefined, 5]) {
-    assert.equal(symbolPfad({ form: f }), EINGEBAUTE_FORMEN.person);
-  }
-});
-
-test("Symbole: Liste der Schlüssel wird defensiv gelesen", () => {
-  assert.deepEqual(leseSchluessel('["a","b"]'), ["a", "b"]);
-  assert.deepEqual(leseSchluessel('["a",5,null]'), ["a"]);
-  assert.deepEqual(leseSchluessel("kaputt"), []);
-  assert.deepEqual(leseSchluessel('{"a":1}'), []);
-  assert.equal(leseSchluessel(JSON.stringify(Array.from({ length: 100 }, (_, i) => `s${i}`))).length, 12);
+test("Symbole: eigener Pfad nur in strenger Form, sonst eingebaute Form (im Kern geprüft)", () => {
+  const d: Partial<Tabellen> = {
+    symbole: [
+      { $id: "gut", pfad: "M1 1L5 5z" },
+      { $id: "boese", pfad: 'M1 1"><script>alert(1)</script>', form: "cloud" },
+      { $id: "proto", form: "__proto__" },
+    ],
+  };
+  const s = new Map(baueBaum(d, "de", "de").symbole.map((y) => [y.id, y.pfad]));
+  assert.equal(s.get("gut"), "M1 1L5 5z");
+  assert.ok(!s.get("boese")?.includes("<") && s.get("boese")?.startsWith("M"), "eingebaute Form statt eingeschleustem HTML");
+  assert.ok(s.get("proto")?.startsWith("M"), "unbekannte Form: Ersatzsymbol");
 });
 
 test("Baum: Aufgaben, Symbole und Markierung kommen in der gewählten Sprache an", () => {

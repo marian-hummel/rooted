@@ -16,6 +16,11 @@ Behalte das bei jeder Änderung im Hinterkopf.
   Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können.
 - Kommentiere den Code auf Deutsch dort, wo die Absicht nicht offensichtlich ist.
 - Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
+- **Projektspezifisch „rooted“ (Auftraggeber, 15.12.2026): ein Ort je Thema, kurz halten.**
+  Was wo steht, regelt die Tabelle „Wo steht was?“ in der README – nichts doppelt festhalten,
+  sondern verlinken. CHANGELOG: eine Zeile je Änderung; entstehung.md: Prompt + Entscheidungen
+  in Stichpunkten; grundsätzliche Entscheidungen nur in docs/entscheidungen/. Keine temporären
+  Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im Repository lassen.
 
 ### Externe KI-Dienste
 - Gib in der README an, ob und wohin Daten an externe Dienste fließen
@@ -84,7 +89,7 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entstehung.md und docs/datenbank-postgresql.md). Ohne
+  ein Grund dokumentiert ist (siehe docs/entscheidungen/0007-postgresql.md und docs/betrieb.md). Ohne
   Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
   rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
@@ -100,7 +105,19 @@ Vorteile, die diese Abweichung rechtfertigen:
   Einrichtung.
 
 Weiterhin gilt: so wenig Zusatzbibliotheken wie möglich, nichts von fremden
-Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
+Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe „Bibliotheken“).
+
+**Grundsatz „Logik in Rust, Aussehen in Next.js“ (Auftraggeberin, 15.12.2026):**
+- Alles, was Logik ist (Fachregeln, Rechte, Prüfungen, Berechnungen, Filter, Abgleich), liegt im
+  Rust-Kern `kern` bzw. in Rust-Functions – nie zusätzlich in TypeScript. Next.js ist für das
+  Aussehen zuständig und ruft den Kern nur auf (WebAssembly im Browser, Kern auf dem Server).
+- Bleibt in Next.js: Darstellung, Texte, Verbindungstechnik zu Webserver und Appwrite
+  (Anmelde-Cookie, Sicherheits-Header, Abrufe). Anmeldung, Teams und Rechte prüft Appwrite.
+- **Nicht das Rad neu erfinden:** Vor jedem Eigenbau prüfen, ob Appwrite (Dienste) oder eine
+  bekannte, aktiv gepflegte Bibliothek es fertig kann und unsere Erwartungen voll erfüllt
+  (Barrierefreiheit, Datenschutz, Offline, Lizenz EUPL-verträglich, nichts von fremden Servern).
+  Dann diese nehmen. Jede neue Bibliothek wird trotzdem mit Begründung als Issue vorgeschlagen
+  und erst nach Zustimmung eingebaut (Schutz vor gefälschten Paketen).
 - Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
   Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
   in der README.
@@ -114,8 +131,14 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
   Verzeichnis (pypi.org, npmjs.com, packagist.org), nie direkt von einer
   Adresse. Prüfe den Namen genau: Es gibt Fälschungen mit fast gleichem Namen,
   und erfundene Paketnamen sind ein bekanntes Risiko.
-- Schlage jede neue Bibliothek mit Begründung vor und warte auf meine
-  Zustimmung. Gibt es den Agenten bibliotheken-pruefer, lass ihn prüfen.
+- **Neue Bibliotheken darfst du ohne Rückfrage aufnehmen (Auftraggeber, 15.12.2026)**, wenn du sie
+  gründlich geprüft hast: Stabilität (Reife, Versionsgeschichte, offene Fehler), Sicherheit
+  (bekannte Lücken, `bun audit`, Umgang mit Meldungen), Zukunftsfähigkeit (aktive Pflege, mehrere
+  Betreuer, Verbreitung, Fahrplan), Lizenz (EUPL-kompatibel), Größe/Abhängigkeitsbaum, und ob das
+  Problem nicht in wenigen eigenen Zeilen lösbar ist. Halte das Ergebnis mit Begründung in
+  docs/bibliotheken.md bzw. docs/entstehung.md fest und trage die Bibliothek in der README ein.
+  Gibt es den Agenten bibliotheken-pruefer, lass ihn zusätzlich prüfen. Was die Prüfung nicht
+  besteht, wird nicht aufgenommen.
 - Versionen exakt festlegen (requirements.txt mit ==, Lock-Datei bei npm und
   Composer). Neue Versionen erst nach etwa 14 Tagen, außer sie schließen eine
   Sicherheitslücke.
@@ -140,6 +163,21 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
 
 ### Arbeitsweise
+- **So wenig Rückfragen wie möglich (Auftraggeber, 15.12.2026):** Setze um, was die Plattform
+  voranbringt, ohne nachzufragen. Das gilt ausdrücklich für Commit, Push und den **Pull Request
+  nach `main` am Ende jeder Arbeit** – nie mehr danach fragen, einfach anlegen und den Link nennen.
+  Nur bei Änderungen über den Umfang im Steckbrief hinaus und bei echten Live-Daten (siehe oben,
+  Abschnitt „Trennung von Test- und Live-Daten“) wird weiter vorher gefragt.
+- **Zusammenführen in `main` läuft automatisch (Auftraggeber, 15.12.2026):** Der Workflow
+  `.github/workflows/auto-merge.yml` führt einen Pull Request aus einem `claude/*`-Zweig per
+  Squash zusammen, sobald alle Prüfungen auf GitHub (Prüfen/„freigabe“, KI-Review) bestanden sind
+  und der Zweig auf dem aktuellen `main` aufbaut. Du musst nicht mehr auf eine Freigabe warten;
+  achte aber darauf, dass die Prüfungen grün werden, und behebe Fehler selbst.
+- **Appwrite-Operationen ohne Rückfrage (Auftraggeber, 15.12.2026):** Alle Appwrite-Aktionen
+  (Datenbank, Tabellen, Dateispeicher, Functions, Sites usw.) im Testprojekt dürfen ohne
+  Einwilligung ausgeführt werden, auch schreibend/löschend – es ist eine Testumgebung. Technisch
+  hinterlegt in `.claude/settings.json` (`mcp__Appwrite_MCP__*`). Gilt nur fürs Testprojekt;
+  die Live-Datenbank bleibt tabu.
 - **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
   letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
   Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
@@ -157,6 +195,13 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Wenn du Annahmen triffst, dokumentiere sie ausdrücklich.
 - Weise mich aktiv hin, wenn etwas der Teilbarkeit oder dem Datenschutz
   entgegensteht.
+- **Änderungen müssen in `main` ankommen (verpflichtend).** Eine Änderung ist erst fertig,
+  wenn es dafür einen Pull Request nach `main` gibt. Lege ihn am Ende jeder Arbeit selbst an
+  (Vorlage der Repository-Beschreibung beachten) und nenne mir den Link. Nur auf einen
+  Arbeitszweig zu pushen reicht nicht – so sind früher Änderungen liegen geblieben. Das
+  Zusammenführen in `main` macht der Workflow `auto-merge.yml`, sobald die Prüfungen grün sind;
+  prüfe vorher, dass der Zweig auf dem aktuellen `main` aufbaut. Zu Beginn jeder Sitzung kurz prüfen, ob noch
+  Zweige mit Commits existieren, die nicht in `main` sind, und mich darauf hinweisen.
 
 ### Ideen und Wünsche: erst Issue, dann bauen (verpflichtend)
 Jeder neue Feature-Wunsch, jede Idee und jeder gefundene Fehler wird **zuerst als
@@ -192,51 +237,36 @@ sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 2. Abhängigkeiten: Grundlagen (z. B. `kern`, Schema) vor dem, was darauf aufbaut.
 3. Großer Nutzen bei kleinem Aufwand zuerst.
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
-5. Passend zur Phase (Meilenstein) und zum Umfang im Steckbrief.
+5. Passend zur Version (Meilenstein) und zum Umfang im Steckbrief.
 
-Die Reihenfolge entscheidest du (Auftraggeber, 16.12.2026) und nennst sie mir kurz mit
-Begründung; du musst nicht auf Zustimmung warten. Ausnahmen, bei denen du fragst: neue Bibliotheken,
-Entscheidungen (Label `wartet auf Entscheidung`) und Wünsche über den Steckbrief hinaus.
-Halte die Reihenfolge **auf GitHub** fest (siehe „Kanban“ unten).
+Zeige mir die Reihenfolge kurz mit Begründung je Issue und beginne dann
+(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie **auf GitHub** fest (Tafel/Labels, siehe „Roadmap und Kanban“ unten).
 Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
 eigenmächtig.
 
 **3. Umsetzen und abschließen.**
 - Immer genau ein Issue nach dem anderen; Commits und Pull Request nennen das Issue
   (`Issue #Nummer`, im Pull Request `Closes #Nummer`).
-- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README im selben Schritt
-  aktualisieren; Status des Issues bzw. der Projekt-Tafel auf GitHub nachziehen.
+- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README
+  im selben Schritt aktualisieren.
 - Entsteht beim Umsetzen eine neue Idee, wird sie wieder erst ein Issue (Schritt 1).
 
-### Roadmap liegt auf GitHub, nicht im Projekt (Auftraggeber, 15.12.2026)
-- Die Roadmap gibt es **nur auf GitHub**: Issues + Meilensteine (Phasen) + eine **GitHub-Projekt-Tafel**
-  („Projects“, Ansichten Roadmap und Board/Kanban). Es gibt **keine** `docs/roadmap.md` und keine
-  Roadmap-Kopie im Repository; verweise in Dokumenten nur auf den GitHub-Link.
-- Reihenfolge, Priorität und Status ändern sich dort dynamisch: Issue verschieben, Meilenstein
-  zuweisen, Status setzen. Fällt eine Sicherheitslücke auf, wird sofort ein Issue mit Label
-  `sicherheit` angelegt, in der Tafel ganz nach oben gesetzt und direkt umgesetzt.
-- Lies vor jeder Arbeit die offenen Issues samt Tafel-Reihenfolge; die Tafel ist maßgeblich.
-- Aus dieser Arbeitsumgebung lassen sich Projekt-Tafeln nicht per Schnittstelle anlegen oder
-  ändern (nur Issues, Meilensteine, Labels). Weise den Auftraggeber darauf hin, wenn die Tafel
-  fehlt oder Issues nicht darin sind; Auto-Add-Workflow der Tafel nimmt neue Issues selbst auf.
-- Nutze das Beste aus GitHub (Issues, Tafel, Actions), Appwrite (Anmeldung, Daten, Functions,
-  Sites) und der Entwicklung (Tests, Kern in Rust) – jedes Werkzeug für das, was es am besten kann.
-
-### Kanban statt Termine (Auftraggeber, 16.12.2026)
-Die Roadmap wird als **Kanban** geführt, ohne Termine und Sprints: Es zählt, was als Nächstes dran,
-was fertig und was geprüft ist. Spalten der Projekt-Tafel (Feld „Status“), von links nach rechts:
-**Backlog → Bereit → In Arbeit → Zur Prüfung → Geprüft (Fertig)**. Ganz oben in „Bereit“ steht, was
-als Nächstes kommt; dringende Dinge (z. B. Sicherheitslücke, Label `dringend`) stehen ganz oben.
-- **Spiegel per Label** (damit du den Stand ohne Tafel-Zugriff pflegen kannst): `status: bereit`,
-  `status: in arbeit`, `status: zur prüfung`, `status: blockiert`. Backlog = kein Status-Label.
-  Beim Wechsel das alte Label entfernen. „Geprüft“ = Issue geschlossen.
-- **WIP-Grenze:** höchstens **ein** Issue `in arbeit`. Erst abschließen, dann das nächste holen.
-  Ausnahme: `dringend` darf vorgezogen werden; das unterbrochene Issue bleibt `in arbeit` sichtbar.
-- **Qualitätssicherung vor „Geprüft“** (Checkliste steht in `.github/pull_request_template.md`):
-  Tests und `bun scripts/pruefen.ts` grün; Rechte serverseitig; bei Sicherheits-/Rechte-Änderungen
-  Sicherheitsdurchgang (Agent sicherheits-pruefer oder Skill code-review); Doku im selben Schritt;
-  auf `dev` live geprüft. Erst dann Label `status: zur prüfung` entfernen und das Issue schließen
-  (der Pull Request mit `Closes #Nummer` tut das beim Merge). Fehler, die bei der Prüfung auffallen,
-  werden als neues Issue angelegt, nicht stillschweigend mitgebaut.
-- Die Tafel selbst (Spalten, Sortierung per Ziehen) pflegt der Auftraggeber im Browser; die
-  Projekt-Workflows „Item closed → Done“ und „Pull request merged → Done“ sollen eingeschaltet sein.
+### Roadmap und Kanban (Auftraggeber, 15./16.12.2026)
+Die Roadmap gibt es **nur auf GitHub** (Issues, Meilensteine, Projekt-Tafel), nicht im Repository: keine
+`docs/roadmap.md`, keine Kopie; Dokumente verlinken nur dorthin. Der Ablauf steht in
+[`docs/workflow.md`](docs/workflow.md); kurz:
+- **Kanban ohne Termine:** Backlog → Triage (Bewertung) → Ready → In progress → In review → Done.
+  Der Stand steht in Labels `status: …`; der Workflow `kanban.yml` setzt sie bei Issues und Pull Requests
+  selbst (Pull Request mit `Closes #Nummer` verknüpfen!). Geschlossenes Issue = fertig und geprüft.
+- **Du bewertest neue Issues (Triage):** relevant? wirklich ein Fehler (mit Testdaten nachstellen)? doppelt?
+  im Umfang des Steckbriefs? klein genug? Begründung ins Issue schreiben, Meilenstein setzen, dann `status: ready`.
+  Nicht Relevantes mit Begründung schließen (`triage: rejected`), nie still.
+- **WIP-Grenze:** höchstens ein Issue `status: in progress` je Agent. Bevor du eins holst: `gh api` auf offene
+  Issues mit `status: in progress` ansehen, damit zwei Agenten nicht dasselbe bauen.
+- **Dringend** (Sicherheitslücke, Ausfall): Issue mit Label `priority: urgent`, sofort umsetzen.
+- **Meilensteine sind Versionen** (`0.2`, `1.0`, …; „Quality (ongoing)“ ist keine). Sind alle Issues eines
+  Version-Meilensteins geschlossen, erstellt `release.yml` das Release `vX.Y.0` und schließt den Meilenstein.
+- **Qualitätstor vor „Done“:** Checkliste in `.github/pull_request_template.md`; Probleme aus der Prüfung werden
+  neue Issues. Änderungen an `.github/`, `CLAUDE.md` und den Prüfskripten führt weiterhin ein Mensch zusammen.
+- Projekt-Tafeln lassen sich aus der Arbeitsumgebung nicht per Schnittstelle ändern; die Labels sind der Weg.
+  Optionale Spiegelung in die Tafel: `docs/workflow.md`.

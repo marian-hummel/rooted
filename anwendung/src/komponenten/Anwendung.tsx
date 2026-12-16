@@ -6,19 +6,18 @@
 //   unten links  Bearbeiten (mit Recht)   unten rechts Legende (ausblendbar)
 //
 // Die Sprache wird nicht umgeschaltet, sondern kommt automatisch aus den
-// Browser-Einstellungen. Der Server schickt die Rohdaten (nur angezeigte Felder), der
-// Baum wird hier im Browser gebaut – so wirken Änderungen und Sprache sofort.
+// Browser-Einstellungen. Der Server schickt die Rohdaten (nur angezeigte Felder, Namen nur mit
+// Einwilligung) und den ersten fertigen Baum. Danach baut der Rust-Kern (WebAssembly) den Baum
+// hier im Browser neu – so wirken Änderungen und Sprache sofort (Issue #119).
 
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { aktiveSprachen, baueBaum, sichereFarbe, waehleText } from "../lib/baumdaten";
 import { aendereStelle, fuegeStelleEin, loescheStelle, moeglicheLeitungen, setzePerson, verschiebeStelle } from "../lib/bearbeiten";
 import { type Einstellungen as EinstellungenDaten, SPEICHER_NAME, STANDARD, alsServerText, alsStil, leseEinstellungen, waehleBrowserSprache } from "../lib/einstellungen";
 import { alleKnoten, elternKarte, suche, vorfahren } from "../lib/suche";
-import { symbolPfad } from "../lib/symbole";
 import { fmt, texteFuer } from "../lib/texte";
-import type { Filter, Organigrammdaten, Steuerung, SymbolAnzeige } from "../lib/typen";
+import type { Baumergebnis, Filter, Organigrammdaten, Steuerung } from "../lib/typen";
 import { BearbeitenLeiste, StellenEditor } from "./Bearbeiten";
 import Detail from "./Detail";
 import Konto from "./Konto";
@@ -26,7 +25,7 @@ import { speichereAenderungen } from "../app/speichern";
 import { speichereErscheinungsbild } from "../app/erscheinungsbild";
 import { berechneAenderungen } from "../lib/speichern";
 import { fehlertext } from "../lib/fehlertexte";
-import { ladeKern } from "../lib/kern";
+import { type Kern, type Sprachen, ladeKern } from "../lib/kern";
 import Einstellungen from "./Einstellungen";
 import Legende from "./Legende";
 import Organigramm from "./Organigramm";
@@ -37,6 +36,10 @@ const LEERER_FILTER = (): Filter => ({ text: "", abteilungen: new Set(), markier
 interface Eigenschaften {
   /** Rohdaten vom Server (schon auf die angezeigten Felder reduziert). */
   daten: Organigrammdaten;
+  /** Fertiger Baum vom Server (Rust-Kern), bis der Kern im Browser geladen ist. */
+  startBaum: Baumergebnis;
+  /** Aktive Sprachen der Einrichtung (vom Server, Rust-Kern). */
+  sprachen: Sprachen;
   /** Sprache, in der der Server die Seite erzeugt hat. */
   startSprache: string;
   /** Über ?sprache= fest gewählte Sprache, sonst null. */
@@ -50,7 +53,7 @@ interface Eigenschaften {
   einrichtungsStil: string | null;
 }
 
-export default function Anwendung({ daten: start, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer, einrichtungsStil }: Eigenschaften) {
+export default function Anwendung({ daten: start, startBaum, sprachen, startSprache, festgelegt, testumgebung, darfBearbeiten: vorschau, nutzer, einrichtungsStil }: Eigenschaften) {
   const [daten, setDaten] = useState(start); // Entwurf: Änderungen bleiben im Browser, bis gespeichert wird
   const [basis, setBasis] = useState(start); // zuletzt gespeicherter Stand (Vergleich beim Speichern)
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -67,24 +70,49 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
   // (dieselbe wie auf dem Server, der beim Speichern verbindlich entscheidet).
   const [darfStruktur, setDarfStruktur] = useState(false);
   const [darfAussehen, setDarfAussehen] = useState(false);
+  const [darfProtokoll, setDarfProtokoll] = useState(false);
   const rollenSchluessel = nutzer ? nutzer.rollen.join("|") : "";
   useEffect(() => {
-    if (!nutzer) { setDarfStruktur(false); setDarfAussehen(false); return; }
+    if (!nutzer) { setDarfStruktur(false); setDarfAussehen(false); setDarfProtokoll(false); return; }
     let aktuell = true;
     ladeKern().then((k) => {
       const r = k.darf(nutzer.rollen, "stelle_anlegen");
       const a = k.darf(nutzer.rollen, "erscheinungsbild_aendern");
+      const p = k.darf(nutzer.rollen, "nutzer_verwalten");
       if (!aktuell) return;
       setDarfStruktur("erlaubt" in r && r.erlaubt);
       setDarfAussehen("erlaubt" in a && a.erlaubt);
-    }, () => aktuell && (setDarfStruktur(false), setDarfAussehen(false)));
+      setDarfProtokoll("erlaubt" in p && p.erlaubt);
+    }, () => aktuell && (setDarfStruktur(false), setDarfAussehen(false), setDarfProtokoll(false)));
     return () => { aktuell = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollenSchluessel, !!nutzer]);
-  const darfBearbeiten = vorschau || darfStruktur;
+  // Der Kern im Browser: baut den Baum bei jeder Änderung und Sprachwahl neu.
+  const [kern, setKern] = useState<Kern | null>(null);
+  useEffect(() => {
+    let aktuell = true;
+    ladeKern().then(
+      (k) => {
+        // Probe: Der Service Worker kann nach einer neuen Version kurz noch den alten Kern liefern,
+        // dem neue Funktionen fehlen. Dann gilt bis zum nächsten Laden der Baum vom Server
+        // (der Worker hat den Kern im Hintergrund schon erneuert).
+        try {
+          k.baueBaum({}, "de", "de");
+        } catch (e) {
+          console.error("Kern veraltet, bitte neu laden:", e instanceof Error ? e.message : e);
+          return;
+        }
+        if (aktuell) setKern(k);
+      },
+      (e: unknown) => console.error("Kern nicht geladen:", e),
+    );
+    return () => { aktuell = false; };
+  }, []);
+  // Bearbeiten erst mit geladenem Kern – sonst würden Änderungen nicht im Baum erscheinen.
+  const darfBearbeiten = (vorschau || darfStruktur) && kern !== null;
   const steuerung = useRef<Steuerung>(null);
 
-  const { liste: aktive, standard } = useMemo(() => aktiveSprachen(daten.einrichtung), [daten.einrichtung]);
+  const { liste: aktive, standard } = sprachen;
 
   // Gespeicherte Einstellungen und Browsersprache erst im Browser lesen (der Server kennt sie nicht).
   useEffect(() => {
@@ -127,23 +155,20 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
   };
 
   // ---- Baum, Suche, Treffer ----
-  const baum = useMemo(() => baueBaum(daten, sprache, standard), [daten, sprache, standard]);
-  const wurzelText = useMemo(() => waehleText(daten.einrichtung.wurzel_beschriftung_i18n, sprache, standard) || "Jesus", [daten.einrichtung, sprache, standard]);
+  // Bis der Kern geladen ist (und falls er die Daten ablehnt), gilt der Baum vom Server.
+  const baum = useMemo(() => {
+    if (!kern) return startBaum;
+    try {
+      return kern.baueBaum(daten, sprache, standard);
+    } catch (e) {
+      console.error("Baum nicht gebaut:", e instanceof Error ? e.message : e);
+      return startBaum;
+    }
+  }, [kern, daten, sprache, standard, startBaum]);
+  const wurzelText = baum.wurzelText;
   const knoten = useMemo(() => alleKnoten(baum.wurzeln), [baum]);
   const eltern = useMemo(() => elternKarte(baum.wurzeln), [baum]);
-  const symbolListe = useMemo(
-    () =>
-      daten.symbole
-        .map((y): SymbolAnzeige => ({
-          id: y.$id,
-          text: waehleText(y.bezeichnung_i18n, sprache, standard),
-          pfad: symbolPfad(y),
-          farbe: sichereFarbe(y.farbe, "#4b5563"),
-          reihenfolge: typeof y.reihenfolge === "number" && Number.isFinite(y.reihenfolge) ? y.reihenfolge : 0,
-        }))
-        .sort((a, b) => a.reihenfolge - b.reihenfolge),
-    [daten.symbole, sprache, standard],
-  );
+  const symbolListe = baum.symbole;
   const treffer = useMemo(() => suche(knoten, filter), [knoten, filter]);
   const trefferListe = useMemo(() => (treffer ? [...treffer] : []), [treffer]);
   const aufklappen = useMemo(() => (treffer ? vorfahren(treffer, eltern) : null), [treffer, eltern]);
@@ -239,7 +264,7 @@ export default function Anwendung({ daten: start, startSprache, festgelegt, test
           onSpringe={springe}
         />
         <div className="oben-rechts">
-          <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} />
+          <Konto texte={texte} name={nutzer ? nutzer.name || "·" : null} verwalter={darfProtokoll} />
           <Einstellungen texte={texte} einst={einst} onAendern={aendereEinstellungen} sprachen={aktive} sprache={sprache} browserSprachen={browserSprachen} onFuerAlle={nutzer && darfAussehen ? fuerAlleSpeichern : undefined} />
         </div>
       </div>

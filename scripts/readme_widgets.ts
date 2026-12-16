@@ -5,7 +5,7 @@
 //   teststand.svg   – Anzahl Tests je Bereich und Zahl der automatischen Prüfschritte
 //   testanteil.svg  – Anteil Testcode am Code je Bereich (KEINE Zeilenabdeckung, siehe unten)
 //   commits.svg     – Commit-Heatmap der letzten 53 Wochen (aus der Git-Geschichte)
-//   fortschritt.svg – Roadmap-Fortschritt (aus GitHub-Meilensteinen) und Releases
+//   fortschritt.svg – Roadmap-Fortschritt und Releases
 //
 // Warum SVG-Dateien im Projekt und kein Dienst wie shields.io? GitHub führt in der README kein
 // JavaScript aus, und rooted lädt nichts von fremden Servern nach (CLAUDE.md). Die Grafiken
@@ -20,7 +20,7 @@
 // letzten Commits. Läuft regelmäßig in .github/workflows/widgets.yml.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -114,17 +114,14 @@ for (const t of commitTage) proTag.set(t, (proTag.get(t) ?? 0) + 1);
 const heute = commitTage.slice().sort().at(-1) ?? "1970-01-01"; // Datum des letzten Commits
 
 // --- Roadmap ---------------------------------------------------------------
-// Die Roadmap liegt auf GitHub (Issues, Meilensteine, Projekt-Tafel), nicht im Projekt.
-// Gezählt werden die Issues mit Meilenstein; eine Phase gilt als abgeschlossen, wenn ihr
-// Meilenstein Issues hat und keines mehr offen ist. Ohne Zugriff auf GitHub (kein `gh`,
-// kein Netz) bleibt das Roadmap-Widget unverändert, die anderen werden trotzdem erzeugt.
+// Die Roadmap liegt auf GitHub (Issues, Meilensteine = Versionen, Projekt-Tafel), nicht im Projekt.
+// Gezählt werden die Issues mit Meilenstein. Ohne GitHub-Zugriff (kein `gh`, kein Netz) bleibt
+// das Roadmap-Widget unverändert, die anderen werden trotzdem erzeugt.
 let roadmapGesamt = 0;
 let roadmapErledigt = 0;
-let phasenErledigt = 0;
 let roadmapVerfuegbar = false;
 try {
-  const remote = git("remote", "get-url", "origin").trim();
-  const repo = /github\.com[:/]([^/]+\/[^/.\s]+)/.exec(remote)?.[1];
+  const repo = /github\.com[:/]([^/]+\/[^/.\s]+)/.exec(git("remote", "get-url", "origin").trim())?.[1];
   if (!repo) throw new Error("kein GitHub-Repository");
   const ms = JSON.parse(
     execFileSync("gh", ["api", "--paginate", "--slurp", `repos/${repo}/milestones?state=all&per_page=100`], { encoding: "utf8" }),
@@ -132,7 +129,6 @@ try {
   for (const m of ms.flat()) {
     roadmapGesamt += m.open_issues + m.closed_issues;
     roadmapErledigt += m.closed_issues;
-    if (m.closed_issues > 0 && m.open_issues === 0) phasenErledigt++;
   }
   roadmapVerfuegbar = roadmapGesamt > 0;
 } catch {
@@ -140,9 +136,9 @@ try {
 }
 
 // --- Releases ---------------------------------------------------------------
-// Release-Texte liegen unter docs/releases/vX.Y.Z.md (siehe CHANGELOG).
-const versionen = (existsSync(resolve(wurzel, "docs/releases")) ? readdirSync(resolve(wurzel, "docs/releases")) : [])
-  .map((n) => /^v(\d+)\.(\d+)\.(\d+)\.md$/.exec(n))
+// Versionen = Git-Tags der Form vX.Y.Z.
+const versionen = git("tag", "--list", "v*").split("\n")
+  .map((n) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(n))
   .filter((m): m is RegExpExecArray => m !== null)
   .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]) || Number(a[3]) - Number(b[3]))
   .map((m) => `v${m[1]}.${m[2]}.${m[3]}`);
@@ -380,7 +376,7 @@ function fortschritt(): string {
     : "";
   const inhalt = `  <text x="${b - 20}" y="44" class="gross" text-anchor="end">${Math.round(p)} %</text>
   <text x="${b - 20}" y="62" class="klein leise" text-anchor="end">der Roadmap-Schritte erledigt</text>
-  <text x="20" y="84" class="klein">${roadmapErledigt} von ${roadmapGesamt} Schritten (Issues) · ${phasenErledigt} Phasen abgeschlossen</text>
+  <text x="20" y="84" class="klein">${roadmapErledigt} von ${roadmapGesamt} Schritten (Issues)</text>
 ${segmente}  <text x="20" y="144" class="klein leise">Letzte Version</text>
   <text x="20" y="166" class="wert" style="font-size:16px" >${versionen.length ? esc(versionen[versionen.length - 1]) : "noch keine"}</text>
   <text x="170" y="144" class="klein leise">Alle Versionen</text>
@@ -390,8 +386,8 @@ ${segmente}  <text x="20" y="144" class="klein leise">Letzte Version</text>
     b,
     190,
     "Roadmap und Releases",
-    "Gezählt aus den GitHub-Meilensteinen und docs/releases/",
-    `${roadmapErledigt} von ${roadmapGesamt} Roadmap-Schritten erledigt, ${phasenErledigt} Phasen abgeschlossen. Versionen: ${versionen.join(", ") || "keine"}.`,
+    "Gezählt aus den GitHub-Meilensteinen und den Git-Tags",
+    `${roadmapErledigt} von ${roadmapGesamt} Roadmap-Schritten erledigt. Versionen: ${versionen.join(", ") || "keine"}.`,
     inhalt,
   );
 }

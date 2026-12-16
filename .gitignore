@@ -17,3 +17,6 @@ next-env.d.ts
 dist/
 target/
 pkg/
+
+# Vom Build erzeugter Service Worker (Quelle: src/sw/sw.ts)
+anwendung/public/sw.js

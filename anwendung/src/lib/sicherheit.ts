@@ -51,23 +51,3 @@ export function neueNonce(): string {
   crypto.getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes));
 }
-
-/**
- * Feste Header für jede Antwort (auch statische Dateien). Sie stehen in `next.config.ts`.
- * HSTS nur außerhalb der Entwicklung, weil `localhost` kein https hat.
- */
-export function festeHeader(entwicklung: boolean): { key: string; value: string }[] {
-  const header = [
-    { key: "X-Content-Type-Options", value: "nosniff" },
-    // Keine Adresse an andere Seiten verraten (sie kann Kennungen enthalten).
-    { key: "Referrer-Policy", value: "no-referrer" },
-    // Ältere Browser ohne `frame-ancestors`: Einbetten ebenfalls verbieten.
-    { key: "X-Frame-Options", value: "DENY" },
-    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
-    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  ];
-  if (!entwicklung) {
-    header.push({ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" });
-  }
-  return header;
-}
