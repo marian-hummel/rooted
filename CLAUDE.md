@@ -29,7 +29,7 @@ work on it. All agents work in English.
   `snake_case`/`UpperCamelCase`, TypeScript: `camelCase`/`PascalCase`, files `kebab-case`, JSON
   and database `snake_case`). Technical terms only as in the glossary there – the same thing has
   the same name everywhere.
-- The renaming of the existing code was finished on 15 Dec 2026 (docs/renaming-plan.md).
+- The renaming of the existing code was finished on 15 Dec 2026 (docs/contract-mapping.md).
   New German identifiers are a bug.
 - **Names in Appwrite** (tables, columns, buckets, Functions, team roles) only change through a
   migration script that is checked on the test database first, and only together with the core,
