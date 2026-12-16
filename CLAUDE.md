@@ -201,9 +201,21 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   (docs/sicherheitsempfehlung.md, falls vorhanden): Rechte bei jedem Aufruf
   auf dem Server prüfen, Datenbankabfragen mit Platzhaltern, Ausgaben
   maskieren, Schutz vor fremden Formularen, Grenzen für Eingaben und Uploads.
-- Nach größeren Änderungen und vor jeder Veröffentlichung: Sicherheitsdurchgang
-  mit dem Agenten sicherheits-pruefer (sonst Auftrag C der
-  Sicherheitsempfehlung). Erinnere mich daran.
+- **Sicherheitsdurchgang VOR `dev` und VOR `main` – ohne Ausnahme (Auftraggeberin, 16.12.2026,
+  Issue #137).** Jede Änderung wird auf Sicherheit und Datenschutz geprüft, bevor sie auf `dev`
+  geschoben oder nach `main` zusammengeführt wird – mit dem Agenten sicherheits-pruefer, sonst
+  einem eigenen Prüf-Agenten mit Auftrag C der Sicherheitsempfehlung. Ohne bestandene Prüfung
+  bleibt sie ein Arbeitszweig. Ablauf:
+  1. Prüfungen grün (`bun scripts/check.ts`).
+  2. Sicherheitsdurchgang über den ganzen Diff gegen `main`. Befunde beheben (kleine sofort,
+     größere als Issue mit Label `sicherheit`; kritische und hohe immer vor dem Zusammenführen).
+  3. Ergebnis als Kommentar in den Pull Request, letzte Zeile genau:
+     `Sicherheitsprüfung bestanden: <voller Commit-Prüfwert>` (`git rev-parse HEAD`).
+  4. Erst danach `git push origin HEAD:dev` und Live-Test. `auto-merge.yml` führt nur mit diesem
+     Kommentar für genau den aktuellen Stand zusammen; jeder neue Commit braucht einen neuen Durchgang.
+- **Nie von Hand zusammenführen:** kein Merge-Aufruf über `gh api`, kein Merge eines Pull Requests
+  oder Arbeitszweigs direkt in `main` oder `dev` – das macht nur `auto-merge.yml` (für `main`)
+  bzw. der Ablauf oben (für `dev`); Pull Requests, die Prüfregeln ändern, führt ein Mensch zusammen.
 - Interne Berichte (docs/pruefbericht.md, docs/sicherheitsbericht.md,
   docs/steckbrief.md) stehen in der .gitignore und werden nie veröffentlicht.
 - Die Schutzregeln in .claude/settings.json (docs/schutzregeln.md, falls
@@ -223,7 +235,8 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   Abschnitt „Trennung von Test- und Live-Daten“) wird weiter vorher gefragt.
 - **Zusammenführen in `main` läuft automatisch (Auftraggeber, 15.12.2026):** Der Workflow
   `.github/workflows/auto-merge.yml` führt einen Pull Request aus einem `claude/*`-Zweig per
-  Squash zusammen, sobald alle Prüfungen auf GitHub („Check“/`approval`, „AI review“) bestanden sind
+  Squash zusammen, sobald alle Prüfungen auf GitHub („Check“/`approval`, „AI review“) bestanden sind,
+  der Sicherheitsdurchgang für genau diesen Stand als Kommentar vorliegt (siehe „Sicherheit“)
   und der Zweig auf dem aktuellen `main` aufbaut. Du musst nicht mehr auf eine Freigabe warten;
   achte aber darauf, dass die Prüfungen grün werden, und behebe Fehler selbst.
 - **Appwrite-Operationen ohne Rückfrage (Auftraggeber, 15.12.2026):** Alle Appwrite-Aktionen
@@ -233,7 +246,7 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   die Live-Datenbank bleibt tabu.
 - **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
   letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
-  Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
+  Änderung: Arbeitszweig prüfen (Tests, **Sicherheitsdurchgang bestanden**) → denselben Stand auf `dev` schieben
   (`git push origin HEAD:dev`) → warten, bis das Deployment fertig ist → mit
   `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts` live testen.
   Nach dem Merge auf `main` ebenso mit `https://rooted.appwrite.network`. Der GitHub-Workflow

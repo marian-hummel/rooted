@@ -3,6 +3,7 @@
 
 ## Checklist
 - [ ] `bun scripts/check.ts` is green (tests, types, build)
+- [ ] Security review passed for exactly this state; comment ends with `Sicherheitsprüfung bestanden: <SHA>` – before `dev` and `main` (#137)
 - [ ] Only made-up test data; no credentials or personal data in the code or in the description
 - [ ] `CHANGELOG.md` updated (one short entry: what, why, issue)
 - [ ] `README.md` updated where use or limits change; date in "Maintenance status" updated

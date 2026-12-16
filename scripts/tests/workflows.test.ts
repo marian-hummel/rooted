@@ -61,3 +61,13 @@ test("auto-merge: requires 'approval' and leaves changes to the check rules to a
   assert.match(text, /pulls\/\$pr\/files/, "the file list of the pull request must be checked");
   assert.match(text, /\^\(\\\\\.github\//, "changes to .github/ must not be merged automatically");
 });
+
+test("auto-merge: security gate – owner's approval for exactly this state (issue #137)", () => {
+  const text = read(".github/workflows/auto-merge.yml");
+  assert.match(text, /issue_comment:/, "the approval comment must be able to start the run");
+  assert.match(text, /github\.event\.comment\.user\.login == github\.repository_owner/);
+  assert.match(text, /select\(\.user\.login == \$owner\)/, "only comments by the owner count");
+  assert.match(text, /"Sicherheitsprüfung bestanden: " \+ \$sha/, "the approval must name exactly this SHA");
+  assert.match(text, /-f sha="\$SHA"/, "the merge must be bound to the reviewed state");
+  assert.ok(!/\$\{\{ github\.event\.comment\.body/.test(text.split("run: |")[1] ?? ""), "no comment text in the script");
+});

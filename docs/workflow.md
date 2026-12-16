@@ -32,9 +32,25 @@ The evaluating agent then decides and writes the reason into the issue:
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
 tests and `bun scripts/check.ts` are green, rights are checked on the server, the security
-review ran for security-relevant changes, documentation was updated in the same step, and the
+review passed (for every change, see below), documentation was updated in the same step, and the
 change was checked live on `dev`. Problems found during review become **new issues**, not
 silent extras. `auto-merge.yml` merges only when the required checks are green.
+
+### Security gate (mandatory before `dev` and `main`, issue #137)
+Every change gets a security and privacy review **before** it is pushed to `dev` and **before**
+it is merged into `main`. Without a passed review it stays a working branch.
+1. `bun scripts/check.ts` is green.
+2. Security review of the whole diff against `main` (agent `sicherheits-pruefer`, otherwise a review
+   agent with task C of the security recommendation). Critical and high findings are fixed first;
+   the rest become issues labelled `sicherheit`.
+3. The result goes into the pull request as a comment by the repository owner's account whose last
+   line reads exactly `Sicherheitsprüfung bestanden: <full commit SHA>`.
+4. Only then: push to `dev`, live check, and `auto-merge.yml` merges. The SHA binds the approval to
+   exactly that state; every new commit needs a new review. Nobody merges by hand.
+
+Limit: agents write with the owner's account, so the comment proves that the review was done, it is
+not a human sign-off. Recommended for the owner (GitHub settings, an agent cannot do it): branch
+protection for `main` and `dev` with the required check `approval`.
 
 ## Milestones are versions
 Milestones are named like releases: `0.2`, `0.3`, `1.0`, `1.1`, `2.0`. The milestone `Quality

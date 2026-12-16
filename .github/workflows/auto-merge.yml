@@ -10,6 +10,11 @@
 # How it works: it runs after "Check" and after "AI review". Whichever finishes last notices that
 # now ALL checks of this state are done, and merges. If a check is still open or has failed,
 # nothing happens.
+# Security gate (issue #137, client's rule of 16 Dec 2026): it only merges if the pull request has a
+# comment by the repository owner with a line that reads exactly
+#   Sicherheitsprüfung bestanden: <full commit SHA of the current state>
+# The SHA binds the review to exactly this state – every new commit needs a new review. Without
+# that comment the change stays a working branch.
 # Security: no code from the pull request is run or checked out. Only own `claude/*` branches of
 # this repository – never forks, never drafts.
 name: Auto-merge
@@ -18,6 +23,9 @@ on:
   workflow_run:
     workflows: ["Check", "AI review"]
     types: [completed]
+  # If the security approval comes after the checks, the comment starts the run.
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: write
@@ -26,16 +34,22 @@ permissions:
   actions: write # to start the live check for main afterwards
 
 concurrency:
-  group: auto-merge-${{ github.event.workflow_run.head_sha }}
+  group: auto-merge-${{ github.event.workflow_run.head_sha || github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
   merge:
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      startsWith(github.event.workflow_run.head_branch, 'claude/')
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       startsWith(github.event.workflow_run.head_branch, 'claude/')) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       github.event.comment.user.login == github.repository_owner &&
+       contains(github.event.comment.body, 'Sicherheitsprüfung bestanden:'))
+    # contains, not startsWith: the line is the LAST line of the report. The script checks it exactly.
     runs-on: ubuntu-latest
     steps:
       - name: All checks passed? Then merge
@@ -44,22 +58,31 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
+          COMMENT_PR: ${{ github.event.issue.number }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
+          # Started by the approval comment: read state and branch from the pull request.
+          if [ -n "${COMMENT_PR:-}" ]; then
+            read -r SHA BRANCH HEAD_REPO < <(gh api "repos/$REPO/pulls/$COMMENT_PR" \
+              --jq '"\(.head.sha) \(.head.ref) \(.head.repo.full_name)"')
+            case "$BRANCH" in claude/*) ;; *) echo "Not a claude/ branch – nothing to do."; exit 0;; esac
+            if [ "$HEAD_REPO" != "$REPO" ]; then echo "Foreign repository – nothing to do."; exit 0; fi
+          fi
           # Open pull request of this branch into main (not a draft)
-          pr=$(gh api "repos/$REPO/pulls?state=open&base=main&head=${REPO%%/*}:$BRANCH" \
-            --jq '[.[] | select(.draft == false and .head.sha == "'"$SHA"'")][0].number // empty')
+          # (-X GET -f encodes the branch name; the base is checked again in the result)
+          pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f base=main -f head="${REPO%%/*}:$BRANCH" \
+            | jq -r --arg sha "$SHA" '[.[] | select(.draft == false and .base.ref == "main" and .head.sha == $sha)][0].number // empty')
           if [ -z "$pr" ]; then echo "No matching open pull request – nothing to do."; exit 0; fi
 
           # Checks of this state: none open, none failed (auto-merge itself excluded)
-          open=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name != "merge" and .status != "completed")] | length')
-          failed=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length')
+          runs=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" | jq -s '[.[].check_runs[]]')
+          open=$(jq '[.[] | select(.name != "merge" and .status != "completed")] | length' <<<"$runs")
+          failed=$(jq '[.[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length' <<<"$runs")
           # The summary check "approval" MUST exist and have passed. Otherwise a pull request that deletes
           # or bypasses check.yml would count as "all green" for lack of checks (security pass 16 Dec 2026).
-          approval=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name == "approval" and .conclusion == "success")] | length')
+          # This also stops an approval comment that comes before GitHub has even created the runs.
+          approval=$(jq '[.[] | select(.name == "approval" and .conclusion == "success")] | length' <<<"$runs")
           if [ "$approval" = "0" ] && [ "$open" = "0" ]; then
             echo "::warning::Summary check 'approval' is missing or has not passed – not merging."; exit 0
           fi
@@ -68,8 +91,8 @@ jobs:
 
           # A person decides on pull requests that change the check rules themselves (workflows,
           # CLAUDE.md, check tests). Otherwise a pull request could weaken its own check and then pass it.
-          protected=$(gh api "repos/$REPO/pulls/$pr/files?per_page=100" \
-            --jq '[.[] | select(.filename | test("^(\\.github/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)")) | .filename] | length')
+          protected=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
+            --jq '.[] | select(.filename | test("^(\\.github/|\\.claude/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)")) | .filename' | wc -l | tr -d ' ')
           if [ "$protected" != "0" ]; then
             echo "::warning::Pull request $pr changes check rules (.github/, CLAUDE.md, scripts/tests/) – please review and merge by hand."; exit 0
           fi
@@ -79,7 +102,22 @@ jobs:
           if [ "$state" = "behind" ] || [ "$state" = "dirty" ]; then
             echo "::warning::Pull request $pr is '$state' – please bring in main."; exit 0
           fi
-          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'
+          # Security gate (#137): has exactly this state passed the security review? A whole line
+          # must read exactly so (not "Keine Sicherheitsprüfung bestanden: …"), by the owner only.
+          approved=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" \
+            | jq -s --arg sha "$SHA" --arg owner "$OWNER" '
+                [add[] | select(.user.login == $owner)
+                 | .body | split("\n")[] | sub("\\s+$"; "")
+                 | select(. == "Sicherheitsprüfung bestanden: " + $sha)] | length')
+          if [ "$approved" = "0" ]; then
+            echo "::warning::Pull request $pr: no comment 'Sicherheitsprüfung bestanden: $SHA' – not merging (issue #137)."
+            exit 0
+          fi
+          # Two runs at once (checks + comment): the second one fails harmlessly.
+          if ! gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'; then
+            if [ "$(gh api "repos/$REPO/pulls/$pr" --jq .merged)" = "true" ]; then echo "Already merged."; exit 0; fi
+            echo "::error::Merging pull request $pr failed."; exit 1
+          fi
 
           # A merge done with the workflow token does not start push workflows –
           # so start the live check for main here on purpose.
