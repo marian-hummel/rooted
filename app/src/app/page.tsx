@@ -10,8 +10,8 @@ import { cookies, headers } from "next/headers";
 import OrgChartApp from "../components/OrgChartApp";
 import { loadAppearance, loadOrgChart } from "../lib/appwrite";
 import { ConfigError, readConfig } from "../lib/config";
+import { serverCore } from "../lib/server-core";
 import { COOKIE_NAME, loadUser } from "../lib/session";
-import { activeLanguages, chooseLanguage, reduceForBrowser } from "../lib/tree-data";
 
 export const dynamic = "force-dynamic";
 
@@ -71,18 +71,32 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     console.error("Appearance not loaded:", e instanceof Error ? e.message : e);
   }
 
+  // Preparation with the Rust core (Issue #119): consent and data minimization, language, tree.
   // First language for the server side: request (?language=) or the browser's Accept-Language.
   // After that the browser chooses by its own settings (no cookie, no switch).
   // The old German parameter `?sprache=` still works, so that existing links keep working.
-  const { languages, defaultLanguage } = activeLanguages(data.organization);
   const parameter = parameters?.language ?? parameters?.sprache;
   const requested = Array.isArray(parameter) ? parameter[0] : parameter;
-  const startLanguage = chooseLanguage(requested, requestHeaders.get("accept-language"), languages, defaultLanguage);
-  const fixedLanguage = typeof requested === "string" && languages.includes(requested.toLowerCase()) ? requested.toLowerCase() : null;
+  let prepared;
+  try {
+    const core = await serverCore();
+    const languages = core.activeLanguages(data.organization);
+    const startLanguage = core.chooseLanguage(requested, requestHeaders.get("accept-language"), languages.languages, languages.default_language);
+    // Names only with consent – except in the test environment with made-up data.
+    const reduced = core.reduceForBrowser(data, config.environment !== "test");
+    prepared = { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
+  } catch (e) {
+    console.error("Preparing the data failed:", e instanceof Error ? e.message : e);
+    return <Notice title="Daten konnten nicht aufbereitet werden" text="Bitte später erneut versuchen." />;
+  }
+  const { languages, startLanguage, reduced, startTree } = prepared;
+  const fixedLanguage = typeof requested === "string" && languages.languages.includes(requested.toLowerCase()) ? requested.toLowerCase() : null;
 
   return (
     <OrgChartApp
-      data={reduceForBrowser(data, { onlyWithConsent: config.environment !== "test" })}
+      data={reduced}
+      startTree={startTree}
+      languages={languages}
       startLanguage={startLanguage}
       fixedLanguage={fixedLanguage}
       isTestEnvironment={config.environment === "test"}

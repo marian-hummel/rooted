@@ -137,6 +137,7 @@ rules. This way the core can be fully tested without Appwrite.
 | `access` | Which Appwrite permissions each new row or file gets | `row_permissions`, `file_permissions`, `Table`, `Bucket` |
 | `appearance` | Checks colors: contrast after WCAG AA (text 4.5 : 1, accent 3 : 1, white button text 4.5 : 1) | `check_colors`, `contrast`, `Color::from_hex` |
 | `share` | What a public link may show: only the shared fields, names and photos only with consent | `public_view`, `Share`, `Fields` |
+| `display` | What the app shows: only displayed fields, names only with consent, tree in the chosen language, checked colors and symbol paths, protection against cycles and too deep trees (#119) | `reduce_for_browser`, `build_tree`, `active_languages`, `choose_language`, `BUILT_IN_SHAPES` |
 | `sync` | Offline sync: hybrid logical clock, conflict rules, the result does not depend on the order | `Clock`, `Timestamp`, `merge`, `Conflict` |
 | `codes` | List of all codes, so the app can translate them (`cargo run -p rooted-core --example error_codes`) | `all` |
 

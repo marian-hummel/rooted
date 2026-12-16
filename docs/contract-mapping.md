@@ -229,7 +229,7 @@ Tables, columns and buckets follow the "Final mapping" in
 
 Function `path` in `appwrite.config.json`: `dist/funktionen/aenderungen` → `dist/functions/changes`.
 
-Icon names stored in `symbols.shape` (keys of the app's icon list `app/src/lib/symbols.ts`):
+Icon names stored in `symbols.shape` (keys of the icon list `BUILT_IN_SHAPES` in `core/src/display.rs`; until 16 Dec 2026 `app/src/lib/symbols.ts`):
 
 | Old | New |
 |---|---|
@@ -285,6 +285,26 @@ All inputs and outputs are JSON texts. Broken input gives `{"error":{"code":"inv
 | `darf(team_rollen_json, aktion, datenquelle, abteilung)` | `can(team_roles_json, action, data_source, department)` | team role names, action (section 3), data source, department ID (`""` = none) | `{"allowed":true}` or `{"allowed":false,"reason":{…}}` (old: `erlaubt`, `grund`) |
 | `pruefe_farben(text, hintergrund, akzent)` | `check_colors(text, background, accent)` | three hex colors | list of findings, `[]` = all fine |
 | `version()` | `version()` | – | version text |
+| `reduziere(daten_json, nur_mit_einwilligung)` (only in PR #124) | `reduce_for_browser(data_json, only_with_consent)` | all rows of an organization (keys as in section 9: `organization`, `departments`, …), consent on/off | the same keys, only displayed fields; names empty without `public_allowed: true` |
+| `baue_baum(daten_json, sprache, standard)` (only in PR #124) | `build_tree(data_json, language, default_language)` | reduced rows, language code, default language | `TreeResult` (see below) |
+| `aktive_sprachen(einrichtung_json)` (only in PR #124) | `active_languages(organization_json)` | organization row or `null` | `{"languages":["de","en"],"default_language":"de"}` |
+| `bestimme_sprache(wunsch, accept_language, aktive_json, standard, gemerkt)` (only in PR #124) | `choose_language(requested, accept_language, active_json, default_language, remembered)` | texts (`""` = not given), list of active languages | language code (plain text, not JSON) |
+
+`build_tree` and `reduce_for_browser` accept up to 16 MB, the others 2 MB.
+
+### Display JSON (`core/src/display.rs`, Issue #119)
+
+The German PR #124 used camelCase field names here; the English core uses `snake_case` like
+every other JSON field.
+
+| What | Fields |
+|---|---|
+| `TreeResult` | `roots`, `root_label`, `departments`, `markers`, `symbols`, `position_count`, `people_count`, `vacant_count`, `unreachable` |
+| `TreeNode` (in `roots` and `children`) | `id`, `title`, `department_id`, `department_name`, `color`, `sort_order`, `tasks`, `symbols`, `marker`, `people`, `children`, `count_below` |
+| `DepartmentView` | `id`, `name`, `color`, `sort_order` |
+| `SymbolView` | `id`, `text`, `path`, `color`, `sort_order` |
+| `MarkerView` | `id`, `text`, `color` |
+| `PersonView` | `id`, `first_name`, `last_name` |
 
 ## 11. Public Rust API (`rooted_core`)
 
@@ -354,6 +374,11 @@ All inputs and outputs are JSON texts. Broken input gives `{"error":{"code":"inv
 | `freigabe::oeffentliche_ansicht` | `share::public_view` |
 | `codes::Codes` (`codes`, `rechte`, `farbrollen`) | `codes::Codes` (`codes`, `permissions`, `color_roles`) |
 | `codes::alle` | `codes::all` |
+| `anzeige` (only in PR #124) | `display` |
+| `anzeige::reduziere`, `baue_baum`, `aktive_sprachen`, `bestimme_sprache` | `display::reduce_for_browser`, `build_tree`, `active_languages`, `choose_language` |
+| `anzeige::lese_i18n`, `waehle_text`, `sichere_farbe`, `symbol_pfad`, `lese_schluessel`, `vergleiche_text`, `leere_daten` | `display::read_i18n`, `pick_text`, `safe_color`, `symbol_path`, `read_symbol_keys`, `compare_text`, `empty_data` |
+| `anzeige::Knoten`, `Baumergebnis`, `Sprachen`, `AbteilungAnzeige`, `SymbolAnzeige`, `MarkierungAnzeige`, `PersonAnzeige` | `display::TreeNode`, `TreeResult`, `ActiveLanguages`, `DepartmentView`, `SymbolView`, `MarkerView`, `PersonView` |
+| `anzeige::EINGEBAUTE_FORMEN`, `WURZEL_TEXT`, `MAX_TIEFE`, `MAX_AUFGABEN`, `MAX_SYMBOLE_JE_STELLE`, `MAX_PFAD`, `ERSATZ_FARBE`, `ERSATZ_FARBE_ZEICHEN` | `display::BUILT_IN_SHAPES`, `ROOT_LABEL`, `MAX_DEPTH`, `MAX_TASKS`, `MAX_SYMBOLS_PER_POSITION`, `MAX_PATH_CHARS`, `FALLBACK_COLOR`, `FALLBACK_ICON_COLOR` (`WURZEL_ID` is `tree::ROOT_ID`) |
 
 Human-readable messages (`Display`) are now in plain English. The app does not show them; it
 translates the codes.

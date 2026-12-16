@@ -4,13 +4,24 @@
 // The Rust core in the browser (WebAssembly). The same business rules as on the server –
 // here for instant feedback, also without internet. The server always has the final say.
 //
-// The core is only loaded when it is needed (about 250 KB, from our own server at
-// /core/core_bg.wasm). It is built with `bun scripts/build-core-wasm.ts`.
+// The core is only loaded when it is needed (about 420 KB, about 140 KB packed for the
+// transfer; from our own server at /core/core_bg.wasm). It is built with `bun scripts/build-core-wasm.ts`.
 // The types below describe the answers of the core (JSON); the Rust code is the reference.
 // All functions take and return plain JavaScript values; rejections and findings are codes
 // like {"code":"cycle","value":"gf"}, which lib/error-texts.ts translates.
 
-import initWasm, { apply, can, check_colors, initSync, version } from "./core-wasm/core.js";
+import initWasm, {
+  active_languages,
+  apply,
+  build_tree,
+  can,
+  check_colors,
+  choose_language,
+  initSync,
+  reduce_for_browser,
+  version,
+} from "./core-wasm/core.js";
+import type { ActiveLanguages, OrgChartData, OrganizationRow, RawData, TreeResult } from "./types";
 
 export const WASM_PATH = "/core/core_bg.wasm";
 
@@ -42,12 +53,37 @@ export interface Colors {
   accent: string;
 }
 
+/** Error when the core rejects an input (for example broken or too large data). */
+export class CoreError extends Error {
+  constructor(public readonly reason: CoreMessage) {
+    super(`The core rejects the input: ${reason.code}`);
+  }
+}
+
+/** Reads an answer of the core; `{"error":…}` becomes a CoreError. */
+function answer<T>(text: string): T {
+  const result: unknown = JSON.parse(text);
+  if (result && typeof result === "object" && "error" in result) throw new CoreError((result as { error: CoreMessage }).error);
+  return result as T;
+}
+
 export interface Core {
   version: () => string;
   apply: (positions: CorePosition[], changes: unknown[], teamRoles: unknown, dataSource?: DataSource) => ApplyResult;
   can: (teamRoles: unknown, action: string, dataSource?: DataSource, department?: string | null) => CanResult;
   checkColors: (colors: Colors) => CoreMessage[];
+  /** Data minimization and consent, before data goes to the browser. */
+  reduceForBrowser: (data: Partial<RawData>, onlyWithConsent?: boolean) => OrgChartData;
+  /** Tree for the display in the chosen language. */
+  buildTree: (data: Partial<OrgChartData>, language: string, defaultLanguage: string) => TreeResult;
+  /** Active languages of the organization. */
+  activeLanguages: (organization: OrganizationRow | null | undefined) => ActiveLanguages;
+  /** Language of the page from the request (?language=), Accept-Language and the remembered choice. */
+  chooseLanguage: (requested: unknown, acceptLanguage: string | null | undefined, active: string[], defaultLanguage: string, remembered?: unknown) => string;
 }
+
+/** A text or empty (the core reads empty as "not given"). */
+const textOrEmpty = (x: unknown): string => (typeof x === "string" ? x : "");
 
 const api: Core = {
   /** Version of the loaded core. */
@@ -63,6 +99,15 @@ const api: Core = {
     JSON.parse(can(JSON.stringify(teamRoles), String(action), dataSource, department ?? "")),
   /** Contrast check (WCAG AA). Result: list of findings, empty = easy to read. */
   checkColors: ({ text, background, accent }) => JSON.parse(check_colors(String(text), String(background), String(accent))),
+  /**
+   * Only displayed fields; names only with consent (`public_allowed`). Default: with consent –
+   * only the test environment with made-up data turns this off.
+   */
+  reduceForBrowser: (data, onlyWithConsent = true) => answer(reduce_for_browser(JSON.stringify(data), onlyWithConsent)),
+  buildTree: (data, language, defaultLanguage) => answer(build_tree(JSON.stringify(data), String(language), String(defaultLanguage))),
+  activeLanguages: (organization) => answer(active_languages(JSON.stringify(organization ?? null))),
+  chooseLanguage: (requested, acceptLanguage, active, defaultLanguage, remembered) =>
+    choose_language(textOrEmpty(requested), textOrEmpty(acceptLanguage), JSON.stringify(active), String(defaultLanguage), textOrEmpty(remembered)),
 };
 
 let loading: Promise<Core> | null = null;

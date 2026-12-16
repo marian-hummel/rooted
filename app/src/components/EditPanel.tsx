@@ -73,8 +73,8 @@ interface EditorProps {
 export function PositionEditor({ texts, position, node, departments, markers, symbols, leaders, onLeader, onChange, onPerson, onDelete, onClose }: EditorProps) {
   const first = node.people[0];
   const [title, setTitle] = useState(node.title);
-  const [firstName, setFirstName] = useState(first?.firstName ?? "");
-  const [lastName, setLastName] = useState(first?.lastName ?? "");
+  const [firstName, setFirstName] = useState(first?.first_name ?? "");
+  const [lastName, setLastName] = useState(first?.last_name ?? "");
   const [tasks, setTasks] = useState(node.tasks.join("\n"));
   const [isAskingDelete, setIsAskingDelete] = useState(false);
   const selectedSymbols = new Set(node.symbols.map((y) => y.id));

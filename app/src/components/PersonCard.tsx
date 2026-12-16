@@ -50,7 +50,7 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
   const isVacant = !first;
   const hasReports = node.children.length > 0;
   const tasksSummary = node.tasks.length > 0 ? node.tasks.join(" · ") : undefined;
-  const label = `${first ? `${first.firstName} ${first.lastName}` : texts.vacant}, ${node.title}`;
+  const label = `${first ? `${first.first_name} ${first.last_name}` : texts.vacant}, ${node.title}`;
   const classes = ["card", isVacant && "vacant", highlight, isSelected && "selected"].filter(Boolean).join(" ");
 
   return (
@@ -81,17 +81,17 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
           <span className="name muted">{texts.vacant}</span>
         ) : (
           <span className="name">
-            {first.firstName}
+            {first.first_name}
             <br />
-            {first.lastName}
+            {first.last_name}
             {others.length > 0 && <span className="more"> +{others.length}</span>}
           </span>
         )}
         {node.title && <span className="position">({node.title})</span>}
       </button>
       {hasReports && (
-        <button type="button" className="counter" onClick={() => onCounter(node.id)} aria-label={insertNumber(texts.reportsCount, node.countBelow)} title={insertNumber(texts.reportsCount, node.countBelow)}>
-          {isCollapsed ? `+${node.countBelow}` : "−"}
+        <button type="button" className="counter" onClick={() => onCounter(node.id)} aria-label={insertNumber(texts.reportsCount, node.count_below)} title={insertNumber(texts.reportsCount, node.count_below)}>
+          {isCollapsed ? `+${node.count_below}` : "−"}
         </button>
       )}
       {node.symbols.length > 0 && (

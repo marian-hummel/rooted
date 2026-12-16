@@ -6,24 +6,23 @@
 //   bottom left  edit (with permission)   bottom right  legend (can be hidden)
 //
 // The language is not switched by hand; it comes automatically from the browser settings.
-// The server sends the raw data (only displayed fields); the tree is built here in the
-// browser – so changes and language take effect at once.
+// The server sends the raw data (only displayed fields, names only with consent) and the first
+// finished tree. After that the Rust core (WebAssembly) builds the tree again here in the
+// browser – so changes and language take effect at once (Issue #119).
 
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveAppearance } from "../app/appearance";
 import { saveChanges } from "../app/save";
-import { loadCore } from "../lib/core";
+import { type Core, loadCore } from "../lib/core";
 import { deletePosition, editPosition, insertPosition, movePosition, possibleLeaders, setPerson } from "../lib/edit";
 import { errorText } from "../lib/error-texts";
 import { computeChanges } from "../lib/save";
 import { allNodes, ancestors, parentMap, search } from "../lib/search";
 import { DEFAULT_SETTINGS, type Settings as SettingsData, STORAGE_KEY, loadStoredSettings, pickBrowserLanguage, readSettings, toCssVariables, toServerText } from "../lib/settings";
-import { symbolPath } from "../lib/symbols";
 import { insertNumber, textsFor } from "../lib/texts";
-import { activeLanguages, buildTree, pickText, safeColor } from "../lib/tree-data";
-import type { CanvasControl, Filter, OrgChartData, SymbolView } from "../lib/types";
+import type { ActiveLanguages, CanvasControl, Filter, OrgChartData, TreeResult } from "../lib/types";
 import Account from "./Account";
 import Detail from "./Detail";
 import { EditToolbar, PositionEditor } from "./EditPanel";
@@ -40,6 +39,10 @@ const APPEARANCE_FAILURE_CODES = ["server_error", "not_allowed", "request_too_la
 interface Props {
   /** Raw data from the server (already reduced to the displayed fields). */
   data: OrgChartData;
+  /** Finished tree from the server (Rust core), used until the core is loaded in the browser. */
+  startTree: TreeResult;
+  /** Active languages of the organization (from the server, Rust core). */
+  languages: ActiveLanguages;
   /** Language in which the server created the page. */
   startLanguage: string;
   /** Language fixed with ?language=, otherwise null. */
@@ -53,7 +56,7 @@ interface Props {
   organizationTheme: string | null;
 }
 
-export default function OrgChartApp({ data: start, startLanguage, fixedLanguage, isTestEnvironment, editPreview, user, organizationTheme }: Props) {
+export default function OrgChartApp({ data: start, startTree, languages, startLanguage, fixedLanguage, isTestEnvironment, editPreview, user, organizationTheme }: Props) {
   const [data, setData] = useState(start); // draft: changes stay in the browser until saved
   const [base, setBase] = useState(start); // last saved state (compared when saving)
   const [message, setMessage] = useState<string | null>(null);
@@ -87,10 +90,32 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
     return () => { isCurrent = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolesKey, !!user]);
-  const canEdit = editPreview || canEditStructure;
+  // The core in the browser: builds the tree again after every change and language choice.
+  const [core, setCore] = useState<Core | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    loadCore().then(
+      (loaded) => {
+        // Test call: right after a new version the service worker may still deliver the old
+        // core for a short time, which lacks new functions. Then the tree from the server applies
+        // until the next page load (the worker has already renewed the core in the background).
+        try {
+          loaded.buildTree({}, "de", "de");
+        } catch (e) {
+          console.error("The core is outdated, please reload:", e instanceof Error ? e.message : e);
+          return;
+        }
+        if (isCurrent) setCore(loaded);
+      },
+      (e: unknown) => console.error("The core could not be loaded:", e),
+    );
+    return () => { isCurrent = false; };
+  }, []);
+  // Editing only with a loaded core – otherwise changes would not appear in the tree.
+  const canEdit = (editPreview || canEditStructure) && core !== null;
   const canvasControl = useRef<CanvasControl>(null);
 
-  const { languages: active, defaultLanguage } = useMemo(() => activeLanguages(data.organization), [data.organization]);
+  const { languages: active, default_language: defaultLanguage } = languages;
 
   // Read stored settings and browser language only in the browser (the server does not know them).
   useEffect(() => {
@@ -133,23 +158,20 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
   };
 
   // ---- Tree, search, matches ----
-  const tree = useMemo(() => buildTree(data, language, defaultLanguage), [data, language, defaultLanguage]);
-  const rootLabel = useMemo(() => pickText(data.organization.root_label_i18n, language, defaultLanguage) || "Jesus", [data.organization, language, defaultLanguage]);
+  // Until the core is loaded (and if it rejects the data), the tree from the server applies.
+  const tree = useMemo(() => {
+    if (!core) return startTree;
+    try {
+      return core.buildTree(data, language, defaultLanguage);
+    } catch (e) {
+      console.error("The tree could not be built:", e instanceof Error ? e.message : e);
+      return startTree;
+    }
+  }, [core, data, language, defaultLanguage, startTree]);
+  const rootLabel = tree.root_label;
   const nodes = useMemo(() => allNodes(tree.roots), [tree]);
   const parents = useMemo(() => parentMap(tree.roots), [tree]);
-  const symbolList = useMemo(
-    () =>
-      data.symbols
-        .map((y): SymbolView => ({
-          id: y.$id,
-          text: pickText(y.label_i18n, language, defaultLanguage),
-          path: symbolPath(y),
-          color: safeColor(y.color, "#4b5563"),
-          sortOrder: typeof y.sort_order === "number" && Number.isFinite(y.sort_order) ? y.sort_order : 0,
-        }))
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-    [data.symbols, language, defaultLanguage],
-  );
+  const symbolList = tree.symbols;
   const matches = useMemo(() => search(nodes, filter), [nodes, filter]);
   const matchList = useMemo(() => (matches ? [...matches] : []), [matches]);
   const toExpand = useMemo(() => (matches ? ancestors(matches, parents) : null), [matches, parents]);
@@ -259,7 +281,7 @@ export default function OrgChartApp({ data: start, startLanguage, fixedLanguage,
       )}
       <Legend texts={texts} isOpen={isLegendOpen} onToggle={() => setIsLegendOpen(!isLegendOpen)} departments={tree.departments} markers={tree.markers} symbols={symbolList} />
 
-      {detailNode && <Detail node={detailNode} department={detailNode.departmentName} texts={texts} onClose={() => setDetailId(null)} />}
+      {detailNode && <Detail node={detailNode} department={detailNode.department_name} texts={texts} onClose={() => setDetailId(null)} />}
       {isEditing && selectedNode && selectedPosition && (
         <PositionEditor
           key={selectedId}

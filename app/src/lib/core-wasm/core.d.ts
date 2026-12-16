@@ -6,10 +6,22 @@
 /* eslint-disable */
 
 /**
+ * Active languages of an organization (row as JSON, also `null`). Answer:
+ * `{"languages":["de","en"],"default_language":"de"}`.
+ */
+export function active_languages(organization_json: string): string;
+
+/**
  * Applies changes to a copy of the positions. Answer:
  * `{"positions":[…],"results":[{"ok":true},{"ok":false,"reason":{…}}]}`.
  */
 export function apply(positions_json: string, changes_json: string, team_roles_json: string, data_source: string): string;
+
+/**
+ * Builds the tree for the display. Answer: `{"roots":[…],"departments":[…],…}` or
+ * `{"error":…}`.
+ */
+export function build_tree(data_json: string, language: string, default_language: string): string;
 
 /**
  * May the user do this action (for example `"create_position"`)? Used to show or
@@ -25,6 +37,17 @@ export function can(team_roles_json: string, action: string, data_source: string
 export function check_colors(text: string, background: string, accent: string): string;
 
 /**
+ * Language of the page. Empty text = not given. Answer: the language code (not JSON).
+ */
+export function choose_language(requested: string, accept_language: string, active_json: string, default_language: string, remembered: string): string;
+
+/**
+ * Data minimization and consent (see `rooted_core::display::reduce_for_browser`). Answer:
+ * the reduced data or `{"error":…}`.
+ */
+export function reduce_for_browser(data_json: string, only_with_consent: boolean): string;
+
+/**
  * Version of this module (to check in the app).
  */
 export function version(): string;
@@ -33,9 +56,13 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly active_languages: (a: number, b: number) => [number, number];
     readonly apply: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+    readonly build_tree: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly can: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly check_colors: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly choose_language: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
+    readonly reduce_for_browser: (a: number, b: number, c: number) => [number, number];
     readonly version: () => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

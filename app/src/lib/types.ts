@@ -3,8 +3,8 @@
 //
 // Shared data types of the app (TypeScript). They describe how the data SHOULD look –
 // this is only checked while programming, not at run time. Data from the database is
-// therefore still read carefully (see tree-data.ts); the binding rules are checked by the
-// Rust core.
+// therefore still read carefully – the Rust core does that (core/src/display.rs), and it also
+// checks the binding rules.
 //
 // The table rows match appwrite.config.json. Multilingual fields (…_i18n) are JSON texts
 // like {"de":"…","en":"…"}. Almost all fields are optional, because the display must also
@@ -67,7 +67,7 @@ export interface SymbolRow {
   $id: string;
   organization_id?: string;
   label_i18n?: string | null;
-  /** Built-in shape (see symbols.ts) … */
+  /** Built-in shape (see BUILT_IN_SHAPES in core/src/display.rs) … */
   shape?: string | null;
   /** … or own SVG path data. */
   path?: string | null;
@@ -103,13 +103,14 @@ export interface OrgChartData extends Tables {
   organization: OrganizationRow;
 }
 
-// ---- Prepared for display (see buildTree) ----
+// ---- Prepared for display (by the Rust core, core/src/display.rs) ----
+// The field names are JSON fields of the core, so they are written in snake_case.
 
 export interface DepartmentView {
   id: string;
   name: string;
   color: string;
-  sortOrder: number;
+  sort_order: number;
 }
 
 export interface SymbolView {
@@ -117,7 +118,7 @@ export interface SymbolView {
   text: string;
   path: string;
   color: string;
-  sortOrder: number;
+  sort_order: number;
 }
 
 export interface MarkerView {
@@ -128,37 +129,47 @@ export interface MarkerView {
 
 export interface PersonView {
   id: string;
-  firstName: string;
-  lastName: string;
+  first_name: string;
+  last_name: string;
 }
 
 /** A position in the tree, with the positions it leads (`children`). */
 export interface TreeNode {
   id: string;
   title: string;
-  departmentId: string | null;
-  departmentName: string;
+  department_id: string | null;
+  department_name: string;
   color: string;
-  sortOrder: number;
+  sort_order: number;
   tasks: string[];
   symbols: SymbolView[];
   marker: MarkerView | null;
   people: PersonView[];
   children: TreeNode[];
   /** Number of all positions below (also indirect). */
-  countBelow: number;
+  count_below: number;
 }
 
 export interface TreeResult {
   /** Positions directly below the root (Jesus). */
   roots: TreeNode[];
+  /** Label of the root in the chosen language (default "Jesus"). */
+  root_label: string;
   departments: DepartmentView[];
   markers: MarkerView[];
-  positionCount: number;
-  peopleCount: number;
-  vacantCount: number;
+  /** All symbols of the organization, by sort order (legend, filter). */
+  symbols: SymbolView[];
+  position_count: number;
+  people_count: number;
+  vacant_count: number;
   /** Positions that are not part of the tree because of broken data. */
   unreachable: number;
+}
+
+/** Active languages of an organization (the default language is always included). */
+export interface ActiveLanguages {
+  languages: string[];
+  default_language: string;
 }
 
 // ---- Search ----

@@ -36,7 +36,7 @@ export default function Detail({ node, department, texts, onClose }: Props) {
       <p className="detail-who">
         {node.people.length === 0
           ? texts.vacant
-          : node.people.map((p) => `${p.firstName} ${p.lastName}`).join(", ")}
+          : node.people.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
       </p>
       {node.tasks.length > 0 && (
         <>
@@ -63,7 +63,7 @@ export default function Detail({ node, department, texts, onClose }: Props) {
           </ul>
         </>
       )}
-      {node.countBelow > 0 && <p className="detail-who">{insertNumber(texts.reportsCount, node.countBelow)}</p>}
+      {node.count_below > 0 && <p className="detail-who">{insertNumber(texts.reportsCount, node.count_below)}</p>}
     </aside>
   );
 }

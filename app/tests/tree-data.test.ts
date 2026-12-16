@@ -3,10 +3,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { activeLanguages, buildTree, chooseLanguage, readI18n, safeColor, pickText } from "../src/lib/tree-data";
-import { symbolPath, readSymbolKeys, BUILT_IN_SHAPES } from "../src/lib/symbols";
+import { loadCoreFromBytes } from "../src/lib/core";
 import { textsFor, insertNumber } from "../src/lib/texts";
+import { readI18n } from "../src/lib/tree-data";
 import type { TreeNode, Tables } from "../src/lib/types";
+
+// The preparation lives in the Rust core (Issue #119). These tests check it as WebAssembly –
+// exactly the way server and browser use it. Details (texts, colors, symbols) are checked by
+// the Rust tests in core/src/display.rs.
+const core = loadCoreFromBytes(readFileSync(new URL("../public/core/core_bg.wasm", import.meta.url)));
+const { buildTree, chooseLanguage, activeLanguages } = core;
 
 /** Shape of scripts/test-data/musterschule.json (only the fields used here). */
 interface SampleSchool {
@@ -32,9 +38,9 @@ test("sample school: one tree with one top position and all 45 positions", () =>
   assert.equal(b.roots.length, 1);
   assert.equal(b.roots[0]?.title, "Geschäftsführung");
   assert.equal(count(b.roots[0]!), 45);
-  assert.equal(b.positionCount, 45);
-  assert.equal(b.peopleCount, 44);
-  assert.equal(b.vacantCount, 1);
+  assert.equal(b.position_count, 45);
+  assert.equal(b.people_count, 44);
+  assert.equal(b.vacant_count, 1);
   assert.equal(b.unreachable, 0);
   assert.equal(b.departments.map((a) => a.name).join(","), "Grundschule,Realschule,Kita,Verwaltung");
 });
@@ -44,9 +50,6 @@ test("several languages: requested language, fallback to the default language", 
   assert.equal(en.roots[0]?.title, "Managing director");
   const fr = buildTree(tables(), "fr", "de"); // there is no French → German
   assert.equal(fr.roots[0]?.title, "Geschäftsführung");
-  assert.equal(pickText('{"en":"Only English"}', "de", "de"), "Only English"); // any language is better than empty
-  assert.equal(pickText(undefined, "de", "de"), "");
-  assert.equal(pickText("Plain text", "en", "de"), "Plain text");
 });
 
 test("language choice: request before browser before default, only active languages", () => {
@@ -59,22 +62,19 @@ test("language choice: request before browser before default, only active langua
 });
 
 test("active languages: the default language is always included, broken JSON does no harm", () => {
-  assert.deepEqual(activeLanguages({ $id: "e", languages: ["de", "en"], default_language: "de" }), { languages: ["de", "en"], defaultLanguage: "de" });
+  assert.deepEqual(activeLanguages({ $id: "e", languages: ["de", "en"], default_language: "de" }), { languages: ["de", "en"], default_language: "de" });
   // A wrong type from foreign data does no harm (on purpose past the type system).
-  assert.deepEqual(activeLanguages({ $id: "e", languages: "broken" as unknown as string[], default_language: "en" }), { languages: ["en"], defaultLanguage: "en" });
-  assert.deepEqual(activeLanguages(null), { languages: ["de"], defaultLanguage: "de" });
+  assert.deepEqual(activeLanguages({ $id: "e", languages: "broken" as unknown as string[], default_language: "en" }), { languages: ["en"], default_language: "en" });
+  assert.deepEqual(activeLanguages(null), { languages: ["de"], default_language: "de" });
   assert.deepEqual(activeLanguages({ $id: "e", languages: [1, "en", null] as unknown as string[] }).languages, ["de", "en"]);
 });
 
 test("colors from the database: only real hex colors (protection against injected CSS)", () => {
-  assert.equal(safeColor("#2e7d32"), "#2e7d32");
-  for (const evil of ["red", "#fff", "url(http://x)", "#12345g", "#2e7d32;background:red", "expression(1)", null, 5, undefined]) {
-    assert.equal(safeColor(evil), "#6b7280", String(evil));
-  }
   const d = tables();
   d.departments![0]!.color = "red;} body{display:none";
   const b = buildTree(d, "de", "de");
   assert.ok(b.departments.every((a) => /^#[0-9a-f]{6}$/i.test(a.color)));
+  assert.ok(b.departments.some((a) => a.color === "#6b7280"), "an invalid color is replaced by gray");
 });
 
 test("broken data: cycle, unknown leader, leading itself – no crash, nothing invisible", () => {
@@ -93,7 +93,7 @@ test("broken data: cycle, unknown leader, leading itself – no crash, nothing i
 test("a very deep chain does not break", () => {
   const positions = Array.from({ length: 5000 }, (_, i) => ({ $id: `s${i}`, title_i18n: "{}", led_by: i ? `s${i - 1}` : null }));
   const b = buildTree({ positions } as Partial<Tables>, "de", "de");
-  assert.equal(b.positionCount, 5000);
+  assert.equal(b.position_count, 5000);
   assert.ok(b.unreachable > 0, "the depth is limited, the rest is reported as not placed");
 });
 
@@ -114,7 +114,7 @@ test("inactive people do not appear; several people per position are counted", (
   };
   const b = buildTree(d, "de", "de");
   assert.equal(b.roots[0]?.people.length, 2);
-  assert.equal(b.peopleCount, 2);
+  assert.equal(b.people_count, 2);
 });
 
 test("readI18n: never a crash, even with nonsense", () => {
@@ -126,25 +126,18 @@ test("readI18n: never a crash, even with nonsense", () => {
 
 // ---------- Symbols, markers, tasks, language choice ----------
 
-test("symbols: an own path is only used if it has a strict shape", () => {
-  assert.equal(symbolPath({ path: "M1 1L5 5z" }), "M1 1L5 5z");
-  for (const evil of ['M1 1"><script>alert(1)</script>', "M1 1 <x>", 'M1" onload="x', "javascript:alert(1)", "M" + "1 ".repeat(600)]) {
-    assert.equal(symbolPath({ path: evil, shape: "cloud" }), BUILT_IN_SHAPES.cloud, `the path must be rejected: ${evil.slice(0, 30)}`);
-  }
-});
-
-test("symbols: an unknown or dangerous shape falls back to the default symbol", () => {
-  for (const s of ["__proto__", "constructor", "toString", "does-not-exist", undefined, 5]) {
-    assert.equal(symbolPath({ shape: s }), BUILT_IN_SHAPES.person);
-  }
-});
-
-test("symbols: the list of keys is read defensively", () => {
-  assert.deepEqual(readSymbolKeys('["a","b"]'), ["a", "b"]);
-  assert.deepEqual(readSymbolKeys('["a",5,null]'), ["a"]);
-  assert.deepEqual(readSymbolKeys("broken"), []);
-  assert.deepEqual(readSymbolKeys('{"a":1}'), []);
-  assert.equal(readSymbolKeys(JSON.stringify(Array.from({ length: 100 }, (_, i) => `s${i}`))).length, 12);
+test("symbols: an own path only in strict form, otherwise a built-in shape (checked in the core)", () => {
+  const d: Partial<Tables> = {
+    symbols: [
+      { $id: "good", path: "M1 1L5 5z" },
+      { $id: "evil", path: 'M1 1"><script>alert(1)</script>', shape: "cloud" },
+      { $id: "proto", shape: "__proto__" },
+    ],
+  };
+  const paths = new Map(buildTree(d, "de", "de").symbols.map((y) => [y.id, y.path]));
+  assert.equal(paths.get("good"), "M1 1L5 5z");
+  assert.ok(!paths.get("evil")?.includes("<") && paths.get("evil")?.startsWith("M"), "a built-in shape instead of injected HTML");
+  assert.ok(paths.get("proto")?.startsWith("M"), "unknown shape: fallback symbol");
 });
 
 test("tree: tasks, symbols and marker arrive in the chosen language", () => {
@@ -182,9 +175,9 @@ test("tree: the number of positions below counts all levels and survives cycles"
     { $id: "d", title_i18n: "{}", led_by: "b" },
   ];
   const result = buildTree({ positions } as Partial<Tables>, "de", "de");
-  assert.equal(result.roots[0]?.countBelow, 3);
+  assert.equal(result.roots[0]?.count_below, 3);
   const cycle = buildTree({ positions: [{ $id: "x", title_i18n: "{}", led_by: "y" }, { $id: "y", title_i18n: "{}", led_by: "x" }] } as Partial<Tables>, "de", "de");
-  assert.ok(Number.isFinite(cycle.positionCount)); // does not hang
+  assert.ok(Number.isFinite(cycle.position_count)); // does not hang
 });
 
 test("language choice: query before cookie before browser language, only active languages", () => {

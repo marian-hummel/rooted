@@ -107,13 +107,13 @@ languages. The org chart can be shared publicly, and you choose what is shown.
 ## What is already finished?
 | Part | State |
 |---|---|
-| **Rust core** (`core/`): upside-down tree with the fixed root "Jesus", protection against loops, permission checks, permissions from Appwrite team roles, one shared path for all changes, row permissions for Appwrite | finished, 123 automatic tests |
+| **Rust core** (`core/`): upside-down tree with the fixed root "Jesus", protection against loops, permission checks, permissions from Appwrite team roles, one shared path for all changes, row permissions for Appwrite, preparing the org chart for display (consent, tree, language) | finished, 132 automatic tests |
 | **Database and storage** (`appwrite.config.json`, Appwrite CLI format) | finished and checked; matches the tables in the Appwrite test project "rooted" exactly |
 | **Test data** (`scripts/create-test-data.ts`, `scripts/create-test-data-fes.ts`): a made-up sample school (45 positions) and the made-up school "FES" with 110 positions, 103 people and special cases (person with many positions, job sharing, 9 levels deep, special characters and more) | finished |
 | **Automatic checks** (`.github/workflows/check.yml`) on every push | finished |
 | **App** (`app/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure, choosing a new lead, change log for admins | online (test data) |
 | **Function `changes`** (`functions/changes/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/create-organization`, only for the label `operator`) | finished, 13 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
-| **Core in the browser** (`core-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings | finished (5 Rust and 6 app tests); so far used for the contrast warning |
+| **Core in the browser** (`core-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings, building the org chart tree (also on the server) | finished (6 Rust tests; the app tests use it too) |
 | Offline sync, public links, website (Astro) | planned, see [roadmap](https://github.com/marian-hummel/rooted/milestones) |
 | Desktop and mobile apps (proposal: installable web app, then Tauri 2) | waiting for a decision, see [roadmap](https://github.com/marian-hummel/rooted/milestones) (milestone 6) |
 
@@ -126,6 +126,7 @@ core/                  Rust: all business rules (runs in the browser and in Appw
   src/access.rs          which Appwrite permissions each row and file gets
   src/appearance.rs      check colors (contrast according to WCAG AA)
   src/share.rs           what a public link may show (privacy)
+  src/display.rs         what the app shows: consent, tree, language, colors, symbols
   src/sync.rs            offline sync: hybrid logical clock and conflict rules
   src/codes.rs           list of all codes the app has to translate
   tests/                 security, random, test data and configuration tests
@@ -497,6 +498,10 @@ through the SCIM interface. Public links only show the chosen fields, and names/
 people who agreed to be shown publicly. Fonts are loaded from your own server, not from external
 services. The Rust core runs in the browser as WebAssembly; that file also comes from your own
 server and only calculates on the device.
+The org chart view also sends only the displayed fields to the browser (no email addresses,
+timestamps or permissions), and names only of people with "public display allowed". This rule
+lives in one single place in the Rust core (`core/src/display.rs`); only the test environment
+with made-up data shows all names.
 
 Every saved structure change is logged in the table `change_log` (what, which position, when, by
 which user ID). Name and email address are **not** stored there. The Function `changes` runs on
@@ -588,7 +593,7 @@ The AI review uses the action `anthropics/claude-code-action` (MIT, pinned to th
 v1.0.97) and the Anthropic API (a service, no code in the project); it also only runs on GitHub.
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (roadmap only on GitHub; cleanup starts with every new Site deployment, path filters; test data with special cases; installable web app; contributing files, decision notes; whole project
+Actively developed. Last updated: 16 Dec 2026 (preparing the org chart and consent in the Rust core (#119); principle "logic in Rust, look in Next.js"; roadmap only on GitHub; cleanup starts with every new Site deployment, path filters; test data with special cases; installable web app; contributing files, decision notes; whole project
 renamed into English – code, folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
 clean code conventions; merged from `main` and `dev`: sign-in hardened; Appwrite builds only `main`
 and `dev`; security headers and CSP with nonce; one check command for local work and CI; AI review

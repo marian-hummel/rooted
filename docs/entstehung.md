@@ -968,3 +968,44 @@ Decisions:
 - Assumption: the board itself has to be created in the browser; the API of this environment only
   allows issues, milestones and labels.
 - Brought over on 16 Dec 2026 from the branch `claude/epic-galileo-625lzg`, which had no pull request.
+
+## 15 Dec 2026 – Principle "logic in Rust, look in Next.js" and ready-made building blocks (prompt, verbatim; from PR #124)
+> „ich will einfach gerne, dass alles was mit logik zu tun hat, also jede Backend-Aufgabe im Grunde
+> über Rust abgebildet wird, weil es stabil und sehr sicher und zukunftsrelevant ist. Alles was mit
+> aussehen zu tun hat darf uns soll gerne next.js sein. was auch immer dafür am besten ist: nutze es.
+> Bevor du übrigens in Next.Js alles selbst baust und das Rad neu erfindest: Nutze die vorgefertigten
+> Komponeten von Appwrite bzw. öffentlichen bibliotheken, die bekannt sind und unsere erwartungen
+> voll erfüllen“
+
+English translation: "I would simply like everything that has to do with logic – basically every
+backend task – to be done in Rust, because it is stable, very safe and relevant for the future.
+Everything that has to do with the look may and should be Next.js. Whatever is best for that: use
+it. By the way, before you build everything yourself in Next.js and reinvent the wheel: use the
+ready-made components of Appwrite or public libraries that are well known and fully meet our
+expectations."
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Logic | All business logic in the Rust core; TypeScript keeps only the display and the connection code | One rule in one place: browser, server and later apps cannot disagree. Rust is strict, safe and runs everywhere (WebAssembly, Function, Tauri). |
+| Still found in TypeScript | Consent filter and tree preparation (#119), editing and the list of changes (#120), search and checking the settings (#121) | Inventory of `app/src/lib/` on 15 Dec 2026. |
+| Stays in Next.js | `session.ts` (cookie), `security.ts` (CSP), `change-log.ts` (loading), texts, components, `toCssVariables` | Connection to web server and Appwrite, no business rule. |
+| Appwrite components | There are none for React/Next.js; the design system "Pink" is only for Svelte | From Appwrite we use the ready-made services (sign-in, teams, storage, realtime). |
+| Interface building blocks | Proposal React Aria Components (Apache-2.0) for dialogs, lists, menus (#122); check React Flow (MIT) for the org chart canvas (#123) | Accessibility ready and tested, without a foreign look (own color themes stay). |
+| Library rule | "Ready-made before self-made" adds to the rule "as few libraries as possible" | Assumption: "use it" means the direction, not skipping the check of each package. Since then the client allowed new libraries after a careful check without asking (`CLAUDE.md`, "Bibliotheken"); the port follows that newer rule. |
+
+## 15 Dec 2026 – #119 Preparing the org chart in the Rust core (prompt: „passt“ – agreement to the order #119 → #120 → #121 and to React Aria Components; from PR #124)
+English translation of the prompt: "fine".
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Place | New module `core/src/display.rs`, through `core-wasm` for server and browser | One consent rule for the Next.js server, the browser and later apps. |
+| Flow | Server: `reduce_for_browser` and the first `build_tree`; browser: load the core, build the tree again on changes; until then the tree from the server applies | The page still arrives ready (SSR); in the browser language and draft take effect at once. No waiting for the core for the first picture. |
+| Editing | Button only with a loaded core | Otherwise changes would not appear in the tree. |
+| Outdated core | Test call `buildTree({})` after loading; if it fails, the tree from the server applies | The service worker (#27) delivers the core "stale while revalidate"; the clean solution with a versioned address is #127. |
+| Interface | JSON texts as before; a rejection `{"error":…}` becomes a `CoreError` in `lib/core.ts` | No extra library; the server shows a notice on errors, the browser keeps the last tree. |
+| JSON field names | `snake_case` (`count_below`, `first_name`, `root_label` …); the app types follow | `docs/conventions.md`: JSON fields are `snake_case`. Decided when bringing PR #124 over to the English names (the PR used camelCase). |
+| Input limit | 16 MB for the display functions (otherwise 2 MB) | On the server all fields of all rows arrive, also with 1,000+ people (#69). |
+| Symbol shapes | The built-in shapes now live in the core (`BUILT_IN_SHAPES`) | Checking the path and the fallback belong together; so the core delivers finished paths and the components stay unchanged. |
+| Sorting | Own comparison without umlauts and upper/lower case | `localeCompare` does not exist in Rust; a library for it would be too much. |
+| Rest in TypeScript | `readI18n` stays until #120 (needed for editing) | One issue after the other. |
+| Size | Core 420 KB instead of 280 KB (packed for the transfer 141 instead of 96 KB) | Acceptable, loaded once; measuring with large organizations in #69. |

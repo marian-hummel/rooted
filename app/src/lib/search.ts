@@ -62,9 +62,9 @@ export function parentMap(roots: TreeNode[]): Map<string, string> {
 function haystack(node: TreeNode): [string, string] {
   const raw = [
     node.title,
-    node.departmentName,
+    node.department_name,
     node.marker?.text,
-    ...node.people.map((p) => `${p.firstName} ${p.lastName}`),
+    ...node.people.map((p) => `${p.first_name} ${p.last_name}`),
     ...node.tasks,
     ...node.symbols.map((y) => y.text),
   ].join(" \n ");
@@ -92,7 +92,7 @@ export function search(nodes: Map<string, TreeNode>, f: Partial<Filter> | null |
   const matches: string[] = [];
   const { departments, markers, symbols } = f;
   for (const node of nodes.values()) {
-    if (departments?.size && !(node.departmentId !== null && departments.has(node.departmentId))) continue;
+    if (departments?.size && !(node.department_id !== null && departments.has(node.department_id))) continue;
     if (markers?.size && !(node.marker && markers.has(node.marker.id))) continue;
     if (symbols?.size && !node.symbols.some((y) => symbols.has(y.id))) continue;
     if (f.status === "filled" && node.people.length === 0) continue;

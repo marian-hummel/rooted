@@ -1,8 +1,8 @@
 // rooted – org chart for Christian organizations
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Draws a symbol from checked path data (see lib/symbols.ts). The path is only written as
-// an attribute – never as HTML.
+// Draws a symbol from checked path data (checked by the Rust core, see BUILT_IN_SHAPES in
+// core/src/display.rs). The path is only written as an attribute – never as HTML.
 
 export function Icon({ path }: { path: string }) {
   return (

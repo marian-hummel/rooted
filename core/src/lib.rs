@@ -5,6 +5,7 @@
 //!
 //! Everything that must be "right" in terms of the rules lives here and nowhere else:
 //! * [`tree`]        – the upside-down tree with the fixed root "Jesus",
+//! * [`display`]     – what is shown: consent, tree for the display, language, colors, symbols,
 //! * [`permissions`] – who may do what (role from Appwrite team roles, data source, department),
 //! * [`change`]      – the one way to write: check permissions + tree rules, then change,
 //! * [`sync`]        – offline sync: hybrid logical clock and conflict rules,
@@ -23,6 +24,7 @@ pub mod access;
 pub mod appearance;
 pub mod change;
 pub mod codes;
+pub mod display;
 pub mod permissions;
 pub mod share;
 pub mod sync;

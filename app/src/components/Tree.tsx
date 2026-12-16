@@ -41,7 +41,7 @@ function LeafGroup({ leaves, matches, selectedId, ...rest }: PassedOn & { leaves
   const columns = Math.ceil(leaves.length / rows);
   return (
     <li className="group-item">
-      <ul className="leaf-group" style={{ "--columns": columns, "--ring": groupColor(leaves) }} aria-label={leaves[0]?.departmentName || undefined}>
+      <ul className="leaf-group" style={{ "--columns": columns, "--ring": groupColor(leaves) }} aria-label={leaves[0]?.department_name || undefined}>
         {leaves.map((leaf) => (
           <li key={leaf.id}>
             <PersonCard node={leaf} isCollapsed={false} highlight={highlight(matches, leaf.id)} isSelected={selectedId === leaf.id} {...rest} />

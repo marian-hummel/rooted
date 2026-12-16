@@ -152,6 +152,18 @@ Vorteile, die diese Abweichung rechtfertigen:
 
 Weiterhin gilt: so wenig Zusatzbibliotheken wie möglich, nichts von fremden
 Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe „Bibliotheken“).
+
+**Grundsatz „Logik in Rust, Aussehen in Next.js“ (Auftraggeberin, 15.12.2026):**
+- Alles, was Logik ist (Fachregeln, Rechte, Prüfungen, Berechnungen, Filter, Abgleich), liegt im
+  Rust-Kern `core` bzw. in Rust-Functions – nie zusätzlich in TypeScript. Next.js ist für das
+  Aussehen zuständig und ruft den Kern nur auf (WebAssembly im Browser, Kern auf dem Server).
+- Bleibt in Next.js: Darstellung, Texte, Verbindungstechnik zu Webserver und Appwrite
+  (Anmelde-Cookie, Sicherheits-Header, Abrufe). Anmeldung, Teams und Rechte prüft Appwrite.
+- **Nicht das Rad neu erfinden:** Vor jedem Eigenbau prüfen, ob Appwrite (Dienste) oder eine
+  bekannte, aktiv gepflegte Bibliothek es fertig kann und unsere Erwartungen voll erfüllt
+  (Barrierefreiheit, Datenschutz, Offline, Lizenz EUPL-verträglich, nichts von fremden Servern).
+  Dann diese nehmen – nach der gründlichen Prüfung im Abschnitt „Bibliotheken“ (Schutz vor
+  gefälschten Paketen).
 - Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
   Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
   in der README.

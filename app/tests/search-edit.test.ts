@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildTree, reduceForBrowser } from "../src/lib/tree-data";
+import { loadCoreFromBytes } from "../src/lib/core";
 import { allNodes, ancestors, normalize, parentMap, search } from "../src/lib/search";
 import { deletePosition, editPosition, insertPosition, newId, setI18n, setPerson } from "../src/lib/edit";
 import {
@@ -25,6 +25,10 @@ import {
 // Remove the prefix fes_ from the IDs (only for short test IDs).
 const fes = JSON.parse(readFileSync(new URL("../../scripts/test-data/fes.json", import.meta.url), "utf8").replaceAll('"fes_', '"'));
 const data = { ...fes, organization: fes.organization[0] };
+// Tree and consent come from the Rust core (WebAssembly), as in the app (Issue #119).
+const core = loadCoreFromBytes(readFileSync(new URL("../public/core/core_bg.wasm", import.meta.url)));
+const { buildTree } = core;
+const reduceForBrowser = (raw: Parameters<typeof core.reduceForBrowser>[0], { onlyWithConsent = true } = {}) => core.reduceForBrowser(raw, onlyWithConsent);
 const tree = () => buildTree(data, "de", "de");
 const nodes = () => allNodes(tree().roots);
 
@@ -46,7 +50,7 @@ test("search: position, name, task, symbol text, department and marker are found
   assert.ok(matches(n, { text: "personenbezogenen daten" }).size > 10, "symbol explanation, several words");
   assert.ok(matches(n, { text: "ganztag" }).has("gt_leitung"), "department");
   assert.ok(matches(n, { text: "gesucht" }).has("gs_foerder"), "marker");
-  const firstName = tree().roots[0]?.people[0]?.firstName ?? "";
+  const firstName = tree().roots[0]?.people[0]?.first_name ?? "";
   assert.ok(matches(n, { text: firstName }).has("vorstand"), "first name");
 });
 
@@ -54,7 +58,7 @@ test("search: null without a criterion, filter groups are “and”, inside a gr
   const n = nodes();
   assert.equal(search(n, { text: "  " }), null);
   const onlySek = matches(n, { departments: new Set(["sek"]) });
-  assert.ok([...onlySek].every((id) => n.get(id)?.departmentId === "sek"));
+  assert.ok([...onlySek].every((id) => n.get(id)?.department_id === "sek"));
   const sekAndWanted = matches(n, { departments: new Set(["sek", "grundschule"]), markers: new Set(["gesucht"]) });
   assert.deepEqual([...sekAndWanted], ["gs_foerder"]);
   // Vacant = without an active person. The expected numbers come from the data (special cases:
@@ -98,9 +102,9 @@ test("edit: insert, change, fill and delete a position – without changing the 
   const node = allNodes(b.roots).get(r.id);
   assert.ok(node);
   assert.deepEqual(node.tasks, ["Eins", "Zwei"]);
-  assert.equal(node.people[0]?.firstName, "Max");
+  assert.equal(node.people[0]?.first_name, "Max");
   assert.equal(node.marker?.id, "neu");
-  assert.equal(node.departmentId, "kita");
+  assert.equal(node.department_id, "kita");
   d = setPerson(d, r.id, "", "");
   assert.equal(allNodes(buildTree(d, "de", "de").roots).get(r.id)?.people.length, 0, "empty names make the position vacant");
   const deleted = deletePosition(d, "gs_stv");
@@ -281,7 +285,7 @@ test("special cases of the test data: several positions, shared position, names,
   assert.ok(ancestors(new Set(["projekt_ebene_8"]), parents).has("projekt_ebene_1"));
   assert.equal([...n.values()].filter((node) => node.id.startsWith("ferien_honorar")).length, 14);
   // A position without department and with a German-only title break nothing.
-  assert.equal(n.get("ohne_abteilung")?.departmentId ?? null, null);
+  assert.equal(n.get("ohne_abteilung")?.department_id ?? null, null);
   assert.equal(n.get("alle_symbole")?.title, "Mädchen für alles");
   assert.equal(n.get("alle_symbole")?.symbols.length, 12);
 });

@@ -1,5 +1,43 @@
 # Changelog
 
+## 16 Dec 2026 (main, 41) – Preparing the org chart and consent in the Rust core (Issue #119, from PR #124)
+- **What:** new core module `core/src/display.rs`. It holds the consent filter and data
+  minimization (`reduce_for_browser`), building the tree for the display (`build_tree`), the
+  language choice (`active_languages`, `choose_language`) and the check of colors and own symbol
+  paths with the built-in symbol shapes (`BUILT_IN_SHAPES`). Until now this was TypeScript
+  (`app/src/lib/tree-data.ts`, `app/src/lib/symbols.ts`; the latter is removed). `core-wasm` exports
+  the four functions as `reduce_for_browser`, `build_tree`, `active_languages`, `choose_language`.
+- **How the app works now:** the server filters with the core (`lib/server-core.ts`) and sends the
+  first finished tree along, so the page still arrives ready (SSR). In the browser the app loads the
+  core (WebAssembly) and builds the tree again with it when the language or the draft changes. The
+  edit button only appears once the core is loaded.
+- **Why:** principle "logic in Rust" (main, 40); the consent rule now lives in one single place.
+- **Small differences:** departments and positions are sorted without regard to umlauts ("Ärzte"
+  under "A"). If a text is missing in the wanted and the default language, the alphabetically first
+  language code applies. Duplicate position rows count once.
+- **JSON names:** the tree from the core uses `snake_case` fields (`count_below`, `first_name`,
+  `root_label` …) like all JSON in rooted; the app types in `app/src/lib/types.ts` follow
+  (`docs/contract-mapping.md`, section 10). The German PR used camelCase here.
+- **Size:** the core in the browser grows from about 280 to 420 KB (packed for the transfer from
+  about 96 to 141 KB). It is loaded only once.
+- **Tests:** 13 new Rust tests, one new WebAssembly test; the app tests now check the core.
+- **Together with the installable web app (#27):** after a new version the service worker can
+  deliver the old core for a short time. So the app tests the core with a test call. If it is out of
+  date, the app shows the tree from the server until the next page load and hides editing. The clean
+  solution is Issue #127.
+- **Brought over:** PR #124 (branch `claude/youthful-wright-ijq8m7`) was written with the old German
+  names; it is re-done here with the English names.
+
+## 16 Dec 2026 (main, 40) – Principle "logic in Rust, look in Next.js" and "ready-made before self-made" (from PR #124)
+- **What:** new principle in `CLAUDE.md`: all business logic belongs in the Rust core, Next.js only
+  does the look. Before building anything ourselves we check whether Appwrite or a well-known
+  library can already do it.
+- **Why:** wish of the client (Rust is stable, safe and future-proof; do not reinvent the wheel).
+- **Result:** list of the logic that is still in TypeScript as issues #119, #120, #121; proposals for
+  ready-made interface building blocks as #122 (React Aria Components) and #123 (React Flow).
+  `docs/entstehung.md` updated. The rule for new libraries is the current one in `CLAUDE.md`
+  (careful check, see "Bibliotheken"), not the older "only after approval" from the PR.
+
 ## 16 Dec 2026 (main, 39) – Auto-merge starts the live check
 - **Fixed:** when `auto-merge.yml` merges, it then starts the live check for `main`
   (`check-live.yml`). Why: a merge done with the workflow token does not start push workflows, so
