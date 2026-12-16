@@ -14,6 +14,13 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
   `waiting for decision`; `doku` merged into `documentation`).
 - **Why:** the repository should work internationally, and all agents should work only in English.
 
+## 16 Dec 2026 – Buckets: no upload for every signed-in user (#171)
+- **Security:** The buckets `photos` and `appearance` had the bucket permission `create("users")`: every signed-in
+  user could upload, make the file public and fill up the storage. The app has no upload yet (#42), so
+  `appwrite.config.json` now has no bucket permissions; only the server key can upload. New migration
+  `appwrite/migrations/004-bucket-permissions.ts` (with tests) fixes existing projects; `docs/operations.md`
+  explains it. The test project has no buckets at the moment and its Storage service is off for clients. Issue #171.
+
 ## 16 Dec 2026 (main, 48) – Test project: old German names removed (contract step of migration 003)
 - **Done in the Appwrite test project** (only made-up data): the 10 German tables (`einrichtungen` …
   `markierungen`) are deleted; the app has read the English tables since #125. The old Site variables
@@ -30,6 +37,10 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
   `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The
   packages (Next.js, React, TypeScript) still come from the npm registry, installed by `bun install` from `bun.lock`.
   The commit is from 14 Mar 2026, older than 14 days.
+
+## 16 Dec 2026 – Version rules (SemVer) and release fix
+- **Added:** `docs/workflow.md` explains when major, minor and patch change (Semantic Versioning 2.0.0, made concrete for rooted); label `breaking change`.
+- **Fixed:** `release.yml` may close the milestone after creating the release (`issues: write`); the last step failed with 403 on the first run. Release `v0.1.0` was created.
 
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
