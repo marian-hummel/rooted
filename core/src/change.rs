@@ -110,6 +110,21 @@ fn check_texts(
     }
 }
 
+/// Checks the title of a position (per language): at most [`limits::TITLE_CHARS`] characters,
+/// one line, no control characters, valid language codes. Used for "edit position" and for
+/// the titles of new positions, so both follow the same rule (#172).
+pub fn check_title(title: &BTreeMap<String, String>) -> Result<(), TreeError> {
+    check_texts("title", title, limits::TITLE_CHARS, 1)
+}
+
+/// A department must be a valid ID (same rule as for "assign department").
+fn check_department(department: &Option<String>) -> Result<(), TreeError> {
+    match department {
+        Some(d) if !is_valid_id(d) => Err(TreeError::InvalidId(d.clone())),
+        _ => Ok(()),
+    }
+}
+
 impl Change {
     /// Which action is this, for the permission check?
     pub fn action(&self) -> Action {
@@ -222,16 +237,15 @@ pub fn apply(
         }
     }
     match change {
-        Change::CreatePosition { position } => tree::insert(positions, position.clone())?,
+        Change::CreatePosition { position } => {
+            check_department(&position.department)?;
+            tree::insert(positions, position.clone())?
+        }
         Change::MovePosition { id, new_leader } => {
             tree::move_position(positions, id, new_leader.as_deref())?
         }
         Change::AssignDepartment { id, department } => {
-            if let Some(d) = department {
-                if !is_valid_id(d) {
-                    return Err(TreeError::InvalidId(d.clone()).into());
-                }
-            }
+            check_department(department)?;
             let position = positions
                 .iter_mut()
                 .find(|p| p.id == *id)
@@ -250,7 +264,7 @@ pub fn apply(
                 return Err(TreeError::UnknownPosition(id.clone()).into());
             }
             if let Some(t) = title {
-                check_texts("title", t, limits::TITLE_CHARS, 1)?;
+                check_title(t)?;
             }
             if let Some(t) = tasks {
                 check_texts("tasks", t, limits::TASKS_CHARS, limits::TASKS_LINES)?;
@@ -601,5 +615,47 @@ mod tests {
             apply(&mut tree, &good, manual(&Role::read())),
             Err(Rejection::Denied(_))
         ));
+    }
+
+    #[test]
+    fn create_position_rejects_invalid_department() {
+        // Same rule as for "assign department" (#172).
+        let role = Role::admin();
+        for bad in ["a b", "", "x/y", "kita\")"] {
+            let mut tree = sample();
+            let mut position = Position::new("neu", Some("gf"));
+            position.department = Some(bad.into());
+            let c = Change::CreatePosition { position };
+            assert_eq!(
+                apply(&mut tree, &c, manual(&role)),
+                Err(Rejection::Invalid(TreeError::InvalidId(bad.into()))),
+                "{bad:?}"
+            );
+            assert_eq!(tree, sample(), "tree stays unchanged");
+        }
+        let mut tree = sample();
+        let mut position = Position::new("neu", Some("gf"));
+        position.department = Some("kita".into());
+        let c = Change::CreatePosition { position };
+        assert_eq!(apply(&mut tree, &c, manual(&role)), Ok(()));
+    }
+
+    #[test]
+    fn title_rule_is_the_same_for_new_and_edited_positions() {
+        let title = |t: &str| BTreeMap::from([("de".to_string(), t.to_string())]);
+        assert_eq!(check_title(&title("Hausmeister")), Ok(()));
+        assert_eq!(
+            check_title(&title(&"x".repeat(limits::TITLE_CHARS))),
+            Ok(())
+        );
+        let invalid = Err(TreeError::InvalidContent("title".into()));
+        assert_eq!(
+            check_title(&title(&"x".repeat(limits::TITLE_CHARS + 1))),
+            invalid
+        );
+        assert_eq!(check_title(&title("two\nlines")), invalid);
+        assert_eq!(check_title(&title("bell\u{7}")), invalid);
+        let wrong_language = BTreeMap::from([("DE!".to_string(), "x".to_string())]);
+        assert_eq!(check_title(&wrong_language), invalid);
     }
 }
