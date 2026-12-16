@@ -1,11 +1,11 @@
-// rooted – Organigramm für christliche Einrichtungen
-// SPDX-License-Identifier: EUPL-1.2 (siehe LICENSE im Projektstamm)
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Prüft das Datenbankschema (appwrite.config.json, Format der Appwrite-CLI) und
-// die Testdaten auf Fehler, BEVOR etwas in Appwrite angelegt wird. Läuft ohne
-// Zusatzbibliothek:
+// Checks the database schema (appwrite.config.json, format of the Appwrite CLI) and
+// the test data for mistakes, BEFORE anything is created in Appwrite. Runs without
+// an extra library:
 //   bun test scripts/tests/
-// Dass Kern und Konfiguration dieselben Tabellen kennen, prüft `cargo test`.
+// That core and configuration know the same tables is checked by `cargo test`.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,158 +13,159 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const wurzel = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// Die Konfiguration wird hier bewusst nur grob typisiert („any“ für die einzelnen Felder):
-// Dieser Test prüft ja gerade, ob sie die richtige Form hat.
-type Spalte = Record<string, any> & { key: string; type: string };
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// The configuration is typed only roughly here ("any" for the single fields):
+// this test checks exactly whether it has the right shape.
+type Column = Record<string, any> & { key: string; type: string };
 type Index = Record<string, any> & { key: string; type: string; columns: string[]; orders: string[] };
-interface Tabelle {
+interface Table {
   $id: string;
   databaseId: string;
-  columns: Spalte[];
+  columns: Column[];
   indexes: Index[];
 }
-interface Konfiguration {
+interface Configuration {
   projectId: string;
   tablesDB: { $id: string }[];
-  tables: Tabelle[];
+  tables: Table[];
 }
 
-const lade = (...teile: string[]): any => JSON.parse(readFileSync(resolve(wurzel, ...teile), "utf8"));
-const konfiguration: Konfiguration = lade("appwrite.config.json");
+const load = (...parts: string[]): any => JSON.parse(readFileSync(resolve(root, ...parts), "utf8"));
+const configuration: Configuration = load("appwrite.config.json");
 
-const ID_FORM = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
-const TYPEN = new Set(["varchar", "string", "integer", "boolean", "datetime"]);
-const FORMATE = new Set(["email", "enum"]);
-// Die Zeilen-ID einer Einrichtung IST ihre Kennung. Alle anderen Tabellen tragen
-// die Spalte einrichtung_id.
-const OHNE_EINRICHTUNG_ID = new Set(["einrichtungen"]);
+const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
+const TYPES = new Set(["varchar", "string", "integer", "boolean", "datetime"]);
+const FORMATS = new Set(["email", "enum"]);
+// The row ID of an organization IS its ID. All other tables have
+// the column organization_id.
+const WITHOUT_ORGANIZATION_ID = new Set(["organizations"]);
 
-const spaltenVon = (tabellenId: string): Map<string, Spalte> =>
-  new Map((konfiguration.tables.find((t) => t.$id === tabellenId)?.columns ?? []).map((s) => [s.key, s]));
+const columnsOf = (tableId: string): Map<string, Column> =>
+  new Map((configuration.tables.find((t) => t.$id === tableId)?.columns ?? []).map((c) => [c.key, c]));
 
-test("Konfiguration: eine Datenbank, Testprojekt als Standard", () => {
-  assert.equal(konfiguration.tablesDB.length, 1);
-  assert.match(konfiguration.projectId, /-test$/);
-  for (const t of konfiguration.tables) assert.equal(t.databaseId, konfiguration.tablesDB[0].$id);
+test("configuration: one database, test project as default", () => {
+  assert.equal(configuration.tablesDB.length, 1);
+  assert.match(configuration.projectId, /-test$/);
+  for (const t of configuration.tables) assert.equal(t.databaseId, configuration.tablesDB[0]?.$id);
 });
 
-test("Tabellen und Spalten sind in sich stimmig (Appwrite-Regeln)", () => {
-  const tabellenIds = new Set<string>();
-  for (const t of konfiguration.tables) {
-    assert.match(t.$id, ID_FORM, `Tabellen-ID ${t.$id}`);
-    assert.ok(!tabellenIds.has(t.$id), `Tabelle ${t.$id} doppelt`);
-    tabellenIds.add(t.$id);
+test("tables and columns are consistent (Appwrite rules)", () => {
+  const tableIds = new Set<string>();
+  for (const t of configuration.tables) {
+    assert.match(t.$id, ID_PATTERN, `table ID ${t.$id}`);
+    assert.ok(!tableIds.has(t.$id), `table ${t.$id} twice`);
+    tableIds.add(t.$id);
 
-    const spalten = new Map<string, Spalte>();
-    for (const s of t.columns) {
-      const wo = `${t.$id}.${s.key}`;
-      assert.ok(TYPEN.has(s.type), `${wo}: Typ ${s.type}`);
-      assert.match(s.key, /^[a-z][a-z0-9_]{0,63}$/, `${wo}: Name`);
-      assert.ok(!spalten.has(s.key), `${wo} doppelt`);
-      assert.equal(typeof s.array, "boolean", `${wo}: array fehlt`);
-      spalten.set(s.key, s);
-      // Appwrite erlaubt keinen Standardwert bei Pflicht- und Listenfeldern.
-      assert.ok(!((s.required || s.array) && "default" in s), `${wo}: Standardwert nicht erlaubt`);
-      // Klartext: „varchar“ (neu) oder „string“ ohne Format (so legt das Testprojekt sie an).
-      if (s.type === "varchar" || (s.type === "string" && !("format" in s))) {
-        assert.ok(Number.isInteger(s.size) && s.size >= 1 && s.size <= 16383, `${wo}: Größe`);
-        if (typeof s.default === "string") assert.ok(s.default.length <= s.size, `${wo}: Standardwert zu lang`);
-        if (s.type === "varchar") assert.ok(!("format" in s), `${wo}: format nur bei type "string"`);
+    const columns = new Map<string, Column>();
+    for (const c of t.columns) {
+      const where = `${t.$id}.${c.key}`;
+      assert.ok(TYPES.has(c.type), `${where}: type ${c.type}`);
+      assert.match(c.key, /^[a-z][a-z0-9_]{0,63}$/, `${where}: name`);
+      assert.ok(!columns.has(c.key), `${where} twice`);
+      assert.equal(typeof c.array, "boolean", `${where}: array is missing`);
+      columns.set(c.key, c);
+      // Appwrite allows no default value for required and list columns.
+      assert.ok(!((c.required || c.array) && "default" in c), `${where}: default value not allowed`);
+      // Plain text: "varchar" (new) or "string" without format (that is how the test project creates them).
+      if (c.type === "varchar" || (c.type === "string" && !("format" in c))) {
+        assert.ok(Number.isInteger(c.size) && c.size >= 1 && c.size <= 16383, `${where}: size`);
+        if (typeof c.default === "string") assert.ok(c.default.length <= c.size, `${where}: default value too long`);
+        if (c.type === "varchar") assert.ok(!("format" in c), `${where}: format only with type "string"`);
       }
-      if ("format" in s) assert.ok(FORMATE.has(s.format), `${wo}: unbekanntes Format ${s.format}`);
-      if (s.format === "enum") {
-        assert.ok(Array.isArray(s.elements) && s.elements.length >= 2, `${wo}: Werte`);
-        if ("default" in s) assert.ok(s.elements.includes(s.default), `${wo}: Standardwert nicht in Liste`);
+      if ("format" in c) assert.ok(FORMATS.has(c.format), `${where}: unknown format ${c.format}`);
+      if (c.format === "enum") {
+        assert.ok(Array.isArray(c.elements) && c.elements.length >= 2, `${where}: values`);
+        if ("default" in c) assert.ok(c.elements.includes(c.default), `${where}: default value not in the list`);
       }
-      if (s.type === "integer" && "default" in s) {
-        if ("min" in s) assert.ok(s.default >= s.min, `${wo}: Standardwert < min`);
-        if ("max" in s) assert.ok(s.default <= s.max, `${wo}: Standardwert > max`);
+      if (c.type === "integer" && "default" in c) {
+        if ("min" in c) assert.ok(c.default >= c.min, `${where}: default value < min`);
+        if ("max" in c) assert.ok(c.default <= c.max, `${where}: default value > max`);
       }
-      // Mehrsprachige Felder: JSON-Text, Standardwert muss gültiges JSON sein.
-      if (s.key.endsWith("_i18n") && typeof s.default === "string") {
-        assert.doesNotThrow(() => JSON.parse(s.default), `${wo}: Standardwert ist kein JSON`);
+      // Multi-language columns: JSON text, the default value must be valid JSON.
+      if (c.key.endsWith("_i18n") && typeof c.default === "string") {
+        assert.doesNotThrow(() => JSON.parse(c.default), `${where}: default value is not JSON`);
       }
-      // Farben: „#rrggbb“ oder „#rrggbbaa“.
-      if (s.key === "farbe" || s.key.startsWith("farbe_")) assert.ok(s.size >= 7 && s.size <= 9, `${wo}: Farbgröße`);
+      // Colors: "#rrggbb" or "#rrggbbaa".
+      if (c.key === "color" || c.key.startsWith("color_")) assert.ok(c.size >= 7 && c.size <= 9, `${where}: color size`);
     }
 
-    const indexNamen = new Set<string>();
+    const indexNames = new Set<string>();
     for (const ix of t.indexes) {
-      assert.ok(!indexNamen.has(ix.key), `${t.$id}: Index ${ix.key} doppelt`);
-      indexNamen.add(ix.key);
+      assert.ok(!indexNames.has(ix.key), `${t.$id}: index ${ix.key} twice`);
+      indexNames.add(ix.key);
       assert.ok(["key", "unique", "fulltext"].includes(ix.type));
       assert.ok(ix.columns.length >= 1);
       assert.equal(ix.orders.length, ix.columns.length, `${t.$id}.${ix.key}: orders`);
-      for (const sp of ix.columns) assert.ok(spalten.has(sp), `${t.$id}: Index ${ix.key} nennt unbekannte Spalte ${sp}`);
+      for (const col of ix.columns) assert.ok(columns.has(col), `${t.$id}: index ${ix.key} names unknown column ${col}`);
     }
   }
 });
 
-test("Mandantentrennung: jede Zeile gehört zu genau einer Einrichtung", () => {
-  for (const t of konfiguration.tables) {
-    if (OHNE_EINRICHTUNG_ID.has(t.$id)) continue;
-    const sp = t.columns.find((s) => s.key === "einrichtung_id");
-    assert.ok(sp, `${t.$id}: Spalte einrichtung_id fehlt`);
-    assert.equal(sp.required, true, `${t.$id}.einrichtung_id muss Pflicht sein`);
-    assert.ok(t.indexes.some((ix) => ix.columns[0] === "einrichtung_id"), `${t.$id}: Index auf einrichtung_id fehlt`);
+test("tenant separation: every row belongs to exactly one organization", () => {
+  for (const t of configuration.tables) {
+    if (WITHOUT_ORGANIZATION_ID.has(t.$id)) continue;
+    const col = t.columns.find((c) => c.key === "organization_id");
+    assert.ok(col, `${t.$id}: column organization_id is missing`);
+    assert.equal(col.required, true, `${t.$id}.organization_id must be required`);
+    assert.ok(t.indexes.some((ix) => ix.columns[0] === "organization_id"), `${t.$id}: index on organization_id is missing`);
   }
 });
 
-test("Externe Kennungen (SCIM/Import) sind je Einrichtung eindeutig", () => {
-  for (const t of konfiguration.tables) {
-    if (!t.columns.some((s) => s.key === "externe_id")) continue;
+test("external IDs (SCIM/import) are unique per organization", () => {
+  for (const t of configuration.tables) {
+    if (!t.columns.some((c) => c.key === "external_id")) continue;
     assert.ok(
-      t.indexes.some((ix) => ix.type === "unique" && ix.columns.join() === "einrichtung_id,externe_id"),
-      `${t.$id}: eindeutiger Index (einrichtung_id, externe_id) fehlt`,
+      t.indexes.some((ix) => ix.type === "unique" && ix.columns.join() === "organization_id,external_id"),
+      `${t.$id}: unique index (organization_id, external_id) is missing`,
     );
   }
 });
 
-test("Freigabe-Codes werden nur als Hash gespeichert", () => {
-  const spalten = spaltenVon("freigaben");
-  assert.ok(spalten.has("code_hash"));
-  assert.ok(![...spalten.keys()].some((k) => k === "code" || k === "link"), "Klartext-Code im Schema");
+test("share codes are only stored as a hash", () => {
+  const columns = columnsOf("shares");
+  assert.ok(columns.has("code_hash"));
+  assert.ok(![...columns.keys()].some((k) => k === "code" || k === "link"), "plain-text code in the schema");
 });
 
-test("Testdaten: nur Erfundenes, keine E-Mail-Adressen, passende Kennungen", () => {
-  const t = lade("scripts", "testdaten", "musterschule.json");
-  assert.match(t.hinweis, /erfunden/);
+test("test data: only made-up content, no e-mail addresses, matching IDs", () => {
+  const t = load("scripts", "test-data", "musterschule.json");
+  assert.match(t.note, /made up/);
   const text = JSON.stringify(t);
-  assert.ok(!/@/.test(text), "Testdaten enthalten ein @ (E-Mail-Adresse?)");
-  assert.ok(!/\+?\d[\d ()/-]{7,}\d/.test(text), "Testdaten enthalten etwas wie eine Telefonnummer");
-  for (const liste of [t.abteilungen, t.stellen, t.personen]) {
-    for (const x of liste) assert.match(x.id, ID_FORM, `Kennung ${x.id}`);
+  assert.ok(!/@/.test(text), "test data contains an @ (e-mail address?)");
+  assert.ok(!/\+?\d[\d ()/-]{7,}\d/.test(text), "test data contains something like a phone number");
+  for (const list of [t.departments, t.positions, t.people]) {
+    for (const x of list) assert.match(x.id, ID_PATTERN, `ID ${x.id}`);
   }
-  // Mehrsprachige Texte: jede aktive Sprache muss vorhanden sein.
-  for (const s of t.stellen) {
-    for (const sprache of t.einrichtung.sprachen) assert.ok(s.titel[sprache], `${s.id}: Titel in ${sprache} fehlt`);
+  // Multi-language texts: every active language must be there.
+  for (const p of t.positions) {
+    for (const language of t.organization.languages) assert.ok(p.title[language], `${p.id}: title in ${language} is missing`);
   }
-  for (const a of t.abteilungen) {
-    for (const sprache of t.einrichtung.sprachen) assert.ok(a.name[sprache], `${a.id}: Name in ${sprache} fehlt`);
-    assert.match(a.farbe, /^#[0-9a-f]{6}$/i);
+  for (const d of t.departments) {
+    for (const language of t.organization.languages) assert.ok(d.name[language], `${d.id}: name in ${language} is missing`);
+    assert.match(d.color, /^#[0-9a-f]{6}$/i);
   }
-  // Feldlängen müssen in das Schema passen.
-  const p = spaltenVon("personen");
-  for (const person of t.personen) {
-    assert.ok(person.vorname.length <= p.get("vorname")?.size && person.nachname.length <= p.get("nachname")?.size);
+  // Field lengths must fit the schema.
+  const p = columnsOf("people");
+  for (const person of t.people) {
+    assert.ok(person.first_name.length <= p.get("first_name")?.size && person.last_name.length <= p.get("last_name")?.size);
   }
 });
 
-test("FES-Beispieldaten: erfunden, keine E-Mail-Adressen, passen ins Schema", () => {
-  const t = lade("scripts", "testdaten", "fes.json");
+test("FES sample data: made up, no e-mail addresses, fits the schema", () => {
+  const t = load("scripts", "test-data", "fes.json");
   const text = JSON.stringify(t);
-  assert.ok(!/@/.test(text), "Beispieldaten enthalten ein @ (E-Mail-Adresse?)");
-  for (const [tabelle, zeilen] of Object.entries(t)) {
-    if (!Array.isArray(zeilen)) continue;
-    const spalten = spaltenVon(tabelle === "einrichtung" ? "einrichtungen" : tabelle);
-    for (const z of zeilen) {
-      assert.match(z.$id, ID_FORM, `${tabelle}: Kennung ${z.$id}`);
-      for (const [k, v] of Object.entries(z)) {
+  assert.ok(!/@/.test(text), "sample data contains an @ (e-mail address?)");
+  for (const [table, rows] of Object.entries(t)) {
+    if (!Array.isArray(rows)) continue;
+    const columns = columnsOf(table === "organization" ? "organizations" : table);
+    assert.ok(columns.size > 0, `${table}: no such table in the schema`);
+    for (const r of rows) {
+      assert.match(r.$id, ID_PATTERN, `${table}: ID ${r.$id}`);
+      for (const [k, v] of Object.entries(r)) {
         if (k === "$id") continue;
-        assert.ok(spalten.has(k), `${tabelle}.${k} gibt es im Schema nicht`);
-        const sp = spalten.get(k);
-        if (typeof v === "string" && sp?.size) assert.ok(v.length <= sp.size, `${tabelle}.${k} zu lang`);
+        assert.ok(columns.has(k), `${table}.${k} does not exist in the schema`);
+        const col = columns.get(k);
+        if (typeof v === "string" && col?.size) assert.ok(v.length <= col.size, `${table}.${k} too long`);
       }
     }
   }

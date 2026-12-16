@@ -9,7 +9,11 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 | Stage | Label | Meaning | Who moves it |
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
+<<<<<<< HEAD
 | Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (steckbrief)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+=======
+| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/steckbrief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+>>>>>>> origin/main
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
 | In review | `status: in review` | Built; pull request open; quality gate running | automatic when the pull request is ready |
@@ -31,7 +35,11 @@ The evaluating agent then decides and writes the reason into the issue:
 
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
+<<<<<<< HEAD
 tests and `bun scripts/pruefen.ts` are green, rights are checked on the server, the security
+=======
+tests and `bun scripts/check.ts` are green, rights are checked on the server, the security
+>>>>>>> origin/main
 review ran for security-relevant changes, documentation was updated in the same step, and the
 change was checked live on `dev`. Problems found during review become **new issues**, not
 silent extras. `auto-merge.yml` merges only when the required checks are green.
@@ -47,7 +55,11 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
 - **Today no human is in the loop.** Planned places for a human, once wanted:
+<<<<<<< HEAD
   decisions (`wartet auf Entscheidung`), new libraries, scope beyond the steckbrief, changes to
+=======
+  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the project brief, changes to
+>>>>>>> origin/main
   `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
 
@@ -64,3 +76,25 @@ Without the secret the automation still works; only the board is then moved by h
 `.github/workflows/kanban.yml` (issues and pull requests), `.github/workflows/release.yml`
 (releases), `.github/scripts/kanban.sh` (logic; only `gh` and `jq`, no third-party actions),
 `scripts/tests/kanban.test.ts` (guards them).
+
+## Version numbers: when does which part change?
+rooted follows [Semantic Versioning 2.0.0](https://semver.org) (`MAJOR.MINOR.PATCH`, tag `vMAJOR.MINOR.PATCH`).
+The "public contract" that others rely on is: the Appwrite data schema and the migrations, the
+requests and answers of the Functions and the core's error codes, the environment variables and
+setup steps in `docs/betrieb.md`, the permission model (roles and what they may do), and what the
+app visibly offers to users.
+
+| Part | Change it when | Examples in rooted | Milestone |
+|---|---|---|---|
+| **MAJOR** (`2.0.0`) | A change is **not backward compatible**: operators or users must do something, or something they used is gone | schema change that old data cannot survive without a "contract" migration; renamed or removed environment variable; removed or changed Function endpoint or error code; changed role/permission meaning; removed feature | new milestone `2.0` |
+| **MINOR** (`1.3.0`) | New functionality that is **backward compatible**; or something is deprecated (still works) | new screen, new role right that is off by default, additive migration ("expand": new table or column), new optional setting | milestone `1.3` |
+| **PATCH** (`1.3.2`) | Backward-compatible **fixes** only: bugs, security fixes, performance, docs, dependency updates without visible change | wrong contrast check, fixed permission bug, texts, library patch update | milestone `1.3.2` (only for a fix to an already released version) |
+
+Rules of thumb:
+1. **Decide by the worst change in the milestone.** One breaking change makes it a major; otherwise one new feature makes it a minor; otherwise it is a patch.
+2. **Below 1.0** (`0.y.z`) the product is still taking shape: anything may change. By convention a breaking change then raises the **minor** (`0.2` → `0.3`), fixes raise the patch. `1.0.0` is the first stable release: from then on the table above is binding.
+3. **Never change a published release.** A mistake is fixed by the next patch; a tag is never moved or reused. A broken release is marked as such in its notes.
+4. **Pre-releases** use a suffix (`1.0.0-rc.1`); they sort before the final release and are created by hand, not by the milestone automation.
+5. **Breaking changes are announced**: the issue gets the label `breaking change`, the pull request description starts with a "Migration" paragraph (what operators do), and the release notes list it first. Deprecate first (minor), remove later (major) wherever possible.
+6. **Commit and pull request titles** can follow Conventional Commits to make this visible: `feat:` → minor, `fix:` → patch, `feat!:` or a `BREAKING CHANGE:` line → major. Not mandatory, but the milestone version must match the worst entry.
+7. Only the **milestone name** decides the version: a milestone named like a version (`0.2`, `1.0`, `1.0.1`) becomes a release when its last issue is closed. Other milestones (`Quality (ongoing)`) never do.

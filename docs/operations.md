@@ -1,0 +1,113 @@
+# Operations: setting up rooted on Appwrite
+
+License: EUPL 1.2 · For everyone who runs rooted for an organization. Why Appwrite and PostgreSQL:
+[`decisions/0001`](decisions/0001-appwrite-as-backend.md),
+[`decisions/0007`](decisions/0007-postgresql.md).
+
+## 1. Appwrite and the database
+- **Self-hosted (recommended):** install Appwrite as described in
+  https://appwrite.io/docs/advanced/self-hosting. In the `.env` file of Appwrite set
+  `_APP_DB_ADAPTER=postgresql` (the default in newer versions; **not** `mariadb` or `mongodb` – the
+  engine can hardly be changed later). Database credentials (`_APP_DB_PASS` …) stay on the server
+  only.
+- **Appwrite Cloud (Frankfurt):** works without code changes; Appwrite chooses the engine itself.
+  The raw "Managed PostgreSQL" needs a paid plan there and is not used.
+- One project per environment. The test project contains only made-up data.
+- State of the test project (15 Dec 2026): Appwrite Cloud, free plan, TablesDB. Creating a Managed
+  PostgreSQL fails with `billing_plan_not_allowed` (a question of the plan, not of the number of
+  databases).
+
+## 2. Tables and test data
+1. Create the tables and buckets as described in `appwrite.config.json` (`appwrite push tables`,
+   `appwrite push buckets`; the Appwrite CLI is still waiting for approval – until then use the
+   console or the Appwrite MCP). The free plan allows only **one** database per project; its ID is
+   `rooted`. An extra empty database created in the console blocks the ID `rooted`.
+2. Upload made-up test data – without `--write` it is only a dry run:
+   ```bash
+   ROOTED_ENVIRONMENT=test bun scripts/upload-test-data.ts
+   ```
+   To really write, set `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID` and `APPWRITE_API_KEY` (the key
+   **of the test project**, with `rows.read` + `rows.write`) and add `--write --project=<ID>`. The
+   script stops if `ROOTED_ENVIRONMENT` is not `test`, if the project ID does not match, if the
+   address does not use https, if the data contains email addresses, or if the target project
+   contains other organizations than the made-up ones. Rows that exist already are replaced
+   (upsert). The team of an organization has the same ID as the organization; the row permissions
+   come from the Rust core (`scripts/row-permissions.json`).
+3. A test project from before 15 Dec 2026 still has German table names. Migration 003 copies
+   everything into the English tables (same safeguards; the key also needs `tables.*`,
+   `columns.*`, `indexes.*`, `teams.*`, `users.*`, `buckets.*`, `files.*`). Run "expand", deploy
+   the new app and Function, check them, then run "contract" – it deletes the old tables only after
+   checking that every row was copied:
+   ```bash
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/003-english-names.ts --step=expand
+   ```
+   ```bash
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/003-english-names.ts --step=contract
+   ```
+   An even older test project (before 14 Dec 2026) first needs migration 002 from the Git history
+   (it was removed after it had been used).
+
+## 3. The app as an Appwrite Site
+Framework Next.js, adapter SSR, root directory `app`, runtime **Bun 1.4**, install command
+`bun install --frozen-lockfile`, build command `bun --bun run build`, scopes `databases.read`,
+`tables.read`, `rows.read`, variables as in `.env.example` (`ROOTED_ENVIRONMENT=test`,
+`ROOTED_ORGANIZATION_ID`, `ROOTED_DATABASE_ID`). Turn off the Site statistics.
+
+- Appwrite builds only the branches **`main`** (main address `rooted.appwrite.network`) and **`dev`**
+  (test address `rooted-dev.appwrite.network`), and only when something changes in `app/`. Every
+  version takes about 160 MB (the free plan has 2 GB); work branches are tested through `dev`.
+- Appwrite does not wait for GitHub checks. So set up **branch protection** for `main` in GitHub
+  (*Settings → Branches*): pull request required, the status check **Approval** must be green.
+- `next.config.ts` must not import anything from `src/` (the Site starts only with `.next` and this
+  file; otherwise error 502).
+- **Fewer deployments with path filters** (Appwrite → Settings → Git → Build triggers): Site `app/**`,
+  Function `changes` `functions/changes/**` and `core/**`, Function `cleanup` `functions/cleanup/**`.
+  A single push can skip Appwrite with `[skip appwrite]` in the commit message.
+
+**Live check** after every publication (the workflow "Live check", `.github/workflows/check-live.yml`,
+does this by itself for `dev` and `main` and creates an issue if something fails):
+```bash
+ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts
+```
+It only fetches public pages (start page, sign-in, `/status`, environment "test") and waits up to
+4 minutes for the deployment. If the test address shows "This page is empty", there is no finished
+deployment for `dev`: push the state to `dev` again (`git push origin HEAD:dev`).
+
+## 4. Functions (Rust 1.83)
+Appwrite only offers Rust 1.83 and builds a Function only from its own folder. Both Functions are
+built through the Git connection to `main` (root folder empty, entry point `src/lib.rs`). By hand it
+works too: `bun scripts/package-function.ts <name>` and upload `dist/functions/<name>/`.
+
+| Function | Execute access | Scopes | Trigger |
+|---|---|---|---|
+| `changes` – the one way to write; also `/create-organization` (only label `operator`) | Users | `rows.read`, `rows.write`, `teams.read`, `teams.write`, `users.read` | – |
+| `cleanup` – keeps only the 5 newest deployments per Site/Function; active ones, running builds and the newest of `main`/`dev` stay | nobody | `sites.read`, `sites.write`, `functions.read`, `functions.write` | event `sites.*.deployments.*.create` and interval 60 minutes (free plan: no cron) |
+
+Variable for `changes`: `ROOTED_DATABASE_ID` (default `rooted`). Number and branches for `cleanup`:
+`KEEP` and `PROTECTED_BRANCHES` in `functions/cleanup/src/logic.rs`. Background: when the storage is
+full, Appwrite blocks API access for the whole project.
+
+**Build command `changes`:**
+`sed -e 's#\.\./\.\./core#core#' -e 's#^name = "rooted-changes"#name = "handler"#' functions/changes/Cargo.toml > Cargo.toml.new && mv Cargo.toml.new Cargo.toml && rm -rf src && cp -r functions/changes/src src && rm -rf app core-wasm docs scripts dist target appwrite functions core/tests Cargo.lock`
+
+**Build command `cleanup`:**
+`sed -e 's#^name = "rooted-cleanup"#name = "handler"#' functions/cleanup/Cargo.toml > Cargo.toml.new && mv Cargo.toml.new Cargo.toml && rm -rf src && cp -r functions/cleanup/src src && rm -rf app core-wasm core docs scripts dist target appwrite functions Cargo.lock`
+
+Without `Cargo.lock`, the build picks fresh versions of the indirect dependencies (the direct ones
+are pinned exactly).
+
+## 5. Harden sign-in (Appwrite console → Auth)
+- Block common passwords; passwords must not contain the name or email; the last 5 cannot be used
+  again.
+- Session length 7 days, at most 5 sessions per user; changing the password ends all sessions.
+- Only "email and password" (plus invitations) on; anonymous, phone, magic URL and email code off.
+- "Membership privacy" on (members do not see the email addresses of others).
+- Who may create organizations: label `operator` on the user account (console → Auth → Users).
+- Still open: two-factor sign-in for admins (#64).
+
+## 6. GitHub
+- AI review (`.github/workflows/review.yml`): create the secret `ANTHROPIC_API_KEY`; without the
+  secret it is skipped. It sends the code of a pull request to the Anthropic API (USA). If you do
+  not want this, delete the file – the approval check works without it.
+- `.claude/settings.json` allows Claude Code all Appwrite MCP calls without asking (there is only a
+  test project). **If you connect a live database, remove this permission.**

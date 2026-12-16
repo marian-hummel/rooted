@@ -1,0 +1,62 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Live check after every release on `main` and `dev`.
+# Tests and security checks run before (workflow "Check"). This workflow waits until
+# Appwrite has built and released this state, then loads the Site through its public
+# address and opens an issue by itself if something fails.
+# Two addresses: `main` → main address (only main), `dev` → dev address (latest dev state).
+# Can be changed with the repository variables ROOTED_SITE_URL and ROOTED_DEV_URL (Settings → Variables).
+name: Check live
+run-name: Check live (${{ github.ref_name }})
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+  issues: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ROOTED_SITE_URL: ${{ github.ref_name == 'dev' && (vars.ROOTED_DEV_URL || 'https://rooted-dev.appwrite.network') || (vars.ROOTED_SITE_URL || 'https://rooted.appwrite.network') }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun (official npm package, fixed version)
+        run: npm install --global bun@1.4.4
+      - name: Wait until Appwrite has released this state
+        # Appwrite reports every build as a check run of the app "appwrite" on the commit.
+        # Only when all of them are finished and successful is the page checked – otherwise the
+        # old version might still be tested. "neutral"/"skipped" do not count as errors: that is
+        # how Appwrite reports Functions that only build from `main` on pushes to `dev` (issue #91).
+        run: |
+          for i in $(seq 1 60); do
+            running=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug=="appwrite")] | map(select(.status!="completed")) | length')
+            found=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug=="appwrite")] | length')
+            failed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug=="appwrite" and .status=="completed" and (.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out"))] | length')
+            echo "Try $i: Appwrite checks found=$found running=$running failed=$failed"
+            if [ "$failed" != "0" ]; then echo "Appwrite build failed" >&2; exit 1; fi
+            if [ "$found" != "0" ] && [ "$running" = "0" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "Appwrite did not finish in time" >&2; exit 1
+      - name: Check the live site
+        run: bun scripts/check-live.ts
+      - name: On failure, open an issue
+        if: failure()
+        run: |
+          gh issue create --title "Live check after release failed ($GITHUB_REF_NAME, $GITHUB_SHA)" \
+            --body "The live check for commit $GITHUB_SHA failed. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          ---
+          _Opened automatically by the workflow \"Check live\"._"
