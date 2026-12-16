@@ -26,8 +26,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
-        run: npm install --global bun@1.4.4
+      - name: Bun installieren (ohne Node.js/npm, Version fest)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Warten, bis Appwrite diesen Stand veröffentlicht hat
         # Appwrite meldet jeden Bau als Check-Run der App „appwrite“ an den Commit.
         # Erst wenn alle fertig und erfolgreich sind, wird die Seite geprüft – sonst würde

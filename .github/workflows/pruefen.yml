@@ -1,7 +1,7 @@
 # rooted – automatische Prüfung bei jedem Push und Pull Request. Lizenz: EUPL-1.2
 # Ruft scripts/pruefen.ts auf – denselben Befehl, den man lokal startet (CONTRIBUTING.md, „Entwickeln und Testen“).
-# Nutzt die vorinstallierten Werkzeuge der GitHub-Runner (Rust, Node), actions/checkout und Bun
-# (aus dem offiziellen npm-Paket). Die Hilfsskripte sind TypeScript und laufen direkt mit Bun.
+# Nutzt die vorinstallierten Werkzeuge der GitHub-Runner (Rust), actions/checkout und Bun
+# (über die Aktion oven-sh/setup-bun, ohne Node.js). Die Hilfsskripte sind TypeScript und laufen direkt mit Bun.
 name: Prüfen
 
 on:
@@ -21,8 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
-        run: npm install --global bun@1.4.4
+      - name: Bun installieren (ohne Node.js/npm, Version fest)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Werkzeuge wie Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
         # Gleiche Werkzeugversionen wie lokal, damit erzeugte Dateien Byte für Byte gleich sind.
         run: |
@@ -37,8 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
-        run: npm install --global bun@1.4.4
+      - name: Bun installieren (ohne Node.js/npm, Version fest)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Alle Prüfungen der App (dasselbe Skript wie lokal, Issue #56)
         run: bun scripts/pruefen.ts --teil=anwendung
 
@@ -52,8 +56,10 @@ jobs:
         working-directory: anwendung
     steps:
       - uses: actions/checkout@v4
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
-        run: npm install --global bun@1.4.4
+      - name: Bun installieren (ohne Node.js/npm, Version fest)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - name: Bekannte Sicherheitslücken in App-Paketen suchen
         run: bun audit --audit-level=high
 

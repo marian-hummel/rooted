@@ -54,3 +54,12 @@ test("Auto-Merge: nur eigene claude/*-Zweige, kein Auschecken von Fremdcode", ()
   assert.ok(!/pull_request_target/.test(text));
   assert.match(text, /workflow_run\.conclusion == 'success'/);
 });
+
+test("Bun wird ohne Node.js/npm installiert, Version fest (Issue #112)", () => {
+  for (const datei of ["pruefen.yml", "live-pruefen.yml", "widgets.yml"]) {
+    const text = lies(`.github/workflows/${datei}`);
+    assert.ok(!/\bnpm\s+(install|i|ci)\b/.test(text), `${datei}: Bun darf nicht über npm installiert werden`);
+    assert.match(text, /uses:\s*oven-sh\/setup-bun@v2/, `${datei}: Bun kommt über oven-sh/setup-bun`);
+    assert.match(text, /bun-version:\s*1\.4\.4/, `${datei}: Bun-Version muss fest sein`);
+  }
+});

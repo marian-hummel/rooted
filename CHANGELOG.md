@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 16.12.2026 (41) – CI ohne Node.js/npm (Issue #112)
+- **Geändert:** In `pruefen.yml`, `live-pruefen.yml` und `widgets.yml` wird Bun nicht mehr über
+  `npm install --global bun` geholt, sondern mit der Aktion `oven-sh/setup-bun` (Version 1.4.4 fest).
+  Warum: Vorgabe der Auftraggeberin „kein Node.js, alles auf Bun“; das galt lokal und in Appwrite schon.
+- **Neu:** Test in `scripts/tests/workflows.test.ts` meldet jedes `npm install` in den Workflows.
+- **Hinweis:** Die Aktion ist über das Hauptversions-Tag `v2` eingebunden. Wie die anderen Fremdaktionen
+  sollte sie später auf einen Commit festgelegt werden (Dependabot, Issue #57).
+
 ## 16.12.2026 (40) – Roadmap auf GitHub, Kanban, Releases aus Meilensteinen
 - **Was:** `docs/roadmap.md` entfällt; Roadmap = GitHub-Issues, Meilensteine und Tafel. Neu: Kanban-Stufen als Labels
   (`status: backlog/triage/ready/in progress/in review/blocked/done`, `priority: urgent`, `needs info`), Workflow

@@ -174,7 +174,7 @@ alt. Für die Functions sind ältere Versionen gewählt, die noch mit Rust 1.83 
 </details>
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (Projekt aufgeräumt, #126; Installierbare Web-App, #27).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (CI ohne Node.js, #112; Projekt aufgeräumt, #126; Installierbare Web-App, #27).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
