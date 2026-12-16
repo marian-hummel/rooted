@@ -700,3 +700,14 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Was wird zwischengespeichert? | Nur `/_next/static`, `/kern/`, Offline-Seite | HTML enthält Daten der Einrichtung; Datenschutz vor Komfort |
 | Entscheidungslogik | Reine Funktion `waehleStrategie` (testbar) | Der Worker selbst lässt sich ohne Browser nicht prüfen |
 | Abmelden | Zwischenspeicher wird mit den lokalen Daten gelöscht | Gemeinsam genutzte Geräte |
+
+
+## 16.12.2026 – Sicherheitsdurchgang Auto-Merge (Prompt: „PR bitte anlegen … und Sicherheitsdurchgang“)
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Fund 1 | Auto-Merge verlangt die Prüfung `freigabe` ausdrücklich (vorhanden und `success`) | Vorher zählte „keine Prüfung rot oder offen“: Ein PR ohne `pruefen.yml` hätte als grün gegolten und wäre live gegangen |
+| Fund 2 | PRs mit Änderungen an `.github/`, `CLAUDE.md`, `scripts/pruefen.ts`, `scripts/tests/` werden nicht automatisch zusammengeführt | Die Prüfung läuft in der Fassung des PRs und kann sich so selbst abschwächen; hier entscheidet ein Mensch |
+| Bewusst offen | Das KI-Review blockiert weiterhin nichts; fehlt das Secret, gilt es als „grün“ | Kein Zugriff auf Repo-Einstellungen; verbindlich sind nur feste Prüfungen. Zweigschutz in GitHub bleibt als zusätzliche Sperre empfohlen |
+| Grenze | Nicht geprüft: Einstellungen in GitHub (Zweigschutz, Secrets, wer Schreibrechte hat), Verhalten der Workflows auf GitHub | Kein Zugriff aus dieser Sitzung; der echte Test ist der erste PR |
+

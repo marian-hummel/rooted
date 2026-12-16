@@ -54,8 +54,23 @@ jobs:
             --jq '[.check_runs[] | select(.name != "zusammenfuehren" and .status != "completed")] | length')
           schlecht=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
             --jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length')
+          # Die Sammelprüfung „freigabe“ MUSS vorhanden und bestanden sein. Sonst könnte ein PR, der
+          # pruefen.yml löscht oder umgeht, mangels Prüfungen „alles grün“ melden (Sicherheitsdurchgang 16.12.2026).
+          freigabe=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "freigabe" and .conclusion == "success")] | length')
+          if [ "$freigabe" = "0" ] && [ "$offen" = "0" ]; then
+            echo "::warning::Sammelprüfung „freigabe“ fehlt oder ist nicht bestanden – kein Zusammenführen."; exit 0
+          fi
           if [ "$offen" != "0" ]; then echo "Noch $offen Prüfung(en) offen – der letzte Lauf führt zusammen."; exit 0; fi
           if [ "$schlecht" != "0" ]; then echo "::warning::$schlecht Prüfung(en) nicht bestanden – kein Zusammenführen."; exit 0; fi
+
+          # PRs, die die Prüfregeln selbst ändern (Workflows, CLAUDE.md, Prüf-Tests), wählt ein Mensch aus:
+          # Sonst könnte ein PR die eigene Prüfung abschwächen und sich dann selbst freigeben.
+          geschuetzt=$(gh api "repos/$REPO/pulls/$pr/files?per_page=100" \
+            --jq '[.[] | select(.filename | test("^(\\.github/|CLAUDE\\.md$|scripts/pruefen\\.ts$|scripts/tests/)")) | .filename] | length')
+          if [ "$geschuetzt" != "0" ]; then
+            echo "::warning::Pull Request $pr ändert Prüfregeln (.github/, CLAUDE.md, scripts/tests/) – bitte von Hand prüfen und zusammenführen."; exit 0
+          fi
 
           # Zweig muss auf dem aktuellen main aufbauen (sonst zuerst main einarbeiten)
           stand=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable_state')

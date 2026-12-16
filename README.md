@@ -333,6 +333,12 @@ dort die Prüfung **Freigabe** auswählen. Erst damit gilt: Nur geprüfter Code 
 nur `main` wird von Appwrite live geschaltet. (Appwrite wartet von sich aus nicht auf GitHub-Prüfungen;
 der Zweigschutz ist deshalb die Sperre.)
 
+**Auto-Merge (`auto-merge.yml`):** Eigene `claude/*`-Pull-Requests werden von selbst zusammengeführt, wenn
+alle Prüfungen bestanden sind und die Sammelprüfung `freigabe` ausdrücklich vorhanden und grün ist.
+Pull Requests, die die Prüfregeln selbst ändern (`.github/`, `CLAUDE.md`, `scripts/pruefen.ts`,
+`scripts/tests/`), werden **nie** automatisch zusammengeführt – ein Mensch schaut sie an. Grund: Die
+Prüfung läuft in der Fassung des PRs; ohne diese Regel könnte ein PR sie abschwächen und sich selbst freigeben.
+
 ## Veröffentlichung (Appwrite Sites, Auto-Deploy)
 Die Anwendung läuft als Appwrite-Site (Next.js, SSR) und wird bei jedem Push auf den
 Produktionszweig `main` automatisch aus GitHub gebaut und veröffentlicht. Einstellungen der Site:

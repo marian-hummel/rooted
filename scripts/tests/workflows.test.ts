@@ -54,3 +54,11 @@ test("Auto-Merge: nur eigene claude/*-Zweige, kein Auschecken von Fremdcode", ()
   assert.ok(!/pull_request_target/.test(text));
   assert.match(text, /workflow_run\.conclusion == 'success'/);
 });
+
+test("Auto-Merge: verlangt „freigabe“ und überlässt Änderungen an den Prüfregeln einem Menschen", () => {
+  const text = lies(".github/workflows/auto-merge.yml");
+  assert.match(text, /\.name == "freigabe" and \.conclusion == "success"/, "„freigabe“ muss ausdrücklich verlangt werden");
+  assert.match(text, /pulls\/\$pr\/files/, "Dateiliste des PRs muss geprüft werden");
+  assert.match(text, /\^\(\\\\\.github\//, "Änderungen an .github/ dürfen nicht automatisch zusammengeführt werden");
+});
+
