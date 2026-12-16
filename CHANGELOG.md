@@ -4,6 +4,9 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 – Using fewer AI tokens (#147–#152)
+- **Changed:** `CLAUDE.md` is a short version of all rules (23 → 10 KB); detailed AI steps moved to `docs/workflow.md` ("Working with AI"); the AI review checks only new changes on later pushes (at most 30 steps); reading build folders is blocked; the feature request form asks for a Penpot design link. **Why:** fewer tokens per message, push and screen ([decision 0008](docs/decisions/0008-saving-ai-tokens.md)).
+
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
   push to a work branch with an open pull request ran all checks twice (push and pull request).

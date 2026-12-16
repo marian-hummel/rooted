@@ -18,3 +18,4 @@ deleted; a new note "replaces" it (change the status).
 | [0005](0005-team-roles-instead-of-role-table.md) | Team roles in Appwrite instead of our own role table | accepted |
 | [0006](0006-desktop-and-mobile-later.md) | Desktop and mobile later (Tauri 2 recommended) | proposed |
 | [0007](0007-postgresql.md) | PostgreSQL as the database engine under Appwrite | accepted |
+| [0008](0008-saving-ai-tokens.md) | Using fewer AI tokens | accepted |

@@ -1,35 +1,37 @@
-# 0008 – Sparsamer KI-Verbrauch (Tokens)
+# 0008 – Using fewer AI tokens
 
-- **Status:** angenommen
-- **Datum:** 16.12.2026
+- **Status:** accepted
+- **Date:** 16 Dec 2026
 - **Issues:** #147, #148, #149, #150, #151, #152
 
-## Ausgangslage
-Die KI-Mitarbeit (Claude Code und das KI-Review auf GitHub) hat sehr viele Tokens verbraucht. Die
-Gründe waren: CLAUDE.md (~17 KB) geht bei jeder Nachricht mit. Das Review prüfte bei jedem Push den
-ganzen Pull Request neu. Der Ablauf jeder Änderung brauchte viele Schritte, und die Sitzungen liefen
-lange. Das Aussehen wurde in Schleifen direkt im Code abgestimmt. Große Dateien wie CHANGELOG.md
-(~70 KB) wurden ganz gelesen.
+## Situation
+Working with AI (Claude Code and the AI review on GitHub) used very many tokens. A token is a small
+piece of text the AI reads or writes; every token costs money. The main causes:
+- `CLAUDE.md` (about 23 KB) is sent with every single message.
+- The AI review checked the whole pull request again after every push.
+- Each change took many steps (read all issues, wait for the deployment) and sessions ran long.
+- The look of a screen was tuned in rounds directly in the code.
+- Large files such as `CHANGELOG.md` or `docs/entstehung.md` were read in full.
 
-## Entscheidung
-Alle sechs Maßnahmen umsetzen. Jede mögliche Schwäche wird durch eine Gegenmaßnahme abgefangen.
+## Decision
+Do all six measures below. For each one we name the possible downside and how we prevent it.
 
-| Maßnahme | Möglicher Nachteil | Gegenmaßnahme |
+| Measure | Possible downside | How we prevent it |
 |---|---|---|
-| **1. Erst Penpot, dann Code** (#147): neue Oberflächen werden in Penpot entworfen und freigegeben und dann in einem Durchgang gebaut (Skill `design-umsetzen`) | Mehraufwand bei Kleinigkeiten; Entwurf und Code laufen auseinander; echte Daten im Entwurf | Pflicht nur für neue Bildschirme und größere Umbauten. Farben, Abstände und Schriften kommen nur aus den CSS-Variablen in `globals.css`; Penpot übernimmt dieselben Namen. Nach dem Bau Abgleich per Screenshot. In Entwürfen nur erfundene Namen |
-| **2. CLAUDE.md kürzen** (#148): Kurzfassung aller Regeln, Abläufe als Skills in `.claude/skills/`, die nur bei Bedarf geladen werden | Eine Regel geht verloren; ein Skill wird nicht geladen | Jede Regel ist als Kurzzeile erhalten; die alte Fassung liegt in Git. Die Skills sind in CLAUDE.md an der passenden Stelle namentlich genannt. Das Review prüft weiter gegen CLAUDE.md |
-| **3. Review nur über das Neue** (#149): bei weiteren Pushes wird nur der neue Unterschied geprüft, mit höchstens 30 Arbeitsschritten | Ein Fehler entsteht erst im Zusammenspiel mit älteren Änderungen; das Review bricht an der Obergrenze ab | Der erste Push und „ready for review“ prüfen weiter den ganzen Pull Request. Das Review darf angrenzende Dateien lesen. Lässt sich der Unterschied nicht bilden (Force-Push), wird alles geprüft. Ein Abbruch macht die Prüfung rot, Auto-Merge führt dann nicht zusammen (sicherer Zustand). Das Review bleibt bei jedem Stand Pflicht für Auto-Merge |
-| **4. Ablauf bündeln** (#150): Issue-Reihenfolge nur zu Beginn eines Arbeitsblocks, Issues als Kurzliste, Live-Prüfung über den Workflow, kleine zusammengehörige Issues in einem PR | Ein Fehler auf `dev` fällt später auf; ein PR wird unübersichtlich | Der Workflow „Live-Prüfung“ legt bei Fehlern selbst ein Issue an, und jede Sitzung sichtet zu Beginn offene Fehler-Issues. Höchstens etwa 3 eng verwandte Issues je PR, jedes mit `Closes #…` |
-| **5. Eine Sitzung je Aufgabe, passendes Modell** (#151) | Wissen aus der Sitzung geht verloren; ein günstiges Modell macht Fehler | Das Wissen steckt im PR-Text, im CHANGELOG und in den Issues; eine neue Sitzung liest von dort. Modellwahl siehe unten; Sicherheit und Architektur immer mit dem stärksten Modell. Das KI-Review prüft jeden PR unabhängig davon |
-| **6. Gezielt lesen** (#152): große Doku nur abschnittsweise lesen, Lesesperre für Build-Ordner, CHANGELOG eine Zeile je Änderung | Die KI übersieht etwas in einer großen Datei; Quelltext einer Bibliothek wird zur Fehlersuche gebraucht | Gezielt mit Suche nach Stichwort lesen statt raten. Die Sperre gilt nur fürs Lesewerkzeug; im Ausnahmefall bleibt die Kommandozeile. Lock-Dateien sind nicht gesperrt (Bibliotheksprüfung) |
+| **1. Design first, then code** (#147): new screens are drawn in Penpot (an open-source design tool), approved, and then built in one pass | Extra work for small things; design and code drift apart; real people in mock-ups | Only for new screens and bigger redesigns. Colours, fonts and spacing come only from the CSS variables in `app/src/app/globals.css`; Penpot uses the same names. After building, compare a screenshot with the design. Only made-up names in designs |
+| **2. Short `CLAUDE.md`** (#148): a short version of all rules; detailed steps move to `docs/workflow.md`, which the AI reads only when needed | A rule gets lost; the AI forgets to read the details | Every rule stays as a short line; the old text is in Git. `CLAUDE.md` names the exact section of `docs/workflow.md` for each task. The AI review still checks against `CLAUDE.md` |
+| **3. Review only what is new** (#149): after the first review, later pushes are checked only for the new changes, with at most 30 steps | A bug that only shows together with older changes; the review stops at the limit | Opening the pull request and "ready for review" still check everything. The review may read nearby files. If the new part cannot be computed (e.g. after a force push), everything is checked. If the review stops, the check turns red and nothing is merged (safe state). The review is still required for every state before auto-merge |
+| **4. Fewer steps per change** (#150): sort issues only at the start of a block of work, list issues in short form, leave the live check to the "Check live" workflow, up to 3 closely related small issues in one pull request | A bug on `dev` is noticed later; a pull request becomes harder to read | "Check live" opens an issue by itself when something fails, and every session first looks at open bug issues. Each issue still gets its own `Closes #…` |
+| **5. One session per task, the right model** (#151) | Knowledge from the session is lost; a cheaper model makes mistakes | The knowledge is kept in the pull request, the changelog and the issues; a new session reads it from there. Model choice see below; security and architecture always with the strongest model. The AI review checks every pull request either way |
+| **6. Read only what is needed** (#152): read large docs in parts, block reading of build folders | The AI misses something in a large file; library source code is needed for debugging | Search for the right place first, then read that part. The block only covers the read tool; in rare cases the command line still works. Lock files are not blocked (needed for checking libraries) |
 
-### Modellwahl (die Person, die die Sitzung startet, wählt sie)
-- **Günstig (Sonnet; Haiku für sehr kleine Aufgaben):** Doku, CHANGELOG, Issue-Texte, kleine
-  Änderungen nach klarer Vorgabe, Umsetzung nach freigegebenem Penpot-Entwurf.
-- **Stark (Opus):** Architektur, Sicherheit, Rechte, Offline-Abgleich, schwer zu findende Fehler.
+### Which model for what (the person starting the session chooses)
+- **Cheaper (Sonnet; Haiku for very small tasks):** documentation, changelog, issue texts, small
+  changes with a clear plan, building a screen from an approved Penpot design.
+- **Strongest (Opus):** architecture, security, permissions, offline sync, hard bugs.
 
-## Folgen
-- Weniger Verbrauch bei jeder Nachricht, bei jedem Push und bei jeder Oberfläche.
-- Abläufe stehen jetzt in `.claude/skills/` (README, „Wo steht was?“).
-- Annahme: Der Penpot-Ablauf folgt dem getrennten Penpot-Gespräch des Auftraggebers. Dessen
-  Inhalt lag bei der Umsetzung nicht vor und wird bei Bedarf im Skill ergänzt.
+## Consequences
+- Fewer tokens for every message, every push and every new screen.
+- The detailed steps for AI work are in `docs/workflow.md` ("Working with AI").
+- Assumption: the Penpot steps follow the client's separate Penpot conversation. Its content was not
+  available here; `docs/workflow.md` describes the general flow and can be extended.

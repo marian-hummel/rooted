@@ -747,3 +747,23 @@ Decisions: Kanban instead of Scrum (no dates, WIP limit); stages as labels, beca
 cannot be changed through the API (mirroring optional with a token); no third-party actions, only
 `gh`/`jq`; releases from milestones.
 
+## 16 Dec 2026 – Using fewer AI tokens (#147–#152)
+> Wir verbrauchen aktuell unglaublich viele Credits bzw. Tokens hier in Claude Code. Hilf mir zu
+> planen, wie wir einsparen können, dass wir mit wenig Verbrauch viel erreichen. Eins davon will ich
+> durch Design vor Programmierung umsetzen (siehe Penpot Chat)
+>
+> Deine Maßnahmen gefallen mir alle sehr gut. Prüfe für jeden Schritt in wiefern Nachteile, die
+> Entstehen können möglichst gut verhindert werden können und setzte dann nacheinander alles, um
+> dass es in Zukunft alles sparsamer läuft.
+
+*Translation:* We are using an enormous amount of credits/tokens in Claude Code. Help me plan how to
+save, so we achieve a lot with little use. One measure should be "design before programming" (see
+the Penpot chat). – I like all your measures. For each step, check how possible downsides can best
+be prevented, then implement everything one after the other so that everything runs more cheaply.
+
+- Six measures, each with downsides and how they are prevented: `decisions/0008-saving-ai-tokens.md`.
+- `CLAUDE.md` became a short version (no rule dropped); the detailed steps went to the existing
+  `workflow.md` instead of new skill files – one place, readable for people too.
+- The AI review stays required for every state (auto-merge) but checks only new changes after the
+  first run.
+- Assumption: the content of the Penpot chat was not available; the design steps are general.

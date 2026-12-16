@@ -60,6 +60,81 @@ The labels are the source of truth the automation can write. To mirror them into
 3. Turn on the board's own workflows "Item added", "Item closed" and "Pull request merged".
 Without the secret the automation still works; only the board is then moved by hand.
 
+## Working with AI
+The short rules are in `CLAUDE.md`. The detailed steps are here, so the AI reads them only when
+needed and fewer tokens are used ([decision 0008](decisions/0008-saving-ai-tokens.md)).
+
+### Start of a session or a block of work
+- At the start of each session: point out branches with commits that are not in `main`, and open
+  bug issues (for example from "Check live").
+- At the start of a block of work (not before every step): list the open issues in short form,
+  suggest an order with a reason, then start. The order lives on GitHub (labels, milestones).
+  ```bash
+  gh api "repos/marian-hummel/rooted/issues?state=open&per_page=100" --jq '.[]|select(.pull_request|not)|"#\(.number) \(.title) [\(.labels|map(.name)|join(","))]"'
+  ```
+  Read the full text only for the issue you work on: `gh api repos/marian-hummel/rooted/issues/NR --jq .body`.
+- Order, most important first: 1. security, privacy and bugs that block users; 2. dependencies
+  (basics such as `core` or the schema first); 3. big benefit for little work; 4. bundle what
+  belongs together; 5. matching the version (milestone) and the project brief.
+
+### Creating an issue
+- Search for duplicates first; if one exists, add to it.
+- Written in German, for non-developers. Title: what is different at the end.
+- Sections: **Worum geht es / Warum** (benefit for the organization, teachers, parents) ·
+  **Was genau** (bullet points, also what is *not* included) · **Fertig, wenn** (things one can
+  try out) · **Hängt ab von** (`#number` or "nichts") · **Hinweise** (affected parts `core`, app,
+  website, Function, schema; privacy; new libraries; assumptions; for screens the Penpot link).
+- Only existing labels; a milestone if clear. Split big wishes into small issues. Note anything
+  beyond `docs/steckbrief.md` and tell the client. No real personal data, credentials or internal
+  addresses (issues are public). Then share the link.
+
+### Finishing a change
+1. Run the matching tests and `bun scripts/check.ts`. After bigger changes, remind the client of
+   the security pass.
+2. Documentation in the same commit, reading only the part you change: one short `CHANGELOG.md`
+   entry at the top (look only at the first lines), "Maintenance status" in the README, a new
+   instruction in `docs/entstehung.md` (prompt word for word with translation, decisions as bullet
+   points), big decisions only in `docs/decisions/`. No temporary files.
+3. Commit message in English, naming `Issue #number`.
+4. Push the working branch and the same state to `dev` (`git push origin HEAD:dev`). Do not wait
+   for the deployment: "Check live" tests `dev` and `main` and opens an issue if something fails.
+5. Pull request to `main` without asking, following the template, `Closes #number` for each issue
+   (at most about 3 closely related issues). First merge the current `main`. Fix red checks.
+6. Share the link and explain the change in simple words. Then start a new session for the next task.
+
+### Checking a new library
+First: can the language itself, Appwrite or a few clear lines of our own do it? Then no library.
+Never build password hashing, HTML cleaning or encryption yourself. Check and write down:
+origin (only the official registry, spell the name exactly – fake packages exist), stability,
+security (`bun audit`, `cargo audit`, known holes), future (active care, several maintainers,
+wide use), licence (compatible with EUPL 1.2), size and dependency tree, accessibility, privacy,
+offline, nothing loaded from other servers. If it fails, do not add it. If it passes: pin the exact
+version (lock file), record the result in `docs/entstehung.md`, list it in the README. New versions
+only after about 14 days, unless they close a security hole.
+
+### Design first, then code (Penpot)
+For new screens, new building blocks and bigger redesigns. Small things (a text, one spacing, a
+bug) are changed directly.
+1. The issue links to an **approved** Penpot board. If not, ask for it instead of guessing. The
+   design shows all needed states: empty, with data, error, offline, narrow (phone), wide (desktop).
+2. Read only that board, once, with the Penpot tools: layout, texts, colours, spacing.
+3. Colours, fonts and spacing come only from the CSS variables in `app/src/app/globals.css`
+   (for example `--accent`, `--text`, `--link-length`); Penpot uses the same names. A new value is
+   first added as a variable.
+4. Build it in one pass: look in Next.js, logic only in the Rust core; accessible (contrast,
+   keyboard, labels); user texts in `app/src/lib/texts.ts`.
+5. Take a screenshot and compare it with the Penpot export; fix only the differences. At most one
+   round of fixes; bigger wishes go back into the design.
+Only made-up names and photos in designs.
+
+### Saving tokens
+- Search first, then read only the part you need. Never read `CHANGELOG.md`, `docs/entstehung.md`
+  or `docs/implementation-plan.md` in full. Build folders are blocked in `.claude/settings.json`.
+- One session per task; start a new one after the pull request.
+- No sub-agents for things that take only a few steps.
+- Model: cheaper models for docs and clear small tasks, the strongest for architecture, security
+  and hard bugs ([decision 0008](decisions/0008-saving-ai-tokens.md)).
+
 ## Files
 `.github/workflows/kanban.yml` (issues and pull requests), `.github/workflows/release.yml`
 (releases), `.github/scripts/kanban.sh` (logic; only `gh` and `jq`, no third-party actions),
