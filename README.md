@@ -59,7 +59,7 @@ Every question has exactly one place:
 | What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
 | What comes next? | [Roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones) (issues, milestones, project board) |
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
-| How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
+| How were the names moved to English? | [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
 | Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) (in German) |
 
@@ -112,7 +112,7 @@ Only through environment variables, template: [`.env.example`](.env.example). Wi
 live setting (`ROOTED_ENVIRONMENT=live` **and** `ROOTED_LIVE_CONFIRMED=yes`), the test database is
 always used. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
 names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an older installation, see
-[`docs/renaming-plan.md`](docs/renaming-plan.md) (section "Environment variables").
+[`docs/contract-mapping.md`](docs/contract-mapping.md#environment-variables-and-script-options).
 
 ## How to use it
 - **Install as an app:** in the browser choose "Install app", on the iPhone share icon → "Add to
@@ -207,9 +207,8 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
-docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
-renamed into English).
+Actively developed. Last updated: 16 Dec 2026 (tidied up after the English rename, #126; before that:
+Kanban automation and releases from milestones, #135; whole project renamed into English, #113).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes, develop and test),

@@ -405,13 +405,13 @@ Decisions and assumptions:
 > „ja, erstelle den Plan für die Umbenennung ins Englische“
 > (English: "yes, create the plan for renaming into English")
 
-Result: `docs/renaming-plan.md`. Key decisions in the plan:
+Result: a renaming plan (done on 15 Dec 2026 and removed afterwards; the final names are in
+[`contract-mapping.md`](contract-mapping.md)). Key decisions:
 - Five phases ordered by risk: (1) words only, (2) internal names, (3) folders, (4) contracts
   between app, Function and WebAssembly, (5) Appwrite names via migration 003
   ("expand – switch – contract", like migration 002).
 - A fixed glossary German → English, so the same word is always translated the same way.
 - Recommendation to rename Appwrite names now, while there is only test data.
-- Open decisions are listed at the end of the plan and wait for the client.
 
 ## 14 Dec 2026 – Automatic deploy, live check, two addresses (prompts, in meaning; from branch `dev`)
 
@@ -513,17 +513,6 @@ English: "Work full speed towards finishing, work through all issues."
 | Slow steps | `--fast` skips the Rust 1.83 and WebAssembly builds | These tools are often missing locally; the CI always checks them |
 | Commands | Started as lists, without a shell | No problems with spaces or placeholders |
 
-## 15 Dec 2026 – Clean-up: wish confirmed
-
-> falls es weiterhin zu problemen kommt, soll es so umgsetzt werden bei den aufräumarbeiten, dass einfach
-> immer die letzte Version von der Main branch und die letzte Version von der dev branch behalten wird
-
-English: "if there are still problems, the clean-up should simply always keep the last version of
-the main branch and the last version of the dev branch"
-
-Already done this way (`PROTECTED_BRANCHES`): the newest finished version of `main` and `dev` is
-never deleted.
-
 ## 15 Dec 2026 – Change log and sign-in hardening (#46, #64)
 
 | Topic | Decision | Reason |
@@ -584,7 +573,6 @@ How it was done and why:
   "Besetzung"), because existing rows already use it; changing it would change stored data for
   no benefit.
 
-
 ## 15 Dec 2026 – Bringing parallel work over to the English names
 While the renaming was in progress, other sessions kept working on `main` and `dev` with the old
 German names. Their changes were applied to the English files by meaning, not copied line by line.
@@ -593,10 +581,8 @@ German names. Their changes were applied to the English files by meaning, not co
 |---|---|---|
 | CHANGELOG numbers | Entries from `main` are marked "main, N" (like "branch dev, N"), each number kept | The numbers on `main`, `dev` and this branch overlap; the label keeps every entry findable without renumbering history |
 | Entries that appeared twice | Kept once; a later entry that only re-applied an earlier change points to it | "Every entry, no duplicates" |
-| Old environment variables | Not read any more; documented in `docs/renaming-plan.md` with a switch-over guide | One name per thing; a forgotten old name must show up at once, not be used silently |
+| Old environment variables | Not read any more; listed in `docs/contract-mapping.md` with a switch-over guide | One name per thing; a forgotten old name must show up at once, not be used silently |
 | `docs/datenbank-postgresql.md` | Moved to `docs/postgresql-database.md` and translated | File names in English, `kebab-case` (docs/conventions.md) |
-
-> Decisions in detail: see [`docs/decisions/`](decisions/) (template and overview there).
 
 ## 15 Dec 2026 – Installable web app (#27, step 1)
 | Question | Decision | Reason |
@@ -718,6 +704,10 @@ lot of context for the AI should be avoided …"
 - Ported to the English branch: the roadmap stays only on GitHub (no `roadmap.md`, unlike PR #128);
   the README keeps all sections required by `CLAUDE.md`, including the license section; the client's
   prompts stay word for word with a translation; entries from 15 and 16 Dec 2026 stay complete.
+- Second pass after the English rename (#125): `docs/renaming-plan.md` removed (done; final names
+  and environment variables moved to `contract-mapping.md`), CHANGELOG entries of 15/16 Dec cut to
+  one entry each, a duplicate prompt removed here. Migration 003 stays until its "contract" step
+  has run on every installation.
 
 ## 16 Dec 2026 – Security pass on auto-merge (from PR #133; prompt: „PR bitte anlegen … und Sicherheitsdurchgang“ – "please open the PR … and do a security pass")
 
