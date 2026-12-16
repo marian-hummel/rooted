@@ -1,11 +1,11 @@
 # Entscheidungsnotizen
 
-Jede wichtige Technik-Entscheidung steht hier als kurze Datei: **Ausgangslage, Optionen, Entscheidung,
-Folgen**. So kann jede Einrichtung (und jede KI) verstehen, *warum* etwas so ist – und es bewusst
-anders machen. Das Protokoll der Entstehung mit den ursprünglichen Wünschen steht in `../entstehung.md`.
+Hier – und nur hier – stehen die **großen, dauerhaften** Technik-Entscheidungen, je eine kurze Datei:
+Ausgangslage, Optionen, Entscheidung, Folgen. Kleinere Entscheidungen zu einem Auftrag stehen
+knapp in [`../entstehung.md`](../entstehung.md).
 
-Neue Notiz: `NNNN-kurzer-titel.md` aus `0000-vorlage.md` kopieren, Nummer hochzählen, hier eintragen.
-Eine Entscheidung wird nicht gelöscht, sondern durch eine neue Notiz „ersetzt“ (Status ändern).
+Neue Notiz: `0000-vorlage.md` kopieren, Nummer hochzählen, unten eintragen. Eine Entscheidung wird
+nicht gelöscht, sondern durch eine neue „ersetzt“ (Status ändern).
 
 | Nr. | Titel | Status |
 |---|---|---|
@@ -15,3 +15,4 @@ Eine Entscheidung wird nicht gelöscht, sondern durch eine neue Notiz „ersetzt
 | [0004](0004-bun-und-typescript.md) | Bun und TypeScript statt Node.js und JavaScript | angenommen |
 | [0005](0005-team-rollen-statt-rollentabelle.md) | Team-Rollen in Appwrite statt eigener Rollentabelle | angenommen |
 | [0006](0006-desktop-und-mobil-spaeter.md) | Desktop und Mobil später (Tauri 2 als Empfehlung) | vorgeschlagen |
+| [0007](0007-postgresql.md) | PostgreSQL als Datenbank-Engine unter Appwrite | angenommen |

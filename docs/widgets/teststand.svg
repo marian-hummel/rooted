@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="266" viewBox="0 0 600 266" role="img" aria-labelledby="t d">
   <title id="t">Teststand</title>
-  <desc id="d">237 Tests. Rust-Kern: 116; Function: 11; Kern im Browser: 5; App: 62; Skripte, Schema, Regeln: 43.</desc>
+  <desc id="d">274 Tests. Rust-Kern: 119; Function: 22; Kern im Browser: 5; App: 81; Skripte, Schema, Regeln: 47.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #e8f3ec; }
     .leise { fill: #9ab8a8; }
@@ -21,28 +21,28 @@
   <rect x=".5" y=".5" width="599" height="265" rx="12" fill="#10241b" stroke="#2c4a3b"/>
   <text x="20" y="30" class="titel">Teststand</text>
   <text x="20" y="48" class="unter leise">Zahl der Testfunktionen im Quelltext – gezählt, nicht ausgeführt</text>
-  <text x="580" y="44" class="gross" text-anchor="end">237</text>
+  <text x="580" y="44" class="gross" text-anchor="end">274</text>
   <text x="580" y="62" class="klein leise" text-anchor="end">Tests insgesamt</text>
   <text x="20" y="97" class="klein">Rust-Kern</text>
   <rect x="170" y="84" width="330" height="16" rx="4" fill="#1d3a2c"/>
   <rect class="balken" style="animation-delay:0.00s" x="170" y="84" width="330.0" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="97" class="wert">116</text>
+  <text x="512" y="97" class="wert">119</text>
   <text x="20" y="127" class="klein">Function</text>
   <rect x="170" y="114" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="balken" style="animation-delay:0.12s" x="170" y="114" width="31.3" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="127" class="wert">11</text>
+  <rect class="balken" style="animation-delay:0.12s" x="170" y="114" width="61.0" height="16" rx="4" fill="#5fd38d"/>
+  <text x="512" y="127" class="wert">22</text>
   <text x="20" y="157" class="klein">Kern im Browser</text>
   <rect x="170" y="144" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="balken" style="animation-delay:0.24s" x="170" y="144" width="14.2" height="16" rx="4" fill="#5fd38d"/>
+  <rect class="balken" style="animation-delay:0.24s" x="170" y="144" width="13.9" height="16" rx="4" fill="#5fd38d"/>
   <text x="512" y="157" class="wert">5</text>
   <text x="20" y="187" class="klein">App</text>
   <rect x="170" y="174" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="balken" style="animation-delay:0.36s" x="170" y="174" width="176.4" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="187" class="wert">62</text>
+  <rect class="balken" style="animation-delay:0.36s" x="170" y="174" width="224.6" height="16" rx="4" fill="#5fd38d"/>
+  <text x="512" y="187" class="wert">81</text>
   <text x="20" y="217" class="klein">Skripte, Schema, Regeln</text>
   <rect x="170" y="204" width="330" height="16" rx="4" fill="#1d3a2c"/>
-  <rect class="balken" style="animation-delay:0.48s" x="170" y="204" width="122.3" height="16" rx="4" fill="#5fd38d"/>
-  <text x="512" y="217" class="wert">43</text>
+  <rect class="balken" style="animation-delay:0.48s" x="170" y="204" width="130.3" height="16" rx="4" fill="#5fd38d"/>
+  <text x="512" y="217" class="wert">47</text>
   <circle class="puls" cx="26" cy="240" r="4" fill="#5fd38d"/>
-  <text x="38" y="244" class="klein leise">16 automatische Prüfschritte bei jedem Push (Tests, clippy, Format, Typen, Bau)</text>
+  <text x="38" y="244" class="klein leise">8 automatische Prüfschritte bei jedem Push (Tests, clippy, Format, Typen, Bau)</text>
 </svg>

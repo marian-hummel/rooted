@@ -3,8 +3,8 @@
 //
 // Gemeinsame Datentypen der App (TypeScript). Sie beschreiben, wie die Daten aussehen
 // SOLLEN – geprüft wird das nur beim Programmieren, nicht im Betrieb. Daten aus der
-// Datenbank werden deshalb weiterhin beim Lesen vorsichtig behandelt (siehe baumdaten.ts);
-// die verbindlichen Regeln prüft der Rust-Kern.
+// Datenbank werden deshalb weiterhin beim Lesen vorsichtig behandelt – das macht der Rust-Kern
+// (kern/src/anzeige.rs), der auch die verbindlichen Regeln prüft.
 //
 // Die Tabellenzeilen entsprechen appwrite.config.json. Mehrsprachige Felder (…_i18n) sind
 // JSON-Texte wie {"de":"…","en":"…"}. Fast alle Felder sind optional, weil die Anzeige auch
@@ -67,7 +67,7 @@ export interface SymbolZeile {
   $id: string;
   einrichtung_id?: string;
   bezeichnung_i18n?: string | null;
-  /** Eingebaute Form (siehe symbole.ts) … */
+  /** Eingebaute Form (siehe EINGEBAUTE_FORMEN in kern/src/anzeige.rs) … */
   form?: string | null;
   /** … oder eigene SVG-Pfaddaten. */
   pfad?: string | null;
@@ -103,7 +103,7 @@ export interface Organigrammdaten extends Tabellen {
   einrichtung: EinrichtungZeile;
 }
 
-// ---- Aufbereitet für die Anzeige (siehe baueBaum) ----
+// ---- Aufbereitet für die Anzeige (vom Rust-Kern, kern/src/anzeige.rs) ----
 
 export interface AbteilungAnzeige {
   id: string;
@@ -152,8 +152,12 @@ export interface Knoten {
 export interface Baumergebnis {
   /** Stellen direkt unter der Wurzel (Jesus). */
   wurzeln: Knoten[];
+  /** Beschriftung der Wurzel in der gewählten Sprache (Standard „Jesus“). */
+  wurzelText: string;
   abteilungen: AbteilungAnzeige[];
   markierungen: MarkierungAnzeige[];
+  /** Alle Symbole der Einrichtung, nach Reihenfolge (Legende, Filter). */
+  symbole: SymbolAnzeige[];
   anzahlStellen: number;
   anzahlPersonen: number;
   anzahlUnbesetzt: number;
