@@ -421,6 +421,16 @@ Erkenntnisse beim Umbau:
 | #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+
+## 15.12.2026 – Testdaten mit Sonderfällen
+
+> Lade die restlichen Testdaten per Skript hoch, sodass es wie vorher weiterhin super funktioniert. denke bei den Testdaten auch an ganz spannende Fälle, die eintreten können, sodass eine person viele positionen hat uvm.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Sonderfälle | Generator `testdaten_fes.ts` erweitert (Mehrfachstellen, Jobsharing, Teilzeit, inaktiv, ohne Stelle, Sonderzeichen, lange Titel, 9 Ebenen, ohne Abteilung, 14 Geschwister, zweite Wurzel, alle Symbole) | Randfälle zeigen früh Fehler in Anzeige, Suche und Rechten; alles erfunden |
+| Tests | App-Tests leiten Zahlen aus den Daten ab | Neue Testdaten sollen keine Tests brechen |
+| Upload | Über den Appwrite-MCP direkt in die Tabellen, nicht mit `testdaten_hochladen.ts` | Kein API-Schlüssel in dieser Sitzung (Schlüssel werden nicht offengelegt); Appwrite-Transaktionen verfielen bei Neustarts |
 | #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
 | #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
 
@@ -707,6 +717,7 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Ort | Neues Modul `kern/src/anzeige.rs`, über `kern-wasm` für Server und Browser | Eine Einwilligungsregel für Next.js-Server, Browser und spätere Apps. |
 | Ablauf | Server: `reduziere` und erster `baue_baum`; Browser: Kern laden, Baum bei Änderungen neu bauen; bis dahin gilt der Baum vom Server | Die Seite kommt weiter fertig an (SSR); im Browser wirken Sprache und Entwurf sofort. Kein Warten auf den Kern beim ersten Bild. |
 | Bearbeiten | Knopf erst mit geladenem Kern | Sonst erschienen Änderungen nicht im Baum. |
+| Veralteter Kern | Probeaufruf `baueBaum({})` nach dem Laden; scheitert er, gilt der Baum vom Server | Der Service Worker (#27) liefert den Kern „veraltet-erneuern“; saubere Lösung mit versionierter Adresse in #127. |
 | Schnittstelle | JSON-Texte wie bisher; Ablehnung `{"fehler":…}` wird in `lib/kern.ts` zu `KernFehler` | Keine weitere Bibliothek; Server zeigt bei Fehlern einen Hinweis, der Browser behält den letzten Baum. |
 | Eingabegrenze | 16 MB für die Anzeige-Funktionen (sonst 2 MB) | Auf dem Server kommen alle Felder aller Zeilen an, auch bei 1.000+ Personen (#69). |
 | Symbol-Formen | Die eingebauten Formen liegen jetzt im Kern (`EINGEBAUTE_FORMEN`) | Pfad-Prüfung und Ersatz gehören zusammen; so liefert der Kern fertige Pfade, die Komponenten bleiben unverändert. |
@@ -714,3 +725,10 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Rest in TypeScript | `leseI18n` bleibt bis #120 (wird beim Bearbeiten gebraucht) | Ein Issue nach dem anderen. |
 | Größe | Kern 420 KB statt 280 KB (übertragen gepackt 142 statt 96 KB) | Vertretbar, wird einmal geladen; Messung mit großen Einrichtungen in #69. |
 
+## 15.12.2026 – Installierbare Web-App (#27, Stufe 1)
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Service Worker in welcher Sprache? | TypeScript, mit `bun build` zu `public/sw.js` (nicht eingecheckt) | Projektregel „nur TypeScript“; kein neues Paket nötig |
+| Was wird zwischengespeichert? | Nur `/_next/static`, `/kern/`, Offline-Seite | HTML enthält Daten der Einrichtung; Datenschutz vor Komfort |
+| Entscheidungslogik | Reine Funktion `waehleStrategie` (testbar) | Der Worker selbst lässt sich ohne Browser nicht prüfen |
+| Abmelden | Zwischenspeicher wird mit den lokalen Daten gelöscht | Gemeinsam genutzte Geräte |

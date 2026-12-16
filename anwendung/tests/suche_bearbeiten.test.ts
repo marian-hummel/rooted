@@ -45,9 +45,14 @@ test("Suche: ohne Kriterium null, Filter-Gruppen sind „und“, innerhalb „od
   assert.ok([...nurSek].every((id) => k.get(id)?.abteilungId === "sek"));
   const sekUndGesucht = treffer(k, { abteilungen: new Set(["sek", "grundschule"]), markierungen: new Set(["gesucht"]) });
   assert.deepEqual([...sekUndGesucht], ["gs_foerder"]);
+  // Unbesetzt = ohne aktive Person. Erwartung aus den Daten abgeleitet (Sonderfälle: geteilte Stellen,
+  // Personen mit mehreren Stellen und inaktive Personen verändern die Zählung gegenüber „Stellen − Personen“).
+  const aktiv = new Set(daten.personen.filter((p: { aktiv?: boolean }) => p.aktiv !== false).map((p: { $id: string }) => p.$id));
+  const besetzt = new Set(daten.besetzungen.filter((b: { person_id: string }) => aktiv.has(b.person_id)).map((b: { stelle_id: string }) => b.stelle_id));
   const frei = treffer(k, { status: "unbesetzt" });
-  assert.equal(frei.size, 4);
-  assert.equal(treffer(k, { status: "besetzt" }).size, 71);
+  assert.equal(frei.size, daten.stellen.length - besetzt.size);
+  assert.ok(frei.has("kita_praktikum"), "inaktive Person (Elternzeit) gilt als unbesetzt");
+  assert.equal(treffer(k, { status: "besetzt" }).size, besetzt.size);
   assert.equal(treffer(k, { text: "gibtesnicht" }).size, 0);
 });
 
@@ -193,4 +198,28 @@ test("Erscheinungsbild für die Einrichtung: Hin und Zurück, nur geprüfte Wert
   assert.equal(zurueck.schriftTitel, "serif");
   assert.equal(zurueck.logo, null);
   assert.deepEqual(leseEinst(alsServerText(leseEinst('{"farben":{"akzent":"javascript:1"},"schriftTitel":"evil"}'))).farben, STD.farben);
+});
+
+test("Sonderfälle der Testdaten: Mehrfachstellen, geteilte Stelle, Namen, Tiefe, Breite", () => {
+  const k = kn();
+  // Eine Person auf vier Stellen: Suche nach ihr findet alle vier Karten.
+  const vielfach = treffer(k, { text: "Quellenthal" });
+  for (const id of ["seel_reli_1", "seel_reli_2", "sek_klasse_3", "gt_betreuung_1"]) assert.ok(vielfach.has(id), id);
+  assert.equal(vielfach.size, 4);
+  // Geteilte Stelle: zwei Personen auf einer Karte.
+  assert.equal(k.get("gs_klasse_2")?.personen.length, 2);
+  // Sonderzeichen und lange Namen werden gefunden.
+  assert.ok(treffer(k, { text: "Schmidt-Müller-Wiesenthal" }).has("sonder_namen"));
+  assert.ok(treffer(k, { text: "Çelik" }).size >= 1 && treffer(k, { text: "celik" }).size >= 1, "Akzente werden normalisiert");
+  assert.ok(treffer(k, { text: "张" }).size >= 1, "andere Schrift");
+  // Inaktive Personen erscheinen nirgends.
+  assert.equal(treffer(k, { text: "Altmann" }).size, 0);
+  // Tiefe Kette und breite Ebene.
+  const eltern = elternKarte(baum().wurzeln);
+  assert.ok(vorfahren(new Set(["projekt_ebene_8"]), eltern).has("projekt_ebene_1"));
+  assert.equal([...k.values()].filter((x) => x.id.startsWith("ferien_honorar")).length, 14);
+  // Stelle ohne Abteilung und mit nur deutschem Titel brechen nichts.
+  assert.equal(k.get("ohne_abteilung")?.abteilungId ?? null, null);
+  assert.equal(k.get("alle_symbole")?.titel, "Mädchen für alles");
+  assert.equal(k.get("alle_symbole")?.symbole.length, 12);
 });

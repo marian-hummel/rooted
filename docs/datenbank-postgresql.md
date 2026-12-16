@@ -34,11 +34,13 @@ wiederhergestellt:
   `appwrite.config.json` – am Ergebnis sind die Größenangaben (`bytesUsed`) wie vorher.
 - Hinweis: Der Gratis-Tarif erlaubt nur **eine** Datenbank je Projekt. Eine zusätzlich in der Konsole
   angelegte (leere) Datenbank blockiert die Neuanlage mit der Kennung `rooted`.
-- Daten: Von den erfundenen FES-Testdaten sind Einrichtung, Abteilungen, Symbole und Markierungen
-  wieder drin. **Stellen, Personen und Besetzungen fehlen noch**, ebenso die Einrichtung
-  `musterschule`. Nachladen (Schlüssel des Testprojekts nötig, Rechte `rows.read`, `rows.write`):
+- Daten: Die erfundenen FES-Testdaten sind **vollständig** wieder da (Einrichtung, 8 Abteilungen,
+  12 Symbole, 3 Markierungen, 110 Stellen, 103 Personen, 107 Besetzungen) – jetzt inklusive der
+  Sonderfälle (siehe CHANGELOG 15.12.2026 (3)). Die Einrichtung `musterschule` fehlt weiterhin.
+  Neu einspielen (Schlüssel des Testprojekts nötig, Rechte `rows.read`, `rows.write`):
   `UMGEBUNG=test bun scripts/testdaten_hochladen.ts --wirklich --projekt=<ID>` (Upsert, schon
-  vorhandene Zeilen werden ersetzt).
+  vorhandene Zeilen werden ersetzt). Hinweis: Appwrite-Transaktionen eignen sich dafür nur, wenn
+  Einfügen und Abschluss sofort nacheinander laufen – sie verfallen sonst.
 - Nutzer und Teams (`musterschule`, `fes`) lagen nie in der Datenbank und blieben erhalten.
 
 **Wiederherstellen von Grund auf** (falls nötig): Datenbank mit Kennung `rooted` vom Typ TablesDB

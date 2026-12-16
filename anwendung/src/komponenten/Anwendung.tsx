@@ -91,7 +91,21 @@ export default function Anwendung({ daten: start, startBaum, sprachen, startSpra
   const [kern, setKern] = useState<Kern | null>(null);
   useEffect(() => {
     let aktuell = true;
-    ladeKern().then((k) => aktuell && setKern(k), (e: unknown) => console.error("Kern nicht geladen:", e));
+    ladeKern().then(
+      (k) => {
+        // Probe: Der Service Worker kann nach einer neuen Version kurz noch den alten Kern liefern,
+        // dem neue Funktionen fehlen. Dann gilt bis zum nächsten Laden der Baum vom Server
+        // (der Worker hat den Kern im Hintergrund schon erneuert).
+        try {
+          k.baueBaum({}, "de", "de");
+        } catch (e) {
+          console.error("Kern veraltet, bitte neu laden:", e instanceof Error ? e.message : e);
+          return;
+        }
+        if (aktuell) setKern(k);
+      },
+      (e: unknown) => console.error("Kern nicht geladen:", e),
+    );
     return () => { aktuell = false; };
   }, []);
   // Bearbeiten erst mit geladenem Kern – sonst würden Änderungen nicht im Baum erscheinen.

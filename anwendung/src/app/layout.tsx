@@ -3,6 +3,7 @@
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Installierbar from "../komponenten/Installierbar";
 import "./globals.css";
 
 // Jede Seite wird pro Anfrage erzeugt, damit sie die Nonce der Content-Security-Policy trägt
@@ -10,6 +11,9 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  applicationName: "rooted",
+  appleWebApp: { capable: true, title: "rooted" },
+  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
   title: "rooted – Organigramm",
   description: "Organigramm für christliche Einrichtungen: verwurzelt in Jesus, Leitung dient.",
   robots: { index: false, follow: false }, // Testumgebung: nicht in Suchmaschinen aufnehmen
@@ -18,7 +22,10 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="de">
-      <body>{children}</body>
+      <body>
+        {children}
+        <Installierbar />
+      </body>
     </html>
   );
 }
