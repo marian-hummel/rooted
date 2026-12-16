@@ -110,7 +110,7 @@ docs/                  documentation (see "Where is what?"); widgets/ = generate
 ## Configuration
 Only through environment variables, template: [`.env.example`](.env.example). Without an explicit
 live setting (`ROOTED_ENVIRONMENT=live` **and** `ROOTED_LIVE_CONFIRMED=yes`), the test database is
-always used. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
+always used. Names of people without consent are hidden in every environment; only the extra test switch `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test environment only) shows all made-up names. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
 names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an older installation, see
 [`docs/renaming-plan.md`](docs/renaming-plan.md) (section "Environment variables").
 
@@ -207,7 +207,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (names without consent always hidden, #145; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 
