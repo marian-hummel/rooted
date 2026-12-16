@@ -245,8 +245,8 @@ Entscheidungen:
   nichts Sinnvolles zu testen. Umgesetzt wurde deshalb nur, was es jetzt gibt: Rust-Kern und App-Tests
   laufen auf Linux, Windows und macOS (Job `plattformen`). Android-Emulator und iOS-Simulator folgen
   mit der Tauri-Entscheidung (#26) und dem Mobil-Issue (#32).
-- **Keine Ausführung auf Ihren Geräten durch uns:** Die manuelle Prüfung auf echten Geräten passiert
-  bei der Auftraggeberin; wir liefern dafür Installationsanleitungen, sobald Pakete existieren.
+- **Echte Geräte:** Die Prüfung auf echten Geräten erfolgt manuell bei der Auftraggeberin. Dafür
+  liefern wir Installationsanleitungen, sobald Pakete existieren. Nichts wird in Stores hochgeladen.
 - **Kosten:** Repository ist privat; Windows- und macOS-Minuten zählen mehrfach. Deshalb nur Tests.
 - **Annahme:** Ein Cloud-Dienst für echte Gerätetests (z. B. Emulatoren-Anbieter) würde Code an
   Dritte geben. Das wäre nur nach Rückfrage und mit Eintrag in der README möglich – nicht verwendet.
