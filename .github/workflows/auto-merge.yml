@@ -1,0 +1,66 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Merges into main automatically.
+#
+# Why this exists: the client wants a pull request into `main` to be merged by itself as soon as
+# the checks on GitHub have passed (decision of 15 Dec 2026). GitHub's own "auto-merge" setting is
+# not switched on in the repository; this workflow does the same without changing settings.
+#
+# How it works: it runs after "Check" and after "AI review". Whichever finishes last notices that
+# now ALL checks of this state are done, and merges. If a check is still open or has failed,
+# nothing happens.
+# Security: no code from the pull request is run or checked out. Only own `claude/*` branches of
+# this repository – never forks, never drafts.
+name: Auto-merge
+
+on:
+  workflow_run:
+    workflows: ["Check", "AI review"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'claude/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks passed? Then merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          # Open pull request of this branch into main (not a draft)
+          pr=$(gh api "repos/$REPO/pulls?state=open&base=main&head=${REPO%%/*}:$BRANCH" \
+            --jq '[.[] | select(.draft == false and .head.sha == "'"$SHA"'")][0].number // empty')
+          if [ -z "$pr" ]; then echo "No matching open pull request – nothing to do."; exit 0; fi
+
+          # Checks of this state: none open, none failed (auto-merge itself excluded)
+          open=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name != "merge" and .status != "completed")] | length')
+          failed=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length')
+          if [ "$open" != "0" ]; then echo "Still $open check(s) open – the last run will merge."; exit 0; fi
+          if [ "$failed" != "0" ]; then echo "::warning::$failed check(s) failed – not merging."; exit 0; fi
+
+          # The branch must build on the current main (otherwise bring in main first)
+          state=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable_state')
+          if [ "$state" = "behind" ] || [ "$state" = "dirty" ]; then
+            echo "::warning::Pull request $pr is '$state' – please bring in main."; exit 0
+          fi
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'

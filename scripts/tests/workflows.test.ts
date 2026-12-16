@@ -45,3 +45,12 @@ test("AI review: fixed version, key only as a secret, only own pull requests", (
   assert.match(text, /head\.repo\.full_name == github\.repository/, "forks must never see the key");
   assert.ok(!/pull_request_target/.test(text), "pull_request_target gives code from others access to secrets");
 });
+
+test("auto-merge: only own claude/* branches, no checkout of outside code", () => {
+  const text = read(".github/workflows/auto-merge.yml");
+  assert.match(text, /head_repository\.full_name == github\.repository/, "forks must never be merged");
+  assert.match(text, /startsWith\(github\.event\.workflow_run\.head_branch, 'claude\/'\)/);
+  assert.ok(!/actions\/checkout/.test(text), "auto-merge must not check out code of the pull request");
+  assert.ok(!/pull_request_target/.test(text));
+  assert.match(text, /workflow_run\.conclusion == 'success'/);
+});

@@ -1,5 +1,17 @@
 # Changelog
 
+## 16 Dec 2026 (main, 38) – Appwrite actions in the test project without asking; auto-merge (#115)
+- **What:** `.claude/settings.json` allows all Appwrite MCP tools (`mcp__Appwrite_MCP__*`) for good;
+  a note about it in `CLAUDE.md`.
+- **Why:** decision of the client – it is a test environment, questions only slow things down. The
+  live database stays off limits.
+- **Fewer questions:** commit, push and pull request without asking; new libraries after a careful
+  check (stability, security, future, license) without approval.
+- **Merge automatically:** new workflow `auto-merge.yml` merges `claude/*` pull requests with squash
+  as soon as all GitHub checks are green (GitHub's own auto-merge setting is off and cannot be
+  changed through the API). (Brought over to the English names: it now waits for the workflows
+  "Check" and "AI review", which were called "Prüfen" and "KI-Review" before.)
+
 ## 16 Dec 2026 (32) – Roadmap only on GitHub (from an old branch)
 - **Changed:** `docs/roadmap.md` is removed. The roadmap is made of GitHub issues, milestones and a
   project board; links in the README and the docs point to the GitHub milestones.
