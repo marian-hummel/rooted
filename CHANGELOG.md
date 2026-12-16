@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 16.12.2026 – Übergabe-Liste
+
+- Neu: `docs/uebergabe.md` hält fest, was nach dem Redesign noch umgesetzt werden muss
+  (Merge, Anmeldung und Rechte, Speichern, Einrichtungs-Einstellungen, Sicherheitsdurchgang,
+  Offline, Website) und welche Regeln bleiben. Warum: Die Weiterarbeit übernimmt eine andere Sitzung.
+
 ## 14.12.2026 (5) – Redesign der Arbeitsfläche, Symbole, Markierungen, FES-Beispieldaten
 - **Neu: Komplettes Redesign.** Nur noch die Arbeitsfläche (Canvas, Figma-Stil, auch per Touch);
   kein Kopfbereich mehr. Alles Weitere schwebt in Glas-Optik darüber: oben Mitte die Suche, oben

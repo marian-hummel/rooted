@@ -126,7 +126,7 @@ Alle Lizenzen sind mit der EUPL 1.2 vereinbar. Versionen sind exakt festgelegt u
 14 Tage alt. Weitere (Next.js, Astro, Appwrite-SDK …) sind geplant, siehe Umsetzungsplan 12.1.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 14.12.2026 (Redesign, Suche, Einstellungen, Entwurf-Bearbeiten).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (Redesign, Suche, Einstellungen, Entwurf-Bearbeiten; offene Punkte in [docs/uebergabe.md](docs/uebergabe.md)).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
