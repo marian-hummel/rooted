@@ -4,11 +4,17 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
-## 16 Dec 2026 (main, 47) – Names without consent are always hidden (#145)
+## 16 Dec 2026 (main, 48) – Names without consent are always hidden (#145)
 - **Changed:** The start page always filters by consent. Before, a missing `ROOTED_ENVIRONMENT`
   counted as "test" and showed every name. Now only `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test
   environment only) shows all made-up names; it never works in live mode.
   Why: a forgotten setting on a real installation must never leak names. Closes #145.
+
+## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
+- **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
+  `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The
+  packages (Next.js, React, TypeScript) still come from the npm registry, installed by `bun install` from `bun.lock`.
+  The commit is from 14 Mar 2026, older than 14 days.
 
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
