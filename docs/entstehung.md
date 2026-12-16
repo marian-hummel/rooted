@@ -421,6 +421,16 @@ Erkenntnisse beim Umbau:
 | #43 Wer schreibt? | Die App mit der Sitzung des Nutzers, nicht mit dem Server-Schlüssel; Kern prüft Recht und Kontrast vorab | Zeilenrechte von Appwrite sind die letzte Schicht; „direkt über Appwrite“ laut Architektur |
 | GitHub-Releases | Diese Sitzung darf keine Releases anlegen (403); Text liegt unter `docs/releases/` | Sperre der Sitzungsart, nicht umgangen |
 | #40 Inhalte speichern | Neue Änderungsart `stelle_inhalt` (Titel/Aufgaben als vollständige Sprach-Maps, Symbole, Markierung); Grenzen im Kern (`grenzen`) | Eine Prüfung für Browser und Server; Maps ersetzen ganz, damit Offline-Abgleich eindeutig bleibt |
+
+## 15.12.2026 – Testdaten mit Sonderfällen
+
+> Lade die restlichen Testdaten per Skript hoch, sodass es wie vorher weiterhin super funktioniert. denke bei den Testdaten auch an ganz spannende Fälle, die eintreten können, sodass eine person viele positionen hat uvm.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Sonderfälle | Generator `testdaten_fes.ts` erweitert (Mehrfachstellen, Jobsharing, Teilzeit, inaktiv, ohne Stelle, Sonderzeichen, lange Titel, 9 Ebenen, ohne Abteilung, 14 Geschwister, zweite Wurzel, alle Symbole) | Randfälle zeigen früh Fehler in Anzeige, Suche und Rechten; alles erfunden |
+| Tests | App-Tests leiten Zahlen aus den Daten ab | Neue Testdaten sollen keine Tests brechen |
+| Upload | Über den Appwrite-MCP direkt in die Tabellen, nicht mit `testdaten_hochladen.ts` | Kein API-Schlüssel in dieser Sitzung (Schlüssel werden nicht offengelegt); Appwrite-Transaktionen verfielen bei Neustarts |
 | #40 Personen speichern | Änderungsart `stelle_person` (Vor-/Nachname, eine Person je Stelle); Function legt Person + Besetzung an, ändert oder löscht; entfernte Stellen räumen ihre Besetzungen mit auf | Kleinster Schritt, der das Bearbeiten-Fenster abdeckt; Kennungen `p_<stelle>`/`b_<stelle>` sind vorhersagbar und kollisionsfrei |
 | #41 Verschieben | Zuerst das Auswahlfeld „Leitung“ (barrierefrei), Ziehen später | Tastatur/Screenreader zuerst; Kreisschutz in der App und im Kern |
 
@@ -681,3 +691,12 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Warum nicht nur öfter aufräumen? | Bei vollem Speicher sperrt Appwrite auch die API der Function | Vorbeugen statt aufräumen; die Function bleibt als zweite Sicherung |
 | Fehlerhafte `main`-Version | Von Hand auf die letzte funktionierende zurückgestellt | Ein PR mit der Korrektur folgt; bis dahin bleibt die Hauptadresse lauffähig |
 
+> Entscheidungen im Einzelnen: siehe `docs/entscheidungen/` (Vorlage und Übersicht dort).
+
+## 15.12.2026 – Installierbare Web-App (#27, Stufe 1)
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Service Worker in welcher Sprache? | TypeScript, mit `bun build` zu `public/sw.js` (nicht eingecheckt) | Projektregel „nur TypeScript“; kein neues Paket nötig |
+| Was wird zwischengespeichert? | Nur `/_next/static`, `/kern/`, Offline-Seite | HTML enthält Daten der Einrichtung; Datenschutz vor Komfort |
+| Entscheidungslogik | Reine Funktion `waehleStrategie` (testbar) | Der Worker selbst lässt sich ohne Browser nicht prüfen |
+| Abmelden | Zwischenspeicher wird mit den lokalen Daten gelöscht | Gemeinsam genutzte Geräte |

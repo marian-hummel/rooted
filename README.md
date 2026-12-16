@@ -103,7 +103,7 @@ Das Organigramm kann – mit frei wählbaren Inhalten – öffentlich geteilt we
 |---|---|
 | **Rust-Kern** (`kern/`): umgekehrter Baum mit fester Wurzel „Jesus“, Kreisschutz, Rechteprüfung, Rechte aus Appwrite-Team-Rollen, ein gemeinsamer Weg für alle Änderungen, Zeilenrechte für Appwrite | fertig, 116 automatische Tests |
 | **Datenbank und Speicher** (`appwrite.config.json`, Format der Appwrite-CLI) | fertig und geprüft; entspricht genau den Tabellen im Appwrite-Testprojekt „rooted“ |
-| **Testdaten** (`scripts/testdaten_erzeugen.ts`): erfundene Musterschule mit 45 Stellen | fertig |
+| **Testdaten** (`scripts/testdaten_erzeugen.ts`, `scripts/testdaten_fes.ts`): erfundene Musterschule (45 Stellen) und erfundene Schule „FES“ mit 110 Stellen, 103 Personen und Sonderfällen (Person mit vielen Stellen, Jobsharing, 9 Ebenen tief, Sonderzeichen u. a.) | fertig |
 | **Automatische Prüfung** (`.github/workflows/pruefen.yml`) bei jedem Push | fertig |
 | **Anwendung** (`anwendung/`, Next.js mit TypeScript): Organigramm lesen, Suche, Einstellungen, Anmeldung (E-Mail/Passwort), Bearbeiten mit Speichern der Struktur | online (Testdaten) |
 | **Function `aenderungen`** (`funktionen/aenderungen/`, Rust): der eine Schreibweg auf dem Server – prüft jede Strukturänderung mit dem Kern und speichert in einer Transaktion; legt außerdem Einrichtungen an (`/einrichtung-anlegen`, nur Label `betreiber`) | fertig, 8 Tests; im Appwrite-Testprojekt per Git eingerichtet und gestartet; die App ruft sie beim „Speichern“ auf |
@@ -415,6 +415,9 @@ Diese Einstellungen gelten im Testprojekt und werden für jede Einrichtung empfo
 - Noch offen (Issue #64): Zwei-Faktor-Anmeldung für Verwalter in der App.
 
 ## Bedienung
+**Als App installieren:** Im Browser (Chrome, Edge, Safari) „Zur Startseite hinzufügen“ bzw. „App installieren“
+wählen. Auf dem iPhone: Teilen-Symbol → „Zum Home-Bildschirm“. Ohne Internet startet die App bisher nur bis zu
+einer Hinweisseite; Daten der Einrichtung werden aus Datenschutzgründen nicht zwischengespeichert.
 - **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
 - **Leitung antippen:** klappt alle ihr Unterstellten ein oder aus; das „i“ öffnet Aufgaben und Symbole.
 - **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
@@ -543,7 +546,11 @@ Das KI-Review nutzt die Aktion `anthropics/claude-code-action` (MIT, fest auf Co
 die Anthropic-API (Dienst, kein Code im Projekt); auch sie läuft nur auf GitHub.
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Installierbare Web-App; Mitmach-Dateien, Entscheidungsnotizen; Anmeldung gehärtet; Änderungsprotokoll für Verwalter; Neue Leitung wählen; Personen und Inhalte von Stellen speichern; PostgreSQL als Datenbank-Engine festgelegt; Function einrichtung-anlegen; Anmeldung, Speichern der Struktur; Zielschema; alles in TypeScript, läuft nur mit Bun).
+
+## Mitmachen
+Siehe [CONTRIBUTING.md](CONTRIBUTING.md) (Fehler melden, Änderungen vorschlagen), [SECURITY.md](SECURITY.md)
+(Sicherheitslücken vertraulich melden) und die Entscheidungsnotizen in [docs/entscheidungen/](docs/entscheidungen/).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

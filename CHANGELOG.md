@@ -6,7 +6,29 @@
 - **Weniger Rückfragen:** Commit, Push und Pull Request ohne Nachfrage; neue Bibliotheken nach gründlicher Prüfung
   (Stabilität, Sicherheit, Zukunftsfähigkeit, Lizenz) ohne Zustimmung.
 - **Automatisch zusammenführen:** Neuer Workflow `auto-merge.yml` führt `claude/*`-Pull-Requests per Squash zusammen,
-  sobald alle GitHub-Prüfungen grün sind (GitHubs eigene Auto-Merge-Einstellung ist aus und per API nicht änderbar).
+  sobald alle GitHub-Prüfungen grün sind (GitHubs eigene Auto-Merge-Einstellung ist aus und per API nicht änderbar);
+  danach startet er die Live-Prüfung für `main`, weil sein Zusammenführen sonst keine Workflows auslöst.
+## 15.12.2026 (3) – Testdaten mit Sonderfällen, vollständig im Testprojekt
+- **Neu in den FES-Testdaten** (`scripts/testdaten_fes.ts`, jetzt 110 Stellen, 103 Personen, 107 Besetzungen):
+  eine Person mit mehreren Stellen (Datenschutz 30 %, Referent 30 %, MINT 40 %), Leitung mit zwei Stellen
+  (60/40), **eine Person auf vier Stellen zu je 25 %**, geteilte Stelle (Jobsharing 50/50), Teilzeit,
+  inaktive Person, Personen ohne Stelle, Sonderzeichen und sehr lange Namen/Titel (ä, ç, å, 伟 张),
+  neun Ebenen tiefe Kette, Stelle ohne Abteilung, 14 Honorarkräfte unter einer Leitung (Breite),
+  zweite Wurzel (Elternbeirat), Stelle mit allen 12 Symbolen.
+- **Tests:** Die App-Tests lesen die Zahlen aus den Daten statt sie festzuschreiben; neuer Test für die
+  Sonderfälle.
+- **Hochgeladen** ins Testprojekt (alle Tabellen jetzt vollständig). Der Upload lief über den
+  Appwrite-MCP, weil dieser Sitzung kein API-Schlüssel für `testdaten_hochladen.ts` zur Verfügung steht;
+  Transaktionen liefen bei Neustarts ab, daher direktes Einfügen.
+- Die Einrichtung `musterschule` ist weiterhin nicht wiederhergestellt (wird nicht gebraucht).
+## 15.12.2026 (36) – Installierbare Web-App (PWA), Stufe 1 (#27, Teil von #13)
+**Was:** rooted lässt sich auf Handy, Tablet und Desktop wie eine App installieren (Manifest, Symbole,
+`/offline.html`). Ein Service Worker (`anwendung/src/sw/`, TypeScript, beim Bauen zu `public/sw.js`)
+speichert Programmcode (`/_next/static`) und den Rust-Kern (`/kern/`) zwischen; ohne Netz erscheint die
+Offline-Seite. Beim Abmelden wird der Zwischenspeicher mitgelöscht.
+**Warum:** Grundlage für das Offline-Arbeiten (#13) und die Installation (#27).
+**Datenschutz:** HTML-Seiten und Daten der Einrichtung werden nie zwischengespeichert (nur öffentliche Dateien).
+Das Bearbeiten ohne Netz (lokale Daten, Warteschlange) fehlt noch und bleibt in #13 offen.
 
 ## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
 - **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
@@ -26,6 +48,13 @@
   `next.config.ts`, ohne `src/`. Lokal fiel das nicht auf.
 - **Behoben:** Die festen Header stehen wieder direkt in `next.config.ts` (`festeHeader`). Ein neuer
   Test verbietet lokale Importe in `next.config.ts`.
+
+## 15.12.2026 (32) – Mitmach-Dateien und Entscheidungsnotizen (#59, #55)
+- **Neu:** `CONTRIBUTING.md`, `SECURITY.md` (vertraulicher Meldeweg), Issue-Vorlagen (Fehler, Wunsch) und
+  Pull-Request-Vorlage mit Prüfliste; `docs/entscheidungen/` mit Vorlage und sechs Notizen
+  (Appwrite, Rust-Kern, Änderungsliste, Bun/TypeScript, Team-Rollen, Desktop/Mobil).
+- **Warum:** Andere Schulen und Kitas sollen mitmachen und die Beweggründe verstehen können.
+- **Hinweis für den Betreiber:** In den GitHub-Einstellungen „Private vulnerability reporting“ einschalten.
 
 ## 15.12.2026 (31) – Liegengebliebene Änderungen nachgetragen und Regel „Pull Request am Ende“
 - **Problem:** Mehrere Arbeitszweige (`claude/*`) wurden gepusht, aber nie per Pull Request nach `main` gebracht.

@@ -21,6 +21,7 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: write # um danach die Live-Prüfung für main zu starten
 
 concurrency:
   group: auto-merge-${{ github.event.workflow_run.head_sha }}
@@ -62,3 +63,7 @@ jobs:
             echo "::warning::Pull Request $pr ist '$stand' – bitte main einarbeiten."; exit 0
           fi
           gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'
+
+          # Ein Zusammenführen mit dem Workflow-Schlüssel löst keine Push-Workflows aus –
+          # darum die Live-Prüfung für main hier ausdrücklich starten.
+          gh workflow run live-pruefen.yml --repo "$REPO" --ref main

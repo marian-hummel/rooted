@@ -15,6 +15,8 @@ export async function loescheLokaleDaten(): Promise<void> {
   try {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    // Zwischengespeicherte Dateien des Service Workers (Issue #27) ebenfalls entfernen.
+    await Promise.all(((await window.caches?.keys?.()) ?? []).map((n) => window.caches.delete(n)));
     const dbs = (await window.indexedDB?.databases?.()) ?? [];
     await Promise.all(dbs.map((d) => (d.name ? new Promise((ok) => { const r = window.indexedDB.deleteDatabase(d.name as string); r.onsuccess = r.onerror = r.onblocked = () => ok(null); }) : null)));
   } catch {
