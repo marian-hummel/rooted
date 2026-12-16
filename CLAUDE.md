@@ -105,7 +105,7 @@ Vorteile, die diese Abweichung rechtfertigen:
   Einrichtung.
 
 Weiterhin gilt: so wenig Zusatzbibliotheken wie möglich, nichts von fremden
-Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
+Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe „Bibliotheken“).
 - Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
   Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
   in der README.
@@ -119,8 +119,14 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
   Verzeichnis (pypi.org, npmjs.com, packagist.org), nie direkt von einer
   Adresse. Prüfe den Namen genau: Es gibt Fälschungen mit fast gleichem Namen,
   und erfundene Paketnamen sind ein bekanntes Risiko.
-- Schlage jede neue Bibliothek mit Begründung vor und warte auf meine
-  Zustimmung. Gibt es den Agenten bibliotheken-pruefer, lass ihn prüfen.
+- **Neue Bibliotheken darfst du ohne Rückfrage aufnehmen (Auftraggeber, 15.12.2026)**, wenn du sie
+  gründlich geprüft hast: Stabilität (Reife, Versionsgeschichte, offene Fehler), Sicherheit
+  (bekannte Lücken, `bun audit`, Umgang mit Meldungen), Zukunftsfähigkeit (aktive Pflege, mehrere
+  Betreuer, Verbreitung, Fahrplan), Lizenz (EUPL-kompatibel), Größe/Abhängigkeitsbaum, und ob das
+  Problem nicht in wenigen eigenen Zeilen lösbar ist. Halte das Ergebnis mit Begründung in
+  docs/bibliotheken.md bzw. docs/entstehung.md fest und trage die Bibliothek in der README ein.
+  Gibt es den Agenten bibliotheken-pruefer, lass ihn zusätzlich prüfen. Was die Prüfung nicht
+  besteht, wird nicht aufgenommen.
 - Versionen exakt festlegen (requirements.txt mit ==, Lock-Datei bei npm und
   Composer). Neue Versionen erst nach etwa 14 Tagen, außer sie schließen eine
   Sicherheitslücke.
@@ -145,6 +151,21 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
 
 ### Arbeitsweise
+- **So wenig Rückfragen wie möglich (Auftraggeber, 15.12.2026):** Setze um, was die Plattform
+  voranbringt, ohne nachzufragen. Das gilt ausdrücklich für Commit, Push und den **Pull Request
+  nach `main` am Ende jeder Arbeit** – nie mehr danach fragen, einfach anlegen und den Link nennen.
+  Nur bei Änderungen über den Umfang im Steckbrief hinaus und bei echten Live-Daten (siehe oben,
+  Abschnitt „Trennung von Test- und Live-Daten“) wird weiter vorher gefragt.
+- **Zusammenführen in `main` läuft automatisch (Auftraggeber, 15.12.2026):** Der Workflow
+  `.github/workflows/auto-merge.yml` führt einen Pull Request aus einem `claude/*`-Zweig per
+  Squash zusammen, sobald alle Prüfungen auf GitHub (Prüfen/„freigabe“, KI-Review) bestanden sind
+  und der Zweig auf dem aktuellen `main` aufbaut. Du musst nicht mehr auf eine Freigabe warten;
+  achte aber darauf, dass die Prüfungen grün werden, und behebe Fehler selbst.
+- **Appwrite-Operationen ohne Rückfrage (Auftraggeber, 15.12.2026):** Alle Appwrite-Aktionen
+  (Datenbank, Tabellen, Dateispeicher, Functions, Sites usw.) im Testprojekt dürfen ohne
+  Einwilligung ausgeführt werden, auch schreibend/löschend – es ist eine Testumgebung. Technisch
+  hinterlegt in `.claude/settings.json` (`mcp__Appwrite_MCP__*`). Gilt nur fürs Testprojekt;
+  die Live-Datenbank bleibt tabu.
 - **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
   letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
   Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
@@ -166,8 +187,8 @@ Servern nachladen, jede neue Bibliothek nur nach Zustimmung.
   wenn es dafür einen Pull Request nach `main` gibt. Lege ihn am Ende jeder Arbeit selbst an
   (Vorlage der Repository-Beschreibung beachten) und nenne mir den Link. Nur auf einen
   Arbeitszweig zu pushen reicht nicht – so sind früher Änderungen liegen geblieben. Das
-  Zusammenführen in `main` entscheide ich; prüfe vorher, dass der Zweig auf dem aktuellen
-  `main` aufbaut und die Prüfungen grün sind. Zu Beginn jeder Sitzung kurz prüfen, ob noch
+  Zusammenführen in `main` macht der Workflow `auto-merge.yml`, sobald die Prüfungen grün sind;
+  prüfe vorher, dass der Zweig auf dem aktuellen `main` aufbaut. Zu Beginn jeder Sitzung kurz prüfen, ob noch
   Zweige mit Commits existieren, die nicht in `main` sind, und mich darauf hinweisen.
 
 ### Ideen und Wünsche: erst Issue, dann bauen (verpflichtend)
@@ -206,8 +227,8 @@ sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
 5. Passend zur Phase in docs/roadmap.md und zum Umfang im Steckbrief.
 
-Zeige mir die Reihenfolge kurz mit Begründung je Issue und warte auf meine
-Zustimmung, bevor du anfängst. Halte sie in docs/roadmap.md fest (im selben Schritt).
+Zeige mir die Reihenfolge kurz mit Begründung je Issue und beginne dann
+(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie in docs/roadmap.md fest (im selben Schritt).
 Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
 eigenmächtig.
 

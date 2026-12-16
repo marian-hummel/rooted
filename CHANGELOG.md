@@ -4,6 +4,10 @@ Je Änderung eine Zeile: was und warum, mit Issue. Einzelheiten stehen im Pull R
 Git-Geschichte (`git log`), Aufträge und Entscheidungen in `docs/entstehung.md`. Neueste oben.
 
 ## 15.12.2026
+- **Weniger Rückfragen, automatisches Zusammenführen (#115, über #129):** `auto-merge.yml` führt
+  `claude/*`-Pull-Requests per Squash zusammen, sobald alle Prüfungen grün sind; Commit, Push und
+  Pull Request ohne Nachfrage; neue Bibliotheken nach gründlicher Prüfung; alle Appwrite-Aktionen im
+  Testprojekt ohne Rückfrage (`.claude/settings.json`).
 - **Aufgeräumt (#126):** je Frage genau ein Doku-Ort (README, „Wo steht was?“); Betrieb in
   `docs/betrieb.md`, Entwickeln in `CONTRIBUTING.md`, PostgreSQL-Entscheidung als Notiz 0007;
   doppelte Abschnitte aus Merges entfernt, README, CHANGELOG und `entstehung.md` stark gekürzt.
