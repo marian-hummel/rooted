@@ -931,3 +931,40 @@ person having many positions, and much more."
 | Special cases | Generator `create-test-data-fes.ts` extended (several positions, job sharing, part time, inactive, without position, special characters, long titles, 9 levels, without department, 14 siblings, second root, all symbols) | Edge cases show errors in display, search and permissions early; everything made up |
 | Tests | App tests derive numbers from the data | New test data should not break tests |
 | Upload | Through the Appwrite MCP directly into the tables, not with `upload-test-data.ts` | No API key in this session (keys are not revealed); Appwrite transactions expired on restarts |
+
+## 15 Dec 2026 – Cleaning up in time (event instead of only interval)
+- **Prompt (verbatim):** „irgendwie haben wir ein problem, weil jede änderung in appwrite direkt ein neues
+  deploy erzeugt, das ist an sich nicht schlecht, aber erzeugt immer dasselbe ding: der storage läuft voll
+  und das aufäumen kann es nicht rechtzeitig beseitigen oder?“
+- *Translation:* "Somehow we have a problem, because every change in Appwrite directly creates a new
+  deploy. That is not bad in itself, but it always causes the same thing: the storage fills up and the
+  cleanup cannot remove it in time, right?"
+
+| Question | Decision | Reason |
+|---|---|---|
+| When to clean up? | On every new Site deployment (event) plus every 60 minutes | 12 Site deployments in 15 minutes (about 2 GB) – hourly is too late, and a blocked project cannot rescue itself |
+| Function events too? | No | Appwrite refuses Function events as the trigger of a Function; Function builds are small (about 6 MB) |
+| Fewer builds? | Path filter per Site/Function | Docs changes need no new deployment; previews per branch stay (wanted by the client) |
+| Runs at the same time | Only log delete errors, go on | Two events shortly after each other can try to delete the same deployment |
+
+(Brought over on 16 Dec 2026 from the branch `claude/quirky-heisenberg-bh9xjq`, which had no pull request.)
+
+## 15 Dec 2026 – Roadmap only on GitHub (prompt, in substance)
+
+> Die Roadmap soll nicht als .md-Datei im Projekt liegen, sondern bei GitHub unter Projects, wo man
+> Issues zuweisen kann; gern auch ein Kanban-Board. Sie soll nur dort sichtbar sein, nicht im Projekt.
+> Ich will das Beste aus GitHub, Appwrite und der Entwicklung nutzen. Gib das an den Haupt-Chat
+> weiter. Fällt eine Sicherheitslücke auf, soll sie als Issue ganz oben stehen und sofort umgesetzt werden.
+
+*Translation:* "The roadmap should not be a .md file in the project, but on GitHub under Projects,
+where issues can be assigned; a Kanban board is welcome too. It should only be visible there, not in
+the project. I want to use the best of GitHub, Appwrite and development. Pass this on to the main
+chat. If a security gap is found, it should be an issue at the very top and be fixed at once."
+
+Decisions:
+- `docs/roadmap.md` is removed. Issues, milestones (phases) and the project board are what counts.
+- A rule for it in `CLAUDE.md` ("Roadmap liegt auf GitHub"), so that every session knows it.
+- The README progress picture now counts from the GitHub milestones (`gh api`), no longer from Markdown.
+- Assumption: the board itself has to be created in the browser; the API of this environment only
+  allows issues, milestones and labels.
+- Brought over on 16 Dec 2026 from the branch `claude/epic-galileo-625lzg`, which had no pull request.

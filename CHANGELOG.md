@@ -1,5 +1,31 @@
 # Changelog
 
+## 16 Dec 2026 (32) – Roadmap only on GitHub (from an old branch)
+- **Changed:** `docs/roadmap.md` is removed. The roadmap is made of GitHub issues, milestones and a
+  project board; links in the README and the docs point to the GitHub milestones.
+- **Changed:** `CLAUDE.md` has the rule (security gaps as an issue at the very top, fixed at once).
+- **Changed:** `scripts/readme-widgets.ts` counts the progress from the GitHub milestones; the workflow
+  "README pictures" gets `GH_TOKEN` and `issues: read` for it. Without GitHub access this picture
+  stays as it is; `--check` does not compare it (it changes with every closed issue).
+- **Why:** the order can change there at any time, and the roadmap does not belong in the shared project.
+- **Open:** the board ("Projects") has to be created by the client in the browser (not possible through the API).
+- **Why now:** this was the client's wish on 15 Dec 2026, but the branch
+  `claude/epic-galileo-625lzg` never got a pull request; it is now brought over with the English names.
+
+## 16 Dec 2026 (31) – Storage: cleanup at once instead of hourly, fewer builds (from an old branch)
+- **Problem:** every change creates a deployment (Site about 160 MB). On 15 Dec, 12 Site deployments
+  appeared in about 15 minutes, about 2 GB. Cleaning up once an hour was too late; once the project is
+  blocked, the Function cannot call the API either.
+- **New:** `cleanup` also starts on every new Site deployment (event `sites.*.deployments.*.create`,
+  in `appwrite.config.json`). The interval (60 minutes) stays for Function deployments, because
+  Appwrite does not allow Function events as a trigger.
+- **New (set in Appwrite):** path filters – the Site builds only for changes under `app/`, `changes`
+  only for `functions/changes/` or `core/`, `cleanup` only for `functions/cleanup/`.
+- **Changed:** if deleting a deployment fails (for example because a parallel run already deleted
+  it), the Function goes on with the others.
+- **Why now:** this work was on the branch `claude/quirky-heisenberg-bh9xjq` without a pull request
+  and never reached `main`; it is now brought over with the English names.
+
 ## 15 Dec 2026 (30) – Changes from `main` and `dev` brought over to the English names
 - **What:** While the renaming (29) was in progress, other work landed on `main` and `dev` with the
   old German names (entries "main, 28" to "main, 37" below, and the older entries 9a, 15a, 22a, 22b,

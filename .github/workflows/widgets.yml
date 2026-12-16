@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: read # milestones for the roadmap progress
 
 jobs:
   widgets:
@@ -27,6 +28,8 @@ jobs:
       - name: Install Bun (official npm package, fixed version)
         run: npm install --global bun@1.4.4
       - name: Create the pictures again
+        env:
+          GH_TOKEN: ${{ github.token }} # reads the milestones for the roadmap progress
         run: bun scripts/readme-widgets.ts
       - name: Put changes into a branch and a pull request
         env:

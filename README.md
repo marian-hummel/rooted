@@ -31,7 +31,7 @@
 > |---|---|
 > | [`docs/implementation-plan.md`](docs/implementation-plan.md) | What rooted should be able to do (concept) |
 > | [`docs/architecture.md`](docs/architecture.md) | How it is built; which Appwrite features are used and why; recipes for extending it |
-> | [`docs/roadmap.md`](docs/roadmap.md) | What comes next, open decisions |
+> | [Roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones) | What comes next, open decisions (issues, milestones, project board) |
 > | [`docs/entstehung.md`](docs/entstehung.md) | Instructions (prompts) and decisions – so you can rebuild or adapt it with AI |
 > | [`docs/renaming-plan.md`](docs/renaming-plan.md) | Plan for renaming code, folders and Appwrite names into English |
 >
@@ -114,8 +114,8 @@ languages. The org chart can be shared publicly, and you choose what is shown.
 | **App** (`app/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure, choosing a new lead, change log for admins | online (test data) |
 | **Function `changes`** (`functions/changes/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/create-organization`, only for the label `operator`) | finished, 13 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
 | **Core in the browser** (`core-wasm/`, WebAssembly): the same rules inside the app – check changes in advance, permissions for buttons, contrast warning in the settings | finished (5 Rust and 6 app tests); so far used for the contrast warning |
-| Offline sync, public links, website (Astro) | planned, see [roadmap](docs/roadmap.md) |
-| Desktop and mobile apps (proposal: installable web app, then Tauri 2) | waiting for a decision, see [roadmap](docs/roadmap.md), section E |
+| Offline sync, public links, website (Astro) | planned, see [roadmap](https://github.com/marian-hummel/rooted/milestones) |
+| Desktop and mobile apps (proposal: installable web app, then Tauri 2) | waiting for a decision, see [roadmap](https://github.com/marian-hummel/rooted/milestones) (milestone 6) |
 
 ## How the project is organized
 ```
@@ -133,13 +133,13 @@ core-wasm/             the same core as WebAssembly for the browser (thin wrappe
 functions/changes/     Appwrite Function (Rust): check and save structure changes
   src/logic.rs           pure logic without network access (with tests)
   src/lib.rs             connection to Appwrite (membership, rows, transaction)
-functions/cleanup/     Appwrite Function (Rust): deletes old deployments every 60 minutes
+functions/cleanup/     Appwrite Function (Rust): deletes old deployments (per new deployment and hourly)
 app/                   Next.js app in TypeScript (runs with Bun; built by Appwrite Sites)
   src/lib/types.ts       shared data types (table rows, tree nodes, filters)
 appwrite.config.json   tables and storage buckets for Appwrite
 appwrite/migrations/   scripts that change the database step by step (tested on the test project first)
 scripts/               create and upload test data, package Functions, build the core as WebAssembly, create the README pictures; checks for schema and project rules (all TypeScript)
-docs/                  plan, architecture, roadmap, history, conventions (clean code), design template; decisions/ = decision notes; widgets/ = pictures of the README (generated)
+docs/                  plan, architecture, history, conventions (clean code), design template; decisions/ = decision notes; widgets/ = pictures of the README (generated)
 ```
 
 ## Requirements
@@ -291,8 +291,9 @@ Formats the Rust code in one consistent style.
 bun scripts/readme-widgets.ts
 ```
 Creates the pictures at the top of the README again (`docs/widgets/*.svg`): it counts tests and
-lines of code and reads the Git history and the roadmap. With `--check` it writes nothing and only
-reports whether something is out of date. The file `.github/workflows/widgets.yml` does this every
+lines of code and reads the Git history and the GitHub milestones (roadmap; needs `gh`). With
+`--check` it writes nothing and only reports whether something is out of date (the roadmap picture
+is not compared, because it changes with every closed issue). The file `.github/workflows/widgets.yml` does this every
 day; if something changed, it creates a branch `automation/widgets` (then take it over with a pull
 request).
 
@@ -417,17 +418,25 @@ When the storage of the plan is full, Appwrite blocks API access for the whole p
 keeps only the **5 newest deployments** of **every Site and every Function** in the project and
 deletes older ones automatically. These always stay: the **active** deployment, **running builds**
 and, for each of the branches **`main` and `dev`, the newest finished state** – so
-`rooted.appwrite.network` and `rooted-dev.appwrite.network` always show a version to test. It runs
-every 60 minutes (the free plan only allows intervals, no cron expressions), needs only the
+`rooted.appwrite.network` and `rooted-dev.appwrite.network` always show a version to test. It
+starts **at once for every new Site deployment** (event `sites.*.deployments.*.create`) and also
+every 60 minutes as a fallback for Function deployments (Appwrite does not allow Function events as
+a trigger; the free plan only allows intervals, no cron expressions). It needs only the
 permissions `sites.read`, `sites.write`, `functions.read`, `functions.write` and sends no data to
 outside services. The number 5 is the constant `KEEP`, the protected branches are
 `PROTECTED_BRANCHES`, both in `functions/cleanup/src/logic.rs`.
 
 Setup with the Git connection (like the Function `changes`): runtime **Rust 1.83**, entry point
 `src/lib.rs`, execute access: nobody, schedule "interval 60 minutes", branch `main`, build only
-from `main`, leave the root folder empty, scopes as above. **Build command:**
+from `main`, leave the root folder empty, scopes as above, event `sites.*.deployments.*.create`,
+path filter `functions/cleanup/**`. **Build command:**
 `sed -e 's#^name = "rooted-cleanup"#name = "handler"#' functions/cleanup/Cargo.toml > Cargo.toml.new && mv Cargo.toml.new Cargo.toml && rm -rf src && cp -r functions/cleanup/src src && rm -rf app core-wasm core docs scripts dist target appwrite functions Cargo.lock`
 Or by hand: `bun scripts/package-function.ts cleanup` and upload `dist/functions/cleanup/`.
+
+**Fewer deployments with path filters** (Appwrite → Settings → Git → Build triggers): a build only
+starts when the matching part changes – Site `app/**`, Function `changes` `functions/changes/**`
+and `core/**`, Function `cleanup` `functions/cleanup/**`. Changes to the docs alone then create no
+deployment. Single pushes can skip Appwrite completely with `[skip appwrite]` in the commit message.
 
 ## Configuration
 Only through environment variables, see `.env.example`. Without an explicit live setting, the test
@@ -579,7 +588,7 @@ The AI review uses the action `anthropics/claude-code-action` (MIT, pinned to th
 v1.0.97) and the Anthropic API (a service, no code in the project); it also only runs on GitHub.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (test data with special cases; installable web app; contributing files, decision notes; whole project
+Actively developed. Last updated: 16 Dec 2026 (roadmap only on GitHub; cleanup starts with every new Site deployment, path filters; test data with special cases; installable web app; contributing files, decision notes; whole project
 renamed into English – code, folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
 clean code conventions; merged from `main` and `dev`: sign-in hardened; Appwrite builds only `main`
 and `dev`; security headers and CSP with nonce; one check command for local work and CI; AI review

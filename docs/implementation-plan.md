@@ -2,7 +2,7 @@
 
 > Last updated: 14 Dec 2026 · Status: **version 3** – functional concept agreed; the technical
 > design was moved to Appwrite features (see [`architecture.md`](architecture.md)), next steps in
-> [`roadmap.md`](roadmap.md). Open questions in section 13 · License: EUPL 1.2
+> [roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones). Open questions in section 13 · License: EUPL 1.2
 
 This document describes how the org chart software is built. It is written on purpose so that
 people who are not developers can follow how it is put together.
@@ -345,7 +345,7 @@ rooted/
 ├─ core/                    Rust: business rules (→ WebAssembly + Functions)  [exists]
 ├─ appwrite.config.json     Database and storage (Appwrite CLI)               [exists]
 ├─ scripts/                 Test data and checks                              [exists]
-├─ docs/                    Plan, architecture, roadmap, history              [exists]
+├─ docs/                    Plan, architecture, history                       [exists]
 ├─ .github/workflows/       Automatic check on every push                     [exists]
 ├─ functions/               Rust Functions: changes, share, scim …            [roadmap phase 3+]
 ├─ app/                     Next.js: the actual application                   [roadmap phase 4]
@@ -388,7 +388,7 @@ Folders are only created when there is content for them – no empty placeholder
 
 ## 12. Building it in small steps that can be tried out
 
-The phases, with their state and the next steps, are in [`roadmap.md`](roadmap.md).
+The phases, with their state and the next steps, are on GitHub as [milestones](https://github.com/marian-hummel/rooted/milestones).
 
 ### 12.1 Libraries that will probably be needed (for approval, not added yet)
 

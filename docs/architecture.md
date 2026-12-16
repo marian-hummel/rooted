@@ -3,7 +3,7 @@
 > Last updated: 14 Dec 2026 · License: EUPL 1.2
 > For whom: everyone who wants to understand, adapt or develop rooted further – also with AI.
 > The *what* (the functional concept) is in [`implementation-plan.md`](implementation-plan.md),
-> the *what comes next* in [`roadmap.md`](roadmap.md). This document explains *how it is built*.
+> the *what comes next* in [roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones). This document explains *how it is built*.
 
 ## 1. Main idea: Appwrite does everything it can – Rust only does the business rules
 

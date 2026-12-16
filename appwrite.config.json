@@ -862,7 +862,9 @@
       "name": "cleanup",
       "runtime": "rust-1.83",
       "execute": [],
-      "events": [],
+      "events": [
+        "sites.*.deployments.*.create"
+      ],
       "scopes": [
         "sites.read",
         "sites.write",

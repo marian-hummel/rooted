@@ -5,7 +5,7 @@
 //   test-status.svg – number of tests per area and number of automatic check steps
 //   test-share.svg  – share of test code in the code per area (NOT line coverage, see below)
 //   commits.svg     – commit heatmap of the last 53 weeks (from the Git history)
-//   progress.svg    – roadmap progress and releases
+//   progress.svg    – roadmap progress (from the GitHub milestones) and releases
 //
 // Why SVG files in the project and not a service like shields.io? GitHub runs no JavaScript in
 // the README, and rooted loads nothing from other servers (CLAUDE.md). So the pictures are made
@@ -115,21 +115,30 @@ for (const d of commitDays) commitsPerDay.set(d, (commitsPerDay.get(d) ?? 0) + 1
 const today = commitDays.slice().sort().at(-1) ?? "1970-01-01"; // date of the last commit
 
 // --- Roadmap ---------------------------------------------------------------
-// Lines like "| 7 | [#10](…) Title | …" in the sections A and B. Section A is completely
-// done (heading with "✅ done"); in B a "✅" in the line means it is done.
-const roadmap = read("docs/roadmap.md");
+// The roadmap lives on GitHub (issues, milestones, project board), not in the project.
+// Counted are the issues with a milestone; a phase counts as finished when its milestone has
+// issues and none of them is open. Without access to GitHub (no `gh`, no network) the roadmap
+// picture stays as it is; the other pictures are still created.
 let roadmapTotal = 0;
 let roadmapDone = 0;
-let inSectionA = false;
-for (const line of roadmap.split("\n")) {
-  if (/^###\s+A\./.test(line)) inSectionA = /✅/.test(line);
-  else if (/^#{2,3}\s/.test(line)) inSectionA = false;
-  if (/^\|\s*\d+\s*\|\s*\[#\d+\]/.test(line)) {
-    roadmapTotal++;
-    if (inSectionA || line.includes("✅")) roadmapDone++;
+let phasesDone = 0;
+let roadmapAvailable = false;
+try {
+  const remote = git("remote", "get-url", "origin").trim();
+  const repository = /github\.com[:/]([^/]+\/[^/.\s]+)/.exec(remote)?.[1];
+  if (!repository) throw new Error("no GitHub repository");
+  const pages = JSON.parse(
+    execFileSync("gh", ["api", "--paginate", "--slurp", `repos/${repository}/milestones?state=all&per_page=100`], { encoding: "utf8" }),
+  ) as { open_issues: number; closed_issues: number }[][];
+  for (const milestone of pages.flat()) {
+    roadmapTotal += milestone.open_issues + milestone.closed_issues;
+    roadmapDone += milestone.closed_issues;
+    if (milestone.closed_issues > 0 && milestone.open_issues === 0) phasesDone++;
   }
+  roadmapAvailable = roadmapTotal > 0;
+} catch {
+  console.log("Note: GitHub not reachable, progress.svg stays as it is.");
 }
-const phasesDone = (roadmap.split("## Done")[1]?.split("##")[0].match(/^\|\s*\d+[a-z]?\s/gm) ?? []).length;
 
 // --- Releases ---------------------------------------------------------------
 // Release texts are in docs/releases/vX.Y.Z.md (see CHANGELOG).
@@ -383,7 +392,7 @@ ${segments}  <text x="20" y="144" class="small quiet">Latest version</text>
     CARD_WIDTH,
     190,
     "Roadmap and releases",
-    "Counted from docs/roadmap.md and docs/releases/",
+    "Counted from the GitHub milestones and docs/releases/",
     `${roadmapDone} of ${roadmapTotal} roadmap steps done, ${phasesDone} phases finished. Versions: ${versions.join(", ") || "none"}.`,
     content,
   );
@@ -397,10 +406,11 @@ const result: Record<string, string> = {
   "test-status.svg": testStatus(),
   "test-share.svg": testShare(),
   "commits.svg": commitHeatmap(),
-  "progress.svg": progress(),
 };
-
 const checkOnly = process.argv.includes("--check");
+// The milestones change whenever an issue is closed, so `--check` does not compare this picture.
+if (roadmapAvailable && !checkOnly) result["progress.svg"] = progress();
+
 let outdated = 0;
 if (!checkOnly) mkdirSync(outputFolder, { recursive: true });
 for (const [name, content] of Object.entries(result)) {

@@ -177,7 +177,12 @@ async fn clean_up_one(
     }
     let mut n = 0;
     for deployment in to_delete(&entries, active, KEEP) {
-        owner.delete(id, &deployment).await?;
+        // When two runs happen at the same time (one event per new deployment), a deployment can
+        // already be gone. That is no reason to leave the others in place.
+        if let Err(e) = owner.delete(id, &deployment).await {
+            context.error(format!("{} {id}: {e}", owner.kind()));
+            continue;
+        }
         context.log(format!(
             "{} {id}: deleted deployment {deployment}.",
             owner.kind()

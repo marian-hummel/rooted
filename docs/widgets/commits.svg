@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="808" height="226" viewBox="0 0 808 226" role="img" aria-labelledby="t d">
   <title id="t">Commit heatmap</title>
-  <desc id="d">Commit activity: 151 commits on 2 days, busiest day 2026-12-14.</desc>
+  <desc id="d">Commit activity: 175 commits on 3 days, busiest day 2026-12-14.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #e8f3ec; }
     .quiet { fill: #9ab8a8; }
@@ -20,7 +20,7 @@
   </style>
   <rect x=".5" y=".5" width="807" height="225" rx="12" fill="#10241b" stroke="#2c4a3b"/>
   <text x="20" y="30" class="title">Commit heatmap</text>
-  <text x="20" y="48" class="subtitle quiet">One cell = one day, the last 53 weeks up to 15 Dec 2026 – the lighter, the more commits</text>
+  <text x="20" y="48" class="subtitle quiet">One cell = one day, the last 53 weeks up to 16 Dec 2026 – the lighter, the more commits</text>
   <text x="52" y="74" class="small quiet">Dec</text>
   <text x="94" y="74" class="small quiet">Jan</text>
   <text x="150" y="74" class="small quiet">Feb</text>
@@ -401,7 +401,8 @@
   <rect class="cell" style="animation-delay:0.77s" x="766" y="152" width="11" height="11" rx="2" fill="#1d3a2c"><title>2026-12-12: 0 commits</title></rect>
   <rect class="cell" style="animation-delay:0.77s" x="766" y="166" width="11" height="11" rx="2" fill="#1d3a2c"><title>2026-12-13: 0 commits</title></rect>
   <rect class="cell" style="animation-delay:0.78s" x="780" y="82" width="11" height="11" rx="2" fill="#8cf0b2"><title>2026-12-14: 88 commits</title></rect>
-  <rect class="cell" style="animation-delay:0.78s" x="780" y="96" width="11" height="11" rx="2" fill="#45c47c"><title>2026-12-15: 63 commits</title></rect>
+  <rect class="cell" style="animation-delay:0.78s" x="780" y="96" width="11" height="11" rx="2" fill="#8cf0b2"><title>2026-12-15: 85 commits</title></rect>
+  <rect class="cell" style="animation-delay:0.78s" x="780" y="110" width="11" height="11" rx="2" fill="#1f6b45"><title>2026-12-16: 2 commits</title></rect>
   <text x="658" y="205" class="small quiet" text-anchor="end">less</text>
   <rect x="666" y="196" width="11" height="11" rx="2" fill="#1d3a2c"/>
   <rect x="680" y="196" width="11" height="11" rx="2" fill="#1f6b45"/>
@@ -409,5 +410,5 @@
   <rect x="708" y="196" width="11" height="11" rx="2" fill="#45c47c"/>
   <rect x="722" y="196" width="11" height="11" rx="2" fill="#8cf0b2"/>
   <text x="740" y="205" class="small quiet">more</text>
-  <text x="20" y="205" class="small quiet">151 commits on 2 days · busiest day: 14 Dec 2026 (88)</text>
+  <text x="20" y="205" class="small quiet">175 commits on 3 days · busiest day: 14 Dec 2026 (88)</text>
 </svg>

@@ -250,16 +250,30 @@ sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 2. Abhängigkeiten: Grundlagen (z. B. `core`, Schema) vor dem, was darauf aufbaut.
 3. Großer Nutzen bei kleinem Aufwand zuerst.
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
-5. Passend zur Phase in docs/roadmap.md und zum Umfang im Steckbrief.
+5. Passend zur Phase (Meilenstein) und zum Umfang im Steckbrief.
 
 Zeige mir die Reihenfolge kurz mit Begründung je Issue und warte auf meine
-Zustimmung, bevor du anfängst. Halte sie in docs/roadmap.md fest (im selben Schritt).
+Zustimmung, bevor du anfängst. Halte sie **auf GitHub** fest (siehe „Roadmap liegt auf GitHub“).
 Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
 eigenmächtig.
 
 **3. Umsetzen und abschließen.**
 - Immer genau ein Issue nach dem anderen; Commits und Pull Request nennen das Issue
   (`Issue #Nummer`, im Pull Request `Closes #Nummer`).
-- CHANGELOG-Eintrag mit Issue-Nummer, docs/roadmap.md und Pflegestatus im README
-  im selben Schritt aktualisieren.
+- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README im selben Schritt
+  aktualisieren; Status des Issues bzw. der Projekt-Tafel auf GitHub nachziehen.
 - Entsteht beim Umsetzen eine neue Idee, wird sie wieder erst ein Issue (Schritt 1).
+
+### Roadmap liegt auf GitHub, nicht im Projekt (Auftraggeber, 15.12.2026)
+- Die Roadmap gibt es **nur auf GitHub**: Issues + Meilensteine (Phasen) + eine **GitHub-Projekt-Tafel**
+  („Projects“, Ansichten Roadmap und Board/Kanban). Es gibt **keine** `docs/roadmap.md` und keine
+  Roadmap-Kopie im Repository; verweise in Dokumenten nur auf den GitHub-Link.
+- Reihenfolge, Priorität und Status ändern sich dort dynamisch: Issue verschieben, Meilenstein
+  zuweisen, Status setzen. Fällt eine Sicherheitslücke auf, wird sofort ein Issue mit Label
+  `sicherheit` angelegt, in der Tafel ganz nach oben gesetzt und direkt umgesetzt.
+- Lies vor jeder Arbeit die offenen Issues samt Tafel-Reihenfolge; die Tafel ist maßgeblich.
+- Aus dieser Arbeitsumgebung lassen sich Projekt-Tafeln nicht per Schnittstelle anlegen oder
+  ändern (nur Issues, Meilensteine, Labels). Weise den Auftraggeber darauf hin, wenn die Tafel
+  fehlt oder Issues nicht darin sind; Auto-Add-Workflow der Tafel nimmt neue Issues selbst auf.
+- Nutze das Beste aus GitHub (Issues, Tafel, Actions), Appwrite (Anmeldung, Daten, Functions,
+  Sites) und der Entwicklung (Tests, Kern in Rust) – jedes Werkzeug für das, was es am besten kann.
