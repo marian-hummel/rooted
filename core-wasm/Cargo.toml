@@ -1,0 +1,23 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+# The Rust core as WebAssembly for the browser. A thin wrapper: the same business rules as
+# on the server (Function `changes`), so the app can give feedback at once, even without
+# internet. Build it with the core-wasm build script in scripts/.
+[package]
+name = "rooted-core-wasm"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rooted-core = { path = "../core" }
+# Approved on 14 Dec 2026 (issue #12). Must match the version of the tool
+# wasm-bindgen-cli exactly, which creates the JavaScript bindings.
+wasm-bindgen = "=0.2.130"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.154"

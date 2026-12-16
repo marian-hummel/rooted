@@ -1,0 +1,34 @@
+{
+  "name": "rooted-app",
+  "version": "0.1.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "type": "module",
+  "description": "rooted – the app (Next.js, rendered on the server)",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "scripts": {
+    "sw": "bun build src/sw/sw.ts --outfile public/sw.js --minify",
+    "dev": "bun run sw && bun --bun next dev",
+    "build": "bun run sw && bun --bun next build",
+    "start": "bun --bun next start",
+    "test": "bun test tests/",
+    "typecheck": "bun --bun tsc --noEmit && bun --bun tsc --noEmit -p tests && bun --bun tsc --noEmit -p ../scripts"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "overrides": {
+    "baseline-browser-mapping": "2.11.41",
+    "caniuse-lite": "1.0.30001829"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "typescript": "6.0.3"
+  }
+}

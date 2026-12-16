@@ -1,7 +1,7 @@
 {
-  // Typprüfung der Hilfsskripte. Die Skripte laufen direkt mit Bun (versteht TypeScript
-  // ohne Übersetzungsschritt). Importe stehen mit Endung „.ts“ da, damit klar ist, welche Datei gemeint ist.
-  // Geprüft wird mit dem TypeScript der App: cd anwendung && bun run typen
+  // Type check for the helper scripts. The scripts run directly with Bun (it understands
+  // TypeScript without a build step). Imports keep the ".ts" ending, so it is clear which file is meant.
+  // The check uses the app's TypeScript: cd app && bun run typecheck
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["es2024"],
@@ -14,10 +14,10 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    // Typbeschreibung der Standardmodule (node:fs, node:path …), die Bun mitbringt. Sie liegt
-    // bei der App (keine zweite Paketliste nötig). Das ist kein Node.js, nur eine Beschreibung.
-    "typeRoots": ["../anwendung/node_modules/@types"],
+    // Type descriptions of the standard modules (node:fs, node:path …) that Bun provides. They live
+    // with the app (no second package list needed). This is not Node.js, only a description.
+    "typeRoots": ["../app/node_modules/@types"],
     "types": ["node"]
   },
-  "include": ["*.ts", "tests/*.ts"]
+  "include": ["*.ts", "tests/*.ts", "../appwrite/migrations/*.ts"]
 }

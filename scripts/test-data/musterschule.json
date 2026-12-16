@@ -1,0 +1,950 @@
+{
+  "note": "All data is made up. Created by scripts/create-test-data.ts – do not edit by hand.",
+  "organization": {
+    "name": "Evangelische Musterschule Beispielstadt",
+    "data_source": "manual",
+    "languages": [
+      "de",
+      "en"
+    ],
+    "default_language": "de",
+    "root_label": {
+      "de": "Jesus",
+      "en": "Jesus"
+    }
+  },
+  "departments": [
+    {
+      "id": "grundschule",
+      "name": {
+        "de": "Grundschule",
+        "en": "Primary school"
+      },
+      "color": "#2e7d32",
+      "sort_order": 1
+    },
+    {
+      "id": "realschule",
+      "name": {
+        "de": "Realschule",
+        "en": "Secondary school"
+      },
+      "color": "#1565c0",
+      "sort_order": 2
+    },
+    {
+      "id": "kita",
+      "name": {
+        "de": "Kita",
+        "en": "Kindergarten"
+      },
+      "color": "#ef6c00",
+      "sort_order": 3
+    },
+    {
+      "id": "verwaltung",
+      "name": {
+        "de": "Verwaltung",
+        "en": "Administration"
+      },
+      "color": "#6a1b9a",
+      "sort_order": 4
+    }
+  ],
+  "positions": [
+    {
+      "id": "gf",
+      "title": {
+        "de": "Geschäftsführung",
+        "en": "Managing director"
+      },
+      "led_by": null,
+      "department": null,
+      "sort_order": 0
+    },
+    {
+      "id": "gs_leitung",
+      "title": {
+        "de": "Schulleitung Grundschule",
+        "en": "Head of primary school"
+      },
+      "led_by": "gf",
+      "department": "grundschule",
+      "sort_order": 0
+    },
+    {
+      "id": "gs_lehrkraft_1",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 0
+    },
+    {
+      "id": "gs_lehrkraft_2",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 1
+    },
+    {
+      "id": "gs_lehrkraft_3",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 2
+    },
+    {
+      "id": "gs_lehrkraft_4",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 3
+    },
+    {
+      "id": "gs_lehrkraft_5",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 4
+    },
+    {
+      "id": "gs_lehrkraft_6",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 5
+    },
+    {
+      "id": "gs_lehrkraft_7",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 6
+    },
+    {
+      "id": "gs_lehrkraft_8",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "gs_leitung",
+      "department": "grundschule",
+      "sort_order": 7
+    },
+    {
+      "id": "rs_leitung",
+      "title": {
+        "de": "Schulleitung Realschule",
+        "en": "Head of secondary school"
+      },
+      "led_by": "gf",
+      "department": "realschule",
+      "sort_order": 1
+    },
+    {
+      "id": "rs_stv",
+      "title": {
+        "de": "Stellvertretende Schulleitung",
+        "en": "Deputy head"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 0
+    },
+    {
+      "id": "rs_lehrkraft_1",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 0
+    },
+    {
+      "id": "rs_lehrkraft_2",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 1
+    },
+    {
+      "id": "rs_lehrkraft_3",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 2
+    },
+    {
+      "id": "rs_lehrkraft_4",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 3
+    },
+    {
+      "id": "rs_lehrkraft_5",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 4
+    },
+    {
+      "id": "rs_lehrkraft_6",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 5
+    },
+    {
+      "id": "rs_lehrkraft_7",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_stv",
+      "department": "realschule",
+      "sort_order": 6
+    },
+    {
+      "id": "rs_lehrkraft_8",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 1
+    },
+    {
+      "id": "rs_lehrkraft_9",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 2
+    },
+    {
+      "id": "rs_lehrkraft_10",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 3
+    },
+    {
+      "id": "rs_lehrkraft_11",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 4
+    },
+    {
+      "id": "rs_lehrkraft_12",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 5
+    },
+    {
+      "id": "rs_lehrkraft_13",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 6
+    },
+    {
+      "id": "rs_lehrkraft_14",
+      "title": {
+        "de": "Lehrkraft",
+        "en": "Teacher"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 7
+    },
+    {
+      "id": "rs_schulsozialarbeit",
+      "title": {
+        "de": "Schulsozialarbeit",
+        "en": "School social worker"
+      },
+      "led_by": "rs_leitung",
+      "department": "realschule",
+      "sort_order": 8
+    },
+    {
+      "id": "kita_leitung",
+      "title": {
+        "de": "Kitaleitung",
+        "en": "Head of kindergarten"
+      },
+      "led_by": "gf",
+      "department": "kita",
+      "sort_order": 2
+    },
+    {
+      "id": "kita_fachkraft_1",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 0
+    },
+    {
+      "id": "kita_fachkraft_2",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 1
+    },
+    {
+      "id": "kita_fachkraft_3",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 2
+    },
+    {
+      "id": "kita_fachkraft_4",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 3
+    },
+    {
+      "id": "kita_fachkraft_5",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 4
+    },
+    {
+      "id": "kita_fachkraft_6",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 5
+    },
+    {
+      "id": "kita_fachkraft_7",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 6
+    },
+    {
+      "id": "kita_fachkraft_8",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 7
+    },
+    {
+      "id": "kita_fachkraft_9",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 8
+    },
+    {
+      "id": "kita_fachkraft_10",
+      "title": {
+        "de": "Erzieherin / Erzieher",
+        "en": "Early childhood educator"
+      },
+      "led_by": "kita_leitung",
+      "department": "kita",
+      "sort_order": 9
+    },
+    {
+      "id": "verw_leitung",
+      "title": {
+        "de": "Verwaltungsleitung",
+        "en": "Head of administration"
+      },
+      "led_by": "gf",
+      "department": "verwaltung",
+      "sort_order": 3
+    },
+    {
+      "id": "verw_sekretariat_1",
+      "title": {
+        "de": "Sekretariat",
+        "en": "Office"
+      },
+      "led_by": "verw_leitung",
+      "department": "verwaltung",
+      "sort_order": 0
+    },
+    {
+      "id": "verw_sekretariat_2",
+      "title": {
+        "de": "Sekretariat",
+        "en": "Office"
+      },
+      "led_by": "verw_leitung",
+      "department": "verwaltung",
+      "sort_order": 1
+    },
+    {
+      "id": "verw_buchhaltung",
+      "title": {
+        "de": "Buchhaltung",
+        "en": "Accounting"
+      },
+      "led_by": "verw_leitung",
+      "department": "verwaltung",
+      "sort_order": 2
+    },
+    {
+      "id": "haustechnik",
+      "title": {
+        "de": "Leitung Haustechnik",
+        "en": "Head of facility management"
+      },
+      "led_by": "verw_leitung",
+      "department": "verwaltung",
+      "sort_order": 3
+    },
+    {
+      "id": "hausmeister_gs",
+      "title": {
+        "de": "Hausmeister Grundschule",
+        "en": "Caretaker primary school"
+      },
+      "led_by": "haustechnik",
+      "department": "grundschule",
+      "sort_order": 0
+    },
+    {
+      "id": "hausmeister_kita",
+      "title": {
+        "de": "Hausmeister Kita",
+        "en": "Caretaker kindergarten"
+      },
+      "led_by": "haustechnik",
+      "department": "kita",
+      "sort_order": 1
+    }
+  ],
+  "people": [
+    {
+      "id": "person_001",
+      "first_name": "Anna",
+      "last_name": "Dorn",
+      "public_allowed": true
+    },
+    {
+      "id": "person_002",
+      "first_name": "Ben",
+      "last_name": "Kiefer",
+      "public_allowed": false
+    },
+    {
+      "id": "person_003",
+      "first_name": "Clara",
+      "last_name": "Reiser",
+      "public_allowed": false
+    },
+    {
+      "id": "person_004",
+      "first_name": "David",
+      "last_name": "Brunner",
+      "public_allowed": true
+    },
+    {
+      "id": "person_005",
+      "first_name": "Eva",
+      "last_name": "Gramm",
+      "public_allowed": false
+    },
+    {
+      "id": "person_006",
+      "first_name": "Felix",
+      "last_name": "Nuss",
+      "public_allowed": false
+    },
+    {
+      "id": "person_007",
+      "first_name": "Greta",
+      "last_name": "Ulme",
+      "public_allowed": true
+    },
+    {
+      "id": "person_008",
+      "first_name": "Hannes",
+      "last_name": "Clemens",
+      "public_allowed": false
+    },
+    {
+      "id": "person_009",
+      "first_name": "Ida",
+      "last_name": "Jost",
+      "public_allowed": false
+    },
+    {
+      "id": "person_010",
+      "first_name": "Jonas",
+      "last_name": "Quell",
+      "public_allowed": true
+    },
+    {
+      "id": "person_011",
+      "first_name": "Klara",
+      "last_name": "Zeller",
+      "public_allowed": false
+    },
+    {
+      "id": "person_012",
+      "first_name": "Lukas",
+      "last_name": "Fichte",
+      "public_allowed": false
+    },
+    {
+      "id": "person_013",
+      "first_name": "Mia",
+      "last_name": "Mohr",
+      "public_allowed": true
+    },
+    {
+      "id": "person_014",
+      "first_name": "Noah",
+      "last_name": "Tanne",
+      "public_allowed": false
+    },
+    {
+      "id": "person_015",
+      "first_name": "Olivia",
+      "last_name": "Birke",
+      "public_allowed": false
+    },
+    {
+      "id": "person_016",
+      "first_name": "Paul",
+      "last_name": "Iller",
+      "public_allowed": true
+    },
+    {
+      "id": "person_017",
+      "first_name": "Rahel",
+      "last_name": "Pappel",
+      "public_allowed": false
+    },
+    {
+      "id": "person_018",
+      "first_name": "Samuel",
+      "last_name": "Weide",
+      "public_allowed": false
+    },
+    {
+      "id": "person_019",
+      "first_name": "Tabea",
+      "last_name": "Eller",
+      "public_allowed": true
+    },
+    {
+      "id": "person_020",
+      "first_name": "Urs",
+      "last_name": "Linde",
+      "public_allowed": false
+    },
+    {
+      "id": "person_021",
+      "first_name": "Vera",
+      "last_name": "Sauer",
+      "public_allowed": false
+    },
+    {
+      "id": "person_022",
+      "first_name": "Willi",
+      "last_name": "Ahorn",
+      "public_allowed": true
+    },
+    {
+      "id": "person_023",
+      "first_name": "Xenia",
+      "last_name": "Hasel",
+      "public_allowed": false
+    },
+    {
+      "id": "person_024",
+      "first_name": "Yannick",
+      "last_name": "Olm",
+      "public_allowed": false
+    },
+    {
+      "id": "person_025",
+      "first_name": "Anna",
+      "last_name": "Vogt",
+      "public_allowed": true
+    },
+    {
+      "id": "person_026",
+      "first_name": "Ben",
+      "last_name": "Dorn",
+      "public_allowed": false
+    },
+    {
+      "id": "person_027",
+      "first_name": "Clara",
+      "last_name": "Kiefer",
+      "public_allowed": false
+    },
+    {
+      "id": "person_028",
+      "first_name": "David",
+      "last_name": "Reiser",
+      "public_allowed": true
+    },
+    {
+      "id": "person_029",
+      "first_name": "Eva",
+      "last_name": "Brunner",
+      "public_allowed": false
+    },
+    {
+      "id": "person_030",
+      "first_name": "Felix",
+      "last_name": "Gramm",
+      "public_allowed": false
+    },
+    {
+      "id": "person_031",
+      "first_name": "Greta",
+      "last_name": "Nuss",
+      "public_allowed": true
+    },
+    {
+      "id": "person_032",
+      "first_name": "Hannes",
+      "last_name": "Ulme",
+      "public_allowed": false
+    },
+    {
+      "id": "person_033",
+      "first_name": "Ida",
+      "last_name": "Clemens",
+      "public_allowed": false
+    },
+    {
+      "id": "person_034",
+      "first_name": "Jonas",
+      "last_name": "Jost",
+      "public_allowed": true
+    },
+    {
+      "id": "person_035",
+      "first_name": "Klara",
+      "last_name": "Quell",
+      "public_allowed": false
+    },
+    {
+      "id": "person_036",
+      "first_name": "Lukas",
+      "last_name": "Zeller",
+      "public_allowed": false
+    },
+    {
+      "id": "person_037",
+      "first_name": "Mia",
+      "last_name": "Fichte",
+      "public_allowed": true
+    },
+    {
+      "id": "person_038",
+      "first_name": "Noah",
+      "last_name": "Mohr",
+      "public_allowed": false
+    },
+    {
+      "id": "person_039",
+      "first_name": "Olivia",
+      "last_name": "Tanne",
+      "public_allowed": false
+    },
+    {
+      "id": "person_040",
+      "first_name": "Paul",
+      "last_name": "Birke",
+      "public_allowed": true
+    },
+    {
+      "id": "person_041",
+      "first_name": "Rahel",
+      "last_name": "Iller",
+      "public_allowed": false
+    },
+    {
+      "id": "person_042",
+      "first_name": "Samuel",
+      "last_name": "Pappel",
+      "public_allowed": false
+    },
+    {
+      "id": "person_043",
+      "first_name": "Tabea",
+      "last_name": "Weide",
+      "public_allowed": true
+    },
+    {
+      "id": "person_044",
+      "first_name": "Urs",
+      "last_name": "Eller",
+      "public_allowed": false
+    }
+  ],
+  "assignments": [
+    {
+      "position": "gf",
+      "person": "person_001"
+    },
+    {
+      "position": "gs_leitung",
+      "person": "person_002"
+    },
+    {
+      "position": "gs_lehrkraft_1",
+      "person": "person_003"
+    },
+    {
+      "position": "gs_lehrkraft_2",
+      "person": "person_004"
+    },
+    {
+      "position": "gs_lehrkraft_3",
+      "person": "person_005"
+    },
+    {
+      "position": "gs_lehrkraft_4",
+      "person": "person_006"
+    },
+    {
+      "position": "gs_lehrkraft_5",
+      "person": "person_007"
+    },
+    {
+      "position": "gs_lehrkraft_6",
+      "person": "person_008"
+    },
+    {
+      "position": "gs_lehrkraft_7",
+      "person": "person_009"
+    },
+    {
+      "position": "gs_lehrkraft_8",
+      "person": "person_010"
+    },
+    {
+      "position": "rs_leitung",
+      "person": "person_011"
+    },
+    {
+      "position": "rs_stv",
+      "person": "person_012"
+    },
+    {
+      "position": "rs_lehrkraft_1",
+      "person": "person_013"
+    },
+    {
+      "position": "rs_lehrkraft_2",
+      "person": "person_014"
+    },
+    {
+      "position": "rs_lehrkraft_3",
+      "person": "person_015"
+    },
+    {
+      "position": "rs_lehrkraft_4",
+      "person": "person_016"
+    },
+    {
+      "position": "rs_lehrkraft_5",
+      "person": "person_017"
+    },
+    {
+      "position": "rs_lehrkraft_6",
+      "person": "person_018"
+    },
+    {
+      "position": "rs_lehrkraft_7",
+      "person": "person_019"
+    },
+    {
+      "position": "rs_lehrkraft_8",
+      "person": "person_020"
+    },
+    {
+      "position": "rs_lehrkraft_9",
+      "person": "person_021"
+    },
+    {
+      "position": "rs_lehrkraft_10",
+      "person": "person_022"
+    },
+    {
+      "position": "rs_lehrkraft_11",
+      "person": "person_023"
+    },
+    {
+      "position": "rs_lehrkraft_12",
+      "person": "person_024"
+    },
+    {
+      "position": "rs_lehrkraft_13",
+      "person": "person_025"
+    },
+    {
+      "position": "rs_lehrkraft_14",
+      "person": "person_026"
+    },
+    {
+      "position": "kita_leitung",
+      "person": "person_027"
+    },
+    {
+      "position": "kita_fachkraft_1",
+      "person": "person_028"
+    },
+    {
+      "position": "kita_fachkraft_2",
+      "person": "person_029"
+    },
+    {
+      "position": "kita_fachkraft_3",
+      "person": "person_030"
+    },
+    {
+      "position": "kita_fachkraft_4",
+      "person": "person_031"
+    },
+    {
+      "position": "kita_fachkraft_5",
+      "person": "person_032"
+    },
+    {
+      "position": "kita_fachkraft_6",
+      "person": "person_033"
+    },
+    {
+      "position": "kita_fachkraft_7",
+      "person": "person_034"
+    },
+    {
+      "position": "kita_fachkraft_8",
+      "person": "person_035"
+    },
+    {
+      "position": "kita_fachkraft_9",
+      "person": "person_036"
+    },
+    {
+      "position": "kita_fachkraft_10",
+      "person": "person_037"
+    },
+    {
+      "position": "verw_leitung",
+      "person": "person_038"
+    },
+    {
+      "position": "verw_sekretariat_1",
+      "person": "person_039"
+    },
+    {
+      "position": "verw_sekretariat_2",
+      "person": "person_040"
+    },
+    {
+      "position": "verw_buchhaltung",
+      "person": "person_041"
+    },
+    {
+      "position": "haustechnik",
+      "person": "person_042"
+    },
+    {
+      "position": "hausmeister_gs",
+      "person": "person_043"
+    },
+    {
+      "position": "hausmeister_kita",
+      "person": "person_044"
+    }
+  ]
+}
