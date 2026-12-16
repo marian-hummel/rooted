@@ -57,7 +57,7 @@ mit frei wählbaren Inhalten.
 
 ## Aufbau des Projekts
 ```
-kern/          Rust: alle Fachregeln (Baum, Rechte, Änderungen, Freigabe, Abgleich)
+kern/          Rust: alle Fachregeln (Baum, Rechte, Änderungen, Freigabe, Anzeige, Abgleich)
 kern-wasm/     derselbe Kern als WebAssembly für den Browser
 funktionen/    Appwrite-Functions in Rust: aenderungen (Schreibweg), aufraeumen (Speicher)
 anwendung/     Next.js-App in TypeScript (läuft mit Bun)

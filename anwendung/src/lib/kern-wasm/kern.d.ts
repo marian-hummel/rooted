@@ -6,6 +6,23 @@
 /* eslint-disable */
 
 /**
+ * Aktive Sprachen einer Einrichtung (Zeile als JSON, auch `null`). Antwort:
+ * `{"liste":["de","en"],"standard":"de"}`.
+ */
+export function aktive_sprachen(einrichtung_json: string): string;
+
+/**
+ * Baut den Baum für die Anzeige. Antwort: `{"wurzeln":[…],"abteilungen":[…],…}` oder
+ * `{"fehler":…}`.
+ */
+export function baue_baum(daten_json: string, sprache: string, standard: string): string;
+
+/**
+ * Sprache der Seite. Leerer Text = keine Angabe. Antwort: der Sprachcode (kein JSON).
+ */
+export function bestimme_sprache(wunsch: string, accept_language: string, aktive_json: string, standard: string, gemerkt: string): string;
+
+/**
  * Darf der Nutzer diese Aktion (z. B. `"stelle_anlegen"`)? Für das Ein- und Ausblenden von
  * Knöpfen. `abteilung` leer = keine bestimmte Abteilung. Antwort:
  * `{"erlaubt":true}` oder `{"erlaubt":false,"grund":{…}}`.
@@ -17,6 +34,12 @@ export function darf(team_rollen_json: string, aktion: string, datenquelle: stri
  * leer = alles gut lesbar.
  */
 export function pruefe_farben(text: string, hintergrund: string, akzent: string): string;
+
+/**
+ * Datensparsamkeit und Einwilligung (siehe `rooted_kern::anzeige::reduziere`). Antwort: die
+ * reduzierten Daten oder `{"fehler":…}`.
+ */
+export function reduziere(daten_json: string, nur_mit_einwilligung: boolean): string;
 
 /**
  * Version dieses Moduls (zur Kontrolle in der App).
@@ -33,8 +56,12 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly aktive_sprachen: (a: number, b: number) => [number, number];
+    readonly baue_baum: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly bestimme_sprache: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
     readonly darf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly pruefe_farben: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly reduziere: (a: number, b: number, c: number) => [number, number];
     readonly version: () => [number, number];
     readonly wende_an: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
