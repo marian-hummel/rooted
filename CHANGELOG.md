@@ -4,6 +4,9 @@ Je Änderung eine Zeile: was und warum, mit Issue. Einzelheiten stehen im Pull R
 Git-Geschichte (`git log`), Aufträge und Entscheidungen in `docs/entstehung.md`. Neueste oben.
 
 ## 16.12.2026
+- **Roadmap nur noch auf GitHub, Kanban, Releases aus Meilensteinen (#135):** `docs/roadmap.md` entfällt;
+  Status-Labels und `kanban.yml` bewegen Issues/PRs selbst, `release.yml` erstellt Releases aus Meilensteinen;
+  Ablauf in `docs/workflow.md`. Warum: Reihenfolge und Stand dynamisch und für alle gleich.
 - **Behoben:** Auto-Merge startet nach dem Zusammenführen die Live-Prüfung für `main` (ein Merge mit
   dem Workflow-Schlüssel löst sonst keine Push-Workflows aus).
 

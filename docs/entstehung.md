@@ -216,3 +216,16 @@ nur mit Label `betreiber`.
   CHANGELOG je Eintrag auf das Wesentliche gekürzt (Details in Git).
 - Entfernt: Migration 002 (Testprojekt ist umgestellt, Skript in Git erhalten), unveröffentlichter
   Release-Text (Versionen kommen künftig aus Git-Tags), `datenbank-postgresql.md` (→ `betrieb.md`, 0007).
+
+## 16.12.2026 – Roadmap nur auf GitHub, Kanban, Releases (Prompt, sinngemäß)
+
+> Die Roadmap soll nicht als .md im Projekt liegen, sondern in GitHub unter Projects (Kanban). Ich will es
+> professionell: Backlog, Bewertung (ist es relevant/richtig?), To-do, Umsetzung, Qualitätssicherung, Abschluss,
+> verbunden mit Meilensteinen, die erreicht werden müssen. Maximal automatisiert und transparent, egal wer Issues
+> oder Pull Requests einbringt; erstmal kein Mensch in der Schleife, später an relevanten Stellen. Meilensteine
+> wie Versionen (1.0 …) benennen; Release immer, wenn alles fertig ist. Doppelte Actions zusammenführen, alles Englisch.
+
+Entscheidungen: Kanban statt Scrum (kein Termin, WIP-Grenze); Stufen als Labels, weil die Projekt-Tafel per
+Schnittstelle nicht änderbar ist (Spiegelung optional per Token); keine Drittanbieter-Actions, nur `gh`/`jq`;
+Releases aus Meilensteinen; Prüfungen laufen doppelt (Push und Pull Request) – Zusammenlegung und Englisch
+gehören zum Umbenennungs-PR (#125), nicht hier, um Konflikte zu vermeiden.

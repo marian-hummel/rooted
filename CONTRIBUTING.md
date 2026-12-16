@@ -48,12 +48,8 @@ cargo install wasm-bindgen-cli --version =0.2.130 --locked
 ```
 
 ## Automatische Prüfung auf GitHub
-- `pruefen.yml`: ruft `scripts/pruefen.ts` auf, dazu `bun audit`; der Job **Freigabe** ist nur grün,
-  wenn alles grün ist.
-- `review.yml`: KI-Review jedes Pull Requests (nur Kommentare, nicht blockierend).
-- `live-pruefen.yml`: prüft nach jedem Push auf `dev`/`main` die veröffentlichte Seite.
-- `widgets.yml`: hält die README-Grafiken aktuell (Pull Request statt direktem Schreiben).
-- `auto-merge.yml`: führt Pull Requests aus `claude/*`-Zweigen zusammen, sobald alle Prüfungen grün sind.
+`pruefen.yml` ruft `scripts/pruefen.ts` auf; der Job **Freigabe** ist nur grün, wenn alles grün ist.
+Wie Issues, Pull Requests, Prüfungen, Auto-Merge und Releases zusammenspielen: [`docs/workflow.md`](docs/workflow.md).
 
 Was die Sicherheitstests absichern, steht als Kommentar am Anfang von `kern/tests/sicherheit.rs`
 und `scripts/tests/repo_sicherheit.test.ts`. Sie ersetzen nicht den Sicherheitsdurchgang vor
