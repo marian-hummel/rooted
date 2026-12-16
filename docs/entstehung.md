@@ -728,3 +728,22 @@ lot of context for the AI should be avoided …"
 | Left open on purpose | The AI review still blocks nothing; without the secret it counts as "green" | No access to repository settings; only fixed checks are binding. Branch protection in GitHub stays recommended as an extra lock |
 | Limit | Not checked: settings in GitHub (branch protection, secrets, who has write access) | No access from this session; the real test is the first pull request |
 
+## 16 Dec 2026 – Roadmap only on GitHub, Kanban, releases (prompt, in meaning; from PR #135)
+
+> Die Roadmap soll nicht als .md im Projekt liegen, sondern in GitHub unter Projects (Kanban). Ich will es
+> professionell: Backlog, Bewertung (ist es relevant/richtig?), To-do, Umsetzung, Qualitätssicherung, Abschluss,
+> verbunden mit Meilensteinen, die erreicht werden müssen. Maximal automatisiert und transparent, egal wer Issues
+> oder Pull Requests einbringt; erstmal kein Mensch in der Schleife, später an relevanten Stellen. Meilensteine
+> wie Versionen (1.0 …) benennen; Release immer, wenn alles fertig ist. Doppelte Actions zusammenführen, alles Englisch.
+
+*Translation:* The roadmap should not be a .md file in the project but live on GitHub under Projects
+(Kanban). Professional: backlog, evaluation (is it relevant/correct?), to-do, building, quality
+assurance, done, tied to milestones that must be reached. As automated and transparent as possible,
+whoever brings in issues or pull requests; no human in the loop for now, later at the relevant places.
+Name milestones like versions (1.0 …); a release whenever everything is done. Merge duplicate
+actions, everything in English.
+
+Decisions: Kanban instead of Scrum (no dates, WIP limit); stages as labels, because the project board
+cannot be changed through the API (mirroring optional with a token); no third-party actions, only
+`gh`/`jq`; releases from milestones.
+

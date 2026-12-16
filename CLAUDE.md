@@ -291,10 +291,10 @@ sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 2. Abhängigkeiten: Grundlagen (z. B. `core`, Schema) vor dem, was darauf aufbaut.
 3. Großer Nutzen bei kleinem Aufwand zuerst.
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
-5. Passend zur Phase (Meilenstein) und zum Umfang im Steckbrief.
+5. Passend zur Version (Meilenstein) und zum Umfang im Steckbrief.
 
 Zeige mir die Reihenfolge kurz mit Begründung je Issue und beginne dann
-(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie **auf GitHub** fest (siehe „Roadmap liegt auf GitHub“).
+(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie **auf GitHub** fest (Tafel/Labels, siehe „Roadmap und Kanban“ unten).
 Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
 eigenmächtig.
 
@@ -318,3 +318,21 @@ eigenmächtig.
   fehlt oder Issues nicht darin sind; Auto-Add-Workflow der Tafel nimmt neue Issues selbst auf.
 - Nutze das Beste aus GitHub (Issues, Tafel, Actions), Appwrite (Anmeldung, Daten, Functions,
   Sites) und der Entwicklung (Tests, Kern in Rust) – jedes Werkzeug für das, was es am besten kann.
+
+### Roadmap und Kanban (Auftraggeber, 15./16.12.2026)
+Der Ablauf steht in [`docs/workflow.md`](docs/workflow.md); kurz:
+- **Kanban ohne Termine:** Backlog → Triage (Bewertung) → Ready → In progress → In review → Done.
+  Der Stand steht in Labels `status: …`; der Workflow `kanban.yml` setzt sie bei Issues und Pull Requests
+  selbst (Pull Request mit `Closes #Nummer` verknüpfen!). Geschlossenes Issue = fertig und geprüft.
+- **Du bewertest neue Issues (Triage):** relevant? wirklich ein Fehler (mit Testdaten nachstellen)? doppelt?
+  im Umfang des Steckbriefs? klein genug? Begründung ins Issue schreiben, Meilenstein setzen, dann `status: ready`.
+  Nicht Relevantes mit Begründung schließen (`triage: rejected`), nie still.
+- **WIP-Grenze:** höchstens ein Issue `status: in progress` je Agent. Bevor du eins holst: `gh api` auf offene
+  Issues mit `status: in progress` ansehen, damit zwei Agenten nicht dasselbe bauen.
+- **Dringend** (Sicherheitslücke, Ausfall): Issue mit Label `priority: urgent`, sofort umsetzen.
+- **Meilensteine sind Versionen** (`0.2`, `1.0`, …; „Quality (ongoing)“ ist keine). Sind alle Issues eines
+  Version-Meilensteins geschlossen, erstellt `release.yml` das Release `vX.Y.0` und schließt den Meilenstein.
+- **Qualitätstor vor „Done“:** Checkliste in `.github/pull_request_template.md`; Probleme aus der Prüfung werden
+  neue Issues. Änderungen an `.github/`, `CLAUDE.md` und den Prüfskripten führt weiterhin ein Mensch zusammen.
+- Projekt-Tafeln lassen sich aus der Arbeitsumgebung nicht per Schnittstelle ändern; die Labels sind der Weg.
+  Optionale Spiegelung in die Tafel: `docs/workflow.md`.

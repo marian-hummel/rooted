@@ -4,6 +4,19 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 45) – Kanban on GitHub, releases from milestones (from PR #135)
+- **What:** Kanban stages as labels (`status: backlog/triage/ready/in progress/in review/blocked/done`,
+  `priority: urgent`, `needs info`, `triage: rejected`); workflow `kanban.yml` (issues and pull
+  requests move by themselves, hint on possible duplicates, asks for details on very short issues);
+  `release.yml` (a version milestone such as "1.0" with no open issues → release `v1.0.0`); script
+  `.github/scripts/kanban.sh` (only `gh` and `jq`), test `scripts/tests/kanban.test.ts`, how it works:
+  `docs/workflow.md`. Rule in `CLAUDE.md` ("Roadmap und Kanban").
+- **Milestones renamed** into versions: 0.1 to 0.5, 1.0, 1.1, 2.0 and "Quality (ongoing)" (no release).
+- **Why:** order and status should run dynamically and automatically, the same for everyone; no person
+  needed for now, possible later.
+- **Open:** mirroring into the project board needs the secret `PROJECT_TOKEN` and the variable
+  `PROJECT_NUMBER` (see `docs/workflow.md`).
+
 ## 16 Dec 2026 (main, 44) – Issue rule: use the existing labels (from PR #134)
 - **Changed in `CLAUDE.md`:** the example labels (`feature`, `fehler`, `idee`) did not exist in the
   repository. The rule now names the labels that do exist (`enhancement`, `bug`, `doku`,

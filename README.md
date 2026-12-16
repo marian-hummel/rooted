@@ -58,6 +58,7 @@ Every question has exactly one place:
 | With which instructions (prompts) was it made? | [`docs/entstehung.md`](docs/entstehung.md) |
 | What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
 | What comes next? | [Roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones) (issues, milestones, project board) |
+| How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
 | How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
 | Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) (in German) |
@@ -206,7 +207,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

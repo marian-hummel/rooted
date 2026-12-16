@@ -1,0 +1,86 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Kanban automation for issues and pull requests, from whoever opens them (people or agents).
+# Stages: backlog -> triage -> ready -> in progress -> in review -> done (issue closed).
+# Details and rules: docs/workflow.md. Logic: .github/scripts/kanban.sh (no third-party actions).
+#
+# Optional, for mirroring into the GitHub Project board: secret PROJECT_TOKEN (scope "project")
+# and repository variable PROJECT_NUMBER. Optional, for AI triage: secret ANTHROPIC_API_KEY.
+name: Kanban
+
+on:
+  issues:
+    types: [opened, reopened, closed]
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: kanban-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+  PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+
+jobs:
+  issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      ISSUE_STATE_REASON: ${{ github.event.issue.state_reason }}
+    steps:
+      # Only the script is needed. Nothing from the issue is ever executed.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: New or reopened issue goes to triage
+        if: github.event.action == 'opened' || github.event.action == 'reopened'
+        run: .github/scripts/kanban.sh issue-opened
+      - name: Closed issue is done (or rejected)
+        if: github.event.action == 'closed'
+        run: .github/scripts/kanban.sh issue-closed
+
+  pull-request:
+    # Never for forks' code: this job only reads the PR description and moves labels.
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # only to publish a release when a version milestone is complete
+      issues: write
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Move linked issues with the pull request
+        env:
+          PR_ACTION: ${{ github.event.action }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          case "$PR_ACTION" in
+            converted_to_draft) event=draft ;;
+            closed) [ "$PR_MERGED" = "true" ] && event=merged || event=closed ;;
+            *) [ "$PR_DRAFT" = "true" ] && event=draft || { [ "$PR_ACTION" = "opened" ] && event=opened || event=ready; } ;;
+          esac
+          .github/scripts/kanban.sh pr "$event"
+      - name: A merged pull request may complete a version
+        if: github.event.action == 'closed' && github.event.pull_request.merged == true
+        run: .github/scripts/kanban.sh release-check
+        env:
+          RELEASE_TARGET: ${{ github.event.repository.default_branch }}
