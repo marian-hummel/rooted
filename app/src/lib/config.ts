@@ -18,6 +18,8 @@ export interface Config {
   organizationId: string;
   cacheSeconds: number;
   editPreview: boolean;
+  /** Show all (made-up) names without consent – only on purpose in the test environment (issue #145). */
+  showAllNames: boolean;
 }
 
 /** Only the method `get` of the request headers is needed (makes tests easier). */
@@ -98,5 +100,10 @@ export function readConfig(
   // Draft mode to try out editing – only in the test environment. Real permissions
   // (sign-in, roles) are checked on the server.
   const editPreview = environment === "test" && env.ROOTED_EDIT_PREVIEW === "yes";
-  return { environment, endpoint, project, apiKey, database, organizationId, cacheSeconds, editPreview };
+  // Consent filter is ALWAYS on (issue #145). Before, a missing ROOTED_ENVIRONMENT meant "test" and
+  // switched it off – a site with real data and a forgotten setting would have shown every name.
+  // Only an explicit ROOTED_ENVIRONMENT=test plus ROOTED_TEST_ALL_NAMES=yes shows all made-up names.
+  const showAllNames =
+    environment === "test" && env.ROOTED_ENVIRONMENT?.toLowerCase() === "test" && env.ROOTED_TEST_ALL_NAMES === "yes";
+  return { environment, endpoint, project, apiKey, database, organizationId, cacheSeconds, editPreview, showAllNames };
 }

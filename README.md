@@ -143,8 +143,9 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
 - The **app** sends no data to external AI services or to servers in the USA and loads nothing from
   other servers (fonts, scripts and the Rust core come from your own server).
 - The org chart sends only the displayed fields to the browser (no email addresses, timestamps or
-  permissions). Without signing in, outside the test environment, names are only shown for people
-  with "public display allowed". This rule lives in one place in the Rust core
+  permissions). Names are **always** only shown for people with "public display allowed", even if
+  the environment is not set. Only for made-up test data can this be switched off on purpose
+  (`ROOTED_ENVIRONMENT=test` and `ROOTED_TEST_ALL_NAMES=yes`, issue #145). This rule lives in one place in the Rust core
   (`core/src/display.rs`).
 - The change log (table `change_log`) stores only the user ID, not the name or email address; only
   admins can read it.
@@ -207,7 +208,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (consent filter always on, #145; security review mandatory before dev and main, #137; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

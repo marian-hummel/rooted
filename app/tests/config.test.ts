@@ -102,3 +102,13 @@ test("if old and new variable names are both set, the new one is used", () => {
   assert.equal(c.database, "rooted2");
   assert.equal(c.cacheSeconds, 5);
 });
+
+test("the consent filter is always on unless switched off on purpose for test data (issue #145)", () => {
+  const h = headers({ "x-appwrite-key": "k" });
+  assert.equal(readConfig(h, base).showAllNames, false, "missing ROOTED_ENVIRONMENT must not show all names");
+  assert.equal(readConfig(h, { ...base, ROOTED_ENVIRONMENT: "test" }).showAllNames, false);
+  assert.equal(readConfig(h, { ...base, ROOTED_TEST_ALL_NAMES: "yes" }).showAllNames, false);
+  assert.equal(readConfig(h, { ...base, ROOTED_ENVIRONMENT: "test", ROOTED_TEST_ALL_NAMES: "yes" }).showAllNames, true);
+  const live = { ...base, ROOTED_ENVIRONMENT: "live", ROOTED_LIVE_CONFIRMED: "yes", ROOTED_TEST_ALL_NAMES: "yes" };
+  assert.equal(readConfig(h, live).showAllNames, false, "never with real data");
+});

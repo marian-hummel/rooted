@@ -747,3 +747,20 @@ Decisions: Kanban instead of Scrum (no dates, WIP limit); stages as labels, beca
 cannot be changed through the API (mirroring optional with a token); no third-party actions, only
 `gh`/`jq`; releases from milestones.
 
+
+## 16 Dec 2026 – Security review before `dev` and `main`; updates stay compatible (issues #137, #138, #139, #145)
+
+> Sicherheitsdurchgang: Das ist sehr schlecht! Er soll unbedingt schon vorher also vor dem mergen in main und vor
+> dem mergen in dev alles prüfen, sonst soll es nur eine branch bleiben!!! … dass es immer rückwärtskompatibel
+> bleibt … automatisch ein Pop-up: Neue Version vorhanden … Version behalten …
+
+*Translation:* The security pass must check everything before merging into main and into dev, otherwise
+it stays a branch. Always backward compatible; a "new version available" pop-up (reload/download,
+or keep the old version, which keeps working). Design it properly from the start.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Gate (#137) | Owner comment `Sicherheitsprüfung bestanden: <SHA>` required by `auto-merge.yml` | Binds the review to exactly one state; no settings access needed |
+| Limit | Agents write with the owner's account | The gate proves the review was done; branch protection stays recommended |
+| Consent (#145) | Filter always on; all names only with explicit test switch | Found in the review of #119 |
+| Updates (#138, #139, #127) | Concept first, then versioned core files and the pop-up | Old versions must keep working |
