@@ -9,8 +9,8 @@
 import { cookies, headers } from "next/headers";
 import Anwendung from "../komponenten/Anwendung";
 import { ladeErscheinungsbild, ladeOrganigramm } from "../lib/appwrite";
-import { aktiveSprachen, bestimmeSprache, reduziere } from "../lib/baumdaten";
 import { KonfigFehler, leseKonfig } from "../lib/konfig";
+import { serverKern } from "../lib/serverkern";
 import { COOKIE_NAME, ladeNutzer } from "../lib/sitzung";
 
 export const dynamic = "force-dynamic";
@@ -70,16 +70,30 @@ export default async function Startseite({ searchParams }: { searchParams: Promi
     console.error("Erscheinungsbild nicht geladen:", e instanceof Error ? e.message : e);
   }
 
+  // Aufbereitung mit dem Rust-Kern (Issue #119): Einwilligung und Datensparsamkeit, Sprache, Baum.
   // Erste Sprache für die Serverseite: Wunsch (?sprache=) oder Accept-Language des Browsers.
   // Der Browser wählt danach selbst nach seinen Einstellungen (kein Cookie, kein Umschalter).
-  const { liste: sprachen, standard } = aktiveSprachen(daten.einrichtung);
   const wunsch = Array.isArray(parameter?.sprache) ? parameter.sprache[0] : parameter?.sprache;
-  const startSprache = bestimmeSprache(wunsch, kopf.get("accept-language"), sprachen, standard);
-  const festgelegt = typeof wunsch === "string" && sprachen.includes(wunsch.toLowerCase()) ? wunsch.toLowerCase() : null;
+  let aufbereitet;
+  try {
+    const kern = await serverKern();
+    const sprachen = kern.aktiveSprachen(daten.einrichtung);
+    const startSprache = kern.bestimmeSprache(wunsch, kopf.get("accept-language"), sprachen.liste, sprachen.standard);
+    // Namen nur mit Einwilligung – außer in der Testumgebung mit erfundenen Daten.
+    const reduziert = kern.reduziere(daten, konf.umgebung !== "test");
+    aufbereitet = { sprachen, startSprache, reduziert, startBaum: kern.baueBaum(reduziert, startSprache, sprachen.standard) };
+  } catch (e) {
+    console.error("Aufbereitung fehlgeschlagen:", e instanceof Error ? e.message : e);
+    return <Hinweis titel="Daten konnten nicht aufbereitet werden" text="Bitte später erneut versuchen." />;
+  }
+  const { sprachen, startSprache, reduziert, startBaum } = aufbereitet;
+  const festgelegt = typeof wunsch === "string" && sprachen.liste.includes(wunsch.toLowerCase()) ? wunsch.toLowerCase() : null;
 
   return (
     <Anwendung
-      daten={reduziere(daten, { nurMitEinwilligung: konf.umgebung !== "test" })}
+      daten={reduziert}
+      startBaum={startBaum}
+      sprachen={sprachen}
       startSprache={startSprache}
       festgelegt={festgelegt}
       testumgebung={konf.umgebung === "test"}

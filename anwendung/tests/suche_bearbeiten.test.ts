@@ -3,12 +3,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { baueBaum } from "../src/lib/baumdaten";
+import { ladeKernAusBytes } from "../src/lib/kern";
 import { alleKnoten, elternKarte, normalisiere, suche, vorfahren } from "../src/lib/suche";
 import { aendereStelle, fuegeStelleEin, loescheStelle, neueKennung, setzePerson, setzeI18n } from "../src/lib/bearbeiten";
 
 const fes = JSON.parse(readFileSync(new URL("../../scripts/testdaten/fes.json", import.meta.url), "utf8").replaceAll('"fes_', '"')) // Vorsilbe fes_ der Kennungen entfernen (nur für kurze Testkennungen);
 const daten = { ...fes, einrichtung: fes.einrichtung[0] };
+// Baum und Einwilligung kommen aus dem Rust-Kern (WebAssembly), wie in der App (Issue #119).
+const kern = ladeKernAusBytes(readFileSync(new URL("../public/kern/kern_bg.wasm", import.meta.url)));
+const { baueBaum } = kern;
+const reduziere = (roh: Parameters<typeof kern.reduziere>[0], { nurMitEinwilligung = true } = {}) => kern.reduziere(roh, nurMitEinwilligung);
 const baum = () => baueBaum(daten, "de", "de");
 const kn = () => alleKnoten(baum().wurzeln);
 
@@ -112,7 +116,6 @@ test("Bearbeiten: Grenzen, andere Sprachen bleiben, unbekannte Leitung wird abge
 
 // ---------- Einstellungen und Datensparsamkeit ----------
 import { alsStil, helligkeit, leseEinstellungen, MAX_LOGO_BYTES, SCHRIFTEN, STANDARD, waehleBrowserSprache } from "../src/lib/einstellungen";
-import { reduziere } from "../src/lib/baumdaten";
 
 test("Einstellungen: ungültige oder bösartige Werte fallen auf den Standard zurück", () => {
   assert.deepEqual(leseEinstellungen("kaputt"), STANDARD);

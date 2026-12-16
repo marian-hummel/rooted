@@ -3,6 +3,10 @@
 Je Änderung eine Zeile: was und warum, mit Issue. Einzelheiten stehen im Pull Request und in der
 Git-Geschichte (`git log`), Aufträge und Entscheidungen in `docs/entstehung.md`. Neueste oben.
 
+## 16.12.2026
+- **Behoben:** Auto-Merge startet nach dem Zusammenführen die Live-Prüfung für `main` (ein Merge mit
+  dem Workflow-Schlüssel löst sonst keine Push-Workflows aus).
+
 ## 15.12.2026
 - **Weniger Rückfragen, automatisches Zusammenführen (#115, über #129):** `auto-merge.yml` führt
   `claude/*`-Pull-Requests per Squash zusammen, sobald alle Prüfungen grün sind; Commit, Push und

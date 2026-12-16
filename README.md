@@ -57,7 +57,7 @@ mit frei wählbaren Inhalten.
 
 ## Aufbau des Projekts
 ```
-kern/          Rust: alle Fachregeln (Baum, Rechte, Änderungen, Freigabe, Abgleich)
+kern/          Rust: alle Fachregeln (Baum, Rechte, Änderungen, Freigabe, Anzeige, Abgleich)
 kern-wasm/     derselbe Kern als WebAssembly für den Browser
 funktionen/    Appwrite-Functions in Rust: aenderungen (Schreibweg), aufraeumen (Speicher)
 anwendung/     Next.js-App in TypeScript (läuft mit Bun)
@@ -173,7 +173,7 @@ alt. Für die Functions sind ältere Versionen gewählt, die noch mit Rust 1.83 
 </details>
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 15.12.2026 (Projekt aufgeräumt, #126).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (Projekt aufgeräumt, #126; Auto-Merge startet Live-Prüfung).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).
