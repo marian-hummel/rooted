@@ -1,0 +1,20 @@
+# rooted – Appwrite Function "cleanup": keeps only the newest deployments of every site. License: EUPL-1.2
+# Runs on a schedule (cron) and deletes older deployments. No new library: the same packages
+# and versions as the Function "changes" (approved 14 Dec 2026).
+[package]
+name = "rooted-cleanup"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+# The Appwrite runtime for Rust expects a library called "handler" with `pub fn main`.
+name = "handler"
+path = "src/lib.rs"
+
+[dependencies]
+openruntimes = { version = "=1.0.3", package = "openruntimes-types-for-rust" }
+appwrite = "=0.20.0"
+tokio = { version = "=1.53.3", features = ["rt"] }

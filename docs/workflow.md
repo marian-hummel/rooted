@@ -9,7 +9,7 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 | Stage | Label | Meaning | Who moves it |
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
-| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (steckbrief)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/steckbrief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
 | In review | `status: in review` | Built; pull request open; quality gate running | automatic when the pull request is ready |
@@ -31,7 +31,7 @@ The evaluating agent then decides and writes the reason into the issue:
 
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
-tests and `bun scripts/pruefen.ts` are green, rights are checked on the server, the security
+tests and `bun scripts/check.ts` are green, rights are checked on the server, the security
 review ran for security-relevant changes, documentation was updated in the same step, and the
 change was checked live on `dev`. Problems found during review become **new issues**, not
 silent extras. `auto-merge.yml` merges only when the required checks are green.
@@ -47,7 +47,7 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
 - **Today no human is in the loop.** Planned places for a human, once wanted:
-  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the steckbrief, changes to
+  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the project brief, changes to
   `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
 

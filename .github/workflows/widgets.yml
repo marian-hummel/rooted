@@ -1,17 +1,21 @@
-# rooted – README-Grafiken aktuell halten. Lizenz: EUPL-1.2
-# Erzeugt docs/widgets/*.svg neu (Tests, Heatmap, Roadmap; siehe scripts/readme_widgets.ts).
-# Schreibt NIE direkt auf main: Änderungen landen im Zweig „automatik/widgets“ und werden
-# per Pull Request übernommen (Projektregel: jede Änderung über einen Pull Request).
-name: README-Grafiken
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Keeps the README pictures up to date.
+# Creates docs/widgets/*.svg again (tests, heatmap, roadmap; see scripts/readme-widgets.ts).
+# NEVER writes directly to main: changes go to the branch "automation/widgets" and are taken
+# over with a pull request (project rule: every change through a pull request).
+name: README pictures
 
 on:
   schedule:
-    - cron: "17 4 * * *" # täglich früh morgens (UTC)
-  workflow_dispatch: # per Hand im Reiter „Actions“ startbar
+    - cron: "17 4 * * *" # every day early in the morning (UTC)
+  workflow_dispatch: # can be started by hand in the "Actions" tab
 
 permissions:
   contents: write
   pull-requests: write
+  issues: read # milestones for the roadmap progress
 
 jobs:
   widgets:
@@ -20,28 +24,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0 # die ganze Git-Geschichte, sonst stimmt die Heatmap nicht
-      - name: Bun installieren (offizielles npm-Paket, Version fest)
-        run: npm install --global bun@1.4.4
-      - name: Grafiken neu erzeugen
+          fetch-depth: 0 # the whole Git history, otherwise the heatmap is wrong
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Create the pictures again
         env:
-          GH_TOKEN: ${{ github.token }} # liest die Meilensteine für den Roadmap-Fortschritt
-        run: bun scripts/readme_widgets.ts
-      - name: Änderungen in Zweig und Pull Request legen
+          GH_TOKEN: ${{ github.token }} # reads the milestones for the roadmap progress
+        run: bun scripts/readme-widgets.ts
+      - name: Put changes into a branch and a pull request
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- docs/widgets; then
-            echo "Nichts zu tun."
+            echo "Nothing to do."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B automatik/widgets
+          git checkout -B automation/widgets
           git add docs/widgets
-          git commit -m "README-Grafiken aktualisiert (automatisch)"
-          git push --force origin automatik/widgets
-          # Gibt es schon einen offenen Pull Request für den Zweig, bleibt er bestehen.
-          gh pr create --base main --head automatik/widgets \
-            --title "README-Grafiken aktualisiert" \
-            --body "Automatisch erzeugt mit scripts/readme_widgets.ts." || true
+          git commit -m "Update README pictures (automatic)"
+          git push --force origin automation/widgets
+          # If there is already an open pull request for the branch, it stays.
+          gh pr create --base main --head automation/widgets \
+            --title "Update README pictures" \
+            --body "Created automatically with scripts/readme-widgets.ts." || true

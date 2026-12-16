@@ -1,0 +1,108 @@
+// rooted – org chart for Christian organizations
+// SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+//
+// Start page: shows the org chart of the configured organization.
+// It is created on the server for every request (SSR), so the page arrives in the browser
+// ready to use. Signed-in users get their roles; the edit button only appears with the
+// matching permission.
+
+import { cookies, headers } from "next/headers";
+import OrgChartApp from "../components/OrgChartApp";
+import { loadAppearance, loadOrgChart } from "../lib/appwrite";
+import { ConfigError, readConfig } from "../lib/config";
+import { serverCore } from "../lib/server-core";
+import { COOKIE_NAME, loadUser } from "../lib/session";
+
+export const dynamic = "force-dynamic";
+
+// The titles and texts of these notices are shown to users (German UI text).
+function Notice({ title, text }: { title: string; text: string }) {
+  return (
+    <main className="page">
+      <h1>rooted</h1>
+      <div className="notice" role="status">
+        <strong>{title}</strong>
+        <p>{text}</p>
+      </div>
+    </main>
+  );
+}
+
+export default async function StartPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const requestHeaders = await headers();
+  const parameters = await searchParams;
+
+  let config;
+  try {
+    config = readConfig(requestHeaders);
+  } catch (e) {
+    // Configuration errors are our own messages (without secrets) and may be shown.
+    return <Notice title="Noch nicht eingerichtet" text={e instanceof ConfigError ? e.message : "Konfiguration fehlt."} />;
+  }
+  if (!config.organizationId) {
+    return <Notice title="Keine Einrichtung ausgewählt" text="ROOTED_ORGANIZATION_ID ist nicht gesetzt." />;
+  }
+
+  // Signed in? An invalid or expired cookie counts as "not signed in".
+  let user = null;
+  try {
+    user = await loadUser(config, (await cookies()).get(COOKIE_NAME)?.value);
+  } catch (e) {
+    console.error("Could not check the user:", e instanceof Error ? e.message : e);
+  }
+
+  let data;
+  try {
+    // Signed-in users always see fresh data (after saving nothing old may appear).
+    data = await loadOrgChart(user ? { ...config, cacheSeconds: 0 } : config);
+  } catch (e) {
+    console.error("Loading failed:", e instanceof Error ? e.message : e);
+    return <Notice title="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
+  }
+  if (!data.organization) {
+    return <Notice title="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
+  }
+
+  // Appearance of the organization (the same for everybody); without a row the default applies.
+  let organizationTheme: string | null = null;
+  try {
+    organizationTheme = (await loadAppearance(config))?.theme_json ?? null;
+  } catch (e) {
+    console.error("Appearance not loaded:", e instanceof Error ? e.message : e);
+  }
+
+  // Preparation with the Rust core (Issue #119): consent and data minimization, language, tree.
+  // First language for the server side: request (?language=) or the browser's Accept-Language.
+  // After that the browser chooses by its own settings (no cookie, no switch).
+  // The old German parameter `?sprache=` still works, so that existing links keep working.
+  const parameter = parameters?.language ?? parameters?.sprache;
+  const requested = Array.isArray(parameter) ? parameter[0] : parameter;
+  let prepared;
+  try {
+    const core = await serverCore();
+    const languages = core.activeLanguages(data.organization);
+    const startLanguage = core.chooseLanguage(requested, requestHeaders.get("accept-language"), languages.languages, languages.default_language);
+    // Names only with consent – except in the test environment with made-up data.
+    const reduced = core.reduceForBrowser(data, config.environment !== "test");
+    prepared = { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
+  } catch (e) {
+    console.error("Preparing the data failed:", e instanceof Error ? e.message : e);
+    return <Notice title="Daten konnten nicht aufbereitet werden" text="Bitte später erneut versuchen." />;
+  }
+  const { languages, startLanguage, reduced, startTree } = prepared;
+  const fixedLanguage = typeof requested === "string" && languages.languages.includes(requested.toLowerCase()) ? requested.toLowerCase() : null;
+
+  return (
+    <OrgChartApp
+      data={reduced}
+      startTree={startTree}
+      languages={languages}
+      startLanguage={startLanguage}
+      fixedLanguage={fixedLanguage}
+      isTestEnvironment={config.environment === "test"}
+      editPreview={config.editPreview}
+      user={user ? { name: user.name, roles: user.roles } : null}
+      organizationTheme={organizationTheme}
+    />
+  );
+}

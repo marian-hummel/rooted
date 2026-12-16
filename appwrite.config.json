@@ -10,10 +10,10 @@
   ],
   "tables": [
     {
-      "$id": "einrichtungen",
+      "$id": "organizations",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Einrichtungen",
+      "name": "Organizations",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
@@ -25,33 +25,33 @@
           "array": false
         },
         {
-          "key": "datenquelle",
+          "key": "data_source",
           "type": "string",
           "format": "enum",
           "elements": [
-            "manuell",
-            "synchronisiert"
+            "manual",
+            "synced"
           ],
           "required": false,
           "array": false,
-          "default": "manuell"
+          "default": "manual"
         },
         {
-          "key": "fotos_manuell_ueberschreibbar",
+          "key": "photos_manual_override",
           "type": "boolean",
           "required": false,
           "array": false,
           "default": false
         },
         {
-          "key": "sprachen",
+          "key": "languages",
           "type": "string",
           "size": 10,
           "required": false,
           "array": true
         },
         {
-          "key": "standardsprache",
+          "key": "default_language",
           "type": "string",
           "size": 10,
           "required": false,
@@ -59,7 +59,7 @@
           "default": "de"
         },
         {
-          "key": "wurzel_beschriftung_i18n",
+          "key": "root_label_i18n",
           "type": "string",
           "size": 2000,
           "required": false,
@@ -70,43 +70,43 @@
       "indexes": []
     },
     {
-      "$id": "erscheinungsbild",
+      "$id": "appearance",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Erscheinungsbild",
+      "name": "Appearance",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "schrift_ueberschrift_datei",
+          "key": "heading_font_file",
           "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
-          "key": "schrift_text_datei",
+          "key": "body_font_file",
           "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
-          "key": "farben_json",
+          "key": "theme_json",
           "type": "string",
           "size": 2000,
           "required": false,
           "array": false
         },
         {
-          "key": "logo_datei",
+          "key": "logo_file",
           "type": "string",
           "size": 36,
           "required": false,
@@ -115,10 +115,10 @@
       ],
       "indexes": [
         {
-          "key": "u_einrichtung",
+          "key": "u_organization",
           "type": "unique",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
@@ -127,15 +127,15 @@
       ]
     },
     {
-      "$id": "abteilungen",
+      "$id": "departments",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Abteilungen",
+      "name": "Departments",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
@@ -149,21 +149,21 @@
           "array": false
         },
         {
-          "key": "farbe",
+          "key": "color",
           "type": "string",
           "size": 9,
           "required": false,
           "array": false
         },
         {
-          "key": "reihenfolge",
+          "key": "sort_order",
           "type": "integer",
           "required": false,
           "array": false,
           "default": 0
         },
         {
-          "key": "externe_id",
+          "key": "external_id",
           "type": "string",
           "size": 128,
           "required": false,
@@ -172,21 +172,21 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
           ]
         },
         {
-          "key": "u_externe_id",
+          "key": "u_external_id",
           "type": "unique",
           "columns": [
-            "einrichtung_id",
-            "externe_id"
+            "organization_id",
+            "external_id"
           ],
           "orders": [
             "ASC",
@@ -196,90 +196,90 @@
       ]
     },
     {
-      "$id": "stellen",
+      "$id": "positions",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Stellen",
+      "name": "Positions",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "titel_i18n",
+          "key": "title_i18n",
           "type": "string",
           "size": 2000,
           "required": true,
           "array": false
         },
         {
-          "key": "geleitet_von",
+          "key": "led_by",
           "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
-          "key": "abteilung_id",
+          "key": "department_id",
           "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
-          "key": "standort",
+          "key": "location",
           "type": "string",
           "size": 128,
           "required": false,
           "array": false
         },
         {
-          "key": "sortierung",
+          "key": "sort_order",
           "type": "integer",
           "required": false,
           "array": false,
           "default": 0
         },
         {
-          "key": "quelle",
+          "key": "source",
           "type": "string",
           "format": "enum",
           "elements": [
-            "manuell",
-            "synchronisiert"
+            "manual",
+            "synced"
           ],
           "required": false,
           "array": false,
-          "default": "manuell"
+          "default": "manual"
         },
         {
-          "key": "externe_id",
+          "key": "external_id",
           "type": "string",
           "size": 128,
           "required": false,
           "array": false
         },
         {
-          "key": "aufgaben_i18n",
+          "key": "tasks_i18n",
           "type": "string",
           "size": 4000,
           "required": false,
           "array": false
         },
         {
-          "key": "symbole",
+          "key": "symbols",
           "type": "string",
           "size": 36,
           "required": false,
           "array": true
         },
         {
-          "key": "markierung_id",
+          "key": "marker_id",
           "type": "string",
           "size": 36,
           "required": false,
@@ -288,41 +288,41 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
           ]
         },
         {
-          "key": "i_geleitet_von",
+          "key": "i_led_by",
           "type": "key",
           "columns": [
-            "geleitet_von"
+            "led_by"
           ],
           "orders": [
             "ASC"
           ]
         },
         {
-          "key": "i_abteilung",
+          "key": "i_department",
           "type": "key",
           "columns": [
-            "abteilung_id"
+            "department_id"
           ],
           "orders": [
             "ASC"
           ]
         },
         {
-          "key": "u_externe_id",
+          "key": "u_external_id",
           "type": "unique",
           "columns": [
-            "einrichtung_id",
-            "externe_id"
+            "organization_id",
+            "external_id"
           ],
           "orders": [
             "ASC",
@@ -332,43 +332,43 @@
       ]
     },
     {
-      "$id": "personen",
+      "$id": "people",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Personen",
+      "name": "People",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "vorname",
+          "key": "first_name",
           "type": "string",
           "size": 128,
           "required": true,
           "array": false
         },
         {
-          "key": "nachname",
+          "key": "last_name",
           "type": "string",
           "size": 128,
           "required": true,
           "array": false
         },
         {
-          "key": "foto_datei",
+          "key": "photo_file",
           "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
-          "key": "foto_manuell",
+          "key": "photo_manual",
           "type": "boolean",
           "required": false,
           "array": false,
@@ -382,21 +382,21 @@
           "array": false
         },
         {
-          "key": "externe_id",
+          "key": "external_id",
           "type": "string",
           "size": 128,
           "required": false,
           "array": false
         },
         {
-          "key": "aktiv",
+          "key": "active",
           "type": "boolean",
           "required": false,
           "array": false,
           "default": true
         },
         {
-          "key": "oeffentlich_erlaubt",
+          "key": "public_allowed",
           "type": "boolean",
           "required": false,
           "array": false,
@@ -405,21 +405,21 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
           ]
         },
         {
-          "key": "u_externe_id",
+          "key": "u_external_id",
           "type": "unique",
           "columns": [
-            "einrichtung_id",
-            "externe_id"
+            "organization_id",
+            "external_id"
           ],
           "orders": [
             "ASC",
@@ -429,22 +429,22 @@
       ]
     },
     {
-      "$id": "besetzungen",
+      "$id": "assignments",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Besetzungen",
+      "name": "Assignments",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "stelle_id",
+          "key": "position_id",
           "type": "string",
           "size": 36,
           "required": true,
@@ -458,7 +458,7 @@
           "array": false
         },
         {
-          "key": "anteil_prozent",
+          "key": "percentage",
           "type": "integer",
           "required": false,
           "array": false,
@@ -469,20 +469,20 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
           ]
         },
         {
-          "key": "i_stelle",
+          "key": "i_position",
           "type": "key",
           "columns": [
-            "stelle_id"
+            "position_id"
           ],
           "orders": [
             "ASC"
@@ -501,22 +501,22 @@
       ]
     },
     {
-      "$id": "freigaben",
+      "$id": "shares",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Freigaben",
+      "name": "Shares",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "bezeichnung",
+          "key": "label",
           "type": "string",
           "size": 128,
           "required": true,
@@ -530,34 +530,34 @@
           "array": false
         },
         {
-          "key": "abteilungen",
+          "key": "departments",
           "type": "string",
           "size": 36,
           "required": false,
           "array": true
         },
         {
-          "key": "felder_json",
+          "key": "fields_json",
           "type": "string",
           "size": 1000,
           "required": true,
           "array": false
         },
         {
-          "key": "sprachen",
+          "key": "languages",
           "type": "string",
           "size": 10,
           "required": false,
           "array": true
         },
         {
-          "key": "ablauf",
+          "key": "expires_at",
           "type": "datetime",
           "required": false,
           "array": false
         },
         {
-          "key": "widerrufen",
+          "key": "revoked",
           "type": "boolean",
           "required": false,
           "array": false,
@@ -566,10 +566,10 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
@@ -588,74 +588,74 @@
       ]
     },
     {
-      "$id": "aenderungen",
+      "$id": "change_log",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Änderungsprotokoll",
+      "name": "Change log",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "art",
+          "key": "type",
           "type": "string",
           "size": 32,
           "required": true,
           "array": false
         },
         {
-          "key": "objekt_id",
+          "key": "object_id",
           "type": "string",
           "size": 36,
           "required": false,
           "array": false
         },
         {
-          "key": "akteur",
+          "key": "actor",
           "type": "string",
           "size": 128,
           "required": true,
           "array": false
         },
         {
-          "key": "quelle",
+          "key": "source",
           "type": "string",
           "format": "enum",
           "elements": [
-            "manuell",
-            "synchronisiert",
-            "offline_abgleich"
+            "manual",
+            "synced",
+            "offline_sync"
           ],
           "required": true,
           "array": false
         },
         {
-          "key": "einzelheiten",
+          "key": "details",
           "type": "string",
           "size": 4000,
           "required": false,
           "array": false
         },
         {
-          "key": "geraet",
+          "key": "device",
           "type": "string",
           "size": 64,
           "required": false,
           "array": false
         },
         {
-          "key": "ergebnis",
+          "key": "result",
           "type": "string",
           "format": "enum",
           "elements": [
-            "uebernommen",
-            "abgelehnt"
+            "applied",
+            "rejected"
           ],
           "required": false,
           "array": false
@@ -663,10 +663,10 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
@@ -675,50 +675,50 @@
       ]
     },
     {
-      "$id": "symbole",
+      "$id": "symbols",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Symbole",
+      "name": "Symbols",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "bezeichnung_i18n",
+          "key": "label_i18n",
           "type": "string",
           "size": 2000,
           "required": true,
           "array": false
         },
         {
-          "key": "form",
+          "key": "shape",
           "type": "string",
           "size": 64,
           "required": false,
           "array": false
         },
         {
-          "key": "pfad",
+          "key": "path",
           "type": "string",
           "size": 1000,
           "required": false,
           "array": false
         },
         {
-          "key": "farbe",
+          "key": "color",
           "type": "string",
           "size": 9,
           "required": false,
           "array": false
         },
         {
-          "key": "reihenfolge",
+          "key": "sort_order",
           "type": "integer",
           "required": false,
           "array": false,
@@ -727,10 +727,10 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
@@ -739,36 +739,36 @@
       ]
     },
     {
-      "$id": "markierungen",
+      "$id": "markers",
       "$permissions": [],
       "databaseId": "rooted",
-      "name": "Markierungen",
+      "name": "Markers",
       "enabled": true,
       "rowSecurity": true,
       "columns": [
         {
-          "key": "einrichtung_id",
+          "key": "organization_id",
           "type": "string",
           "size": 36,
           "required": true,
           "array": false
         },
         {
-          "key": "bezeichnung_i18n",
+          "key": "label_i18n",
           "type": "string",
           "size": 2000,
           "required": true,
           "array": false
         },
         {
-          "key": "farbe",
+          "key": "color",
           "type": "string",
           "size": 9,
           "required": false,
           "array": false
         },
         {
-          "key": "reihenfolge",
+          "key": "sort_order",
           "type": "integer",
           "required": false,
           "array": false,
@@ -777,10 +777,10 @@
       ],
       "indexes": [
         {
-          "key": "i_einrichtung",
+          "key": "i_organization",
           "type": "key",
           "columns": [
-            "einrichtung_id"
+            "organization_id"
           ],
           "orders": [
             "ASC"
@@ -791,12 +791,12 @@
   ],
   "buckets": [
     {
-      "$id": "fotos",
+      "$id": "photos",
       "$permissions": [
         "create(\"users\")"
       ],
       "fileSecurity": true,
-      "name": "Fotos",
+      "name": "Photos",
       "enabled": true,
       "maximumFileSize": 5242880,
       "allowedFileExtensions": [
@@ -810,12 +810,12 @@
       "antivirus": true
     },
     {
-      "$id": "erscheinungsbild",
+      "$id": "appearance",
       "$permissions": [
         "create(\"users\")"
       ],
       "fileSecurity": true,
-      "name": "Erscheinungsbild (Logo, Schriften)",
+      "name": "Appearance (logo, fonts)",
       "enabled": true,
       "maximumFileSize": 2097152,
       "allowedFileExtensions": [
@@ -835,8 +835,8 @@
   ],
   "functions": [
     {
-      "$id": "aenderungen",
-      "name": "aenderungen",
+      "$id": "changes",
+      "name": "changes",
       "runtime": "rust-1.83",
       "execute": [
         "users"
@@ -855,14 +855,16 @@
       "logging": true,
       "entrypoint": "src/lib.rs",
       "commands": "",
-      "path": "dist/funktionen/aenderungen"
+      "path": "dist/functions/changes"
     },
     {
-      "$id": "aufraeumen",
-      "name": "aufraeumen",
+      "$id": "cleanup",
+      "name": "cleanup",
       "runtime": "rust-1.83",
       "execute": [],
-      "events": [],
+      "events": [
+        "sites.*.deployments.*.create"
+      ],
       "scopes": [
         "sites.read",
         "sites.write",
@@ -876,7 +878,7 @@
       "logging": true,
       "entrypoint": "src/lib.rs",
       "commands": "",
-      "path": "dist/funktionen/aufraeumen"
+      "path": "dist/functions/cleanup"
     }
   ]
 }
