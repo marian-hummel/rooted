@@ -1,183 +1,255 @@
-# rooted – Organigramm für christliche Einrichtungen
+# rooted – an org chart for Christian organizations
 
-[![Prüfen](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/pruefen.yml)
-[![README-Grafiken](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
+[![Check](https://github.com/marian-hummel/rooted/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/check.yml)
+[![README pictures](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
 
 <!--
-  Anzeigen von shields.io/star-history.com: erst einschalten, wenn das Repository öffentlich ist
-  (Kommentarzeichen entfernen, Repository-Namen ggf. ersetzen, siehe „Datenschutzhinweis“).
-[![Letzter Commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
-[![Offene Issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
-[![Sterne](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+  LIVE WIDGETS FROM THIRD PARTIES – only turn them on when the repository is PUBLIC.
+  shields.io and star-history.com cannot read private repositories (they would show errors).
+  To turn them on, remove the comment marks. If another organization takes over rooted, replace
+  "marian-hummel/rooted" with your own repository. See the note in the section "Privacy".
+
+[![Last commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
+[![Commits per month](https://img.shields.io/github/commit-activity/m/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/graphs/commit-activity)
+[![Release](https://img.shields.io/github/v/release/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/releases)
+[![Open issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
+[![Stars](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+
+<a href="https://star-history.com/#marian-hummel/rooted&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date&theme=dark">
+    <img alt="History of GitHub stars" src="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date" width="600">
+  </picture>
+</a>
 -->
 
-> **Status: im Aufbau, nur erfundene Testdaten.** Lesen, Suchen, Anmelden und Bearbeiten mit
-> Speichern laufen; Offline-Arbeiten, öffentliche Links und Website folgen.
+> **Status: in development, made-up test data only.** Reading, searching, signing in and editing
+> with saving work; offline work, public links and the website will follow.
 
 <table>
   <tr>
-    <td><img src="docs/widgets/teststand.svg" alt="Teststand: Zahl der Tests je Bereich" width="100%"></td>
-    <td><img src="docs/widgets/testanteil.svg" alt="Anteil Testcode am Code je Bereich" width="100%"></td>
+    <td><img src="docs/widgets/test-status.svg" alt="Test status: number of tests per part" width="100%"></td>
+    <td><img src="docs/widgets/test-share.svg" alt="Share of test code in the code, per part" width="100%"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/widgets/commits.svg" alt="Commit-Heatmap der letzten 53 Wochen" width="100%"></td>
+    <td colspan="2"><img src="docs/widgets/commits.svg" alt="Commit heatmap of the last 53 weeks" width="100%"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/widgets/fortschritt.svg" alt="Fortschritt der Roadmap" width="100%"></td>
+    <td colspan="2"><img src="docs/widgets/progress.svg" alt="Progress of the roadmap and versions" width="100%"></td>
   </tr>
 </table>
 
-Die Grafiken erzeugt `bun scripts/readme_widgets.ts` aus dem Projekt selbst. „Testanteil“ ist
-Testcode im Verhältnis zum übrigen Code, **keine** Testabdeckung.
+`bun scripts/readme-widgets.ts` creates these pictures from the project itself – nothing is loaded
+from outside services. "Test share" is test code compared with the other code, **not** test
+coverage.
 
-## Wo steht was?
-Jede Frage hat genau einen Ort:
+## Where is what?
+Every question has exactly one place:
 
-| Frage | Ort |
+| Question | Place |
 |---|---|
-| Was ist rooted, wie installiere und bediene ich es? | diese README |
-| Was soll rooted fachlich können? | [`docs/umsetzungsplan.md`](docs/umsetzungsplan.md) |
-| Wie ist es gebaut, wie erweitere ich es? | [`docs/architektur.md`](docs/architektur.md) |
-| Wie richte ich Appwrite, Site und Functions ein? | [`docs/betrieb.md`](docs/betrieb.md) |
-| Wie entwickle und teste ich, wie mache ich mit? | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
-| Warum wurde etwas grundsätzlich so entschieden? | [`docs/entscheidungen/`](docs/entscheidungen/) |
-| Mit welchen Aufträgen (Prompts) ist es entstanden? | [`docs/entstehung.md`](docs/entstehung.md) |
-| Was hat sich wann geändert? | [`CHANGELOG.md`](CHANGELOG.md) |
-| Was kommt als Nächstes? | [GitHub-Issues](https://github.com/marian-hummel/rooted/issues), Reihenfolge und Stand in der [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones) (Tafel „Projects“) |
-| Wie laufen Issues, Prüfung und Releases? | [`docs/workflow.md`](docs/workflow.md) |
-| Sicherheitslücke melden | [`SECURITY.md`](SECURITY.md) |
-| Regeln für die KI-Mitarbeit | [`CLAUDE.md`](CLAUDE.md) |
+| What is rooted, how do I install and use it? | this README |
+| What should rooted be able to do (concept)? | [`docs/implementation-plan.md`](docs/implementation-plan.md) |
+| How is it built, how do I extend it? | [`docs/architecture.md`](docs/architecture.md) |
+| How do I set up Appwrite, the Site and the Functions? | [`docs/operations.md`](docs/operations.md) |
+| How do I develop and test, how can I help? | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Names, code style, glossary | [`docs/conventions.md`](docs/conventions.md) |
+| Why was something decided this way (big decisions)? | [`docs/decisions/`](docs/decisions/) |
+| With which instructions (prompts) was it made? | [`docs/entstehung.md`](docs/entstehung.md) |
+| What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
+| What comes next? | [Roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones) (issues, milestones, project board) |
+| How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
+| How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
+| Report a security hole | [`SECURITY.md`](SECURITY.md) |
+| Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) (in German) |
 
-## Was macht die Anwendung, für wen ist sie gedacht?
-Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
-Baum: Die Wurzel ist Jesus, Leitung steht *unter* den Mitarbeitenden (dienende Leitung).
-Mitarbeitende lassen sich anlegen, suchen und filtern. Abteilungen (z. B. Realschule, Kita,
-Verwaltung) erscheinen als Gruppen. Schriften, Farben und Logo passen sich der eigenen CI an.
-Geplant: Arbeiten ohne Internet, Übernahme aus einer HR-Software (SCIM) und öffentliches Teilen
-mit frei wählbaren Inhalten.
+Since 15 Dec 2026, all code, comments and documents are in English. Texts in the app stay available
+in German and English.
 
-## Aufbau des Projekts
+## What does the app do, and who is it for?
+An org chart for Christian schools, kindergartens and organizations, built as an upside-down tree:
+the root is Jesus, and leaders sit *below* the people they serve (servant leadership). You can add,
+search and filter staff. Departments (for example secondary school, kindergarten, administration)
+are shown as groups. Fonts, colors and logo can be matched to your own design. Planned: working
+without internet, taking data from HR software (through the standard interface SCIM) and sharing
+publicly with content you choose.
+
+## How the project is organized
 ```
-kern/          Rust: alle Fachregeln (Baum, Rechte, Änderungen, Freigabe, Anzeige, Abgleich)
-kern-wasm/     derselbe Kern als WebAssembly für den Browser
-funktionen/    Appwrite-Functions in Rust: aenderungen (Schreibweg), aufraeumen (Speicher)
-anwendung/     Next.js-App in TypeScript (läuft mit Bun)
-appwrite.config.json  Tabellen und Speicher-Buckets für Appwrite
-scripts/       Testdaten, Prüfbefehl, Bau- und Packhilfen, README-Grafiken (TypeScript)
-docs/          Doku (siehe „Wo steht was?“); widgets/ = erzeugte Grafiken
+core/                  Rust: all business rules (tree, permissions, changes, sharing, display, sync)
+core-wasm/             the same core as WebAssembly for the browser
+functions/             Appwrite Functions in Rust: changes (the one way to write), cleanup (storage)
+app/                   Next.js app in TypeScript (runs with Bun)
+appwrite.config.json   tables and storage buckets for Appwrite
+appwrite/migrations/   scripts that move existing data to a new schema (tested on the test project first)
+scripts/               test data, check command, build and packaging helpers, README pictures (TypeScript)
+docs/                  documentation (see "Where is what?"); widgets/ = generated pictures
 ```
 
-## Voraussetzungen
-- **Bun** ab 1.4 (https://bun.sh) – für App, Skripte und Tests. Node.js wird nicht gebraucht.
-- **Rust** (stabil, https://rustup.rs); für Functions und WebAssembly zusätzlich Rust 1.83
-  (Einzelheiten in [`CONTRIBUTING.md`](CONTRIBUTING.md)).
-- Für den Betrieb: ein **Appwrite**-Projekt, selbst gehostet mit PostgreSQL oder Appwrite Cloud
-  (Frankfurt).
+## Requirements
+- **Bun** version 1.4 or newer (https://bun.sh) – for the app, the scripts and the tests. Bun is a
+  JavaScript runtime that runs TypeScript directly. Node.js is not needed.
+- **Rust** (current stable version, https://rustup.rs); for the Functions and WebAssembly also
+  Rust 1.83 (details in [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+- For running it: an **Appwrite** project, self-hosted with PostgreSQL as the database engine, or
+  Appwrite Cloud (Frankfurt region).
 
 ## Installation
-1. Appwrite-**Testprojekt** anlegen, Tabellen und Testdaten einspielen, App als Site und die
-   Functions einrichten – Schritt für Schritt in [`docs/betrieb.md`](docs/betrieb.md).
-2. Lokal ausprobieren:
+1. Create an Appwrite **test project**, create the tables and upload the made-up test data, set up
+   the app as a Site and the Functions – step by step in [`docs/operations.md`](docs/operations.md).
+   The live project exists only on the server.
+2. Try it out locally:
    ```bash
-   cd anwendung && bun install --frozen-lockfile
+   cd app && bun install --frozen-lockfile
    ```
    ```bash
-   cd anwendung && bun --bun run dev
+   cd app && bun --bun run dev
    ```
-   Die App läuft dann unter http://localhost:3000 (Zugangsdaten nur über `.env`).
+   The app then runs at http://localhost:3000 (credentials only through `.env`).
 
-## Konfiguration
-Nur über Umgebungsvariablen, Vorlage: [`.env.example`](.env.example). Ohne ausdrückliche
-Live-Einstellung (`UMGEBUNG=live` **und** `ROOTED_LIVE_BESTAETIGT=ja`) wird immer die
-Testdatenbank verwendet. Zugangsdaten gehören nie ins Projekt.
+## Configuration
+Only through environment variables, template: [`.env.example`](.env.example). Without an explicit
+live setting (`ROOTED_ENVIRONMENT=live` **and** `ROOTED_LIVE_CONFIRMED=yes`), the test database is
+always used. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
+names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an older installation, see
+[`docs/renaming-plan.md`](docs/renaming-plan.md) (section "Environment variables").
 
-## Bedienung
-- **Installieren:** Im Browser „App installieren“ bzw. auf dem iPhone Teilen → „Zum Home-Bildschirm“.
-  Ohne Internet erscheint bisher nur eine Hinweisseite.
-- **Verschieben/Zoomen:** Ziehen, Mausrad/Trackpad, Strg + Mausrad, Zwei-Finger-Pinch, Knöpfe unten Mitte.
-- **Leitung antippen:** klappt die Unterstellten ein oder aus; das „i“ zeigt Aufgaben und Symbole.
-- **Suche (oben Mitte):** tippen oder `/` bzw. Strg+K; Filter über das Symbol rechts; Enter springt zum Treffer.
-- **Einstellungen (oben rechts):** Stil (*Wie ein Baum* oder *Schlicht*), Schriften, Farben, Logo,
-  Sprachen. Bei schlechtem Kontrast (WCAG AA) erscheint ein Hinweis. Mit dem Recht
-  „Erscheinungsbild bearbeiten“ speichert „Für alle speichern“ das Aussehen für die ganze
-  Einrichtung (das Logo bleibt auf dem Gerät). Die Anzeigesprache folgt dem Browser.
-- **Legende (unten rechts):** Abteilungsfarben, Markierungen, Symbole.
-- **Anmelden/Abmelden (oben rechts):** E-Mail und Passwort. Konten legt die Einrichtung in Appwrite an
-  (Mitglied im Team der Einrichtung). Abmelden löscht die lokalen Daten des Geräts.
-- **Bearbeiten (unten links, nur mit Recht):** Stellen anlegen, verschieben (Feld „Leitung“),
-  Abteilung, Titel, Aufgaben, Symbole, Markierung, Person (Vor-/Nachname), entfernen; „Speichern“
-  schreibt auf den Server.
-- **Protokoll (oben rechts, nur Verwalter):** letzte Änderungen mit Nutzer-Kennung (ohne Namen).
-- **Rechte:** Eine Einrichtung ist ein Appwrite-Team, jedes Recht eine Team-Rolle
-  ([`docs/architektur.md`](docs/architektur.md), Abschnitt „Rechte“).
+## How to use it
+- **Install as an app:** in the browser choose "Install app", on the iPhone share icon → "Add to
+  Home Screen". Without internet the app so far only shows a notice page.
+- **Move/zoom:** drag, mouse wheel/trackpad, Ctrl + mouse wheel, two-finger pinch, buttons at the
+  bottom center.
+- **Tap a leader:** folds the people below them in or out; the "i" opens tasks and symbols.
+- **Search (top center):** type, or press `/` or Ctrl+K; filters through the icon on the right;
+  Enter jumps to the result.
+- **Settings (top right):** style (*like a tree* or *plain*), fonts, colors, logo, languages. If
+  colors are hard to read (contrast below WCAG AA), a note appears. With the permission "edit
+  appearance", "Save for everyone" stores the look for the whole organization (the logo stays on the
+  device). The display language follows the browser.
+- **Legend (bottom right):** department colors, markers, symbols.
+- **Sign in / sign out (top right):** email and password. The organization creates accounts in
+  Appwrite (member of the organization's team). Signing out deletes the local data on the device.
+- **Edit (bottom left, only with permission):** add positions, move them (field "Lead"),
+  department, title, tasks, symbols, marker, person (first/last name), remove; "Save" writes to
+  the server.
+- **Change log (top right, admins only):** the latest changes with the user ID (no name).
+- **Permissions:** one organization is one Appwrite team, each permission is a team role
+  ([`docs/architecture.md`](docs/architecture.md), section "Permissions").
 
-## Datenschutzhinweis
-- Alle Daten (Namen, Positionen, später Fotos) liegen im Appwrite der Einrichtung – selbst
-  gehostet oder Appwrite Cloud in Frankfurt mit Auftragsverarbeitungsvertrag. Dateien werden dort
-  verschlüsselt und auf Viren geprüft.
-- Die **Anwendung** schickt keine Daten an externe KI-Dienste oder Server in den USA und lädt nichts
-  von fremden Servern (Schriften, Skripte und der Rust-Kern kommen vom eigenen Server).
-- Das Protokoll speichert nur die Nutzer-Kennung, nicht Name oder E-Mail.
-- Ohne Anmeldung zeigt das Organigramm außerhalb der Testumgebung Namen nur von Personen mit
-  „Öffentliche Anzeige erlaubt“.
-- Der Zwischenspeicher der installierten App enthält nur Programmdateien, keine Daten der Einrichtung.
-- Nur das **KI-Review auf GitHub** schickt bei jedem Pull Request den Code an die Anthropic-API (USA);
-  im Projekt liegen nur erfundene Testdaten. Abschalten: `.github/workflows/review.yml` löschen.
-- Die auskommentierten Anzeigen (shields.io, star-history.com) übermitteln eingeschaltet nur den
-  öffentlichen Repository-Namen; GitHub lädt sie über einen eigenen Proxy.
-- Aktuell werden ausschließlich **erfundene Testdaten** verwendet.
+## Privacy
+- All data (names, positions, later photos) is stored in the organization's Appwrite – self-hosted,
+  or Appwrite Cloud in Frankfurt with a data processing agreement. Files are stored encrypted there
+  and checked for viruses. Members do not see the email addresses of other members.
+- The **app** sends no data to external AI services or to servers in the USA and loads nothing from
+  other servers (fonts, scripts and the Rust core come from your own server).
+- The org chart sends only the displayed fields to the browser (no email addresses, timestamps or
+  permissions). Without signing in, outside the test environment, names are only shown for people
+  with "public display allowed". This rule lives in one place in the Rust core
+  (`core/src/display.rs`).
+- The change log (table `change_log`) stores only the user ID, not the name or email address; only
+  admins can read it.
+- The cache of the installed app holds only program files, no data of the organization.
+- Only the **AI review on GitHub** sends the code of each pull request to the Anthropic API (USA);
+  the project only contains made-up test data. To turn it off, delete `.github/workflows/review.yml`.
+- The commented-out badges (shields.io, star-history.com) would, when turned on, only pass on the
+  public repository name; GitHub loads them through its own proxy.
+- At the moment only **made-up test data** is used.
 
-## Bekannte Grenzen
-- Das Organigramm ist ohne Anmeldung lesbar; die Anmeldung schaltet nur das Bearbeiten frei.
-- Gespeichert werden Struktur, Inhalte der Stellen und **eine** Person je Stelle; Fotos,
-  Einwilligung und Mehrfachbesetzungen folgen.
-- Ein erfolgreicher Schreibvorgang mit echter Nutzersitzung ist noch nicht ausprobiert; ebenso, ob
-  Appwrite gleichzeitige Änderungen derselben Einrichtung zuverlässig als Konflikt meldet.
-- Höchstens 40 Änderungen je Speichern (Appwrite: 100 Vorgänge je Transaktion im kleinsten Tarif).
-- Profilbilder sind erzeugte Platzhalter.
-- Angemeldete Nutzer könnten Dateien hochladen, ohne sie einer Person zuzuordnen (Aufräumen: #18).
-- Die Content-Security-Policy erlaubt Inline-Stile (`style-src 'unsafe-inline'`) für die Farben der
-  Einrichtung; Skripte bleiben streng gesperrt.
-- `.claude/settings.json` erlaubt der KI alle Appwrite-Aufrufe ohne Rückfrage – bei einer
-  Live-Datenbank entfernen.
+## Known limits
+- The org chart can be read without signing in; signing in only unlocks editing.
+- Saved are the structure, the content of positions and **one** person per position; photos,
+  consent and several people per position will follow.
+- A successful write with a real user session has not been tried yet; neither whether Appwrite
+  reliably reports changes to the same organization at the same time as a conflict.
+- At most 40 changes per save (Appwrite: 100 operations per transaction in the smallest plan).
+- Profile pictures are generated placeholders.
+- Signed-in users could upload files without linking them to a person (cleanup: #18).
+- The Content Security Policy allows inline styles (`style-src 'unsafe-inline'`) for the
+  organization's colors; scripts stay strictly blocked.
+- `.claude/settings.json` allows the AI all Appwrite calls without asking – **remove this when you
+  connect a live database.**
 
-## Verwendete Bibliotheken
+## Libraries used
 <details>
-<summary>Tabellen aufklappen</summary>
+<summary>Open the tables (Rust core and Functions, app)</summary>
 
-Rust (Kern, Functions), festgelegt in `Cargo.lock`:
+Rust (core, Functions), pinned in `Cargo.lock`:
 
-| Bibliothek | Version | Wofür | Lizenz |
+| Library | Version | Used for | License |
 |---|---|---|---|
-| serde, serde_json | 1.0.228, 1.0.154 | JSON lesen und schreiben | MIT oder Apache-2.0 |
-| openruntimes-types-for-rust | 1.0.3 | Anschluss an die Appwrite-Laufzeit (nur Functions) | MIT |
-| appwrite (Rust-SDK) | 0.20.0 | Tabellen, Teams, Transaktionen (nur Functions) | BSD-3-Clause |
-| tokio | 1.53.3 | führt das SDK aus | MIT |
-| wasm-bindgen | 0.2.130 | Kern als WebAssembly (nur `kern-wasm`) | MIT oder Apache-2.0 |
-| (mittelbar) u. a. reqwest, hyper, rustls, itoa, memchr | siehe `Cargo.lock` | HTTP/TLS für das SDK, JSON | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 / Unlicense |
+| serde, serde_json | 1.0.228, 1.0.154 | reading and writing JSON | MIT or Apache-2.0 |
+| openruntimes-types-for-rust (in code: `openruntimes`) | 1.0.3 | connects the Functions to the Appwrite runtime (Functions only) | MIT |
+| appwrite (official Rust SDK) | 0.20.0 | tables, teams and transactions (Functions only) | BSD-3-Clause |
+| tokio | 1.53.3 | runs the SDK (the SDK brings it anyway) | MIT |
+| wasm-bindgen | 0.2.130 | the core as WebAssembly (only `core-wasm`) | MIT or Apache-2.0 |
+| (indirect) e.g. serde_core, itoa, memchr, zmij, reqwest, hyper, rustls | see `Cargo.lock` | JSON; HTTP and TLS for the SDK | MIT / Apache-2.0 / BSD / ISC / Unicode-3.0 / Unlicense |
 
-App (`anwendung/`), festgelegt in `anwendung/bun.lock`:
+App (`app/`), pinned in `app/bun.lock`:
 
-| Bibliothek | Version | Wofür | Lizenz |
+| Library | Version | Used for | License |
 |---|---|---|---|
-| next | 16.4.6 | Rahmen der App (Server-Rendering) | MIT |
-| react, react-dom | 19.2.9 | Oberfläche | MIT |
-| typescript | 6.0.3 | Typprüfung (nur Entwicklung) | Apache-2.0 |
-| @types/react, @types/react-dom, @types/node | 19.2.18, 19.2.7, 22.20.7 | Typbeschreibungen (nur Entwicklung) | MIT |
+| next | 16.4.6 | app framework (creates pages on the server) | MIT |
+| react, react-dom | 19.2.9 | user interface | MIT |
+| typescript | 6.0.3 | type check (development only) | Apache-2.0 |
+| @types/react, @types/react-dom, @types/node | 19.2.18, 19.2.7, 22.20.7 | type descriptions (development only; no Node.js) | MIT |
+| (indirect) csstype, undici-types | 3.2.4, 6.21.0 | needed by the type descriptions (development only) | MIT |
 
-Werkzeuge, nicht in der App: `wasm-bindgen-cli` 0.2.130 (MIT/Apache-2.0) zum Bauen des
-WebAssembly-Kerns; auf GitHub `actions/checkout` (MIT), Bun 1.4.4 (MIT) und für das KI-Review
-`anthropics/claude-code-action` (MIT, fest auf v1.0.97).
+Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
+core; on GitHub `actions/checkout` (MIT), Bun 1.4.4 from the npm package `bun` (MIT) and, for the AI
+review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.97) with the Anthropic API
+(a service, no code in the project).
 
-Alle Lizenzen sind mit der EUPL 1.2 vereinbar; Versionen exakt festgelegt und mindestens 14 Tage
-alt. Für die Functions sind ältere Versionen gewählt, die noch mit Rust 1.83 bauen.
+All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
+old. For the Functions, older versions were chosen on purpose that still build with Rust 1.83.
+TypeScript 6 instead of 7: the last version written in JavaScript, no extra packages. More libraries
+(Appwrite CLI, Astro …) are proposed in the [roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones)
+and are only added after a careful check.
 </details>
 
-## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (CI ohne Node.js, #112; Projekt aufgeräumt, #126; Installierbare Web-App, #27).
+## Maintenance status
+Actively developed. Last updated: 16 Dec 2026 (Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
+renamed into English).
 
-## Lizenz
-EUPL 1.2, siehe [LICENSE](LICENSE).
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes, develop and test),
+[SECURITY.md](SECURITY.md) (report security holes privately) and the decision notes in
+[docs/decisions/](docs/decisions/).
 
-## Ansprechpartner
-Wird von der einreichenden Einrichtung ergänzt.
+## License
+rooted is published under the **European Union Public Licence (EUPL) 1.2**, see [LICENSE](LICENSE).
+
+### No warranty, no liability – on purpose
+The EUPL says that rooted is provided **"as is"**, without any warranty (Article 7), and that the
+developers are **not liable** for damage caused by using it (Article 8). The only exceptions are
+the ones the law does not allow to exclude: damage caused on purpose (wilful misconduct) and
+damage caused directly to people. This is a deliberate choice, not small print:
+
+- **We cannot afford full security testing.** Professional security audits and penetration tests
+  cost far more than a small project like this can pay for – and far more than it would earn if
+  we sold it. Instead of selling software with a promise we cannot keep, we give it away openly.
+- **We love open source.** The developer of rooted loves open source and wants to give something
+  back to the community. Schools, kindergartens and organizations
+  should be able to use it, learn from it and change it – for free.
+
+**What this means for you:** You use rooted at your own risk. Before you store real personal data,
+check it yourself (or have it checked), especially security and data protection. The test data in
+this project is made up.
+
+### Please help make rooted better
+Because no company stands behind rooted, it grows up through the people who use it. You and your
+organization are warmly invited to:
+
+- **contribute code** – fixes, improvements, translations (pull requests are welcome);
+- **run tests and security checks** – and tell us what you found (please report security problems
+  privately first, not in a public issue);
+- **confirm that it works** – "we use version X with Y people, and it runs stably" helps others
+  decide;
+- **report problems and ideas** as issues;
+- **share your setup** – documentation, experience reports, adaptations for your organization.
+
+Every contribution, big or small, helps make rooted more mature and more trustworthy for everyone.
+By contributing, you agree that your contribution is published under the EUPL 1.2 as well.
+
+## Contact
+To be added by the organization that submits the project.

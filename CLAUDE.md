@@ -6,21 +6,68 @@ und Kitas sollen es verstehen, übernehmen und mit KI für sich anpassen können
 Die Nutzer haben etwas Vorwissen, sind aber meist keine Entwickler.
 Behalte das bei jeder Änderung im Hinterkopf.
 
+### Sprache: Englisch (vom Auftraggeber am 15.12.2026 festgelegt, gilt für „rooted“)
+Ab jetzt wird in rooted alles auf **Englisch** geschrieben, so wie man es bei
+Software erwartet – damit Schulen, Kitas und Entwickler auch außerhalb des
+deutschen Sprachraums das Projekt verstehen und mitarbeiten können.
+- **Englisch:** Code (Namen von Variablen, Funktionen, Typen, Dateien, Ordnern),
+  Code-Kommentare, README.md, CHANGELOG.md, alles unter docs/, Commit-Nachrichten,
+  Testnamen, Fehlermeldungen in Logs, Hilfsskripte.
+- **Einfaches Englisch (Plain English):** kurze Sätze, gebräuchliche Wörter,
+  Fachbegriffe beim ersten Auftreten kurz erklären. Ziel: Auch jemand ohne
+  Entwicklerwissen und mit Schulenglisch versteht es.
+- **Ausnahme Oberfläche:** Texte, die Nutzer in der App sehen, sind kein Code.
+  Sie liegen zentral (`app/src/lib/texts.ts`) und werden in mehreren
+  Sprachen angeboten; Deutsch bleibt als Sprache der App erhalten.
+- **Anerkannte Konventionen:** Benennung, Aufbau und Stil nach
+  `docs/conventions.md` (Rust: `snake_case`/`UpperCamelCase`, TypeScript:
+  `camelCase`/`PascalCase`, Dateien `kebab-case`, JSON und Datenbank `snake_case`).
+  Fachbegriffe nur nach dem Glossar dort – dasselbe Ding heißt überall gleich.
+- Die Umbenennung des Bestands ist am 15.12.2026 abgeschlossen worden
+  (docs/renaming-plan.md). Neue deutsche Bezeichner sind ein Fehler.
+- **Namen in Appwrite** (Tabellen, Spalten, Buckets, Functions, Team-Rollen)
+  ändern sich nur über ein Migrationsskript, das zuerst an der Testdatenbank
+  geprüft wird, und nur zusammen mit Kern, Function und App
+  (Liste der gemeinsamen Namen: docs/contract-mapping.md).
+
+### Clean Code (vom Auftraggeber am 15.12.2026 festgelegt)
+Ziel: rooted soll sich leicht erweitern und skalieren lassen und dabei sicher
+bleiben. Regeln im Einzelnen: `docs/conventions.md`.
+- **Fachregeln nur im Rust-Kern (`core/`)**, rein und ohne Netz, Datenbank oder
+  Uhr. Function, App und Skripte sind dünne Ränder: Eingaben prüfen, Kern
+  aufrufen, Ergebnis schreiben.
+- **Daten von außen an der Grenze prüfen**, danach Typen vertrauen. Fehler als
+  Werte mit festem Code, nie rohe technische Meldungen an Nutzer.
+- **Sprechende Namen, eine Aufgabe je Funktion, keine magischen Zahlen**,
+  falsche Zustände durch Typen unmöglich machen.
+- **Jede Regel hat einen Test**, jeder behobene Fehler bekommt einen Test.
+  `cargo fmt`, `cargo clippy -D warnings`, alle Tests und die Typprüfung
+  müssen grün sein, bevor etwas nach `main` geht.
+- **Nicht übertreiben:** keine Abstraktion auf Vorrat (erst beim dritten Mal),
+  keine Schicht, kein Interface und keine Bibliothek ohne konkreten Nutzen.
+  Kleine Wiederholung ist billiger als die falsche Abstraktion.
+- Mit mir (dem Auftraggeber) wird weiterhin auf Deutsch gesprochen.
+
 ### Dokumentation (verpflichtend, laufend pflegen)
-- README.md auf Deutsch, verständlich für Nicht-Entwickler, mit diesen Abschnitten:
-  Was macht die Anwendung, für wen ist sie gedacht; Voraussetzungen; Installation
-  Schritt für Schritt; Konfiguration; Bedienung; Datenschutzhinweis (welche Daten
-  werden wo verarbeitet); bekannte Grenzen; Pflegestatus; Lizenz; Ansprechpartner.
-- CHANGELOG.md: Jede Änderung mit Datum, was und warum.
+- README.md auf Englisch (einfaches Englisch, siehe oben), verständlich für
+  Nicht-Entwickler, mit diesen Abschnitten: What the app does and who it is for;
+  Requirements; Installation step by step; Configuration; How to use it;
+  Privacy (which data is processed where); Known limits; Maintenance status;
+  License (inkl. Haftungsausschluss und Einladung zum Mitmachen); Contact.
+- CHANGELOG.md: Jede Änderung mit Datum, was und warum (auf Englisch).
 - docs/entstehung.md: Halte die wesentlichen Anforderungen, Prompts und
-  Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können.
-- Kommentiere den Code auf Deutsch dort, wo die Absicht nicht offensichtlich ist.
+  Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können
+  (neue Einträge auf Englisch; Prompts des Auftraggebers wörtlich im Original
+  und mit englischer Übersetzung).
+- Kommentiere den Code auf Englisch dort, wo die Absicht nicht offensichtlich ist.
 - Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
 - **Projektspezifisch „rooted“ (Auftraggeber, 15.12.2026): ein Ort je Thema, kurz halten.**
-  Was wo steht, regelt die Tabelle „Wo steht was?“ in der README – nichts doppelt festhalten,
-  sondern verlinken. CHANGELOG: eine Zeile je Änderung; entstehung.md: Prompt + Entscheidungen
-  in Stichpunkten; grundsätzliche Entscheidungen nur in docs/entscheidungen/. Keine temporären
-  Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im Repository lassen.
+  Was wo steht, regelt die Tabelle „Where is what?“ in der README – nichts doppelt festhalten,
+  sondern verlinken. CHANGELOG: ein kurzer Eintrag je Änderung (was, warum, Issue); entstehung.md:
+  Prompt (wörtlich mit Übersetzung) + Entscheidungen in Stichpunkten; grundsätzliche Entscheidungen
+  nur in docs/decisions/; Betrieb in docs/operations.md, Entwickeln und Testen in CONTRIBUTING.md.
+  Keine temporären Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im
+  Repository lassen.
 
 ### Externe KI-Dienste
 - Gib in der README an, ob und wohin Daten an externe Dienste fließen
@@ -29,7 +76,8 @@ Behalte das bei jeder Änderung im Hinterkopf.
 
 ### Trennung von Test- und Live-Daten (verpflichtend)
 - Jedes Projekt hat eine Testdatenbank mit ausschließlich erfundenen Daten.
-  Lege dafür ein Skript an: scripts/testdaten_erzeugen.
+  Lege dafür ein Skript an: scripts/testdaten_erzeugen (in rooted:
+  `scripts/create-test-data.ts`).
 - Du arbeitest ausschließlich mit der Testdatenbank. Greife niemals auf eine
   Live-Datenbank zu, auch nicht lesend, und frage nicht nach ihren Zugangsdaten.
 - Die Verbindung wird nur über Umgebungsvariablen gesteuert. Die
@@ -49,7 +97,12 @@ Behalte das bei jeder Änderung im Hinterkopf.
 - Keine einrichtungsspezifischen Namen, Adressen oder Pfade fest einbauen.
 - Testdaten nur erfunden.
 - Lege eine LICENSE-Datei mit der EUPL 1.2 an und füge in jede Quelldatei
-  einen kurzen Lizenzhinweis ein.
+  einen kurzen Lizenzhinweis ein (auf Englisch, z. B.
+  `SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)`).
+- Die README erklärt, dass die Lizenz die Haftung der Entwickler bewusst
+  ausschließt (EUPL Art. 7 und 8), warum rooted deshalb kostenlos und öffentlich
+  ist, und lädt Nutzer und Einrichtungen ein, beizutragen (Code, Tests,
+  Sicherheitsprüfungen, Erfahrungsberichte). Diesen Abschnitt nicht entfernen.
 - Nutze nur Bibliotheken, deren Lizenz mit der EUPL vereinbar ist.
   Liste sie in der README auf.
 - Projekte laufen nicht unter Name oder Logo des VEBS, sondern unter dem
@@ -77,19 +130,19 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   Dateispeicher, Realtime, Functions). Datenzugriff läuft über Appwrite,
   nicht über eine eigene Datenbank.
 - **Eigene Backend-Logik:** ausschließlich Rust – als Appwrite-Functions und
-  als WebAssembly im Browser (gemeinsames Modul `kern`).
+  als WebAssembly im Browser (gemeinsames Modul `core`).
 - **Offline-first:** Bearbeiten ohne Internet, späterer Abgleich über eine
   Appwrite-Function.
 - **Sprache für App, Website und Hilfsskripte:** TypeScript (nicht JavaScript),
   vom Auftraggeber am 14.12.2026 festgelegt – gilt auch für die Astro-Website.
-  Typprüfung: `cd anwendung && bun run typen`. Begründung in docs/entstehung.md.
+  Typprüfung: `cd app && bun run typecheck`. Begründung in docs/entstehung.md.
 - Build-Schritte (npm, cargo) sind dafür ausdrücklich erlaubt.
 - **Datenbank-Engine: PostgreSQL (vom Auftraggeber am 14.12.2026 festgelegt).** Grundsatz: In
   Appwrite wird, wenn kein anderer Grund aus Leistung, Sicherheit o. Ä. dagegen spricht, nur
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entscheidungen/0007-postgresql.md und docs/betrieb.md). Ohne
+  ein Grund dokumentiert ist (siehe docs/decisions/0007-postgresql.md und docs/operations.md). Ohne
   Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
   rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
@@ -109,15 +162,15 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
 
 **Grundsatz „Logik in Rust, Aussehen in Next.js“ (Auftraggeberin, 15.12.2026):**
 - Alles, was Logik ist (Fachregeln, Rechte, Prüfungen, Berechnungen, Filter, Abgleich), liegt im
-  Rust-Kern `kern` bzw. in Rust-Functions – nie zusätzlich in TypeScript. Next.js ist für das
+  Rust-Kern `core` bzw. in Rust-Functions – nie zusätzlich in TypeScript. Next.js ist für das
   Aussehen zuständig und ruft den Kern nur auf (WebAssembly im Browser, Kern auf dem Server).
 - Bleibt in Next.js: Darstellung, Texte, Verbindungstechnik zu Webserver und Appwrite
   (Anmelde-Cookie, Sicherheits-Header, Abrufe). Anmeldung, Teams und Rechte prüft Appwrite.
 - **Nicht das Rad neu erfinden:** Vor jedem Eigenbau prüfen, ob Appwrite (Dienste) oder eine
   bekannte, aktiv gepflegte Bibliothek es fertig kann und unsere Erwartungen voll erfüllt
   (Barrierefreiheit, Datenschutz, Offline, Lizenz EUPL-verträglich, nichts von fremden Servern).
-  Dann diese nehmen. Jede neue Bibliothek wird trotzdem mit Begründung als Issue vorgeschlagen
-  und erst nach Zustimmung eingebaut (Schutz vor gefälschten Paketen).
+  Dann diese nehmen – nach der gründlichen Prüfung im Abschnitt „Bibliotheken“ (Schutz vor
+  gefälschten Paketen).
 - Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
   Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
   in der README.
@@ -157,7 +210,7 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   vorhanden) nie abschwächen oder umgehen. Meldet das Prüfskript etwas,
   halte an und erkläre mir in einfachen Worten, was es gefunden hat.
 
-### Pflegestatus
+### Pflegestatus (README: „Maintenance status“)
 - Trage in der README ein, ob das Projekt aktiv betreut wird und wann
   es zuletzt aktualisiert wurde.
 - Aktualisiere diesen Eintrag bei jeder Änderung.
@@ -170,7 +223,7 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   Abschnitt „Trennung von Test- und Live-Daten“) wird weiter vorher gefragt.
 - **Zusammenführen in `main` läuft automatisch (Auftraggeber, 15.12.2026):** Der Workflow
   `.github/workflows/auto-merge.yml` führt einen Pull Request aus einem `claude/*`-Zweig per
-  Squash zusammen, sobald alle Prüfungen auf GitHub (Prüfen/„freigabe“, KI-Review) bestanden sind
+  Squash zusammen, sobald alle Prüfungen auf GitHub („Check“/`approval`, „AI review“) bestanden sind
   und der Zweig auf dem aktuellen `main` aufbaut. Du musst nicht mehr auf eine Freigabe warten;
   achte aber darauf, dass die Prüfungen grün werden, und behebe Fehler selbst.
 - **Appwrite-Operationen ohne Rückfrage (Auftraggeber, 15.12.2026):** Alle Appwrite-Aktionen
@@ -182,9 +235,9 @@ Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe �
   letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
   Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
   (`git push origin HEAD:dev`) → warten, bis das Deployment fertig ist → mit
-  `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/live_pruefen.ts` live testen.
+  `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts` live testen.
   Nach dem Merge auf `main` ebenso mit `https://rooted.appwrite.network`. Der GitHub-Workflow
-  „Live-Prüfung“ macht dasselbe bei jedem Push auf `dev` und `main` und legt bei Fehlern ein Issue an.
+  „Check live“ (`.github/workflows/check-live.yml`) macht dasselbe bei jedem Push auf `dev` und `main` und legt bei Fehlern ein Issue an.
   Klappt etwas nicht wie erwartet, ein Issue anlegen.
 - Gibt es docs/steckbrief.md (Startgespräch), halte dich an den dort
   vereinbarten Umfang. Geht ein Wunsch darüber hinaus, sag es mir, bevor du
@@ -216,10 +269,11 @@ Kleinigkeiten (Tippfehler, eine Zeile Doku) und Änderungen, die ich ausdrückli
   - **Was genau:** Umfang in Stichpunkten; was ausdrücklich *nicht* dazugehört.
   - **Fertig, wenn:** prüfbare Kriterien, die man ausprobieren kann.
   - **Hängt ab von:** andere Issues (`#Nummer`), sonst „nichts“.
-  - **Hinweise:** betroffene Teile (`kern`, App, Website, Appwrite-Function, Schema),
+  - **Hinweise:** betroffene Teile (`core`, App, Website, Appwrite-Function, Schema),
     Datenschutz, neue Bibliotheken (brauchen meine Zustimmung), Annahmen.
-- Labels passend setzen (z. B. `feature`, `fehler`, `idee`, `doku`, `sicherheit`)
-  und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
+- Nur vorhandene Labels setzen (z. B. `enhancement` für Wünsche, `bug` für Fehler,
+  `doku`, `sicherheit`, `datenschutz`, `accessibility`, `offline`,
+  `wartet auf Entscheidung`); neue Labels nur nach Rückfrage. Und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
 - Vorher nach doppelten Issues suchen; gibt es schon eins, dort ergänzen statt neu anlegen.
 - Große Wünsche in mehrere kleine Issues teilen, die jeweils einzeln ausprobierbar sind.
 - Geht ein Wunsch über den Umfang in docs/steckbrief.md hinaus, im Issue vermerken
@@ -234,7 +288,7 @@ Feature-Requests (`gh api "repos/{owner}/{repo}/issues?state=open&per_page=100"`
 Einträge mit `pull_request` sind Pull Requests, keine Issues) und schlage eine
 sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 1. Sicherheit, Datenschutz und Fehler, die Nutzer behindern.
-2. Abhängigkeiten: Grundlagen (z. B. `kern`, Schema) vor dem, was darauf aufbaut.
+2. Abhängigkeiten: Grundlagen (z. B. `core`, Schema) vor dem, was darauf aufbaut.
 3. Großer Nutzen bei kleinem Aufwand zuerst.
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
 5. Passend zur Version (Meilenstein) und zum Umfang im Steckbrief.
@@ -247,14 +301,26 @@ eigenmächtig.
 **3. Umsetzen und abschließen.**
 - Immer genau ein Issue nach dem anderen; Commits und Pull Request nennen das Issue
   (`Issue #Nummer`, im Pull Request `Closes #Nummer`).
-- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README
-  im selben Schritt aktualisieren.
+- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README im selben Schritt
+  aktualisieren; Status des Issues bzw. der Projekt-Tafel auf GitHub nachziehen.
 - Entsteht beim Umsetzen eine neue Idee, wird sie wieder erst ein Issue (Schritt 1).
 
+### Roadmap liegt auf GitHub, nicht im Projekt (Auftraggeber, 15.12.2026)
+- Die Roadmap gibt es **nur auf GitHub**: Issues + Meilensteine (Phasen) + eine **GitHub-Projekt-Tafel**
+  („Projects“, Ansichten Roadmap und Board/Kanban). Es gibt **keine** `docs/roadmap.md` und keine
+  Roadmap-Kopie im Repository; verweise in Dokumenten nur auf den GitHub-Link.
+- Reihenfolge, Priorität und Status ändern sich dort dynamisch: Issue verschieben, Meilenstein
+  zuweisen, Status setzen. Fällt eine Sicherheitslücke auf, wird sofort ein Issue mit Label
+  `sicherheit` angelegt, in der Tafel ganz nach oben gesetzt und direkt umgesetzt.
+- Lies vor jeder Arbeit die offenen Issues samt Tafel-Reihenfolge; die Tafel ist maßgeblich.
+- Aus dieser Arbeitsumgebung lassen sich Projekt-Tafeln nicht per Schnittstelle anlegen oder
+  ändern (nur Issues, Meilensteine, Labels). Weise den Auftraggeber darauf hin, wenn die Tafel
+  fehlt oder Issues nicht darin sind; Auto-Add-Workflow der Tafel nimmt neue Issues selbst auf.
+- Nutze das Beste aus GitHub (Issues, Tafel, Actions), Appwrite (Anmeldung, Daten, Functions,
+  Sites) und der Entwicklung (Tests, Kern in Rust) – jedes Werkzeug für das, was es am besten kann.
+
 ### Roadmap und Kanban (Auftraggeber, 15./16.12.2026)
-Die Roadmap gibt es **nur auf GitHub** (Issues, Meilensteine, Projekt-Tafel), nicht im Repository: keine
-`docs/roadmap.md`, keine Kopie; Dokumente verlinken nur dorthin. Der Ablauf steht in
-[`docs/workflow.md`](docs/workflow.md); kurz:
+Der Ablauf steht in [`docs/workflow.md`](docs/workflow.md); kurz:
 - **Kanban ohne Termine:** Backlog → Triage (Bewertung) → Ready → In progress → In review → Done.
   Der Stand steht in Labels `status: …`; der Workflow `kanban.yml` setzt sie bei Issues und Pull Requests
   selbst (Pull Request mit `Closes #Nummer` verknüpfen!). Geschlossenes Issue = fertig und geprüft.
