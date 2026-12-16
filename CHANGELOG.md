@@ -4,6 +4,12 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 48) – Limit on failed sign-ins (Issue #165)
+- **Security:** The sign-in page blocks an email address for 15 minutes after 5 failed attempts. It also
+  blocks a client address after 30 failed attempts. The browser's user agent is passed on to Appwrite.
+  Why: the app signs users in with the server key, and Appwrite does not limit requests made with a key,
+  so before this change anyone could try unlimited passwords. Found in the security pass (#132).
+
 ## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
 - **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
   `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The

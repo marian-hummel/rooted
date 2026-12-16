@@ -26,6 +26,8 @@ export interface User {
 }
 
 const encode = encodeURIComponent;
+/** Longest user agent passed on to Appwrite (characters). */
+const MAX_USER_AGENT_LENGTH = 512;
 const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 const headersFor = (config: FetchConfig, extra: Record<string, string> = {}) => ({
   "X-Appwrite-Project": config.project,
@@ -39,11 +41,16 @@ const asStrings = (value: unknown): string[] => (Array.isArray(value) ? value.fi
  * On purpose NO difference between "unknown account" and "wrong password" (stops people
  * from finding out which accounts exist).
  */
-export async function signIn(config: FetchConfig, email: string, password: string, fetcher: Fetcher = fetch): Promise<string | null> {
+export async function signIn(config: FetchConfig, email: string, password: string, fetcher: Fetcher = fetch, userAgent = ""): Promise<string | null> {
   if (email.length > 320 || password.length > 256 || !email || !password) return null;
   const response = await fetcher(`${config.endpoint}/account/sessions/email`, {
     method: "POST",
-    headers: headersFor(config, { "X-Appwrite-Key": config.apiKey, "Content-Type": "application/json" }),
+    headers: headersFor(config, {
+      "X-Appwrite-Key": config.apiKey,
+      "Content-Type": "application/json",
+      // So the session in Appwrite shows the user's browser, not the server (Issue #165).
+      ...(userAgent ? { "X-Forwarded-User-Agent": userAgent.slice(0, MAX_USER_AGENT_LENGTH) } : {}),
+    }),
     body: JSON.stringify({ email, password }),
     cache: "no-store",
   });
