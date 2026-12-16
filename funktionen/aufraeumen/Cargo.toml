@@ -1,4 +1,7 @@
 # rooted – Appwrite-Function „aufraeumen“: hält bei jeder Site nur die neuesten Deployments. Lizenz: EUPL-1.2
+# Hinweis: Die Cargo.lock in diesem Ordner ist absichtlich eine eigene Kopie, weil Appwrite beim
+# Bauen nur diesen Ordner sieht (nicht den Arbeitsbereich). Ändert sich eine Abhängigkeit, die Datei
+# neu erzeugen: `bun scripts/function_packen.ts aufraeumen` und dist/.../Cargo.lock hierher kopieren.
 # Läuft zeitgesteuert (Cron) und löscht ältere Deployments. Keine neue Bibliothek: dieselben
 # Pakete und Versionen wie die Function „aenderungen“ (Zustimmung 14.12.2026).
 [package]
