@@ -708,7 +708,7 @@ von der dev branch behalten wird, damit weiterhin über rooted. und rooted-dev. 
 | Bleibt in Next.js | `sitzung.ts` (Cookie), `sicherheit.ts` (CSP), `protokoll.ts` (Abruf), Texte, Komponenten, `alsStil` | Verbindung zu Webserver und Appwrite, keine Fachregel. |
 | Appwrite-Komponenten | Gibt es für React/Next.js nicht; Designsystem „Pink“ nur für Svelte | Von Appwrite nutzen wir die fertigen Dienste (Anmeldung, Teams, Speicher, Realtime). |
 | Oberflächen-Bausteine | Vorschlag React Aria Components (Apache-2.0) für Dialoge, Listen, Menüs (#122); React Flow (MIT) für die Organigramm-Fläche prüfen (#123) | Barrierefreiheit fertig und geprüft, ohne fremdes Aussehen (eigene Farbvorlagen bleiben). Einbau erst nach Zustimmung. |
-| Bibliotheksregel | „Fertiges vor Eigenbau“ ergänzt die Regel „so wenig Bibliotheken wie möglich“; Zustimmung je Bibliothek bleibt | Annahme: „nutze es“ meint die Richtung, nicht den Verzicht auf die Prüfung einzelner Pakete. |
+| Bibliotheksregel | „Fertiges vor Eigenbau“ ergänzt die Regel „so wenig Bibliotheken wie möglich“; jede Bibliothek durchläuft die gründliche Prüfung aus CLAUDE.md (seit 15.12.2026 ohne Einzelzustimmung) | Schutz vor gefälschten oder schlecht gepflegten Paketen bleibt. |
 
 ## 15.12.2026 – #119 Anzeige-Aufbereitung im Rust-Kern (Prompt: „passt“ – Zustimmung zur Reihenfolge #119 → #120 → #121 und zu React Aria Components)
 

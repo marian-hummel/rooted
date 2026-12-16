@@ -38,6 +38,7 @@
   Appwrite-MCP, weil dieser Sitzung kein API-Schlüssel für `testdaten_hochladen.ts` zur Verfügung steht;
   Transaktionen liefen bei Neustarts ab, daher direktes Einfügen.
 - Die Einrichtung `musterschule` ist weiterhin nicht wiederhergestellt (wird nicht gebraucht).
+
 ## 15.12.2026 (36) – Installierbare Web-App (PWA), Stufe 1 (#27, Teil von #13)
 **Was:** rooted lässt sich auf Handy, Tablet und Desktop wie eine App installieren (Manifest, Symbole,
 `/offline.html`). Ein Service Worker (`anwendung/src/sw/`, TypeScript, beim Bauen zu `public/sw.js`)
@@ -46,6 +47,14 @@ Offline-Seite. Beim Abmelden wird der Zwischenspeicher mitgelöscht.
 **Warum:** Grundlage für das Offline-Arbeiten (#13) und die Installation (#27).
 **Datenschutz:** HTML-Seiten und Daten der Einrichtung werden nie zwischengespeichert (nur öffentliche Dateien).
 Das Bearbeiten ohne Netz (lokale Daten, Warteschlange) fehlt noch und bleibt in #13 offen.
+
+## 15.12.2026 (36) – Appwrite-Aktionen im Testprojekt ohne Rückfrage
+- **Was:** `.claude/settings.json` erlaubt alle Appwrite-MCP-Werkzeuge (`mcp__Appwrite_MCP__*`) dauerhaft; Hinweis in der CLAUDE.md.
+- **Warum:** Auftraggeber-Entscheidung – es ist eine Testumgebung, Rückfragen bremsen nur. Die Live-Datenbank bleibt tabu.
+- **Weniger Rückfragen:** Commit, Push und Pull Request ohne Nachfrage; neue Bibliotheken nach gründlicher Prüfung
+  (Stabilität, Sicherheit, Zukunftsfähigkeit, Lizenz) ohne Zustimmung.
+- **Automatisch zusammenführen:** Neuer Workflow `auto-merge.yml` führt `claude/*`-Pull-Requests per Squash zusammen,
+  sobald alle GitHub-Prüfungen grün sind (GitHubs eigene Auto-Merge-Einstellung ist aus und per API nicht änderbar).
 
 ## 15.12.2026 (35) – Speicher wieder voll (402): Appwrite baut nur noch `main` und `dev`
 - **Fehler:** Beide Adressen antworteten mit 402 „This project has reached its resource limit“. Mehrere
