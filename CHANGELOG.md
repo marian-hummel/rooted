@@ -8,6 +8,7 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 - **Changed:** Tree nodes carry only symbol keys; text, path and color are listed once in the result. The
   display refuses more than 10,000 positions or 10,000 people with `request_too_large`.
   Why: 5,000 positions with 12 symbols each used about 400 MB; now the answer stays small.
+  The server now reads up to 10,001 rows per table (before: silently cut at 5,000), so too big data is refused, never cut.
   Still open in #146: select only needed columns on the server, check `startTree`, reload the server core after an error.
 
 ## 16 Dec 2026 (main, 49) – Names without consent are always hidden (#145)
