@@ -68,6 +68,7 @@ test("auto-merge: security gate – owner's approval for exactly this state (iss
   assert.match(text, /github\.event\.comment\.user\.login == github\.repository_owner/);
   assert.match(text, /select\(\.user\.login == \$owner\)/, "only comments by the owner count");
   assert.match(text, /"Sicherheitsprüfung bestanden: " \+ \$sha/, "the approval must name exactly this SHA");
+  assert.match(text, /previous_filename/, "moving a protected file away must count as changing it");
   assert.match(text, /-f sha="\$SHA"/, "the merge must be bound to the reviewed state");
   assert.ok(!/\$\{\{ github\.event\.comment\.body/.test(text.split("run: |")[1] ?? ""), "no comment text in the script");
 });

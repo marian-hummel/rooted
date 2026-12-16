@@ -51,6 +51,8 @@ it is merged into `main`. Without a passed review it stays a working branch.
 Limit: agents write with the owner's account, so the comment proves that the review was done, it is
 not a human sign-off. Recommended for the owner (GitHub settings, an agent cannot do it): branch
 protection for `main` and `dev` with the required check `approval`.
+If the repository moves to an organization, `repository_owner` becomes the organization: then
+adjust the gate, otherwise nothing is merged automatically.
 
 ## Milestones are versions
 Milestones are named like releases: `0.2`, `0.3`, `1.0`, `1.1`, `2.0`. The milestone `Quality

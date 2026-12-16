@@ -92,15 +92,16 @@ jobs:
           # A person decides on pull requests that change the check rules themselves (workflows,
           # CLAUDE.md, check tests). Otherwise a pull request could weaken its own check and then pass it.
           protected=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
-            --jq '.[] | select(.filename | test("^(\\.github/|\\.claude/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)")) | .filename' | wc -l | tr -d ' ')
+            --jq '.[] | select([.filename, (.previous_filename // empty)] | any(test("^(\\.github/|\\.claude/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)"))) | .filename' | wc -l | tr -d ' ')
           if [ "$protected" != "0" ]; then
             echo "::warning::Pull request $pr changes check rules (.github/, CLAUDE.md, scripts/tests/) – please review and merge by hand."; exit 0
           fi
 
           # The branch must build on the current main (otherwise bring in main first)
           state=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable_state')
-          if [ "$state" = "behind" ] || [ "$state" = "dirty" ]; then
-            echo "::warning::Pull request $pr is '$state' – please bring in main."; exit 0
+          # Only "clean" (or "has_hooks"): "unknown" right after a push to main waits for the next run.
+          if [ "$state" != "clean" ] && [ "$state" != "has_hooks" ]; then
+            echo "::warning::Pull request $pr is '$state' – not merging (bring in main if 'behind')."; exit 0
           fi
           # Security gate (#137): has exactly this state passed the security review? A whole line
           # must read exactly so (not "Keine Sicherheitsprüfung bestanden: …"), by the owner only.
