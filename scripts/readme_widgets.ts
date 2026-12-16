@@ -20,7 +20,7 @@
 // letzten Commits. Läuft regelmäßig in .github/workflows/widgets.yml.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -114,26 +114,21 @@ for (const t of commitTage) proTag.set(t, (proTag.get(t) ?? 0) + 1);
 const heute = commitTage.slice().sort().at(-1) ?? "1970-01-01"; // Datum des letzten Commits
 
 // --- Roadmap ---------------------------------------------------------------
-// Zeilen der Form „| 7 | [#10](…) Titel | …“ in den Abschnitten A und B. Abschnitt A ist ganz
-// erledigt (Überschrift „✅ erledigt“); in B zeigt ein „✅“ in der Zeile den Erfolg an.
+// Zeilen der Form „| 7 | [#10](…) Titel | …“; ein „✅“ in der Zeile zeigt: erledigt.
 const roadmap = lies("docs/roadmap.md");
 let roadmapGesamt = 0;
 let roadmapErledigt = 0;
-let inA = false;
 for (const z of roadmap.split("\n")) {
-  if (/^###\s+A\./.test(z)) inA = /✅/.test(z);
-  else if (/^#{2,3}\s/.test(z)) inA = false;
   if (/^\|\s*\d+\s*\|\s*\[#\d+\]/.test(z)) {
     roadmapGesamt++;
-    if (inA || z.includes("✅")) roadmapErledigt++;
+    if (z.includes("✅")) roadmapErledigt++;
   }
 }
-const phasenErledigt = (roadmap.split("## Erledigt")[1]?.split("##")[0].match(/^\|\s*\d+[a-z]?\s/gm) ?? []).length;
 
 // --- Releases ---------------------------------------------------------------
-// Release-Texte liegen unter docs/releases/vX.Y.Z.md (siehe CHANGELOG).
-const versionen = (existsSync(resolve(wurzel, "docs/releases")) ? readdirSync(resolve(wurzel, "docs/releases")) : [])
-  .map((n) => /^v(\d+)\.(\d+)\.(\d+)\.md$/.exec(n))
+// Versionen = Git-Tags der Form vX.Y.Z.
+const versionen = git("tag", "--list", "v*").split("\n")
+  .map((n) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(n))
   .filter((m): m is RegExpExecArray => m !== null)
   .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]) || Number(a[3]) - Number(b[3]))
   .map((m) => `v${m[1]}.${m[2]}.${m[3]}`);
@@ -371,7 +366,7 @@ function fortschritt(): string {
     : "";
   const inhalt = `  <text x="${b - 20}" y="44" class="gross" text-anchor="end">${Math.round(p)} %</text>
   <text x="${b - 20}" y="62" class="klein leise" text-anchor="end">der Roadmap-Schritte erledigt</text>
-  <text x="20" y="84" class="klein">${roadmapErledigt} von ${roadmapGesamt} Schritten (Issues) · ${phasenErledigt} Phasen abgeschlossen</text>
+  <text x="20" y="84" class="klein">${roadmapErledigt} von ${roadmapGesamt} Schritten (Issues)</text>
 ${segmente}  <text x="20" y="144" class="klein leise">Letzte Version</text>
   <text x="20" y="166" class="wert" style="font-size:16px" >${versionen.length ? esc(versionen[versionen.length - 1]) : "noch keine"}</text>
   <text x="170" y="144" class="klein leise">Alle Versionen</text>
@@ -381,8 +376,8 @@ ${segmente}  <text x="20" y="144" class="klein leise">Letzte Version</text>
     b,
     190,
     "Roadmap und Releases",
-    "Gezählt aus docs/roadmap.md und docs/releases/",
-    `${roadmapErledigt} von ${roadmapGesamt} Roadmap-Schritten erledigt, ${phasenErledigt} Phasen abgeschlossen. Versionen: ${versionen.join(", ") || "keine"}.`,
+    "Gezählt aus docs/roadmap.md und den Git-Tags",
+    `${roadmapErledigt} von ${roadmapGesamt} Roadmap-Schritten erledigt. Versionen: ${versionen.join(", ") || "keine"}.`,
     inhalt,
   );
 }
