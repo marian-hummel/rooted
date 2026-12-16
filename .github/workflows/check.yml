@@ -5,7 +5,7 @@
 # Pushes to work branches are not checked twice: their pull request runs the same checks.
 # Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
 # Uses the tools that GitHub runners already have (Rust, Node), actions/checkout and Bun
-# (from the official npm package). The helper scripts are TypeScript and run directly with Bun.
+# (via the oven-sh/setup-bun action, without Node.js). The helper scripts are TypeScript and run directly with Bun.
 name: Check
 
 on:
