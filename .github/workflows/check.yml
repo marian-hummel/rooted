@@ -1,0 +1,94 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Automatic checks on every pull request and on every push to main and dev.
+# Pushes to work branches are not checked twice: their pull request runs the same checks.
+# Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
+# Uses the tools that GitHub runners already have (Rust, Node), actions/checkout and Bun
+# (official action oven-sh/setup-bun). The helper scripts are TypeScript and run directly with Bun.
+name: Check
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older check that is no longer needed (saves run time).
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Tools like Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
+        # The same tool versions as on your computer, so that generated files are identical byte for byte.
+        run: |
+          rustup toolchain install 1.83 --profile minimal
+          rustup target add wasm32-unknown-unknown --toolchain 1.83
+          cargo install wasm-bindgen-cli --version =0.2.130 --locked
+      - name: All checks of the core (the same script as locally, issue #56)
+        # Includes: cargo test/clippy/fmt; error-codes.json, row-permissions.json, test data and
+        # the WebAssembly build (app/src/lib/core-wasm, app/public/core) must be current;
+        # Functions "changes" and "cleanup" packaged and built with `cargo +1.83 build --locked`
+        # in dist/functions/<name>; script tests.
+        run: bun scripts/check.ts --part=core
+
+  app:
+    # The Next.js app with Bun – like Appwrite Sites: exactly the packages from bun.lock, type check, test, build.
+    # check.ts runs these steps in the folder `app` (bun run typecheck, bun test tests/, build).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: All checks of the app (the same script as locally, issue #56)
+        run: bun scripts/check.ts --part=app
+
+  dependencies:
+    # Known security holes (severity "high" and "critical") in the app packages.
+    # Uses the npm database through the official registry (registry.npmjs.org); the packages
+    # themselves come exactly from bun.lock. If it fails, check or update the package rather than work around it.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Look for known security holes in app packages
+        run: bun audit --audit-level=high
+
+  approval:
+    # Summary check for the branch protection: passes only if ALL jobs above have passed.
+    # Add new check jobs here under "needs" (a test in scripts/tests/ reminds you).
+    if: always()
+    needs: [core, app, dependencies]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks must have passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then
+              echo "::error::At least one check did not pass – no approval."
+              exit 1
+            fi
+          done
+          echo "All checks passed – approval given."

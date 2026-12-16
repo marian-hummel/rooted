@@ -9,8 +9,8 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 | Stage | Label | Meaning | Who moves it |
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
-| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (steckbrief)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
-| Design | `status: design` | Mockup in Penpot; **waits for the client's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
+| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/steckbrief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+| Design | `status: design` | Mockup in Penpot; **waits for the owner's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
 | In review | `status: in review` | Built; pull request open; quality gate running | automatic when the pull request is ready |
@@ -33,26 +33,27 @@ The evaluating agent then decides and writes the reason into the issue:
    section). Otherwise add `design: not needed` with a reason; the issue moves to `status: ready`.
 
 ## Design first (Penpot)
-Since 16.12.2026 every feature with visible UI or new behaviour is **designed and approved in
-Penpot before any code is written**: it is cheaper to discuss a mockup than to rebuild code.
-Reason: [decision 0008](entscheidungen/0008-entwurf-zuerst-in-penpot.md).
-1. The agent builds the mockup through the Penpot MCP (allowed without asking, see `CLAUDE.md`).
-   Penpot project `rooted`, file `rooted – Entwürfe`: **one page per issue**, named `#123 Title`.
+Since 16 Dec 2026 every feature with visible UI or new behaviour is **drawn and approved in Penpot
+before any code is written**. Talking about a mockup is cheaper than rebuilding code.
+Reason: [decision 0008](decisions/0008-design-first-in-penpot.md).
+1. The agent draws the mockup through the Penpot MCP (allowed without asking, see `CLAUDE.md`).
+   Penpot project `rooted`, file `rooted – mockups`: **one page per issue**, named `#123 Title`.
    On the page: one board per screen and state (empty, loading, error, offline, phone, desktop)
-   and a board `Verhalten` with short notes on behaviour (what happens on click, which rules apply).
-   Only made-up data. Shared colours and fonts live in the file's library (tokens).
-2. The agent posts the link to the page and a short summary in the issue and waits.
-3. **Only the client approves**: label `design: approved` (the issue moves to `status: ready`
-   automatically) or a comment "freigegeben". Change requests are made in the mockup, not in code.
+   and a board `Behaviour` with short notes (what happens on click, which rules apply).
+   Only made-up data. Shared colours and fonts live in the file's library (design tokens).
+2. The agent posts the link to the page and a short summary in the issue, then waits.
+3. **Only the owner approves**: label `design: approved` (the issue moves to `status: ready`
+   automatically) or a comment "freigegeben". Change requests go into the mockup, not into code.
 4. Build exactly what was approved. If something must differ, update the mockup and ask again.
    A pull request that names an issue still in design gets a warning comment.
 5. `design: not needed`: bugs without new UI, purely technical or security work, docs, small fixes.
+
 If Penpot is not connected (the MCP plugin is not open in Penpot), the agent says so and works on
 another issue instead.
 
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
-tests and `bun scripts/pruefen.ts` are green, rights are checked on the server, the security
+tests and `bun scripts/check.ts` are green, rights are checked on the server, the security
 review ran for security-relevant changes, documentation was updated in the same step, and the
 change was checked live on `dev`. Problems found during review become **new issues**, not
 silent extras. `auto-merge.yml` merges only when the required checks are green.
@@ -67,9 +68,9 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 ## Who may do what
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
-- **A human is in the loop for designs:** only the client approves Penpot mockups (see above).
+- **A human is in the loop for designs:** only the owner approves Penpot mockups (see above).
   Further planned places for a human, once wanted:
-  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the steckbrief, changes to
+  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the project brief, changes to
   `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
 

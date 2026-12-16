@@ -1,14 +1,14 @@
-## Was ändert sich und warum?
-<!-- In einfachen Worten. Verweis auf das Issue: Closes #… -->
+## What changes, and why?
+<!-- In simple words. Link to the issue: Closes #… -->
 
-## Prüfliste
-- [ ] Entwurf in Penpot freigegeben (`design: approved`) und genau so gebaut – oder `design: not needed`
-- [ ] `bun scripts/pruefen.ts` ist grün (Tests, Typen, Bauen)
-- [ ] Nur erfundene Testdaten; keine Zugangsdaten oder Personendaten im Code oder in der Beschreibung
-- [ ] `CHANGELOG.md` ergänzt (eine Zeile: was, warum, Issue)
-- [ ] `README.md` angepasst, wo sich Bedienung/Grenzen ändern; Pflegestatus-Datum aktualisiert
-- [ ] Neuer Auftrag → `docs/entstehung.md`; grundsätzliche Entscheidung → `docs/entscheidungen/`
-- [ ] Keine temporären Dateien (Notizen, Probeskripte) im Pull Request
-- [ ] Lizenzhinweis (SPDX) in neuen Quelldateien
-- [ ] Neue Bibliotheken: abgestimmt, Lizenz geprüft, Version exakt festgelegt
-- [ ] Rechte und Eingaben auf dem Server geprüft (falls Daten geschrieben werden)
+## Checklist
+- [ ] Mockup approved in Penpot (`design: approved`) and built exactly like it – or `design: not needed`
+- [ ] `bun scripts/check.ts` is green (tests, types, build)
+- [ ] Only made-up test data; no credentials or personal data in the code or in the description
+- [ ] `CHANGELOG.md` updated (one short entry: what, why, issue)
+- [ ] `README.md` updated where use or limits change; date in "Maintenance status" updated
+- [ ] New task → `docs/entstehung.md`; big, lasting decision → `docs/decisions/`
+- [ ] No temporary files (notes, trial scripts) in the pull request
+- [ ] License header (SPDX) in new source files
+- [ ] New libraries: agreed, license checked, exact version pinned
+- [ ] Permissions and inputs checked on the server (if data is written)

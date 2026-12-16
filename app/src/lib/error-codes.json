@@ -1,0 +1,50 @@
+{
+  "codes": [
+    "contrast_too_low",
+    "cycle",
+    "deleted",
+    "department_not_allowed",
+    "duplicate_id",
+    "empty_id",
+    "expired",
+    "interface_not_allowed",
+    "interface_only_in_synced_mode",
+    "invalid_color",
+    "invalid_content",
+    "invalid_id",
+    "invalid_request",
+    "locked_by_sync",
+    "not_a_member",
+    "not_signed_in",
+    "outdated",
+    "permission_missing",
+    "rejected",
+    "request_too_large",
+    "reserved_id",
+    "revoked",
+    "root_immutable",
+    "self_leader",
+    "server_error",
+    "time_in_future",
+    "unknown_leader",
+    "unknown_organization",
+    "unknown_position"
+  ],
+  "permissions": [
+    "read",
+    "edit_structure",
+    "manage_departments",
+    "edit_photos",
+    "manage_links",
+    "manage_users",
+    "switch_data_source",
+    "edit_appearance",
+    "edit_translations"
+  ],
+  "color_roles": [
+    "text",
+    "background",
+    "accent",
+    "button_text"
+  ]
+}
