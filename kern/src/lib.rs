@@ -4,6 +4,7 @@
 //! Gemeinsamer Kern von rooted.
 //!
 //! Alles, was fachlich "richtig" sein muss, steht hier und nirgendwo sonst:
+//! * [`anzeige`]        – was angezeigt wird: Einwilligung, Baum für die Anzeige, Sprache,
 //! * [`baum`]           – der umgekehrte Baum mit der festen Wurzel „Jesus“,
 //! * [`rechte`]         – wer darf was (Rolle aus Appwrite-Team-Rollen, Datenquelle, Abteilung),
 //! * [`aenderung`]      – der eine Weg zum Schreiben: Rechte + Baum-Regeln prüfen, dann ändern,
@@ -21,6 +22,7 @@
 
 pub mod abgleich;
 pub mod aenderung;
+pub mod anzeige;
 pub mod baum;
 pub mod berechtigungen;
 pub mod codes;

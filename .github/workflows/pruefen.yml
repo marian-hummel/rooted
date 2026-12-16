@@ -1,5 +1,5 @@
 # rooted – automatische Prüfung bei jedem Push und Pull Request. Lizenz: EUPL-1.2
-# Ruft scripts/pruefen.ts auf – denselben Befehl, den man lokal startet (README, „Entwickeln und Testen“).
+# Ruft scripts/pruefen.ts auf – denselben Befehl, den man lokal startet (CONTRIBUTING.md, „Entwickeln und Testen“).
 # Nutzt die vorinstallierten Werkzeuge der GitHub-Runner (Rust, Node), actions/checkout und Bun
 # (aus dem offiziellen npm-Paket). Die Hilfsskripte sind TypeScript und laufen direkt mit Bun.
 name: Prüfen
