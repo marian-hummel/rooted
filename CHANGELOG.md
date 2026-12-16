@@ -14,6 +14,13 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
   positions the same rule as "edit position" (120 characters, one line, no control characters). Tests for each.
   Issue #172.
 
+## 16 Dec 2026 – Buckets: no upload for every signed-in user (#171)
+- **Security:** The buckets `photos` and `appearance` had the bucket permission `create("users")`: every signed-in
+  user could upload, make the file public and fill up the storage. The app has no upload yet (#42), so
+  `appwrite.config.json` now has no bucket permissions; only the server key can upload. New migration
+  `appwrite/migrations/004-bucket-permissions.ts` (with tests) fixes existing projects; `docs/operations.md`
+  explains it. The test project has no buckets at the moment and its Storage service is off for clients. Issue #171.
+
 ## 16 Dec 2026 (main, 48) – Test project: old German names removed (contract step of migration 003)
 - **Done in the Appwrite test project** (only made-up data): the 10 German tables (`einrichtungen` …
   `markierungen`) are deleted; the app has read the English tables since #125. The old Site variables
