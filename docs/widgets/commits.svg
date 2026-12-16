@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="808" height="226" viewBox="0 0 808 226" role="img" aria-labelledby="t d">
   <title id="t">Commit-Heatmap</title>
-  <desc id="d">Commit-Aktivität: 143 Commits an 3 Tagen, aktivster Tag 2026-12-14.</desc>
+  <desc id="d">Commit-Aktivität: 115 Commits an 3 Tagen, aktivster Tag 2026-12-14.</desc>
   <style>
     text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; fill: #e8f3ec; }
     .leise { fill: #9ab8a8; }
@@ -401,7 +401,7 @@
   <rect class="zelle" style="animation-delay:0.77s" x="766" y="152" width="11" height="11" rx="2" fill="#1d3a2c"><title>2026-12-12: 0 Commits</title></rect>
   <rect class="zelle" style="animation-delay:0.77s" x="766" y="166" width="11" height="11" rx="2" fill="#1d3a2c"><title>2026-12-13: 0 Commits</title></rect>
   <rect class="zelle" style="animation-delay:0.78s" x="780" y="82" width="11" height="11" rx="2" fill="#8cf0b2"><title>2026-12-14: 88 Commits</title></rect>
-  <rect class="zelle" style="animation-delay:0.78s" x="780" y="96" width="11" height="11" rx="2" fill="#45c47c"><title>2026-12-15: 54 Commits</title></rect>
+  <rect class="zelle" style="animation-delay:0.78s" x="780" y="96" width="11" height="11" rx="2" fill="#2f9a62"><title>2026-12-15: 26 Commits</title></rect>
   <rect class="zelle" style="animation-delay:0.78s" x="780" y="110" width="11" height="11" rx="2" fill="#1f6b45"><title>2026-12-16: 1 Commit</title></rect>
   <text x="658" y="205" class="klein leise" text-anchor="end">weniger</text>
   <rect x="666" y="196" width="11" height="11" rx="2" fill="#1d3a2c"/>
@@ -410,5 +410,5 @@
   <rect x="708" y="196" width="11" height="11" rx="2" fill="#45c47c"/>
   <rect x="722" y="196" width="11" height="11" rx="2" fill="#8cf0b2"/>
   <text x="740" y="205" class="klein leise">mehr</text>
-  <text x="20" y="205" class="klein leise">143 Commits an 3 Tagen · aktivster Tag: 14.12.2026 (88)</text>
+  <text x="20" y="205" class="klein leise">115 Commits an 3 Tagen · aktivster Tag: 14.12.2026 (88)</text>
 </svg>

@@ -43,7 +43,8 @@ Jede Frage hat genau einen Ort:
 | Warum wurde etwas grundsätzlich so entschieden? | [`docs/entscheidungen/`](docs/entscheidungen/) |
 | Mit welchen Aufträgen (Prompts) ist es entstanden? | [`docs/entstehung.md`](docs/entstehung.md) |
 | Was hat sich wann geändert? | [`CHANGELOG.md`](CHANGELOG.md) |
-| Was kommt als Nächstes? | [GitHub-Issues](https://github.com/marian-hummel/rooted/issues), Reihenfolge in [`docs/roadmap.md`](docs/roadmap.md) |
+| Was kommt als Nächstes? | [GitHub-Issues](https://github.com/marian-hummel/rooted/issues), Reihenfolge und Stand in der [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones) (Tafel „Projects“) |
+| Wie laufen Issues, Prüfung und Releases? | [`docs/workflow.md`](docs/workflow.md) |
 | Sicherheitslücke melden | [`SECURITY.md`](SECURITY.md) |
 | Regeln für die KI-Mitarbeit | [`CLAUDE.md`](CLAUDE.md) |
 
