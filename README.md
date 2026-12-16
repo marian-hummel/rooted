@@ -196,7 +196,7 @@ App (`app/`), pinned in `app/bun.lock`:
 | (indirect) csstype, undici-types | 3.2.4, 6.21.0 | needed by the type descriptions (development only) | MIT |
 
 Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
-core; on GitHub `actions/checkout` (MIT), Bun 1.4.4 from the npm package `bun` (MIT) and, for the AI
+core; on GitHub `actions/checkout` (MIT), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
 review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.97) with the Anthropic API
 (a service, no code in the project).
 
@@ -208,7 +208,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (consent filter always on, #145; security review mandatory before dev and main, #137; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (consent filter always on, #145; security review mandatory before dev and main, #137; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

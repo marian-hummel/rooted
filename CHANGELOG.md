@@ -4,18 +4,24 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
-## 16 Dec 2026 (main, 48) – Consent filter always on, even without `ROOTED_ENVIRONMENT` (issue #145)
+## 16 Dec 2026 (main, 49) – Consent filter always on, even without `ROOTED_ENVIRONMENT` (issue #145)
 - **What:** the start page shows names only with "public display allowed", whatever the environment
   setting. All made-up names only with the new, explicit switch `ROOTED_TEST_ALL_NAMES=yes` plus
   `ROOTED_ENVIRONMENT=test`. Why: finding of the security pass on #119 – a missing setting counted as
   "test" and switched the filter off; a site with real data would have shown every name.
 
-## 16 Dec 2026 (main, 47) – Security review mandatory before `dev` and `main` (issue #137)
+## 16 Dec 2026 (main, 48) – Security review mandatory before `dev` and `main` (issue #137)
 - **What:** `auto-merge.yml` merges only if the owner's comment `Sicherheitsprüfung bestanden: <SHA>`
   exists for exactly the current state (the comment can also start the run); rule in `CLAUDE.md`,
   pull request template and `docs/workflow.md`. Hardened after its own review: whole-line match,
   all comment and check pages read, branch name encoded, failed merges visible. Why: PR #124 was merged
   without a security review; the client wants every change reviewed before `dev` and `main`.
+
+## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
+- **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
+  `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The
+  packages (Next.js, React, TypeScript) still come from the npm registry, installed by `bun install` from `bun.lock`.
+  The commit is from 14 Mar 2026, older than 14 days.
 
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
