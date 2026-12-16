@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 16.12.2026 (40) – Roadmap auf GitHub, Kanban, Releases aus Meilensteinen
+- **Was:** `docs/roadmap.md` entfällt; Roadmap = GitHub-Issues, Meilensteine und Tafel. Neu: Kanban-Stufen als Labels
+  (`status: backlog/triage/ready/in progress/in review/blocked/done`, `priority: urgent`, `needs info`), Workflow
+  `kanban.yml` (Issues und Pull Requests bewegen sich selbst, Duplikathinweis, Nachfrage bei zu kurzen Issues),
+  `release.yml` (Meilenstein „1.0“ ohne offene Issues → Release `v1.0.0`), Skript `.github/scripts/kanban.sh`, Test, `docs/workflow.md`.
+- **Meilensteine umbenannt** in Versionen: 0.1 bis 0.5, 1.0, 1.1, 2.0 und „Quality (ongoing)“ (kein Release).
+- **Warum:** Reihenfolge und Status sollen dynamisch und für alle gleich automatisch laufen; kein Mensch nötig, später möglich.
+- **Fortschrittsbild** zählt aus den GitHub-Meilensteinen (Workflow „README-Grafiken“ braucht dafür `GH_TOKEN`).
+- **Offen:** Spiegelung in die Projekt-Tafel braucht Secret `PROJECT_TOKEN` und Variable `PROJECT_NUMBER` (docs/workflow.md).
+
 ## 15.12.2026 (39) – Anzeige-Aufbereitung und Einwilligungsfilter im Rust-Kern (Issue #119)
 - **Was:** Neues Kern-Modul `kern/src/anzeige.rs`. Es enthält den Einwilligungsfilter und die Datensparsamkeit (`reduziere`),
   den Aufbau des Baums für die Anzeige (`baue_baum`), die Sprachwahl (`aktive_sprachen`, `bestimme_sprache`) und die

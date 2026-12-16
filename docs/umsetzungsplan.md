@@ -1,7 +1,7 @@
 # Fachkonzept „rooted“ (Umsetzungsplan)
 
 Lizenz: EUPL 1.2 · **Was** rooted können soll – abgestimmt mit dem Auftraggeber. Wie es gebaut ist:
-[`architektur.md`](architektur.md); was als Nächstes kommt: [`roadmap.md`](roadmap.md).
+[`architektur.md`](architektur.md); was als Nächstes kommt: [Roadmap auf GitHub](https://github.com/marian-hummel/rooted/milestones).
 
 ## 1. Idee in einem Satz
 

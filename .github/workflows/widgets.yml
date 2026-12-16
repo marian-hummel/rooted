@@ -24,6 +24,8 @@ jobs:
       - name: Bun installieren (offizielles npm-Paket, Version fest)
         run: npm install --global bun@1.4.4
       - name: Grafiken neu erzeugen
+        env:
+          GH_TOKEN: ${{ github.token }} # liest die Meilensteine für den Roadmap-Fortschritt
         run: bun scripts/readme_widgets.ts
       - name: Änderungen in Zweig und Pull Request legen
         env:
