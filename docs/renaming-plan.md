@@ -1,6 +1,7 @@
 # Plan: renaming rooted into English
 
-Status: **done on 15 Dec 2026** (phases 1–5; see "Final mapping" at the end).
+Status: **done on 15 Dec 2026** (phases 1–5; see "Final mapping" at the end). In the test project the
+`contract` step (old German tables, variables and Functions removed) was done on 16 Dec 2026.
 Created: 15 Dec 2026. Rule behind it: `CLAUDE.md`, section "Sprache".
 
 ## Why this plan exists
