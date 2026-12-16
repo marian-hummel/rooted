@@ -34,6 +34,13 @@ test("sign-in returns the secret, null for a wrong password", async () => {
   assert.equal(await signIn(config, "", "pw", good), null); // do not even send empty input
 });
 
+test("sign-in passes the browser's user agent on to Appwrite", async () => {
+  let sent: Headers | undefined;
+  const fetcher: Fetcher = async (_url, init) => { sent = new Headers(init?.headers); return response(201, { secret: "abc" }); };
+  await signIn(config, "a@b.de", "pw", fetcher, "Firefox/140");
+  assert.equal(sent?.get("x-forwarded-user-agent"), "Firefox/140");
+});
+
 test("roles only come from confirmed memberships of the organization", async () => {
   const fetcher: Fetcher = async (url) => {
     const u = String(url);

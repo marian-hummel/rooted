@@ -757,3 +757,20 @@ Decision: `oven-sh/setup-bun` v2.2.0 pinned to commit `0c5077e`, Bun 1.4.4, repl
 This is a third-party action, approved by the owner with this request (it overrides the earlier note
 "no third-party actions" for this one official Bun action). Packages stay on the npm registry, installed only by
 Bun. The `typescript` package stays: Bun runs TypeScript but does not check types.
+
+
+## 16 Dec 2026 – Security pass (prompt, verbatim, translated)
+
+> „mach den sicherheitsdurchgang und mache weiter“
+
+*Translation:* "Do the security pass and carry on."
+
+Decisions:
+- No `sicherheits-pruefer` agent exists, so three reviewers each checked one part: the app, Appwrite
+  with the functions and the core, and CI with the supply chain. Every finding was checked again by
+  hand and filed as an issue (#165–#172). The internal report is not published.
+- #165: the failed-attempt limit lives in the app. Appwrite does not rate-limit requests made with the
+  server key, and SSR sign-in needs the key to receive the session secret. This is connection
+  protection, not a domain rule, so it stays in TypeScript and is not in the core. The counter is kept
+  in memory per server instance. Assumption: this is enough for now; a shared counter can come later.
+

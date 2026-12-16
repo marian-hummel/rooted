@@ -163,6 +163,8 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
   reliably reports changes to the same organization at the same time as a conflict.
 - At most 40 changes per save (Appwrite: 100 operations per transaction in the smallest plan).
 - Profile pictures are generated placeholders.
+- Failed sign-ins are counted in the memory of each server instance (#165). With several instances
+  the limit is higher, and a restart resets it.
 - Signed-in users could upload files without linking them to a person (cleanup: #18).
 - The Content Security Policy allows inline styles (`style-src 'unsafe-inline'`) for the
   organization's colors; scripts stay strictly blocked.
@@ -207,7 +209,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (security pass: limit on failed sign-ins, #165; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 
