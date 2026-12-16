@@ -75,7 +75,7 @@ project_sync() {
 on_issue_opened() {
   local n="$ISSUE_NUMBER" title="${ISSUE_TITLE:-}" body="${ISSUE_BODY:-}"
   ensure_labels
-  if has_label "$n" "security" || has_label "$n" "sicherheit" || has_label "$n" "priority: urgent"; then
+  if has_label "$n" "security" || has_label "$n" "priority: urgent"; then
     gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=priority: urgent" --silent
   fi
   set_status "$n" "triage"

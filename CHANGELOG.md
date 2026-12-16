@@ -4,6 +4,16 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 49) – GitHub and agent rules in English
+- **What:** `CLAUDE.md` (the rules for AI agents) is now English; it says that issues, comments,
+  labels, pull requests and Actions texts are English, and that the client is still spoken to in
+  German. Issue forms, the AI review (comments now in English), the comments in `Cargo.toml` and
+  `.cargo/config.toml` are English. On GitHub: 74 open issues translated; labels renamed
+  (`betrieb` → `operations`, `datenschutz` → `privacy`, `desktop/mobil` → `desktop/mobile`,
+  `qualität` → `quality`, `sicherheit` → `security`, `wartet auf Entscheidung` →
+  `waiting for decision`; `doku` merged into `documentation`).
+- **Why:** the repository should work internationally, and all agents should work only in English.
+
 ## 16 Dec 2026 (main, 48) – Test project: old German names removed (contract step of migration 003)
 - **Done in the Appwrite test project** (only made-up data): the 10 German tables (`einrichtungen` …
   `markierungen`) are deleted; the app has read the English tables since #125. The old Site variables

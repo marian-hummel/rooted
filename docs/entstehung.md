@@ -757,3 +757,24 @@ Decision: `oven-sh/setup-bun` v2.2.0 pinned to commit `0c5077e`, Bun 1.4.4, repl
 This is a third-party action, approved by the owner with this request (it overrides the earlier note
 "no third-party actions" for this one official Bun action). Packages stay on the npm registry, installed only by
 Bun. The `typescript` package stays: Bun runs TypeScript but does not check types.
+
+## 16 Dec 2026 – GitHub and agents in English (prompt, verbatim)
+
+> prüfe noch einmal ob auch alle actions und alles, was in github usw. angelegt ist auf englishc
+> gemacht wird. schaue, dass in zukunft alle issues usw. auf englisch erstellt werden und dort noch
+> alles umgestellt wird, damit alle agents praktisch nur noch auf englisch arbeiten und alles
+> umsetzen, damit das repo international. funktioniert
+
+*Translation:* Check once more whether all actions and everything created on GitHub etc. is in
+English. Make sure that in future all issues etc. are created in English and that everything there
+is switched over, so that all agents practically only work in English and do everything so that
+the repo works internationally.
+
+Decisions:
+- `CLAUDE.md` translated into English (agents read it first); only the chat with the client stays
+  German. Owner prompts stay verbatim with a translation.
+- Open issues translated in place (title and text), not re-created, so links and history stay.
+  Closed issues and old comments stay as they were (history).
+- German labels renamed (renaming keeps them on all issues); `doku` merged into `documentation`.
+- German user-facing texts that are still outside `app/src/lib/texts.ts` became their own issue.
+

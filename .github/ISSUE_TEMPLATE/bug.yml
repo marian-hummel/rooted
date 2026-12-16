@@ -1,33 +1,32 @@
-# Issue form "report a bug". The visible texts stay German on purpose:
-# issues are written in German for the client (see CLAUDE.md).
+# Issue form "report a bug". Issues are written in plain English (see CLAUDE.md, "Language").
 # "bug" is a label that exists in the repository.
-name: Fehler melden
-description: Etwas funktioniert nicht wie erwartet.
+name: Report a bug
+description: Something does not work as expected.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Danke für die Meldung! **Bitte keine echten Personendaten, Passwörter oder internen Adressen** eintragen
-        (auch nicht auf Screenshots). Sicherheitslücken bitte vertraulich melden (siehe SECURITY.md).
+        Thank you for reporting! **Please do not enter real personal data, passwords or internal addresses**
+        (also not in screenshots). Please report security holes privately (see SECURITY.md).
   - type: textarea
     id: expected
     attributes:
-      label: Was hast du erwartet?
+      label: What did you expect?
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Was ist stattdessen passiert?
+      label: What happened instead?
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Wie kann man es nachstellen?
-      description: Schritt für Schritt, mit erfundenen Beispieldaten.
+      label: How can we reproduce it?
+      description: Step by step, with made-up example data.
   - type: input
     id: environment
     attributes:
-      label: Browser, Gerät, Version
+      label: Browser, device, version

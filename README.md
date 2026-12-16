@@ -61,9 +61,10 @@ Every question has exactly one place:
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
 | How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
-| Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) (in German) |
+| Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) |
 
-Since 15 Dec 2026, all code, comments and documents are in English. Texts in the app stay available
+Since 15 Dec 2026, all code, comments and documents are in English; since 16 Dec 2026 also issues,
+labels, pull requests and the rules for AI agents (`CLAUDE.md`). Texts in the app stay available
 in German and English.
 
 ## What does the app do, and who is it for?
@@ -207,7 +208,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (issues, labels, issue forms, AI review and CLAUDE.md in English; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

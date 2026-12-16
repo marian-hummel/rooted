@@ -28,6 +28,9 @@ Please do **not** report **security holes** as a public issue. Report them priva
    the same name), the license must work with the EUPL, pin the exact version, load nothing from
    other servers.
 7. Temporary things (notes, trial scripts, reports) do not belong in the repository.
+8. **Everything in plain English:** code, comments, documents, commit messages, issues, issue
+   comments, pull requests and labels. Only the texts users see in the app are translated
+   (`app/src/lib/texts.ts`).
 
 Names, style and the glossary: see `docs/conventions.md`.
 

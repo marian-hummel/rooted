@@ -47,7 +47,7 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
 - **Today no human is in the loop.** Planned places for a human, once wanted:
-  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the project brief, changes to
+  decisions (`waiting for decision`), new libraries, scope beyond the project brief, changes to
   `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
 

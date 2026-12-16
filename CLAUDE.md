@@ -1,338 +1,314 @@
-## Rahmen: Dieses Projekt wird im VEBS-Code-Pool geteilt
+## Frame: this project is shared in the VEBS code pool
 
-Dieses Projekt wird später öffentlich im Code-Pool des VEBS (Verband Evangelischer
-Bekenntnisschulen und Kitas) unter der Lizenz EUPL 1.2 bereitgestellt. Andere Schulen
-und Kitas sollen es verstehen, übernehmen und mit KI für sich anpassen können.
-Die Nutzer haben etwas Vorwissen, sind aber meist keine Entwickler.
-Behalte das bei jeder Änderung im Hinterkopf.
+This project will later be published in the code pool of the VEBS (Verband Evangelischer
+Bekenntnisschulen und Kitas – association of Protestant confessional schools and kindergartens)
+under the EUPL 1.2 license. Other schools and kindergartens should be able to understand it,
+take it over and adapt it for themselves with AI. The users have some prior knowledge but are
+mostly not developers. Keep this in mind with every change.
 
-### Sprache: Englisch (vom Auftraggeber am 15.12.2026 festgelegt, gilt für „rooted“)
-Ab jetzt wird in rooted alles auf **Englisch** geschrieben, so wie man es bei
-Software erwartet – damit Schulen, Kitas und Entwickler auch außerhalb des
-deutschen Sprachraums das Projekt verstehen und mitarbeiten können.
-- **Englisch:** Code (Namen von Variablen, Funktionen, Typen, Dateien, Ordnern),
-  Code-Kommentare, README.md, CHANGELOG.md, alles unter docs/, Commit-Nachrichten,
-  Testnamen, Fehlermeldungen in Logs, Hilfsskripte.
-- **Einfaches Englisch (Plain English):** kurze Sätze, gebräuchliche Wörter,
-  Fachbegriffe beim ersten Auftreten kurz erklären. Ziel: Auch jemand ohne
-  Entwicklerwissen und mit Schulenglisch versteht es.
-- **Ausnahme Oberfläche:** Texte, die Nutzer in der App sehen, sind kein Code.
-  Sie liegen zentral (`app/src/lib/texts.ts`) und werden in mehreren
-  Sprachen angeboten; Deutsch bleibt als Sprache der App erhalten.
-- **Anerkannte Konventionen:** Benennung, Aufbau und Stil nach
-  `docs/conventions.md` (Rust: `snake_case`/`UpperCamelCase`, TypeScript:
-  `camelCase`/`PascalCase`, Dateien `kebab-case`, JSON und Datenbank `snake_case`).
-  Fachbegriffe nur nach dem Glossar dort – dasselbe Ding heißt überall gleich.
-- Die Umbenennung des Bestands ist am 15.12.2026 abgeschlossen worden
-  (docs/renaming-plan.md). Neue deutsche Bezeichner sind ein Fehler.
-- **Namen in Appwrite** (Tabellen, Spalten, Buckets, Functions, Team-Rollen)
-  ändern sich nur über ein Migrationsskript, das zuerst an der Testdatenbank
-  geprüft wird, und nur zusammen mit Kern, Function und App
-  (Liste der gemeinsamen Namen: docs/contract-mapping.md).
+### Language: English (set by the client on 15 Dec 2026 and 16 Dec 2026, applies to "rooted")
+Everything in rooted is written in **English**, as people expect from software – so that schools,
+kindergartens and developers outside the German-speaking world can understand the project and
+work on it. All agents work in English.
+- **English:** code (names of variables, functions, types, files, folders), code comments,
+  README.md, CHANGELOG.md, everything under docs/, commit messages, test names, error messages
+  in logs, helper scripts, and this file.
+- **Also English on GitHub:** issues (title and text), issue comments, labels, milestones,
+  pull requests (title, description, review comments), workflow names, step names and messages
+  of GitHub Actions, issue templates, release notes.
+- **Plain English:** short sentences, common words; explain technical terms briefly the first
+  time. Goal: someone without developer knowledge and with school English understands it.
+- **Exception user interface:** texts that users see in the app are not code. They live in one
+  place (`app/src/lib/texts.ts`) and are offered in several languages; German stays available as
+  a language of the app.
+- **Talking to the client:** the client (the person who gives the tasks in chat) is still spoken
+  to in **German**. Everything that is written into the repository or onto GitHub is English.
+  Prompts of the client are recorded verbatim in the original language with an English translation
+  (docs/entstehung.md).
+- **Accepted conventions:** naming, structure and style follow `docs/conventions.md` (Rust:
+  `snake_case`/`UpperCamelCase`, TypeScript: `camelCase`/`PascalCase`, files `kebab-case`, JSON
+  and database `snake_case`). Technical terms only as in the glossary there – the same thing has
+  the same name everywhere.
+- The renaming of the existing code was finished on 15 Dec 2026 (docs/renaming-plan.md).
+  New German identifiers are a bug.
+- **Names in Appwrite** (tables, columns, buckets, Functions, team roles) only change through a
+  migration script that is checked on the test database first, and only together with the core,
+  the Function and the app (list of shared names: docs/contract-mapping.md).
 
-### Clean Code (vom Auftraggeber am 15.12.2026 festgelegt)
-Ziel: rooted soll sich leicht erweitern und skalieren lassen und dabei sicher
-bleiben. Regeln im Einzelnen: `docs/conventions.md`.
-- **Fachregeln nur im Rust-Kern (`core/`)**, rein und ohne Netz, Datenbank oder
-  Uhr. Function, App und Skripte sind dünne Ränder: Eingaben prüfen, Kern
-  aufrufen, Ergebnis schreiben.
-- **Daten von außen an der Grenze prüfen**, danach Typen vertrauen. Fehler als
-  Werte mit festem Code, nie rohe technische Meldungen an Nutzer.
-- **Sprechende Namen, eine Aufgabe je Funktion, keine magischen Zahlen**,
-  falsche Zustände durch Typen unmöglich machen.
-- **Jede Regel hat einen Test**, jeder behobene Fehler bekommt einen Test.
-  `cargo fmt`, `cargo clippy -D warnings`, alle Tests und die Typprüfung
-  müssen grün sein, bevor etwas nach `main` geht.
-- **Nicht übertreiben:** keine Abstraktion auf Vorrat (erst beim dritten Mal),
-  keine Schicht, kein Interface und keine Bibliothek ohne konkreten Nutzen.
-  Kleine Wiederholung ist billiger als die falsche Abstraktion.
-- Mit mir (dem Auftraggeber) wird weiterhin auf Deutsch gesprochen.
+### Clean code (set by the client on 15 Dec 2026)
+Goal: rooted should be easy to extend and scale and stay secure. Detailed rules:
+`docs/conventions.md`.
+- **Business rules only in the Rust core (`core/`)**, pure and without network, database or
+  clock. Function, app and scripts are thin edges: check input, call the core, write the result.
+- **Check data from outside at the border**, then trust the types. Errors as values with a fixed
+  code, never raw technical messages to users.
+- **Meaningful names, one task per function, no magic numbers**; make wrong states impossible
+  through types.
+- **Every rule has a test**, every fixed bug gets a test. `cargo fmt`, `cargo clippy -D warnings`,
+  all tests and the type check must be green before anything goes to `main`.
+- **Do not overdo it:** no abstraction in advance (only the third time), no layer, interface or
+  library without a concrete benefit. A little repetition is cheaper than the wrong abstraction.
 
-### Dokumentation (verpflichtend, laufend pflegen)
-- README.md auf Englisch (einfaches Englisch, siehe oben), verständlich für
-  Nicht-Entwickler, mit diesen Abschnitten: What the app does and who it is for;
-  Requirements; Installation step by step; Configuration; How to use it;
-  Privacy (which data is processed where); Known limits; Maintenance status;
-  License (inkl. Haftungsausschluss und Einladung zum Mitmachen); Contact.
-- CHANGELOG.md: Jede Änderung mit Datum, was und warum (auf Englisch).
-- docs/entstehung.md: Halte die wesentlichen Anforderungen, Prompts und
-  Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können
-  (neue Einträge auf Englisch; Prompts des Auftraggebers wörtlich im Original
-  und mit englischer Übersetzung).
-- Kommentiere den Code auf Englisch dort, wo die Absicht nicht offensichtlich ist.
-- Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
-- **Projektspezifisch „rooted“ (Auftraggeber, 15.12.2026): ein Ort je Thema, kurz halten.**
-  Was wo steht, regelt die Tabelle „Where is what?“ in der README – nichts doppelt festhalten,
-  sondern verlinken. CHANGELOG: ein kurzer Eintrag je Änderung (was, warum, Issue); entstehung.md:
-  Prompt (wörtlich mit Übersetzung) + Entscheidungen in Stichpunkten; grundsätzliche Entscheidungen
-  nur in docs/decisions/; Betrieb in docs/operations.md, Entwickeln und Testen in CONTRIBUTING.md.
-  Keine temporären Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im
-  Repository lassen.
+### Documentation (mandatory, keep it up to date)
+- README.md in plain English, understandable for non-developers, with these sections: What the
+  app does and who it is for; Requirements; Installation step by step; Configuration; How to use
+  it; Privacy (which data is processed where); Known limits; Maintenance status; License
+  (including the liability exclusion and the invitation to contribute); Contact.
+- CHANGELOG.md: every change with date, what and why.
+- docs/entstehung.md (history of how rooted was made): record the main requirements, prompts and
+  decisions, so that others can rebuild or adapt it with AI (prompts of the client verbatim in
+  the original language and with an English translation).
+- Comment the code where the intent is not obvious.
+- Update the documentation in the same step as the code, never afterwards.
+- **One place per topic, keep it short (client, 15 Dec 2026).** The table "Where is what?" in the
+  README says what is where – do not record anything twice, link instead. CHANGELOG: one short
+  entry per change (what, why, issue); entstehung.md: prompt (verbatim with translation) +
+  decisions as bullet points; fundamental decisions only in docs/decisions/; operations in
+  docs/operations.md, developing and testing in CONTRIBUTING.md. Do not leave temporary files
+  (notes, trial scripts, one-off migrations after use) in the repository.
 
-### Externe KI-Dienste
-- Gib in der README an, ob und wohin Daten an externe Dienste fließen
-  (z. B. KI-APIs in die USA).
-- Biete wenn möglich eine Variante ohne echte personenbezogene Daten an.
+### External AI services
+- State in the README whether and where data flows to external services (e.g. AI APIs in the USA).
+- Where possible, offer a variant without real personal data.
 
-### Trennung von Test- und Live-Daten (verpflichtend)
-- Jedes Projekt hat eine Testdatenbank mit ausschließlich erfundenen Daten.
-  Lege dafür ein Skript an: scripts/testdaten_erzeugen (in rooted:
-  `scripts/create-test-data.ts`).
-- Du arbeitest ausschließlich mit der Testdatenbank. Greife niemals auf eine
-  Live-Datenbank zu, auch nicht lesend, und frage nicht nach ihren Zugangsdaten.
-- Die Verbindung wird nur über Umgebungsvariablen gesteuert. Die
-  Live-Zugangsdaten existieren nur auf dem Server, nie in diesem Projekt.
-- Baue den Code so, dass er ohne ausdrückliche Live-Konfiguration immer
-  die Testdatenbank verwendet.
-- Datenbankänderungen nur über Migrationsskripte, die zuerst an der
-  Testdatenbank geprüft werden.
-- Wenn du echte personenbezogene Daten bemerkst, halte sofort an und
-  weise mich darauf hin.
+### Separation of test and live data (mandatory)
+- Every project has a test database with made-up data only. There is a script for it:
+  `scripts/create-test-data.ts`.
+- You work only with the test database. Never access a live database, not even for reading,
+  and do not ask for its credentials.
+- The connection is controlled only through environment variables. The live credentials exist
+  only on the server, never in this project.
+- Build the code so that without an explicit live configuration it always uses the test database.
+- Database changes only through migration scripts that are checked on the test database first.
+- If you notice real personal data, stop at once and tell the client.
 
-### Teilbarkeit
-- Keine Zugangsdaten, Passwörter, API-Schlüssel oder echten personenbezogenen
-  Daten im Code oder in der Versionsgeschichte. Konfiguration nur über
-  Umgebungsvariablen; lege eine .env.example mit Platzhaltern an,
-  trage .env in .gitignore ein.
-- Keine einrichtungsspezifischen Namen, Adressen oder Pfade fest einbauen.
-- Testdaten nur erfunden.
-- Lege eine LICENSE-Datei mit der EUPL 1.2 an und füge in jede Quelldatei
-  einen kurzen Lizenzhinweis ein (auf Englisch, z. B.
-  `SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)`).
-- Die README erklärt, dass die Lizenz die Haftung der Entwickler bewusst
-  ausschließt (EUPL Art. 7 und 8), warum rooted deshalb kostenlos und öffentlich
-  ist, und lädt Nutzer und Einrichtungen ein, beizutragen (Code, Tests,
-  Sicherheitsprüfungen, Erfahrungsberichte). Diesen Abschnitt nicht entfernen.
-- Nutze nur Bibliotheken, deren Lizenz mit der EUPL vereinbar ist.
-  Liste sie in der README auf.
-- Projekte laufen nicht unter Name oder Logo des VEBS, sondern unter dem
-  Namen der einreichenden Einrichtung.
+### Shareability
+- No credentials, passwords, API keys or real personal data in the code or in the version
+  history. Configuration only through environment variables; keep a .env.example with
+  placeholders, and .env in .gitignore.
+- Do not build in names, addresses or paths of one specific organization.
+- Test data only made up.
+- A LICENSE file with the EUPL 1.2, and in every source file a short license note
+  (`SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)`).
+- The README explains that the license deliberately excludes the developers' liability (EUPL
+  Art. 7 and 8), why rooted is therefore free and public, and invites users and organizations to
+  contribute (code, tests, security checks, experience reports). Do not remove this section.
+- Use only libraries whose license is compatible with the EUPL. List them in the README.
+- Projects do not run under the name or logo of the VEBS but under the name of the submitting
+  organization.
 
-### Technik
-- Lege die Technik fest, bevor du Code schreibst, und richte sie nach dem
-  Server, auf dem die Anwendung laufen soll (docs/steckbrief.md, „Technik und
-  Rahmen“). Halte die Wahl mit Begründung in docs/entstehung.md fest und
-  wechsle sie nie ohne meine Zustimmung.
-- Standard: Python mit Flask und SQLite, auf dem Server mit Docker Compose.
-  PostgreSQL erst, wenn SQLite nachweislich nicht reicht. Nur ein
-  Webspace-Paket mit PHP: PHP ohne Framework, PDO mit Platzhaltern, MySQL
-  bzw. MariaDB oder SQLite. Keine gemeinsamen Daten nötig: HTML, CSS und
-  JavaScript ganz ohne Server.
-- So wenig bewegliche Teile wie möglich: eine Anwendung, eine Datenbank,
-  kein Build-Schritt für den Browser (etwa React mit npm), keine
-  Zusatzdienste, solange es ohne geht.
+### Technology
+- Decide the technology before writing code, based on the server the application will run on
+  (docs/steckbrief.md – project brief, "Technik und Rahmen"). Record the choice with reasons in
+  docs/entstehung.md and never change it without the client's approval.
+- Default: Python with Flask and SQLite, on the server with Docker Compose. PostgreSQL only when
+  SQLite is shown not to be enough. Only a web space package with PHP: PHP without a framework,
+  PDO with placeholders, MySQL/MariaDB or SQLite. No shared data needed: HTML, CSS and JavaScript
+  without any server.
+- As few moving parts as possible: one application, one database, no build step for the browser
+  (such as React with npm), no extra services as long as it works without them.
 
-#### Projektspezifische Abweichung „rooted“ (vom Auftraggeber am 14.12.2026 freigegeben)
-Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
-- **Website:** Astro (statisch erzeugt) – Vorstellung, Dokumentation, Anmelden.
-- **App:** Next.js (App Router, SSR) mit React.
-- **Backend-as-a-Service:** Appwrite (Anmeldung, Teams/Rechte, Datenbank,
-  Dateispeicher, Realtime, Functions). Datenzugriff läuft über Appwrite,
-  nicht über eine eigene Datenbank.
-- **Eigene Backend-Logik:** ausschließlich Rust – als Appwrite-Functions und
-  als WebAssembly im Browser (gemeinsames Modul `core`).
-- **Offline-first:** Bearbeiten ohne Internet, späterer Abgleich über eine
-  Appwrite-Function.
-- **Sprache für App, Website und Hilfsskripte:** TypeScript (nicht JavaScript),
-  vom Auftraggeber am 14.12.2026 festgelegt – gilt auch für die Astro-Website.
-  Typprüfung: `cd app && bun run typecheck`. Begründung in docs/entstehung.md.
-- Build-Schritte (npm, cargo) sind dafür ausdrücklich erlaubt.
-- **Datenbank-Engine: PostgreSQL (vom Auftraggeber am 14.12.2026 festgelegt).** Grundsatz: In
-  Appwrite wird, wenn kein anderer Grund aus Leistung, Sicherheit o. Ä. dagegen spricht, nur
-  PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
-  `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
-  Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/decisions/0007-postgresql.md und docs/operations.md). Ohne
-  Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
-  rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
+#### Project-specific exception "rooted" (approved by the client on 14 Dec 2026)
+For this project the following applies instead of the default above:
+- **Website:** Astro (statically generated) – introduction, documentation, sign-in.
+- **App:** Next.js (App Router, SSR) with React.
+- **Backend-as-a-Service:** Appwrite (sign-in, teams/permissions, database, file storage,
+  realtime, Functions). Data access goes through Appwrite, not through an own database.
+- **Own backend logic:** only Rust – as Appwrite Functions and as WebAssembly in the browser
+  (shared module `core`).
+- **Offline-first:** editing without internet, later sync through an Appwrite Function.
+- **Language for app, website and helper scripts:** TypeScript (not JavaScript), set by the
+  client on 14 Dec 2026 – also for the Astro website. Type check: `cd app && bun run typecheck`.
+  Reasons in docs/entstehung.md.
+- Build steps (Bun, cargo) are explicitly allowed for this.
+- **Database engine: PostgreSQL (set by the client on 14 Dec 2026).** Principle: in Appwrite,
+  only PostgreSQL is used unless there is another reason (performance, security or similar)
+  against it (for compatibility). In detail: Appwrite itself runs with
+  `_APP_DB_ADAPTER=postgresql` (not MariaDB/MongoDB); data access still through the Appwrite
+  layer TablesDB. The raw "Managed PostgreSQL" of Appwrite is only chosen when a reason is
+  documented (see docs/decisions/0007-postgresql.md and docs/operations.md). Implement without
+  asking. Current state: the test project in Appwrite Cloud (free plan) uses TablesDB, because raw
+  PostgreSQL is locked there; self-hosted operation with PostgreSQL.
 
-Vorteile, die diese Abweichung rechtfertigen:
-- Anmeldung, Rollen, Dateispeicher, Live-Aktualisierung und zeitgesteuerte
-  Funktionen sind in Appwrite fertig und geprüft – weniger selbst gebauter,
-  sicherheitskritischer Code.
-- Offline-Arbeiten und SSR (schnelles Laden) sind mit Next.js + IndexedDB gut
-  umsetzbar, mit Flask ohne Browser-Build kaum.
-- Rust erlaubt dieselben Fachregeln im Browser und auf dem Server – App und
-  Server können sich nie widersprechen.
-- Appwrite ist quelloffen (BSD-3) und selbst hostbar: Daten bleiben bei der
-  Einrichtung.
+Advantages that justify this exception:
+- Sign-in, roles, file storage, live updates and scheduled functions are ready and tested in
+  Appwrite – less self-built, security-critical code.
+- Offline work and SSR (fast loading) are well possible with Next.js + IndexedDB, hardly with
+  Flask without a browser build.
+- Rust allows the same business rules in the browser and on the server – app and server can
+  never contradict each other.
+- Appwrite is open source (BSD-3) and can be self-hosted: data stays with the organization.
 
-Weiterhin gilt: so wenig Zusatzbibliotheken wie möglich, nichts von fremden
-Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe „Bibliotheken“).
+Still: as few extra libraries as possible, nothing loaded from other servers; new libraries only
+after the careful check (see "Libraries").
 
-**Grundsatz „Logik in Rust, Aussehen in Next.js“ (Auftraggeberin, 15.12.2026):**
-- Alles, was Logik ist (Fachregeln, Rechte, Prüfungen, Berechnungen, Filter, Abgleich), liegt im
-  Rust-Kern `core` bzw. in Rust-Functions – nie zusätzlich in TypeScript. Next.js ist für das
-  Aussehen zuständig und ruft den Kern nur auf (WebAssembly im Browser, Kern auf dem Server).
-- Bleibt in Next.js: Darstellung, Texte, Verbindungstechnik zu Webserver und Appwrite
-  (Anmelde-Cookie, Sicherheits-Header, Abrufe). Anmeldung, Teams und Rechte prüft Appwrite.
-- **Nicht das Rad neu erfinden:** Vor jedem Eigenbau prüfen, ob Appwrite (Dienste) oder eine
-  bekannte, aktiv gepflegte Bibliothek es fertig kann und unsere Erwartungen voll erfüllt
-  (Barrierefreiheit, Datenschutz, Offline, Lizenz EUPL-verträglich, nichts von fremden Servern).
-  Dann diese nehmen – nach der gründlichen Prüfung im Abschnitt „Bibliotheken“ (Schutz vor
-  gefälschten Paketen).
-- Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
-  Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
-  in der README.
+**Principle "logic in Rust, look in Next.js" (client, 15 Dec 2026):**
+- Everything that is logic (business rules, permissions, checks, calculations, filters, sync)
+  lives in the Rust core `core` or in Rust Functions – never additionally in TypeScript. Next.js
+  is responsible for the look and only calls the core (WebAssembly in the browser, core on the
+  server).
+- Stays in Next.js: display, texts, connection to the web server and Appwrite (sign-in cookie,
+  security headers, requests). Appwrite checks sign-in, teams and permissions.
+- **Do not reinvent the wheel:** before building something yourself, check whether Appwrite
+  (services) or a well-known, actively maintained library can do it and fully meets our
+  expectations (accessibility, privacy, offline, EUPL-compatible license, nothing from other
+  servers). Then use it – after the careful check in the section "Libraries" (protection against
+  fake packages).
+- Load nothing from other servers (fonts, scripts, CDNs, statistics): everything is in the
+  project. External services only after asking and with an entry in the README.
 
-### Bibliotheken (Regel: docs/bibliotheken.md, falls vorhanden)
-- Nimm zuerst, was die Programmiersprache selbst mitbringt. Keine Bibliothek
-  für etwas, das sich in wenigen verständlichen Zeilen selbst schreiben lässt.
-  Ausnahme: Passwörter hashen, HTML säubern und Verschlüsselung nie selbst
-  bauen, dafür eine bewährte Bibliothek nehmen.
-- Nur verbreitete, aktiv gepflegte Bibliotheken aus dem offiziellen
-  Verzeichnis (pypi.org, npmjs.com, packagist.org), nie direkt von einer
-  Adresse. Prüfe den Namen genau: Es gibt Fälschungen mit fast gleichem Namen,
-  und erfundene Paketnamen sind ein bekanntes Risiko.
-- **Neue Bibliotheken darfst du ohne Rückfrage aufnehmen (Auftraggeber, 15.12.2026)**, wenn du sie
-  gründlich geprüft hast: Stabilität (Reife, Versionsgeschichte, offene Fehler), Sicherheit
-  (bekannte Lücken, `bun audit`, Umgang mit Meldungen), Zukunftsfähigkeit (aktive Pflege, mehrere
-  Betreuer, Verbreitung, Fahrplan), Lizenz (EUPL-kompatibel), Größe/Abhängigkeitsbaum, und ob das
-  Problem nicht in wenigen eigenen Zeilen lösbar ist. Halte das Ergebnis mit Begründung in
-  docs/bibliotheken.md bzw. docs/entstehung.md fest und trage die Bibliothek in der README ein.
-  Gibt es den Agenten bibliotheken-pruefer, lass ihn zusätzlich prüfen. Was die Prüfung nicht
-  besteht, wird nicht aufgenommen.
-- Versionen exakt festlegen (requirements.txt mit ==, Lock-Datei bei npm und
-  Composer). Neue Versionen erst nach etwa 14 Tagen, außer sie schließen eine
-  Sicherheitslücke.
+### Libraries (rule: docs/bibliotheken.md, if it exists)
+- First use what the programming language brings. No library for something that can be written
+  in a few understandable lines. Exception: never build password hashing, HTML sanitizing and
+  encryption yourself; use a proven library.
+- Only widespread, actively maintained libraries from the official registry (npmjs.com,
+  crates.io …), never directly from an address. Check the name carefully: there are fakes with
+  almost the same name, and invented package names are a known risk.
+- **You may add new libraries without asking (client, 15 Dec 2026)** if you have checked them
+  carefully: stability (maturity, version history, open bugs), security (known holes,
+  `bun audit`, handling of reports), future (active maintenance, several maintainers, spread,
+  roadmap), license (EUPL-compatible), size/dependency tree, and whether the problem cannot be
+  solved in a few own lines. Record the result with reasons in docs/bibliotheken.md or
+  docs/entstehung.md and add the library to the README. If there is a library-checking agent,
+  let it check as well. What fails the check is not added.
+- Pin versions exactly (lock file). New versions only after about 14 days, unless they close a
+  security hole.
 
-### Sicherheit
-- Halte dich beim Code an Abschnitt 13 der Sicherheitsempfehlung
-  (docs/sicherheitsempfehlung.md, falls vorhanden): Rechte bei jedem Aufruf
-  auf dem Server prüfen, Datenbankabfragen mit Platzhaltern, Ausgaben
-  maskieren, Schutz vor fremden Formularen, Grenzen für Eingaben und Uploads.
-- Nach größeren Änderungen und vor jeder Veröffentlichung: Sicherheitsdurchgang
-  mit dem Agenten sicherheits-pruefer (sonst Auftrag C der
-  Sicherheitsempfehlung). Erinnere mich daran.
-- Interne Berichte (docs/pruefbericht.md, docs/sicherheitsbericht.md,
-  docs/steckbrief.md) stehen in der .gitignore und werden nie veröffentlicht.
-- Die Schutzregeln in .claude/settings.json (docs/schutzregeln.md, falls
-  vorhanden) nie abschwächen oder umgehen. Meldet das Prüfskript etwas,
-  halte an und erkläre mir in einfachen Worten, was es gefunden hat.
+### Security
+- Follow section 13 of the security recommendation (docs/sicherheitsempfehlung.md, if it exists):
+  check permissions on the server on every call, database queries with placeholders, escape
+  output, protection against forged forms, limits for input and uploads.
+- After bigger changes and before every publication: a security pass with the security-check
+  agent (otherwise task C of the security recommendation). Remind the client of it.
+- Internal reports (docs/pruefbericht.md, docs/sicherheitsbericht.md, docs/steckbrief.md) are in
+  .gitignore and are never published.
+- Never weaken or bypass the protection rules in .claude/settings.json (docs/schutzregeln.md, if
+  it exists). If the check script reports something, stop and explain to the client in simple
+  words what it found.
 
-### Pflegestatus (README: „Maintenance status“)
-- Trage in der README ein, ob das Projekt aktiv betreut wird und wann
-  es zuletzt aktualisiert wurde.
-- Aktualisiere diesen Eintrag bei jeder Änderung.
+### Maintenance status (README: "Maintenance status")
+- The README says whether the project is actively maintained and when it was last updated.
+- Update this entry with every change.
 
-### Arbeitsweise
-- **So wenig Rückfragen wie möglich (Auftraggeber, 15.12.2026):** Setze um, was die Plattform
-  voranbringt, ohne nachzufragen. Das gilt ausdrücklich für Commit, Push und den **Pull Request
-  nach `main` am Ende jeder Arbeit** – nie mehr danach fragen, einfach anlegen und den Link nennen.
-  Nur bei Änderungen über den Umfang im Steckbrief hinaus und bei echten Live-Daten (siehe oben,
-  Abschnitt „Trennung von Test- und Live-Daten“) wird weiter vorher gefragt.
-- **Zusammenführen in `main` läuft automatisch (Auftraggeber, 15.12.2026):** Der Workflow
-  `.github/workflows/auto-merge.yml` führt einen Pull Request aus einem `claude/*`-Zweig per
-  Squash zusammen, sobald alle Prüfungen auf GitHub („Check“/`approval`, „AI review“) bestanden sind
-  und der Zweig auf dem aktuellen `main` aufbaut. Du musst nicht mehr auf eine Freigabe warten;
-  achte aber darauf, dass die Prüfungen grün werden, und behebe Fehler selbst.
-- **Appwrite-Operationen ohne Rückfrage (Auftraggeber, 15.12.2026):** Alle Appwrite-Aktionen
-  (Datenbank, Tabellen, Dateispeicher, Functions, Sites usw.) im Testprojekt dürfen ohne
-  Einwilligung ausgeführt werden, auch schreibend/löschend – es ist eine Testumgebung. Technisch
-  hinterlegt in `.claude/settings.json` (`mcp__Appwrite_MCP__*`). Gilt nur fürs Testprojekt;
-  die Live-Datenbank bleibt tabu.
-- **Zwei Live-Adressen (Auftraggeber, 14.12.2026):** `https://rooted-dev.appwrite.network` zeigt den
-  letzten Stand des Zweigs `dev`, `https://rooted.appwrite.network` nur `main`. Ablauf bei jeder
-  Änderung: Arbeitszweig prüfen (Tests, Sicherheit) → denselben Stand auf `dev` schieben
-  (`git push origin HEAD:dev`) → warten, bis das Deployment fertig ist → mit
-  `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts` live testen.
-  Nach dem Merge auf `main` ebenso mit `https://rooted.appwrite.network`. Der GitHub-Workflow
-  „Check live“ (`.github/workflows/check-live.yml`) macht dasselbe bei jedem Push auf `dev` und `main` und legt bei Fehlern ein Issue an.
-  Klappt etwas nicht wie erwartet, ein Issue anlegen.
-- Gibt es docs/steckbrief.md (Startgespräch), halte dich an den dort
-  vereinbarten Umfang. Geht ein Wunsch darüber hinaus, sag es mir, bevor du
-  baust, und frag den Agenten lotse, falls vorhanden.
-- Arbeite in kleinen Schritten, die ich ausprobieren kann, und erkläre in
-  einfachen Worten, was du geändert hast.
-- Bevorzuge einfache, gut wartbare Lösungen gegenüber komplexen und undurchsichtigen.
-- Wenn du Annahmen triffst, dokumentiere sie ausdrücklich.
-- Weise mich aktiv hin, wenn etwas der Teilbarkeit oder dem Datenschutz
-  entgegensteht.
-- **Änderungen müssen in `main` ankommen (verpflichtend).** Eine Änderung ist erst fertig,
-  wenn es dafür einen Pull Request nach `main` gibt. Lege ihn am Ende jeder Arbeit selbst an
-  (Vorlage der Repository-Beschreibung beachten) und nenne mir den Link. Nur auf einen
-  Arbeitszweig zu pushen reicht nicht – so sind früher Änderungen liegen geblieben. Das
-  Zusammenführen in `main` macht der Workflow `auto-merge.yml`, sobald die Prüfungen grün sind;
-  prüfe vorher, dass der Zweig auf dem aktuellen `main` aufbaut. Zu Beginn jeder Sitzung kurz prüfen, ob noch
-  Zweige mit Commits existieren, die nicht in `main` sind, und mich darauf hinweisen.
+### Way of working
+- **As few questions as possible (client, 15 Dec 2026):** do what moves the platform forward
+  without asking. This explicitly includes commit, push and the **pull request to `main` at the
+  end of every piece of work** – never ask for it again, just open it and give the link. Only
+  ask beforehand for changes beyond the scope of the project brief and for real live data (see
+  "Separation of test and live data").
+- **Merging into `main` is automatic (client, 15 Dec 2026):** the workflow
+  `.github/workflows/auto-merge.yml` squash-merges a pull request from a `claude/*` branch as soon
+  as all checks on GitHub ("Check"/`approval`, "AI review") have passed and the branch builds on
+  the current `main`. You do not have to wait for an approval; but make sure the checks turn
+  green, and fix failures yourself. Changes to `.github/`, `CLAUDE.md`, `scripts/check.ts` and
+  `scripts/tests/` are merged by a person.
+- **Appwrite operations without asking (client, 15 Dec 2026):** all Appwrite actions (database,
+  tables, storage, Functions, Sites etc.) in the test project may be done without consent, also
+  writing/deleting – it is a test environment. Set up in `.claude/settings.json`
+  (`mcp__Appwrite_MCP__*`). Only for the test project; the live database stays off limits.
+- **Two live addresses (client, 14 Dec 2026):** `https://rooted-dev.appwrite.network` shows the
+  latest state of the branch `dev`, `https://rooted.appwrite.network` only `main`. Steps for every
+  change: check the work branch (tests, security) → push the same state to `dev`
+  (`git push origin HEAD:dev`) → wait until the deployment is finished → test live with
+  `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts`. After the merge
+  into `main` the same with `https://rooted.appwrite.network`. The GitHub workflow "Check live"
+  (`.github/workflows/check-live.yml`) does the same on every push to `dev` and `main` and opens
+  an issue on failure. If something does not work as expected, open an issue.
+- If docs/steckbrief.md (project brief from the start conversation) exists, stay within the
+  scope agreed there. If a wish goes beyond it, tell the client before building.
+- Work in small steps that the client can try out, and explain in simple words what you changed.
+- Prefer simple, maintainable solutions to complex and opaque ones.
+- When you make assumptions, document them explicitly.
+- Point out actively when something works against shareability or privacy.
+- **Changes must arrive in `main` (mandatory).** A change is only finished when there is a pull
+  request for it to `main`. Open it yourself at the end of every piece of work (follow the
+  pull request template) and give the client the link. Only pushing to a work branch is not
+  enough – that is how changes were left behind before. Merging into `main` is done by
+  `auto-merge.yml` as soon as the checks are green; check beforehand that the branch builds on
+  the current `main`. At the start of every session, check briefly whether branches with commits
+  that are not in `main` still exist, and tell the client.
 
-### Ideen und Wünsche: erst Issue, dann bauen (verpflichtend)
-Jeder neue Feature-Wunsch, jede Idee und jeder gefundene Fehler wird **zuerst als
-GitHub-Issue** im Repository angelegt – nicht sofort umgesetzt. Ausnahme: reine
-Kleinigkeiten (Tippfehler, eine Zeile Doku) und Änderungen, die ich ausdrücklich
-„sofort“ haben will; auch die bekommen ihren Eintrag im CHANGELOG.
+### Ideas and wishes: first an issue, then build (mandatory)
+Every new feature wish, every idea and every bug found is **first created as a GitHub issue** in
+the repository – not built at once. Exception: pure small things (typos, one line of
+documentation) and changes the client explicitly wants "at once"; they also get their
+CHANGELOG entry.
 
-**1. Issue anlegen** (über `gh api`, auf Deutsch, verständlich für Nicht-Entwickler):
-- Titel: kurz, was am Ende anders ist (z. B. „Kontrastprüfung für eigene Farben“).
-- Inhalt mit diesen Abschnitten:
-  - **Worum geht es / Warum:** Nutzen für Einrichtung, Lehrkräfte oder Eltern.
-  - **Was genau:** Umfang in Stichpunkten; was ausdrücklich *nicht* dazugehört.
-  - **Fertig, wenn:** prüfbare Kriterien, die man ausprobieren kann.
-  - **Hängt ab von:** andere Issues (`#Nummer`), sonst „nichts“.
-  - **Hinweise:** betroffene Teile (`core`, App, Website, Appwrite-Function, Schema),
-    Datenschutz, neue Bibliotheken (brauchen meine Zustimmung), Annahmen.
-- Nur vorhandene Labels setzen (z. B. `enhancement` für Wünsche, `bug` für Fehler,
-  `doku`, `sicherheit`, `datenschutz`, `accessibility`, `offline`,
-  `wartet auf Entscheidung`); neue Labels nur nach Rückfrage. Und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
-- Vorher nach doppelten Issues suchen; gibt es schon eins, dort ergänzen statt neu anlegen.
-- Große Wünsche in mehrere kleine Issues teilen, die jeweils einzeln ausprobierbar sind.
-- Geht ein Wunsch über den Umfang in docs/steckbrief.md hinaus, im Issue vermerken
-  und mich darauf hinweisen.
-- Keine echten personenbezogenen Daten, Zugangsdaten oder internen Adressen in Issues –
-  Issues werden mit dem Projekt öffentlich.
-- Danach mit Link zum Issue Bescheid geben.
+**1. Create the issue** (through `gh api`, **in plain English**, understandable for
+non-developers):
+- Title: short, what is different at the end (e.g. "Contrast check for own colors").
+- Text with these sections:
+  - **What and why:** benefit for the organization, teachers or parents.
+  - **What exactly:** scope in bullet points; what explicitly does *not* belong to it.
+  - **Done when:** checkable criteria you can try out.
+  - **Depends on:** other issues (`#number`), otherwise "nothing".
+  - **Notes:** affected parts (`core`, app, website, Appwrite Function, schema), privacy, new
+    libraries, assumptions.
+- Only set existing labels (e.g. `enhancement` for wishes, `bug` for bugs, `documentation`,
+  `security`, `privacy`, `accessibility`, `offline`, `operations`, `quality`,
+  `waiting for decision`); new labels only after asking. If clear, assign a milestone (version).
+- Search for duplicate issues first; if there is one, add to it instead of opening a new one.
+- Split big wishes into several small issues that can each be tried out on their own.
+- If a wish goes beyond the scope of docs/steckbrief.md, note it in the issue and tell the client.
+- No real personal data, credentials or internal addresses in issues – issues become public with
+  the project.
+- Then tell the client, with the link to the issue.
 
-**2. Vor jeder Umsetzung: offene Issues prüfen und Reihenfolge vorschlagen.**
-Bevor du mit einem neuen Arbeitsschritt beginnst, lies alle offenen Issues und
-Feature-Requests (`gh api "repos/{owner}/{repo}/issues?state=open&per_page=100"`;
-Einträge mit `pull_request` sind Pull Requests, keine Issues) und schlage eine
-sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
-1. Sicherheit, Datenschutz und Fehler, die Nutzer behindern.
-2. Abhängigkeiten: Grundlagen (z. B. `core`, Schema) vor dem, was darauf aufbaut.
-3. Großer Nutzen bei kleinem Aufwand zuerst.
-4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
-5. Passend zur Version (Meilenstein) und zum Umfang im Steckbrief.
+**2. Before every implementation: check open issues and suggest an order.**
+Before starting a new piece of work, read all open issues and feature requests
+(`gh api "repos/{owner}/{repo}/issues?state=open&per_page=100"`; entries with `pull_request` are
+pull requests, not issues) and suggest a sensible order. Criteria, in this order:
+1. Security, privacy and bugs that hinder users.
+2. Dependencies: foundations (e.g. `core`, schema) before what builds on them.
+3. Big benefit with little effort first.
+4. Bundle what belongs together, so that parts are not touched several times.
+5. Fitting the version (milestone) and the scope of the project brief.
 
-Zeige mir die Reihenfolge kurz mit Begründung je Issue und beginne dann
-(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie **auf GitHub** fest (Tafel/Labels, siehe „Roadmap und Kanban“ unten).
-Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
-eigenmächtig.
+Show the client the order briefly with a reason per issue and then start (do not wait for
+approval, see "As few questions as possible"). Record it **on GitHub** (board/labels, see
+"Roadmap and Kanban" below). Suggest outdated or duplicate issues to the client for closing – do
+not close them on your own.
 
-**3. Umsetzen und abschließen.**
-- Immer genau ein Issue nach dem anderen; Commits und Pull Request nennen das Issue
-  (`Issue #Nummer`, im Pull Request `Closes #Nummer`).
-- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README im selben Schritt
-  aktualisieren; Status des Issues bzw. der Projekt-Tafel auf GitHub nachziehen.
-- Entsteht beim Umsetzen eine neue Idee, wird sie wieder erst ein Issue (Schritt 1).
+**3. Build and finish.**
+- Always exactly one issue after the other; commits and pull request name the issue
+  (`Issue #number`, in the pull request `Closes #number`).
+- Update the CHANGELOG entry with the issue number and the maintenance status in the README in
+  the same step; update the status of the issue or the project board on GitHub.
+- If a new idea comes up while building, it first becomes an issue again (step 1).
 
-### Roadmap liegt auf GitHub, nicht im Projekt (Auftraggeber, 15.12.2026)
-- Die Roadmap gibt es **nur auf GitHub**: Issues + Meilensteine (Phasen) + eine **GitHub-Projekt-Tafel**
-  („Projects“, Ansichten Roadmap und Board/Kanban). Es gibt **keine** `docs/roadmap.md` und keine
-  Roadmap-Kopie im Repository; verweise in Dokumenten nur auf den GitHub-Link.
-- Reihenfolge, Priorität und Status ändern sich dort dynamisch: Issue verschieben, Meilenstein
-  zuweisen, Status setzen. Fällt eine Sicherheitslücke auf, wird sofort ein Issue mit Label
-  `sicherheit` angelegt, in der Tafel ganz nach oben gesetzt und direkt umgesetzt.
-- Lies vor jeder Arbeit die offenen Issues samt Tafel-Reihenfolge; die Tafel ist maßgeblich.
-- Aus dieser Arbeitsumgebung lassen sich Projekt-Tafeln nicht per Schnittstelle anlegen oder
-  ändern (nur Issues, Meilensteine, Labels). Weise den Auftraggeber darauf hin, wenn die Tafel
-  fehlt oder Issues nicht darin sind; Auto-Add-Workflow der Tafel nimmt neue Issues selbst auf.
-- Nutze das Beste aus GitHub (Issues, Tafel, Actions), Appwrite (Anmeldung, Daten, Functions,
-  Sites) und der Entwicklung (Tests, Kern in Rust) – jedes Werkzeug für das, was es am besten kann.
+### Roadmap lives on GitHub, not in the project (client, 15 Dec 2026)
+- The roadmap exists **only on GitHub**: issues + milestones (versions) + a **GitHub project
+  board** ("Projects", views Roadmap and Board/Kanban). There is **no** `docs/roadmap.md` and no
+  copy of the roadmap in the repository; documents only link to GitHub.
+- Order, priority and status change there dynamically: move an issue, assign a milestone, set the
+  status. If a security hole is found, an issue with the label `security` is created at once, put
+  at the top of the board and built directly.
+- Before any work, read the open issues and the order on the board; the board is binding.
+- From this working environment, project boards cannot be created or changed through the API
+  (only issues, milestones, labels). Tell the client if the board is missing or issues are not on
+  it; the board's auto-add workflow adds new issues by itself.
+- Use the best of GitHub (issues, board, Actions), Appwrite (sign-in, data, Functions, Sites) and
+  development (tests, core in Rust) – each tool for what it does best.
 
-### Roadmap und Kanban (Auftraggeber, 15./16.12.2026)
-Der Ablauf steht in [`docs/workflow.md`](docs/workflow.md); kurz:
-- **Kanban ohne Termine:** Backlog → Triage (Bewertung) → Ready → In progress → In review → Done.
-  Der Stand steht in Labels `status: …`; der Workflow `kanban.yml` setzt sie bei Issues und Pull Requests
-  selbst (Pull Request mit `Closes #Nummer` verknüpfen!). Geschlossenes Issue = fertig und geprüft.
-- **Du bewertest neue Issues (Triage):** relevant? wirklich ein Fehler (mit Testdaten nachstellen)? doppelt?
-  im Umfang des Steckbriefs? klein genug? Begründung ins Issue schreiben, Meilenstein setzen, dann `status: ready`.
-  Nicht Relevantes mit Begründung schließen (`triage: rejected`), nie still.
-- **WIP-Grenze:** höchstens ein Issue `status: in progress` je Agent. Bevor du eins holst: `gh api` auf offene
-  Issues mit `status: in progress` ansehen, damit zwei Agenten nicht dasselbe bauen.
-- **Dringend** (Sicherheitslücke, Ausfall): Issue mit Label `priority: urgent`, sofort umsetzen.
-- **Meilensteine sind Versionen** (`0.2`, `1.0`, …; „Quality (ongoing)“ ist keine). Sind alle Issues eines
-  Version-Meilensteins geschlossen, erstellt `release.yml` das Release `vX.Y.0` und schließt den Meilenstein.
-- **Qualitätstor vor „Done“:** Checkliste in `.github/pull_request_template.md`; Probleme aus der Prüfung werden
-  neue Issues. Änderungen an `.github/`, `CLAUDE.md` und den Prüfskripten führt weiterhin ein Mensch zusammen.
-- Projekt-Tafeln lassen sich aus der Arbeitsumgebung nicht per Schnittstelle ändern; die Labels sind der Weg.
-  Optionale Spiegelung in die Tafel: `docs/workflow.md`.
+### Roadmap and Kanban (client, 15/16 Dec 2026)
+The process is in [`docs/workflow.md`](docs/workflow.md); in short:
+- **Kanban without dates:** Backlog → Triage (evaluation) → Ready → In progress → In review →
+  Done. The stage is in labels `status: …`; the workflow `kanban.yml` sets them on issues and pull
+  requests by itself (link the pull request with `Closes #number`!). Closed issue = finished and
+  checked.
+- **You evaluate new issues (triage):** relevant? really a bug (reproduce with test data)?
+  duplicate? within the scope of the project brief? small enough? Write the reason into the issue,
+  set the milestone, then `status: ready`. Close what is not relevant with a reason
+  (`triage: rejected`), never silently.
+- **WIP limit:** at most one issue `status: in progress` per agent. Before you take one: look at
+  open issues with `status: in progress` through `gh api`, so that two agents do not build the
+  same thing.
+- **Urgent** (security hole, outage): issue with the label `priority: urgent`, build it at once.
+- **Milestones are versions** (`0.2`, `1.0`, …; "Quality (ongoing)" is not one). When all issues
+  of a version milestone are closed, `release.yml` creates the release `vX.Y.0` and closes the
+  milestone.
+- **Quality gate before "Done":** checklist in `.github/pull_request_template.md`; problems found
+  in the check become new issues. Changes to `.github/`, `CLAUDE.md` and the check scripts are
+  still merged by a person.
+- Project boards cannot be changed through the API from the working environment; the labels are
+  the way. Optional mirroring into the board: `docs/workflow.md`.
