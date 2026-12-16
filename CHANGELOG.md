@@ -1,5 +1,14 @@
 # Änderungsprotokoll
 
+## 16.12.2026 (42) – Aufräumen sofort bei jedem neuen Deployment (Issue #142)
+- **Neu:** Die Function `aufraeumen` startet zusätzlich bei jedem neuen Site-Deployment
+  (Ereignis `sites.*.deployments.*.create`), nicht erst stündlich. Warum: 12 Deployments in 15 Minuten füllten
+  den Speicher (rund 2 GB), bevor das Aufräumen lief.
+- **Geändert:** Scheitert das Löschen eines Deployments (z. B. weil ein paralleler Aufruf es schon gelöscht hat),
+  macht die Function mit den übrigen weiter.
+- **Doku:** `CONTRIBUTING.md` nennt jetzt auch `auto-merge.yml`.
+- Übernommen aus den alten Branches `quirky-heisenberg-bh9xjq` und `vibrant-davinci-s5e3bz`, die nie in `main` ankamen.
+
 ## 16.12.2026 (40) – Roadmap auf GitHub, Kanban, Releases aus Meilensteinen
 - **Was:** `docs/roadmap.md` entfällt; Roadmap = GitHub-Issues, Meilensteine und Tafel. Neu: Kanban-Stufen als Labels
   (`status: backlog/triage/ready/in progress/in review/blocked/done`, `priority: urgent`, `needs info`), Workflow

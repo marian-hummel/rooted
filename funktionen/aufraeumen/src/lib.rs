@@ -178,7 +178,12 @@ async fn raeume_einen_auf(
     }
     let mut n = 0;
     for deployment in zu_loeschen(&eintraege, aktiv, BEHALTEN) {
-        besitzer.loesche(id, &deployment).await?;
+        // Laufen zwei Aufrufe gleichzeitig (ein Ereignis je neuem Deployment), kann ein
+        // Deployment schon weg sein. Das ist kein Grund, die übrigen stehen zu lassen.
+        if let Err(e) = besitzer.loesche(id, &deployment).await {
+            context.error(format!("{} {id}: {e}", besitzer.art()));
+            continue;
+        }
         context.log(format!(
             "{} {id}: Deployment {deployment} gelöscht.",
             besitzer.art()
