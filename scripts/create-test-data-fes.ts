@@ -255,6 +255,124 @@ position("seel_gebet", "Gebetskreis-Koordination", "Prayer circle coordinator", 
   tasks: ["Koordiniert den Gebetskreis von Eltern und Team"], symbols: ["mail", "seele"], empty: true, marker: "gesucht",
 });
 
+// ---------------------------------------------------------------------------------------------
+// Special cases: they check that display, search, filters and permissions also cope with "messy"
+// data. All people are made up. Each case says briefly why it exists.
+// ---------------------------------------------------------------------------------------------
+
+/** Adds a person without a position (the position comes through assign()). */
+function person(id: string, firstName: string, lastName: string, o: { active?: boolean; publicAllowed?: boolean } = {}) {
+  people.push({ $id: id, organization_id: ORG, first_name: firstName, last_name: lastName, active: o.active ?? true, public_allowed: o.publicAllowed ?? false });
+  return id;
+}
+/** Links a person with a position (percentage = share of the working time on this position). */
+function assign(positionId: string, personId: string, percentage = 100) {
+  assignments.push({ $id: `b_${positionId}_${personId}`, organization_id: ORG, position_id: positionId, person_id: personId, percentage });
+}
+/** Changes the percentage of an existing assignment (the first person of the position). */
+function setPercentage(positionId: string, percentage: number): string {
+  const assignment = assignments.find((a) => a.position_id === positionId);
+  if (!assignment) throw new Error(`position ${positionId} is empty`);
+  assignment.percentage = percentage;
+  return String(assignment.person_id);
+}
+/** Hands an already filled position over to another person (the previous person is removed completely). */
+function handOver(positionId: string, toPerson: string, percentage: number) {
+  const assignment = assignments.find((a) => a.position_id === positionId);
+  if (!assignment) throw new Error(`position ${positionId} is empty`);
+  assignments.splice(assignments.indexOf(assignment), 1);
+  people.splice(people.findIndex((p) => p.$id === assignment.person_id), 1);
+  assign(positionId, toPerson, percentage);
+}
+
+// 1) One person with several positions in different departments (shares add up to 100 %):
+//    the data protection officer is also the assistant and a STEM teacher → three cards, one person.
+{
+  const officer = setPercentage("datenschutz", 30);
+  handOver("referent", officer, 30);
+  handOver("sek_mint_1", officer, 40);
+}
+
+// 2) One person leads two areas across departments (60 % primary school, 40 % all-day care).
+{
+  const lead = setPercentage("gs_leitung", 60);
+  handOver("gt_leitung", lead, 40);
+}
+
+// 3) Job sharing: one position, two people with 50 % each (two names on one card).
+{
+  setPercentage("gs_klasse_2", 50);
+  assign("gs_klasse_2", person("person_teilen", "Johanna", "Weidenau", { publicAllowed: true }), 50);
+}
+
+// 4) Part time on only one position (share below 100 %, nothing else).
+setPercentage("verw_buchhaltung", 50);
+
+// 5) Inactive person (parental leave) on a filled position: hidden in the app, the position then
+//    counts as empty – must not cause errors.
+{
+  const assignment = assignments.find((a) => a.position_id === "kita_praktikum")!;
+  people.find((p) => p.$id === assignment.person_id)!.active = false;
+}
+
+// 6) People without a position: just hired (not placed yet) and former (inactive).
+person("person_ohne_stelle", "Neele", "Frühauf");
+person("person_ehemalig", "Gerd", "Altmann", { active: false });
+
+// 7) Special characters and long names: hyphens, umlauts, accents, apostrophe, other scripts.
+{
+  const longName = person("person_lang", "Maria-Magdalena Charlotte", "Schmidt-Müller-Wiesenthal-Hohenlohe", { publicAllowed: true });
+  position("sonder_namen", "Koordination Austauschprogramm mit Partnerschulen im Ausland und Gästebetreuung", "Exchange programme coordination", "gesamtleitung", "verwaltung", {
+    empty: true, tasks: ["Plant Besuche und Unterkünfte"], symbols: ["mail", "daten"],
+  });
+  assign("sonder_namen", longName);
+  const names: [string, string, string][] = [
+    ["person_ae", "Ömer", "Çelik"], ["person_ze", "Zoë", "O'Brien"], ["person_cn", "伟", "张"], ["person_se", "Åsa", "Öberg-Ñuñez"],
+  ];
+  names.forEach(([id, firstName, lastName], i) => {
+    person(id, firstName, lastName);
+    position(`sonder_gast_${i + 1}`, `Gastlehrkraft ${i + 1}`, `Visiting teacher ${i + 1}`, "sonder_namen", "sek", { empty: true, symbols: ["aufsicht"] });
+    assign(`sonder_gast_${i + 1}`, id);
+  });
+}
+
+// 8) Very deep hierarchy (9 levels below "Jesus") and one position without any department.
+{
+  const DEEPEST_LEVEL = 8;
+  let leader = "gesamtleitung";
+  for (let level = 1; level <= DEEPEST_LEVEL; level++) {
+    const positionId = `projekt_ebene_${level}`;
+    position(positionId, level === 1 ? "Projektleitung Neubau Mensa" : `Teilprojekt Ebene ${level}`, level === 1 ? "Project lead new canteen" : `Sub-project level ${level}`, leader, level === 1 ? "verwaltung" : "dienste", {
+      marker: level === DEEPEST_LEVEL ? "neu" : undefined,
+    });
+    leader = positionId;
+  }
+  position("ohne_abteilung", "Ehrenamtliche Vertrauensperson", "Volunteer contact person", "gesamtleitung", "", { symbols: ["seele", "schutz"] });
+  positions.find((p) => p.$id === "ohne_abteilung")!.department_id = null; // no department: color and legend must cope with it
+}
+
+// 9) Very wide level: one lead with 14 direct reports (holiday care, freelancers).
+position("ferien_honorar", "Honorarkraft Ferienbetreuung", "Holiday care freelancer", "gt_leitung", "ganztag", {
+  count: 14, numbered: true, tasks: ["Betreut Kinder in den Ferien"], symbols: ["kinder", "aufsicht"],
+});
+
+// 10) A second "root" under Jesus: the parents' council (volunteers), with reports.
+position("elternbeirat", "Elternbeirat – Vorsitz", "Parents' council – chair", null, "traeger", { symbols: ["mail"] });
+position("elternbeirat_klasse", "Klassenelternsprecher/in", "Class parent representative", "elternbeirat", "traeger", { count: 5, numbered: true });
+
+// 11) All twelve symbols on one position (the display must not overflow) and a title only in
+//     German (no English text → falls back to German).
+position("alle_symbole", "Mädchen für alles", "Jack of all trades", "gesamtleitung", "dienste", {
+  tasks: ["Springt überall ein", "Hat Zugang zu allem"], symbols: ["cloud", "mail", "daten", "schutz", "schluessel", "endgeraet", "telefon", "kinder", "hilfe", "finanzen", "seele", "aufsicht"],
+});
+positions.find((p) => p.$id === "alle_symbole")!.title_i18n = i18n("Mädchen für alles"); // German only, no "en"
+
+// 12) One person works on four positions (25 % each) – searching for her must find all four cards.
+{
+  const many = person("person_vielfach", "Rahel", "Quellenthal", { publicAllowed: true });
+  for (const positionId of ["seel_reli_1", "seel_reli_2", "sek_klasse_3", "gt_betreuung_1"]) handOver(positionId, many, 25);
+}
+
 const data = {
   organization: [{
     $id: ORG, name: "FES Beispielstadt (Dummy-Daten)", data_source: "manual",

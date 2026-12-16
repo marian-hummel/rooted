@@ -917,3 +917,17 @@ German names. Their changes were applied to the English files by meaning, not co
 | What is cached? | Only `/_next/static`, `/core/`, the offline page | HTML contains data of the organization; privacy before comfort |
 | Decision logic | Pure function `chooseStrategy` (testable) | The worker itself cannot be checked without a browser |
 | Signing out | The cache is deleted together with the local data | Shared devices |
+
+## 15 Dec 2026 – Test data with special cases
+
+> Lade die restlichen Testdaten per Skript hoch, sodass es wie vorher weiterhin super funktioniert. denke bei den Testdaten auch an ganz spannende Fälle, die eintreten können, sodass eine person viele positionen hat uvm.
+
+*Translation:* "Upload the remaining test data with the script, so that it keeps working as well as
+before. For the test data, also think of really interesting cases that can happen, such as one
+person having many positions, and much more."
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Special cases | Generator `create-test-data-fes.ts` extended (several positions, job sharing, part time, inactive, without position, special characters, long titles, 9 levels, without department, 14 siblings, second root, all symbols) | Edge cases show errors in display, search and permissions early; everything made up |
+| Tests | App tests derive numbers from the data | New test data should not break tests |
+| Upload | Through the Appwrite MCP directly into the tables, not with `upload-test-data.ts` | No API key in this session (keys are not revealed); Appwrite transactions expired on restarts |

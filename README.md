@@ -109,7 +109,7 @@ languages. The org chart can be shared publicly, and you choose what is shown.
 |---|---|
 | **Rust core** (`core/`): upside-down tree with the fixed root "Jesus", protection against loops, permission checks, permissions from Appwrite team roles, one shared path for all changes, row permissions for Appwrite | finished, 123 automatic tests |
 | **Database and storage** (`appwrite.config.json`, Appwrite CLI format) | finished and checked; matches the tables in the Appwrite test project "rooted" exactly |
-| **Test data** (`scripts/create-test-data.ts`): a made-up sample school with 45 positions | finished |
+| **Test data** (`scripts/create-test-data.ts`, `scripts/create-test-data-fes.ts`): a made-up sample school (45 positions) and the made-up school "FES" with 110 positions, 103 people and special cases (person with many positions, job sharing, 9 levels deep, special characters and more) | finished |
 | **Automatic checks** (`.github/workflows/check.yml`) on every push | finished |
 | **App** (`app/`, Next.js with TypeScript): read the org chart, search, settings, sign-in (email/password), editing with saving of the structure, choosing a new lead, change log for admins | online (test data) |
 | **Function `changes`** (`functions/changes/`, Rust): the one way to write data on the server – checks every structure change with the core and saves it in one transaction; also creates organizations (`/create-organization`, only for the label `operator`) | finished, 13 tests; set up and running in the Appwrite test project via Git; the app calls it when you press "Save" |
@@ -579,7 +579,7 @@ The AI review uses the action `anthropics/claude-code-action` (MIT, pinned to th
 v1.0.97) and the Anthropic API (a service, no code in the project); it also only runs on GitHub.
 
 ## Maintenance status
-Actively developed. Last updated: 15 Dec 2026 (installable web app; contributing files, decision notes; whole project
+Actively developed. Last updated: 15 Dec 2026 (test data with special cases; installable web app; contributing files, decision notes; whole project
 renamed into English – code, folders, Appwrite tables, Functions `changes` and `cleanup`, environment variables, migration 003;
 clean code conventions; merged from `main` and `dev`: sign-in hardened; Appwrite builds only `main`
 and `dev`; security headers and CSP with nonce; one check command for local work and CI; AI review

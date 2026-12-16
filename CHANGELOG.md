@@ -2,7 +2,7 @@
 
 ## 15 Dec 2026 (30) – Changes from `main` and `dev` brought over to the English names
 - **What:** While the renaming (29) was in progress, other work landed on `main` and `dev` with the
-  old German names (entries "main, 28" to "main, 36" below, and the older entries 9a, 15a, 22a, 22b,
+  old German names (entries "main, 28" to "main, 37" below, and the older entries 9a, 15a, 22a, 22b,
   24a, 25a). All of it is now applied to the English files: change log page `/change-log`,
   choosing a new lead, tree style with root emblem, fixed headers back in `next.config.ts`, README
   widgets (`scripts/readme-widgets.ts`, `docs/widgets/test-status.svg`, `test-share.svg`,
@@ -51,6 +51,23 @@
 - **Why:** Some names are shared between app, Function and database; renaming them carelessly
   would break the app. Doing it now is cheapest, because only made-up test data exists.
 - No code changed yet. README links the plan.
+
+## 15 Dec 2026 (main, 37) – Test data with special cases, complete in the test project
+- **New in the FES test data** (`scripts/create-test-data-fes.ts`, now 110 positions, 103 people,
+  107 assignments): one person with several positions (data protection 30 %, assistant 30 %, STEM
+  40 %), a lead with two positions (60/40), **one person on four positions at 25 % each**, a shared
+  position (job sharing 50/50), part time, an inactive person, people without a position, special
+  characters and very long names/titles (ä, ç, å, 伟 张), a chain nine levels deep, a position
+  without department, 14 freelancers under one lead (width), a second root (parents' council), a
+  position with all 12 symbols.
+- **Tests:** the app tests read the numbers from the data instead of fixing them; a new test for
+  the special cases.
+- **Uploaded** into the test project (old tables on `main`; the English tables of migration 003
+  were filled with the same rows). The upload ran through the Appwrite MCP, because this session
+  has no API key for `upload-test-data.ts`; transactions expired on restarts, so rows were
+  inserted directly.
+- The organization `musterschule` is still not restored (not needed).
+- (Brought over from `main` to the English names.)
 
 ## 15 Dec 2026 (main, 36) – Installable web app (PWA), step 1 (#27, part of #13)
 - **What:** rooted can be installed like an app on phone, tablet and desktop (manifest, icons,

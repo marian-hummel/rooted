@@ -35,12 +35,13 @@ TablesDB was restored:
   `appwrite.config.json` – the sizes (`bytesUsed`) of the result are the same as before.
 - Note: the free plan allows only **one** database per project. An extra (empty) database created
   in the console blocks creating a new one with the ID `rooted`.
-- Data: of the made-up FES test data, the organization, departments, symbols and markers are back.
-  **Positions, people and assignments are still missing**, and so is the organization
-  `musterschule`. To load them again (needs a key of the test project with the permissions
-  `rows.read` and `rows.write`):
+- Data: the made-up FES test data is **complete** again (organization, 8 departments, 12 symbols,
+  3 markers, 110 positions, 103 people, 107 assignments) – now including the special cases (see
+  CHANGELOG 15 Dec 2026 (main, 37)). The organization `musterschule` is still missing. To load the
+  data again (needs a key of the test project with the permissions `rows.read` and `rows.write`):
   `ROOTED_ENVIRONMENT=test bun scripts/upload-test-data.ts --write --project=<ID>` (upsert: rows
-  that already exist are replaced).
+  that already exist are replaced). Note: Appwrite transactions only work for this when inserting
+  and committing run right after each other – otherwise they expire.
 - Users and teams (`musterschule`, `fes`) were never stored in the database and were kept.
 
 **Restore from scratch** (if needed): create a database with the ID `rooted` of type TablesDB,

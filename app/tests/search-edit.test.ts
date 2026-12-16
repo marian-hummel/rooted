@@ -57,9 +57,15 @@ test("search: null without a criterion, filter groups are “and”, inside a gr
   assert.ok([...onlySek].every((id) => n.get(id)?.departmentId === "sek"));
   const sekAndWanted = matches(n, { departments: new Set(["sek", "grundschule"]), markers: new Set(["gesucht"]) });
   assert.deepEqual([...sekAndWanted], ["gs_foerder"]);
+  // Vacant = without an active person. The expected numbers come from the data (special cases:
+  // shared positions, people with several positions and inactive people change the count
+  // compared with "positions − people").
+  const active = new Set(data.people.filter((p: { active?: boolean }) => p.active !== false).map((p: { $id: string }) => p.$id));
+  const filled = new Set(data.assignments.filter((a: { person_id: string }) => active.has(a.person_id)).map((a: { position_id: string }) => a.position_id));
   const vacant = matches(n, { status: "vacant" });
-  assert.equal(vacant.size, 4);
-  assert.equal(matches(n, { status: "filled" }).size, 71);
+  assert.equal(vacant.size, data.positions.length - filled.size);
+  assert.ok(vacant.has("kita_praktikum"), "an inactive person (parental leave) counts as vacant");
+  assert.equal(matches(n, { status: "filled" }).size, filled.size);
   assert.equal(matches(n, { text: "doesnotexist" }).size, 0);
 });
 
@@ -254,4 +260,28 @@ test("legacy settings: unchanged font IDs stay, broken text is passed on unchang
   assert.equal(readSettings(fromLegacySettings('{"baumstil":"toString"}')).tree_style, "tree");
   assert.equal(fromLegacySettings("broken"), "broken");
   assert.deepEqual(readSettings(fromLegacySettings("[]")), DEFAULT_SETTINGS);
+});
+
+test("special cases of the test data: several positions, shared position, names, depth, width", () => {
+  const n = nodes();
+  // One person on four positions: searching for her finds all four cards.
+  const many = matches(n, { text: "Quellenthal" });
+  for (const id of ["seel_reli_1", "seel_reli_2", "sek_klasse_3", "gt_betreuung_1"]) assert.ok(many.has(id), id);
+  assert.equal(many.size, 4);
+  // Shared position: two people on one card.
+  assert.equal(n.get("gs_klasse_2")?.people.length, 2);
+  // Special characters and long names are found.
+  assert.ok(matches(n, { text: "Schmidt-Müller-Wiesenthal" }).has("sonder_namen"));
+  assert.ok(matches(n, { text: "Çelik" }).size >= 1 && matches(n, { text: "celik" }).size >= 1, "accents are normalized");
+  assert.ok(matches(n, { text: "张" }).size >= 1, "other script");
+  // Inactive people appear nowhere.
+  assert.equal(matches(n, { text: "Altmann" }).size, 0);
+  // Deep chain and wide level.
+  const parents = parentMap(tree().roots);
+  assert.ok(ancestors(new Set(["projekt_ebene_8"]), parents).has("projekt_ebene_1"));
+  assert.equal([...n.values()].filter((node) => node.id.startsWith("ferien_honorar")).length, 14);
+  // A position without department and with a German-only title break nothing.
+  assert.equal(n.get("ohne_abteilung")?.departmentId ?? null, null);
+  assert.equal(n.get("alle_symbole")?.title, "Mädchen für alles");
+  assert.equal(n.get("alle_symbole")?.symbols.length, 12);
 });
