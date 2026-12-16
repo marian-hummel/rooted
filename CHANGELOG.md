@@ -4,6 +4,10 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 – Version rules (SemVer) and release fix
+- **Added:** `docs/workflow.md` explains when major, minor and patch change (Semantic Versioning 2.0.0, made concrete for rooted); label `breaking change`.
+- **Fixed:** `release.yml` may close the milestone after creating the release (`issues: write`); the last step failed with 403 on the first run. Release `v0.1.0` was created.
+
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
   push to a work branch with an open pull request ran all checks twice (push and pull request).
