@@ -46,6 +46,15 @@ License: EUPL 1.2 · For everyone who runs rooted for an organization. Why Appwr
    ```
    An even older test project (before 14 Dec 2026) first needs migration 002 from the Git history
    (it was removed after it had been used).
+4. Projects created before 16 Dec 2026 let every signed-in user upload into the buckets `photos`
+   and `appearance` (bucket permission `create("users")`). Migration 004 removes it, so that only
+   the server key can upload (#171). The key needs `tables.read`, `rows.read`, `buckets.read`,
+   `buckets.write`; without `--write` it is a dry run:
+   ```bash
+   ROOTED_ENVIRONMENT=test bun appwrite/migrations/004-bucket-permissions.ts
+   ```
+   For a self-hosted installation, also turn off the **Storage** service for client access
+   (console → Settings → Services) as long as the app has no upload (#42).
 
 ## 3. The app as an Appwrite Site
 Framework Next.js, adapter SSR, root directory `app`, runtime **Bun 1.4**, install command
