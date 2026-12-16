@@ -792,9 +792,7 @@
   "buckets": [
     {
       "$id": "photos",
-      "$permissions": [
-        "create(\"users\")"
-      ],
+      "$permissions": [],
       "fileSecurity": true,
       "name": "Photos",
       "enabled": true,
@@ -811,9 +809,7 @@
     },
     {
       "$id": "appearance",
-      "$permissions": [
-        "create(\"users\")"
-      ],
+      "$permissions": [],
       "fileSecurity": true,
       "name": "Appearance (logo, fonts)",
       "enabled": true,
