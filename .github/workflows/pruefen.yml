@@ -57,11 +57,36 @@ jobs:
       - name: Bekannte Sicherheitslücken in App-Paketen suchen
         run: bun audit --audit-level=high
 
+  plattformen:
+    # Dieselben Tests auf drei Betriebssystemen (Linux, Windows, macOS). Die Fachregeln im Kern
+    # und die App müssen überall gleich laufen – Pfade, Zeilenenden und Dateinamen sind die typischen
+    # Stolpersteine. Android und iOS folgen, sobald es native Apps gibt (Roadmap, Meilenstein 6).
+    # Hinweis: Das Repository ist privat; macOS- und Windows-Laufzeiten zählen dort mehrfach gegen
+    # das Minutenkontingent. Deshalb nur die schnellen Tests, keine Bauten.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.83 installieren (wie Appwrite)
+        run: rustup toolchain install 1.83 --profile minimal
+      - name: Rust-Kern testen auf ${{ matrix.os }}
+        run: cargo +1.83 test --locked -p rooted-kern
+      - name: Bun installieren (offizielles npm-Paket, Version fest)
+        run: npm install --global bun@1.4.4
+      - name: App-Tests auf ${{ matrix.os }}
+        working-directory: anwendung
+        run: |
+          bun install --frozen-lockfile
+          bun test tests/
+
   freigabe:
     # Sammelprüfung für den Zweigschutz: besteht nur, wenn ALLE Jobs oben bestanden haben.
     # Bei neuen Prüf-Jobs hier unter „needs“ eintragen (ein Test in scripts/tests/ erinnert daran).
     if: always()
-    needs: [pruefen, anwendung, abhaengigkeiten]
+    needs: [pruefen, anwendung, abhaengigkeiten, plattformen]
     runs-on: ubuntu-latest
     steps:
       - name: Alle Prüfungen müssen bestanden sein

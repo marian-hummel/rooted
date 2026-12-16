@@ -229,3 +229,25 @@ Entscheidungen: Kanban statt Scrum (kein Termin, WIP-Grenze); Stufen als Labels,
 Schnittstelle nicht änderbar ist (Spiegelung optional per Token); keine Drittanbieter-Actions, nur `gh`/`jq`;
 Releases aus Meilensteinen; Prüfungen laufen doppelt (Push und Pull Request) – Zusammenlegung und Englisch
 gehören zum Umbenennungs-PR (#125), nicht hier, um Konflikte zu vermeiden.
+
+## 16.12.2026 – Testgeräte in der Cloud, Appwrite-Betrieb (Prompt, sinngemäß)
+
+> Appwrite nutzen wir jetzt noch Cloud, bald self-hosted und machen dort weiter. Apple Developer,
+> Google Play und Windows-Code-Signing lassen wir noch unberührt. Erstelle für dich in der Cloud
+> Linux-, Mac-, Windows-, Android- und iOS-Geräte, um alles dort zu testen. Später spielen wir es
+> manuell auf echte Geräte bei der Auftraggeberin; nicht in die Stores pushen.
+
+Entscheidungen:
+- **Betrieb Appwrite:** Heute Appwrite Cloud, später selbst gehostet. Der Code bleibt gleich; nur die
+  Adresse in der Umgebung ändert sich (wie in `architektur.md` beschrieben).
+- **Store-Kosten** (Apple, Google, Windows-Signatur) bleiben ausgeklammert, bis sie anstehen (#35).
+- **Testgeräte in der Cloud:** Ohne native Apps gibt es für Android und iOS noch keine Pakete, also
+  nichts Sinnvolles zu testen. Umgesetzt wurde deshalb nur, was es jetzt gibt: Rust-Kern und App-Tests
+  laufen auf Linux, Windows und macOS (Job `plattformen`). Android-Emulator und iOS-Simulator folgen
+  mit der Tauri-Entscheidung (#26) und dem Mobil-Issue (#32).
+- **Keine Ausführung auf Ihren Geräten durch uns:** Die manuelle Prüfung auf echten Geräten passiert
+  bei der Auftraggeberin; wir liefern dafür Installationsanleitungen, sobald Pakete existieren.
+- **Kosten:** Repository ist privat; Windows- und macOS-Minuten zählen mehrfach. Deshalb nur Tests.
+- **Annahme:** Ein Cloud-Dienst für echte Gerätetests (z. B. Emulatoren-Anbieter) würde Code an
+  Dritte geben. Das wäre nur nach Rückfrage und mit Eintrag in der README möglich – nicht verwendet.
+

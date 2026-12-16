@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## 16.12.2026 – Tests auf Linux, Windows und macOS in der CI
+- **Neu:** Der Job `plattformen` in `.github/workflows/pruefen.yml` führt den Rust-Kern und die
+  App-Tests auf drei Betriebssystemen aus. Er gehört zur Sammelprüfung `freigabe`, die Zweigschutz
+  und Auto-Merge steuern. Warum: Pfade, Zeilenenden und Dateinamen unterscheiden sich je System;
+  Fehler sollen dort auffallen, nicht erst bei den Nutzern.
+- **Bewusst nicht enthalten:** Android und iOS. Dafür braucht es native Apps (Roadmap #26, #32);
+  bis dahin gibt es dort nichts zu testen. Bauten auf macOS/Windows folgen mit den Apps.
+- **Kosten:** Das Repository ist privat. Windows- und macOS-Minuten zählen dort mehrfach gegen das
+  Kontingent; deshalb nur schnelle Tests und kein Bauen.
+
 ## 16.12.2026 (40) – Roadmap auf GitHub, Kanban, Releases aus Meilensteinen
 - **Was:** `docs/roadmap.md` entfällt; Roadmap = GitHub-Issues, Meilensteine und Tafel. Neu: Kanban-Stufen als Labels
   (`status: backlog/triage/ready/in progress/in review/blocked/done`, `priority: urgent`, `needs info`), Workflow
