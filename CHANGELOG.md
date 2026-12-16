@@ -4,6 +4,17 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 48) – Test project: old German names removed (contract step of migration 003)
+- **Done in the Appwrite test project** (only made-up data): the 10 German tables (`einrichtungen` …
+  `markierungen`) are deleted; the app has read the English tables since #125. The old Site variables
+  (`UMGEBUNG`, `ROOTED_EINRICHTUNG_ID`, `ROOTED_DATENBANK_ID`, `ROOTED_BEARBEITEN_VORSCHAU`) and the old
+  path filter `anwendung/**` are removed. The Functions `aenderungen` and `aufraeumen` are replaced by
+  `changes` and `cleanup` (same settings, built from `main`, both ready).
+- **Why:** the German and English tables only existed side by side for the switch ("expand, then
+  contract"), so that the running app never broke. Now there is one name for each thing.
+- Team roles and user labels needed no change (no memberships, no `betreiber` label in the test project).
+  Other installations still run `appwrite/migrations/003-english-names.ts` (see `docs/operations.md`).
+
 ## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
 - **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
   `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The
