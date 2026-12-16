@@ -3,7 +3,7 @@
 //
 //! Öffentliche Freigabe-Links: Was darf ein Link zeigen?
 //!
-//! Datenschutz-Grundsatz (Umsetzungsplan, Abschnitt 8): Über einen Link verlassen
+//! Datenschutz-Grundsatz (Umsetzungsplan, „Öffentliches Teilen“): Über einen Link verlassen
 //! **nur** ausdrücklich freigegebene Daten den Server – nichts wird „nur versteckt“.
 //! Deshalb baut [`oeffentliche_ansicht`] eine **neue**, kleine Datenstruktur auf, statt
 //! aus der vollständigen etwas herauszulöschen. Was hier nicht hineinkommt (E-Mail,

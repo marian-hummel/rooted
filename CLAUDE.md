@@ -16,6 +16,11 @@ Behalte das bei jeder Änderung im Hinterkopf.
   Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können.
 - Kommentiere den Code auf Deutsch dort, wo die Absicht nicht offensichtlich ist.
 - Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
+- **Projektspezifisch „rooted“ (Auftraggeber, 15.12.2026): ein Ort je Thema, kurz halten.**
+  Was wo steht, regelt die Tabelle „Wo steht was?“ in der README – nichts doppelt festhalten,
+  sondern verlinken. CHANGELOG: eine Zeile je Änderung; entstehung.md: Prompt + Entscheidungen
+  in Stichpunkten; grundsätzliche Entscheidungen nur in docs/entscheidungen/. Keine temporären
+  Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im Repository lassen.
 
 ### Externe KI-Dienste
 - Gib in der README an, ob und wohin Daten an externe Dienste fließen
@@ -84,7 +89,7 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entstehung.md und docs/datenbank-postgresql.md). Ohne
+  ein Grund dokumentiert ist (siehe docs/entscheidungen/0007-postgresql.md und docs/betrieb.md). Ohne
   Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
   rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
