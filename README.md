@@ -207,7 +207,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (tidied up after the English rename, #126; GitHub checks install Bun without npm, #136; before that:
+Actively developed. Last updated: 16 Dec 2026 (tidied up after the English rename, #126; old German names removed from the test project, #163; GitHub checks install Bun without npm, #136; before that:
 Kanban automation and releases from milestones, #135; whole project renamed into English, #113).
 
 ## Contributing
