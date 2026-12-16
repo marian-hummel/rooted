@@ -16,6 +16,11 @@ body:
     id: was
     attributes:
       label: Was genau soll möglich sein?
+  - type: input
+    id: entwurf
+    attributes:
+      label: Entwurf (Penpot-Link)
+      description: Bei neuen Bildschirmen oder größeren Umbauten des Aussehens – erst entwerfen, dann bauen.
   - type: textarea
     id: fertig
     attributes:

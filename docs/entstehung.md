@@ -216,3 +216,15 @@ nur mit Label `betreiber`.
   CHANGELOG je Eintrag auf das Wesentliche gekürzt (Details in Git).
 - Entfernt: Migration 002 (Testprojekt ist umgestellt, Skript in Git erhalten), unveröffentlichter
   Release-Text (Versionen kommen künftig aus Git-Tags), `datenbank-postgresql.md` (→ `betrieb.md`, 0007).
+
+## 16.12.2026 – Sparsamer KI-Verbrauch (#147–#152)
+> Wir verbrauchen aktuell unglaublich viele Credits bzw. Tokens … Eins davon will ich durch Design vor
+> Programmierung umsetzen (siehe Penpot Chat). – Prüfe für jeden Schritt, wie Nachteile verhindert
+> werden können, und setze dann alles um.
+
+- Sechs Maßnahmen mit Nachteilen und Gegenmaßnahmen: `entscheidungen/0008-sparsamer-tokenverbrauch.md`.
+- CLAUDE.md als Kurzfassung (16,7 → 7,9 KB); Abläufe als Skills (`issue-anlegen`,
+  `aenderung-abschliessen`, `bibliothek-pruefen`, `design-umsetzen`), die nur bei Bedarf laden.
+- KI-Review bleibt für jeden Stand Pflicht (Auto-Merge), prüft aber nach dem ersten Lauf nur das Neue.
+- Annahme: Der Inhalt des Penpot-Gesprächs lag nicht vor; der Skill `design-umsetzen` beschreibt den
+  allgemeinen Ablauf und wird bei Bedarf ergänzt.

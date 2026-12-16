@@ -26,6 +26,7 @@ Ab Nr. 18 ist die Reihenfolge ein Vorschlag vom 15.12.2026 (Zustimmung offen).
 | 15 | [#55](https://github.com/marian-hummel/rooted/issues/55), [#59](https://github.com/marian-hummel/rooted/issues/59) Entscheidungsnotizen, Mitmach-Dateien | ✅ |
 | 16 | [#27](https://github.com/marian-hummel/rooted/issues/27) Installierbare Web-App | ✅ |
 | 17 | [#126](https://github.com/marian-hummel/rooted/issues/126) Projekt aufräumen | ✅ |
+| 17a | [#147](https://github.com/marian-hummel/rooted/issues/147)–[#152](https://github.com/marian-hummel/rooted/issues/152) Sparsamer KI-Verbrauch | ✅ |
 | 18 | [#40](https://github.com/marian-hummel/rooted/issues/40) Personen und Stellen speichern | größtenteils fertig; Mehrfachbesetzung fehlt |
 | 19 | [#41](https://github.com/marian-hummel/rooted/issues/41) Verschieben per Ziehen | Feld „Leitung“ fertig, Ziehen fehlt |
 | 20 | [#64](https://github.com/marian-hummel/rooted/issues/64) Zwei-Faktor für Verwalter | Sicherheit; Einstellungen schon gehärtet |

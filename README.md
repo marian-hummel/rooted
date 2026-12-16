@@ -45,7 +45,7 @@ Jede Frage hat genau einen Ort:
 | Was hat sich wann geändert? | [`CHANGELOG.md`](CHANGELOG.md) |
 | Was kommt als Nächstes? | [GitHub-Issues](https://github.com/marian-hummel/rooted/issues), Reihenfolge in [`docs/roadmap.md`](docs/roadmap.md) |
 | Sicherheitslücke melden | [`SECURITY.md`](SECURITY.md) |
-| Regeln für die KI-Mitarbeit | [`CLAUDE.md`](CLAUDE.md) |
+| Regeln für die KI-Mitarbeit | [`CLAUDE.md`](CLAUDE.md), Abläufe in [`.claude/skills/`](.claude/skills/) |
 
 ## Was macht die Anwendung, für wen ist sie gedacht?
 Ein Organigramm für christliche Schulen, Kitas und Organisationen, aufgebaut als umgekehrter
@@ -173,7 +173,7 @@ alt. Für die Functions sind ältere Versionen gewählt, die noch mit Rust 1.83 
 </details>
 
 ## Pflegestatus
-Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (Projekt aufgeräumt, #126; Installierbare Web-App, #27).
+Aktiv in Entwicklung. Zuletzt aktualisiert: 16.12.2026 (sparsamer KI-Verbrauch, #147–#152).
 
 ## Lizenz
 EUPL 1.2, siehe [LICENSE](LICENSE).

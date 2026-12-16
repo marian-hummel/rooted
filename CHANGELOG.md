@@ -1,5 +1,8 @@
 # Änderungsprotokoll
 
+## 16.12.2026 – Sparsamer KI-Verbrauch (Issues #147–#152)
+- CLAUDE.md auf etwa die Hälfte gekürzt (alle Regeln erhalten), Abläufe als Skills in `.claude/skills/`, KI-Review prüft bei weiteren Pushes nur das Neue (max. 30 Schritte), Lesesperre für Build-Ordner, Penpot-Feld in der Wunsch-Vorlage – damit weniger Tokens verbraucht werden (Entscheidung 0008).
+
 ## 15.12.2026 (39) – Anzeige-Aufbereitung und Einwilligungsfilter im Rust-Kern (Issue #119)
 - **Was:** Neues Kern-Modul `kern/src/anzeige.rs`. Es enthält den Einwilligungsfilter und die Datensparsamkeit (`reduziere`),
   den Aufbau des Baums für die Anzeige (`baue_baum`), die Sprachwahl (`aktive_sprachen`, `bestimme_sprache`) und die
