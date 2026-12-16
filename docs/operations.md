@@ -81,7 +81,7 @@ works too: `bun scripts/package-function.ts <name>` and upload `dist/functions/<
 | Function | Execute access | Scopes | Trigger |
 |---|---|---|---|
 | `changes` – the one way to write; also `/create-organization` (only label `operator`) | Users | `rows.read`, `rows.write`, `teams.read`, `teams.write`, `users.read` | – |
-| `cleanup` – keeps only the 5 newest deployments per Site/Function; active ones, running builds and the newest of `main`/`dev` stay | nobody | `sites.read`, `sites.write`, `functions.read`, `functions.write` | event `sites.*.deployments.*.create` and interval 60 minutes (free plan: no cron) |
+| `cleanup` – keeps only the 5 newest deployments per Site/Function; active ones, running builds and the newest of `main`/`dev` stay | nobody | `sites.read`, `sites.write`, `functions.read`, `functions.write` | event `sites.*.deployments.*.create` and interval 60 minutes (free plan: no cron); **plus** the GitHub workflow `cleanup.yml` (see section 6), because Appwrite did not start it by itself in the test project |
 
 Variable for `changes`: `ROOTED_DATABASE_ID` (default `rooted`). Number and branches for `cleanup`:
 `KEEP` and `PROTECTED_BRANCHES` in `functions/cleanup/src/logic.rs`. Background: when the storage is
@@ -109,5 +109,10 @@ are pinned exactly).
 - AI review (`.github/workflows/review.yml`): create the secret `ANTHROPIC_API_KEY`; without the
   secret it is skipped. It sends the code of a pull request to the Anthropic API (USA). If you do
   not want this, delete the file – the approval check works without it.
+- Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`/`dev`
+  and once an hour. In the Appwrite console create an API key with **only** the scope `execution.write`
+  and store it as the secret `APPWRITE_CLEANUP_KEY`; set the variable `APPWRITE_PROJECT_ID` (and
+  `APPWRITE_ENDPOINT` if you do not use Appwrite Cloud). Without them it is skipped. Why: in the
+  free Appwrite Cloud plan neither the event nor the interval started the Function (16 Dec 2026).
 - `.claude/settings.json` allows Claude Code all Appwrite MCP calls without asking (there is only a
   test project). **If you connect a live database, remove this permission.**

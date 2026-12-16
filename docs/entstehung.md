@@ -637,6 +637,20 @@ person having many positions, and much more."
 
 (Brought over on 16 Dec 2026 from the branch `claude/quirky-heisenberg-bh9xjq`, which had no pull request.)
 
+## 16 Dec 2026 – Cleanup started from GitHub; Site builds only for `main` and `dev`
+- **Prompt (verbatim):** „ja, mach beides“ – answer to the question whether to (a) find out why the
+  automatic start of the cleanup never happens and (b) build the Site only for `main` and `dev`.
+
+| Question | Decision | Reason |
+|---|---|---|
+| Why no automatic run? | Not found in Appwrite; re-saving the settings did not help | 5 hours without a run despite interval 60 and 2 new Site builds; cron is refused on the free plan ("billing_feature_unsupported") |
+| Way out | GitHub workflow `cleanup.yml` calls the Function (push to `main`/`dev`, hourly) | GitHub schedules work; the push is exactly the moment a new Site deployment is made |
+| Key | Own API key with only `execution.write`, as a GitHub secret | Smallest right; the Function itself has the delete rights. Without the secret the workflow is skipped |
+| Fewer builds | Site: branches `main`, `dev` only, path `app/**` | Work branches made a ~160 MB build on every push |
+
+Assumption: the event and interval stay configured in Appwrite; if they start working, runs at the same
+time are harmless (delete errors are only logged, `concurrency` in the workflow).
+
 ## 15 Dec 2026 – Roadmap only on GitHub (prompt, in substance)
 
 > Die Roadmap soll nicht als .md-Datei im Projekt liegen, sondern bei GitHub unter Projects, wo man

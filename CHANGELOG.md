@@ -4,6 +4,14 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (dev) – Storage cleanup also started from GitHub
+- **New:** Workflow `.github/workflows/cleanup.yml` calls the Appwrite Function `cleanup` after every push to
+  `main`/`dev` and once an hour (secret `APPWRITE_CLEANUP_KEY`, scope `execution.write` only; skipped without it).
+  Why: in the test project Appwrite started the Function neither on its event nor on its 60-minute interval
+  (no automatic run in 5 hours, 2 new Site builds); cron is not in the free plan. A full storage blocks the project.
+- **Appwrite (console, not in Git):** the Site builds only from `main` and `dev` and only when `app/**` changes;
+  build commands and path filters of the Functions use the English folder names.
+
 ## 16 Dec 2026 (main, 48) – Limit on failed sign-ins (Issue #165)
 - **Security:** The sign-in page blocks an email address for 15 minutes after 5 failed attempts. It also
   blocks a client address after 30 failed attempts. The browser's user agent is passed on to Appwrite.
