@@ -7,6 +7,12 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 ## 16 Dec 2026 – Using fewer AI tokens (#147–#152)
 - **Changed:** `CLAUDE.md` is a short version of all rules (23 → 10 KB); detailed AI steps moved to `docs/workflow.md` ("Working with AI"); the AI review checks only new changes on later pushes (at most 30 steps); reading build folders is blocked; the feature request form asks for a Penpot design link. **Why:** fewer tokens per message, push and screen ([decision 0008](docs/decisions/0008-saving-ai-tokens.md)).
 
+## 16 Dec 2026 (main, 47) – Bun without npm in the GitHub checks
+- **Changed:** All workflows install Bun with the official action `oven-sh/setup-bun` (v2.2.0, pinned to commit
+  `0c5077e`, Bun 1.4.4) instead of `npm install --global bun`. Why: the owner wants Bun only, no npm tool. The
+  packages (Next.js, React, TypeScript) still come from the npm registry, installed by `bun install` from `bun.lock`.
+  The commit is from 14 Mar 2026, older than 14 days.
+
 ## 16 Dec 2026 (main, 46) – Checks no longer run twice
 - **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
   push to a work branch with an open pull request ran all checks twice (push and pull request).
