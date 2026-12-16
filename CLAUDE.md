@@ -201,8 +201,9 @@ Kleinigkeiten (Tippfehler, eine Zeile Doku) und Änderungen, die ich ausdrückli
   - **Hängt ab von:** andere Issues (`#Nummer`), sonst „nichts“.
   - **Hinweise:** betroffene Teile (`kern`, App, Website, Appwrite-Function, Schema),
     Datenschutz, neue Bibliotheken (brauchen meine Zustimmung), Annahmen.
-- Labels passend setzen (z. B. `feature`, `fehler`, `idee`, `doku`, `sicherheit`)
-  und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
+- Nur vorhandene Labels setzen (z. B. `enhancement` für Wünsche, `bug` für Fehler,
+  `doku`, `sicherheit`, `datenschutz`, `accessibility`, `offline`,
+  `wartet auf Entscheidung`); neue Labels nur nach Rückfrage. Und, wenn klar, einem Meilenstein (Phase der Roadmap) zuordnen.
 - Vorher nach doppelten Issues suchen; gibt es schon eins, dort ergänzen statt neu anlegen.
 - Große Wünsche in mehrere kleine Issues teilen, die jeweils einzeln ausprobierbar sind.
 - Geht ein Wunsch über den Umfang in docs/steckbrief.md hinaus, im Issue vermerken

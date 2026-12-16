@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 16.12.2026 – Issue-Regel: vorhandene Labels nutzen
+- **Geändert in `CLAUDE.md`:** Die Beispiel-Labels (`feature`, `fehler`, `idee`) gab es im
+  Repository nicht. Die Regel nennt jetzt die tatsächlich vorhandenen Labels (`enhancement`,
+  `bug`, `doku`, `sicherheit` …); neue Labels nur nach Rückfrage. Warum: Sonst entstünden
+  doppelte Labels mit gleicher Bedeutung.
+
 ## 16.12.2026 – Auto-Merge startet die Live-Prüfung
 - **Behoben:** Führt `auto-merge.yml` zusammen, startet es danach die Live-Prüfung für `main`. Warum: Ein Zusammenführen mit dem Workflow-Schlüssel löst keine Push-Workflows aus, die Hauptadresse wäre sonst ungeprüft geblieben.
 
