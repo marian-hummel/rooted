@@ -26,6 +26,7 @@ pub mod logic;
 pub mod organization;
 
 use appwrite::error::AppwriteError;
+use appwrite::id::ID;
 use appwrite::query::Query;
 use appwrite::services::tables_db::TablesDB;
 use appwrite::services::teams::Teams;
@@ -37,7 +38,6 @@ use rooted_core::change::{self, apply_all, RequestError};
 use rooted_core::permissions::{Actor, Role};
 use rooted_core::tree::Position;
 use serde_json::{json, Value};
-use std::collections::HashSet;
 
 /// How often to retry after a conflict (a change at the same time).
 const ATTEMPTS: usize = 3;
@@ -226,8 +226,7 @@ async fn run_once(
     plan.extend(logic::plan_content(&after, &request.changes, &results));
     // Load people and assignments only when needed (person set or position removed).
     let people_plan = if logic::needs_assignments(&before, &after, &request.changes, &results) {
-        let (assignments, person_ids) =
-            load_assignments(context, &tables, db, organization_id).await?;
+        let assignments = load_assignments(context, &tables, db, organization_id).await?;
         logic::plan_people(
             organization_id,
             &before,
@@ -235,7 +234,7 @@ async fn run_once(
             &request.changes,
             &results,
             &assignments,
-            &person_ids,
+            &mut ID::unique,
         )
     } else {
         Vec::new()
@@ -337,7 +336,11 @@ async fn run_once(
         Err(e) => {
             // Clean up; if that fails, the transaction ends by itself after its time limit.
             let _ = tables.update_transaction(&tx.id, None, Some(true)).await;
-            if e.status_code() == 409 {
+            if e.status_code() == 409 && logic::is_id_taken(e.get_type()) {
+                // An ID is used by another organization: trying again does not help (#172).
+                context.error("Write: an ID is already taken in another organization.");
+                Err(RequestError::InvalidRequest.into())
+            } else if e.status_code() == 409 {
                 Err(Attempt::Conflict)
             } else {
                 Err(server(context, "Write")(e).into())
@@ -396,44 +399,42 @@ async fn load_assignments(
     tables: &TablesDB,
     db: &str,
     organization_id: &str,
-) -> Result<(Vec<logic::AssignmentRow>, HashSet<String>), RequestError> {
+) -> Result<Vec<logic::AssignmentRow>, RequestError> {
     let limit = logic::MAX_POSITIONS * MAX_PEOPLE_PER_POSITION;
     let mut assignments = Vec::new();
-    let mut people = HashSet::new();
     let mut after_id: Option<String> = None;
-    // People: only the IDs (to find new, free IDs); assignments: complete.
-    for table in [Table::Assignments, Table::People] {
-        after_id.take();
-        loop {
-            let mut queries = vec![
-                Query::equal("organization_id", organization_id).to_string(),
-                Query::order_asc("$id").to_string(),
-                Query::limit(PAGE_SIZE).to_string(),
-            ];
-            if let Some(id) = &after_id {
-                queries.push(Query::cursor_after(id.clone()).to_string());
-            }
-            let page = tables
-                .list_rows(db, table.id(), Some(queries), None, Some(false), None)
-                .await
-                .map_err(server(context, "Read assignments"))?;
-            let count = page.rows.len();
-            for r in &page.rows {
-                if table == Table::Assignments {
-                    assignments.push(logic::assignment_from_row(&r.id, &r.data));
-                } else {
-                    people.insert(r.id.clone());
-                }
-            }
-            if assignments.len() > limit || people.len() > limit {
-                context.error("Too many people in the organization.");
-                return Err(RequestError::ServerError);
-            }
-            if count < PAGE_SIZE as usize {
-                break;
-            }
-            after_id = page.rows.last().map(|r| r.id.clone());
+    loop {
+        let mut queries = vec![
+            Query::equal("organization_id", organization_id).to_string(),
+            Query::order_asc("$id").to_string(),
+            Query::limit(PAGE_SIZE).to_string(),
+        ];
+        if let Some(id) = &after_id {
+            queries.push(Query::cursor_after(id.clone()).to_string());
         }
+        let page = tables
+            .list_rows(
+                db,
+                Table::Assignments.id(),
+                Some(queries),
+                None,
+                Some(false),
+                None,
+            )
+            .await
+            .map_err(server(context, "Read assignments"))?;
+        let count = page.rows.len();
+        for r in &page.rows {
+            assignments.push(logic::assignment_from_row(&r.id, &r.data));
+        }
+        if assignments.len() > limit {
+            context.error("Too many assignments in the organization.");
+            return Err(RequestError::ServerError);
+        }
+        if count < PAGE_SIZE as usize {
+            break;
+        }
+        after_id = page.rows.last().map(|r| r.id.clone());
     }
-    Ok((assignments, people))
+    Ok(assignments)
 }
