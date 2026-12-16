@@ -21,5 +21,4 @@ Das Projekt ist in früher Entwicklung (Version 0.x). Fehlerkorrekturen gibt es 
 ## Was bereits eingebaut ist
 Rechte werden serverseitig geprüft (Rust-Kern), Eingaben begrenzt, Zeilenrechte in Appwrite je Einrichtung,
 Sicherheits-Header mit Content-Security-Policy, keine Fremdserver beim Laden der Seite, Tests gegen
-feindliche Eingaben (`kern/tests/sicherheit.rs`). Einzelheiten stehen in der `README.md` und in
-`docs/architektur.md`.
+feindliche Eingaben (`kern/tests/sicherheit.rs`). Einzelheiten: `docs/architektur.md` und die Kommentare in den Sicherheitstests.

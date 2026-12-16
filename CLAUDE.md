@@ -16,6 +16,11 @@ Behalte das bei jeder Änderung im Hinterkopf.
   Entscheidungen fest, damit andere es mit KI nachbauen oder anpassen können.
 - Kommentiere den Code auf Deutsch dort, wo die Absicht nicht offensichtlich ist.
 - Aktualisiere die Dokumentation im selben Schritt wie den Code, nie nachträglich.
+- **Projektspezifisch „rooted“ (Auftraggeber, 15.12.2026): ein Ort je Thema, kurz halten.**
+  Was wo steht, regelt die Tabelle „Wo steht was?“ in der README – nichts doppelt festhalten,
+  sondern verlinken. CHANGELOG: eine Zeile je Änderung; entstehung.md: Prompt + Entscheidungen
+  in Stichpunkten; grundsätzliche Entscheidungen nur in docs/entscheidungen/. Keine temporären
+  Dateien (Notizen, Probeskripte, Einmal-Migrationen nach dem Einsatz) im Repository lassen.
 
 ### Externe KI-Dienste
 - Gib in der README an, ob und wohin Daten an externe Dienste fließen
@@ -84,7 +89,7 @@ Für dieses Projekt gilt abweichend vom Standard oben verbindlich:
   PostgreSQL verwendet (wegen der Kompatibilität). Konkret: Appwrite selbst läuft mit
   `_APP_DB_ADAPTER=postgresql` (nicht MariaDB/MongoDB); Datenzugriff weiter über die
   Appwrite-Schicht TablesDB. Die rohe „Managed PostgreSQL“ von Appwrite wird nur gewählt, wenn
-  ein Grund dokumentiert ist (siehe docs/entstehung.md und docs/datenbank-postgresql.md). Ohne
+  ein Grund dokumentiert ist (siehe docs/entscheidungen/0007-postgresql.md und docs/betrieb.md). Ohne
   Rückfrage umsetzen. Stand: Testprojekt in Appwrite Cloud (Gratis-Tarif) nutzt TablesDB, da die
   rohe PostgreSQL dort gesperrt ist; Betrieb selbst gehostet mit PostgreSQL.
 
@@ -101,6 +106,18 @@ Vorteile, die diese Abweichung rechtfertigen:
 
 Weiterhin gilt: so wenig Zusatzbibliotheken wie möglich, nichts von fremden
 Servern nachladen; neue Bibliotheken nur nach der gründlichen Prüfung (siehe „Bibliotheken“).
+
+**Grundsatz „Logik in Rust, Aussehen in Next.js“ (Auftraggeberin, 15.12.2026):**
+- Alles, was Logik ist (Fachregeln, Rechte, Prüfungen, Berechnungen, Filter, Abgleich), liegt im
+  Rust-Kern `kern` bzw. in Rust-Functions – nie zusätzlich in TypeScript. Next.js ist für das
+  Aussehen zuständig und ruft den Kern nur auf (WebAssembly im Browser, Kern auf dem Server).
+- Bleibt in Next.js: Darstellung, Texte, Verbindungstechnik zu Webserver und Appwrite
+  (Anmelde-Cookie, Sicherheits-Header, Abrufe). Anmeldung, Teams und Rechte prüft Appwrite.
+- **Nicht das Rad neu erfinden:** Vor jedem Eigenbau prüfen, ob Appwrite (Dienste) oder eine
+  bekannte, aktiv gepflegte Bibliothek es fertig kann und unsere Erwartungen voll erfüllt
+  (Barrierefreiheit, Datenschutz, Offline, Lizenz EUPL-verträglich, nichts von fremden Servern).
+  Dann diese nehmen. Jede neue Bibliothek wird trotzdem mit Begründung als Issue vorgeschlagen
+  und erst nach Zustimmung eingebaut (Schutz vor gefälschten Paketen).
 - Nichts von fremden Servern nachladen (Schriften, Skripte, CDNs, Statistik):
   Alles liegt im Projekt. Externe Dienste nur nach Rückfrage und mit Eintrag
   in der README.
@@ -220,16 +237,36 @@ sinnvolle Reihenfolge vor. Maßstäbe, in dieser Rangfolge:
 2. Abhängigkeiten: Grundlagen (z. B. `kern`, Schema) vor dem, was darauf aufbaut.
 3. Großer Nutzen bei kleinem Aufwand zuerst.
 4. Zusammengehöriges bündeln, damit Teile nicht mehrfach angefasst werden.
-5. Passend zur Phase in docs/roadmap.md und zum Umfang im Steckbrief.
+5. Passend zur Version (Meilenstein) und zum Umfang im Steckbrief.
 
 Zeige mir die Reihenfolge kurz mit Begründung je Issue und beginne dann
-(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie in docs/roadmap.md fest (im selben Schritt).
+(keine Zustimmung abwarten, siehe „So wenig Rückfragen wie möglich“). Halte sie **auf GitHub** fest (Tafel/Labels, siehe „Roadmap und Kanban“ unten).
 Veraltete oder doppelte Issues schlage ich zum Schließen vor – schließe sie nicht
 eigenmächtig.
 
 **3. Umsetzen und abschließen.**
 - Immer genau ein Issue nach dem anderen; Commits und Pull Request nennen das Issue
   (`Issue #Nummer`, im Pull Request `Closes #Nummer`).
-- CHANGELOG-Eintrag mit Issue-Nummer, docs/roadmap.md und Pflegestatus im README
+- CHANGELOG-Eintrag mit Issue-Nummer und Pflegestatus im README
   im selben Schritt aktualisieren.
 - Entsteht beim Umsetzen eine neue Idee, wird sie wieder erst ein Issue (Schritt 1).
+
+### Roadmap und Kanban (Auftraggeber, 15./16.12.2026)
+Die Roadmap gibt es **nur auf GitHub** (Issues, Meilensteine, Projekt-Tafel), nicht im Repository: keine
+`docs/roadmap.md`, keine Kopie; Dokumente verlinken nur dorthin. Der Ablauf steht in
+[`docs/workflow.md`](docs/workflow.md); kurz:
+- **Kanban ohne Termine:** Backlog → Triage (Bewertung) → Ready → In progress → In review → Done.
+  Der Stand steht in Labels `status: …`; der Workflow `kanban.yml` setzt sie bei Issues und Pull Requests
+  selbst (Pull Request mit `Closes #Nummer` verknüpfen!). Geschlossenes Issue = fertig und geprüft.
+- **Du bewertest neue Issues (Triage):** relevant? wirklich ein Fehler (mit Testdaten nachstellen)? doppelt?
+  im Umfang des Steckbriefs? klein genug? Begründung ins Issue schreiben, Meilenstein setzen, dann `status: ready`.
+  Nicht Relevantes mit Begründung schließen (`triage: rejected`), nie still.
+- **WIP-Grenze:** höchstens ein Issue `status: in progress` je Agent. Bevor du eins holst: `gh api` auf offene
+  Issues mit `status: in progress` ansehen, damit zwei Agenten nicht dasselbe bauen.
+- **Dringend** (Sicherheitslücke, Ausfall): Issue mit Label `priority: urgent`, sofort umsetzen.
+- **Meilensteine sind Versionen** (`0.2`, `1.0`, …; „Quality (ongoing)“ ist keine). Sind alle Issues eines
+  Version-Meilensteins geschlossen, erstellt `release.yml` das Release `vX.Y.0` und schließt den Meilenstein.
+- **Qualitätstor vor „Done“:** Checkliste in `.github/pull_request_template.md`; Probleme aus der Prüfung werden
+  neue Issues. Änderungen an `.github/`, `CLAUDE.md` und den Prüfskripten führt weiterhin ein Mensch zusammen.
+- Projekt-Tafeln lassen sich aus der Arbeitsumgebung nicht per Schnittstelle ändern; die Labels sind der Weg.
+  Optionale Spiegelung in die Tafel: `docs/workflow.md`.

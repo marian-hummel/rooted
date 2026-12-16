@@ -1,13 +1,45 @@
 # Änderungsprotokoll
 
-## 16.12.2026 (2) – Sicherheitsdurchgang Auto-Merge
-- **Behoben:** `auto-merge.yml` führte zusammen, sobald keine Prüfung offen oder rot war. Ein PR, der
-  `pruefen.yml` löscht, hätte dadurch ohne jede Prüfung nach `main` (und live) gehen können. Jetzt muss die
-  Sammelprüfung `freigabe` vorhanden **und** bestanden sein.
-- **Neu:** PRs, die `.github/`, `CLAUDE.md`, `scripts/pruefen.ts` oder `scripts/tests/` ändern, werden nicht
-  automatisch zusammengeführt, sondern warten auf einen Menschen. Warum: Ein PR könnte sonst seine eigene
-  Prüfung abschwächen und sich dann selbst freigeben (die Prüfung läuft in der Fassung des PRs).
+## 16.12.2026 – Sicherheitsdurchgang Auto-Merge
+- **Behoben:** `auto-merge.yml` führte zusammen, sobald keine Prüfung offen oder rot war. Ein PR, der `pruefen.yml` löscht, hätte so ungeprüft nach `main` (und live) gehen können. Jetzt muss die Sammelprüfung `freigabe` vorhanden **und** bestanden sein.
+- **Neu:** PRs, die `.github/`, `CLAUDE.md`, `scripts/pruefen.ts` oder `scripts/tests/` ändern, werden nicht automatisch zusammengeführt, sondern warten auf einen Menschen. Warum: Die Prüfung läuft in der Fassung des PRs und könnte sich sonst selbst abschwächen.
 - Test: `scripts/tests/workflows.test.ts` (1 neuer).
+
+## 16.12.2026 (40) – Roadmap auf GitHub, Kanban, Releases aus Meilensteinen
+- **Was:** `docs/roadmap.md` entfällt; Roadmap = GitHub-Issues, Meilensteine und Tafel. Neu: Kanban-Stufen als Labels
+  (`status: backlog/triage/ready/in progress/in review/blocked/done`, `priority: urgent`, `needs info`), Workflow
+  `kanban.yml` (Issues und Pull Requests bewegen sich selbst, Duplikathinweis, Nachfrage bei zu kurzen Issues),
+  `release.yml` (Meilenstein „1.0“ ohne offene Issues → Release `v1.0.0`), Skript `.github/scripts/kanban.sh`, Test, `docs/workflow.md`.
+- **Meilensteine umbenannt** in Versionen: 0.1 bis 0.5, 1.0, 1.1, 2.0 und „Quality (ongoing)“ (kein Release).
+- **Warum:** Reihenfolge und Status sollen dynamisch und für alle gleich automatisch laufen; kein Mensch nötig, später möglich.
+- **Fortschrittsbild** zählt aus den GitHub-Meilensteinen (Workflow „README-Grafiken“ braucht dafür `GH_TOKEN`).
+- **Offen:** Spiegelung in die Projekt-Tafel braucht Secret `PROJECT_TOKEN` und Variable `PROJECT_NUMBER` (docs/workflow.md).
+
+## 15.12.2026 (39) – Anzeige-Aufbereitung und Einwilligungsfilter im Rust-Kern (Issue #119)
+- **Was:** Neues Kern-Modul `kern/src/anzeige.rs`. Es enthält den Einwilligungsfilter und die Datensparsamkeit (`reduziere`),
+  den Aufbau des Baums für die Anzeige (`baue_baum`), die Sprachwahl (`aktive_sprachen`, `bestimme_sprache`) und die
+  Prüfung von Farben und eigenen Symbolpfaden mit den eingebauten Symbol-Formen. Bisher lag das in TypeScript
+  (`anwendung/src/lib/baumdaten.ts`, `lib/symbole.ts`).
+- **So arbeitet die App jetzt:** Der Server filtert mit dem Kern und schickt den ersten fertigen Baum mit, die Seite kommt also
+  weiter fertig an. Im Browser lädt die App den Kern (WebAssembly) und baut den Baum damit neu, wenn sich Sprache oder Entwurf
+  ändern. Der Bearbeiten-Knopf erscheint erst, wenn der Kern geladen ist.
+- **Warum:** Grundsatz „Logik in Rust“ (38); die Einwilligungsregel steht nur noch an einer Stelle.
+- **Kleine Unterschiede:** Abteilungen und Stellen werden ohne Rücksicht auf Umlaute sortiert („Ärzte“ bei „A“). Fehlt ein
+  Text in Wunsch- und Standardsprache, gilt der alphabetisch erste Sprachcode. Doppelte Stellen-Zeilen zählen einmal.
+- **Größe:** Der Kern im Browser wächst von rund 280 auf 420 KB (übertragen gepackt von rund 96 auf 142 KB). Er wird nur
+  einmal geladen.
+- **Tests:** 13 neue Rust-Tests, ein neuer WebAssembly-Test; die bisherigen App-Tests prüfen jetzt den Kern.
+- **Zusammenspiel mit der installierbaren Web-App (36):** Der Service Worker kann nach einer neuen Version kurz noch den
+  alten Kern liefern. Die App prüft den Kern deshalb mit einem Probeaufruf. Ist er veraltet, zeigt sie bis zum nächsten Laden
+  den Baum vom Server und blendet das Bearbeiten aus. Die saubere Lösung ist Issue #127.
+
+## 15.12.2026 (38) – Grundsatz „Logik in Rust, Aussehen in Next.js“ und „Fertiges vor Eigenbau“
+- **Was:** Neuer Grundsatz in der `CLAUDE.md`: Alle Fachlogik gehört in den Rust-Kern, Next.js macht nur das
+  Aussehen. Vor jedem Eigenbau wird geprüft, ob Appwrite oder eine bekannte Bibliothek es fertig kann.
+- **Warum:** Wunsch der Auftraggeberin (Rust ist stabil, sicher und zukunftsfähig; nicht das Rad neu erfinden).
+- **Folge:** Bestandsaufnahme der Logik, die noch in TypeScript liegt, als Issues #119, #120, #121; Vorschläge
+  für fertige Oberflächen-Bausteine als #122 (React Aria Components) und #123 (React Flow), beide warten auf
+  Zustimmung. Roadmap Abschnitt G, `docs/entstehung.md` ergänzt. Code noch nicht geändert.
 
 ## 16.12.2026 – Auto-Merge startet die Live-Prüfung
 - **Behoben:** Führt `auto-merge.yml` zusammen, startet es danach die Live-Prüfung für `main`. Warum: Ein Zusammenführen mit dem Workflow-Schlüssel löst keine Push-Workflows aus, die Hauptadresse wäre sonst ungeprüft geblieben.
@@ -721,10 +753,73 @@ mitbringt. Ergebnis und Begründungen: `docs/architektur.md`.
   - **Mehrsprachigkeit** für Oberfläche und Inhalte nach Nutzersprache.
 - `docs/entstehung.md`, README und `.env.example` entsprechend aktualisiert.
 
+Je Änderung eine Zeile: was und warum, mit Issue. Einzelheiten stehen im Pull Request und in der
+Git-Geschichte (`git log`), Aufträge und Entscheidungen in `docs/entstehung.md`. Neueste oben.
+
+## 15.12.2026
+- **Aufgeräumt (#126):** je Frage genau ein Doku-Ort (README, „Wo steht was?“); Betrieb in
+  `docs/betrieb.md`, Entwickeln in `CONTRIBUTING.md`, PostgreSQL-Entscheidung als Notiz 0007;
+  doppelte Abschnitte aus Merges entfernt, README, CHANGELOG und `entstehung.md` stark gekürzt.
+  Entfernt: Migration 002 (einmalig, Testprojekt umgestellt), unveröffentlichter Release-Text
+  `docs/releases/v0.1.0.md` (Versionen zählt die README-Grafik jetzt aus Git-Tags). Warum: weniger
+  Kontext, leichter zurechtfinden, keine widersprüchlichen Stände.
+- **Testdaten mit Sonderfällen (#114):** Person mit mehreren Stellen, Jobsharing, Teilzeit, inaktiv,
+  9 Ebenen, Sonderzeichen, zweite Wurzel u. a.; vollständig im Testprojekt. App-Tests leiten Zahlen
+  aus den Daten ab.
+- **Installierbare Web-App (#27):** Manifest, Symbole, Offline-Seite, Service Worker nur für
+  Programmdateien (nie Daten der Einrichtung); Abmelden löscht auch diesen Zwischenspeicher.
+- **Speicher voll (402) verhindert:** Appwrite baut nur noch `main` und `dev`; fehlerhafte Versionen
+  von Hand gelöscht.
+- **Korrektur:** `next.config.ts` importiert nichts mehr aus `src/` (Absturz 502 auf Appwrite); ein
+  Projektregel-Test verbietet das.
+- **Mitmach-Dateien und Entscheidungsnotizen (#59, #55):** `CONTRIBUTING.md`, `SECURITY.md`,
+  Issue-/PR-Vorlagen, `docs/entscheidungen/`.
+- **Regel:** Jede Arbeit endet mit einem Pull Request nach `main`; liegengebliebene Zweige nachgetragen.
+- **Anmeldung gehärtet (#64, Teil 1):** Passwort-Regeln, Sitzungsgrenzen, nur E-Mail/Passwort
+  (Einstellungen im Testprojekt, Empfehlung in `docs/betrieb.md`).
+- **Baum-Stil:** Wurzel „Jesus“ mit Schriftzug, Wurzelwerk und Offenbarung 22,16; umschaltbar
+  *Wie ein Baum* / *Schlicht*; Karte bleibt beim Ein-/Ausklappen an ihrem Platz.
+- **Änderungsprotokoll für Verwalter (#46):** Seite `/protokoll`, nur Nutzer-Kennung.
+- **Neue Leitung wählen (#41, Teil 1):** Feld „Leitung“ im Bearbeiten-Fenster, Kreisschutz.
+- **Behoben:** unbekannte Nutzerkennung bei `/einrichtung-anlegen` gibt 403 statt 500.
+- **Ein Prüfbefehl (#56):** `bun scripts/pruefen.ts` – lokal dasselbe wie die CI.
+- **Sicherheits-Header und CSP (#61):** CSP mit Nonce, HSTS, `nosniff`, strenge Permissions-Policy.
+- **Live-Prüfung für `dev` repariert (#88, #91).**
+- **Function `aufraeumen`:** hält 5 Deployments je Site/Function; aktive, laufende und die neuesten
+  von `main`/`dev` bleiben (Speicher des Tarifs war voll, API gesperrt).
+- **Dev-Adresse repariert:** `dev` auf Stand von `main` gebracht.
+- **Personen an Stellen speichern (#40, Teil 2):** Vor-/Nachname, eine Person je Stelle.
+- **PostgreSQL geprüft:** rohe Managed PostgreSQL im Gratis-Tarif gesperrt; TablesDB des
+  Testprojekts dafür gelöscht und vollständig wiederhergestellt.
+
 ## 14.12.2026
-- **Neu:** Umsetzungsplan (`docs/umsetzungsplan.md`) und Entstehungsdokument
-  (`docs/entstehung.md`) angelegt – Grundlage für die Abstimmung, bevor Code entsteht.
-- **Neu:** Gestaltungsvorlage der Personenkarte unter `docs/vorlagen/personenkarte.png`
-  abgelegt, damit die Darstellung später danach umgesetzt werden kann.
-- **Neu:** README-Gerüst, `.gitignore` und `.env.example`, weil die Projektregeln diese von
-  Anfang an verlangen (Teilbarkeit, keine Zugangsdaten im Repository).
+- **PostgreSQL** als Datenbank-Engine unter Appwrite festgelegt (Notiz 0007).
+- **Inhalte von Stellen speichern (#40, Teil 1):** Titel, Aufgaben, Symbole, Markierung.
+- **Erscheinungsbild für die ganze Einrichtung (#43):** „Für alle speichern“ mit Rechte- und
+  Kontrastprüfung im Kern.
+- **README-Grafiken:** Teststand, Testanteil, Commit-Heatmap, Roadmap-Fortschritt (eigene SVGs);
+  GitHub-Statusanzeigen; Drittanbieter-Anzeigen vorbereitet, aber aus.
+- **Einrichtung anlegen (#15):** `/einrichtung-anlegen` in der Function, nur Label `betreiber`.
+- **Zwei Adressen:** `rooted-dev` zeigt `dev`, `rooted` zeigt `main`; Live-Prüfung nach jedem Push.
+- **Speichern der Struktur (#10, Teil 2):** App → Server-Aktion → Function; Function per Git deployt.
+- **KI-Review und Freigabeprüfung:** Review jedes PR auf GitHub, Sammelprüfung „Freigabe“, `bun audit`.
+- **Anmeldung (#10, Teil 1):** E-Mail/Passwort, httpOnly-Cookie, Rechte aus der Team-Mitgliedschaft.
+- **TypeScript statt JavaScript, nur Bun statt Node.js** (Notiz 0004).
+- **Zielschema im Testprojekt (#11):** Team je Einrichtung, Listenspalten, Zeilenrechte aus dem Kern.
+- **Kern im Browser (#12):** WebAssembly über `wasm-bindgen`; zuerst für die Kontrastwarnung.
+- **Function `aenderungen` (#9):** der eine Schreibweg in Rust, eine Transaktion je Anfrage.
+- **Roadmap erweitert:** Qualität, Sicherheit, Local-First, Desktop und Mobil als Issues/Meilensteine.
+- **Ruhigere Suchleiste** im Glas-Look.
+- **Kern-Grundlagen:** Testdaten-Upload (#8), übersetzte Fehlercodes (#7), Offline-Abgleich mit
+  hybrider logischer Uhr (#6), Freigabe-Filter (#5), Kontrastprüfung (#4).
+- **Arbeitsweise:** Ideen und Wünsche zuerst als GitHub-Issue.
+- **Korrekturen aus dem Code-Review:** Namen außerhalb der Testumgebung nur mit Einwilligung.
+- **Zusammengeführt:** alle Entwicklungszweige auf `main`; Auto-Deploy repariert (Ordner `anwendung/`
+  fehlte auf `main`).
+- **Umbau auf Appwrite-Funktionen:** Rechte = Team-Rollen, ein Schreibweg, `appwrite.config.json`,
+  automatische Prüfung (`docs/architektur.md`).
+- **Redesign:** nur Arbeitsfläche, Suche, Einstellungen, Legende, Bearbeiten; FES-Beispieldaten.
+- **Erste Anwendung:** Next.js (nur lesen), Auto-Deploy über Appwrite Sites.
+- **Bau beginnt:** Rust-Kern (Baum, Rechte), Schema, erfundene Testdaten, Sicherheitstests.
+- **Name und Technik:** rooted; Astro, Next.js, Appwrite, Rust als freigegebene Abweichung (CLAUDE.md).
+- **Start:** Umsetzungsplan, Entstehungsdokument, Gestaltungsvorlage der Personenkarte.

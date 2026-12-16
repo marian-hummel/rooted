@@ -4,7 +4,8 @@
 //! Der Rust-Kern als WebAssembly für den Browser.
 //!
 //! Die App bekommt hier **dieselben** Fachregeln wie der Server (Function `aenderungen`):
-//! Änderungen vorab prüfen, Rechte für Knöpfe abfragen, Farben auf Kontrast prüfen. So sieht
+//! Änderungen vorab prüfen, Rechte für Knöpfe abfragen, Farben auf Kontrast prüfen, den Baum
+//! für die Anzeige bauen (Issue #119). So sieht
 //! die Nutzerin sofort – auch ohne Internet –, ob etwas erlaubt ist; verbindlich entscheidet
 //! trotzdem immer der Server.
 //!
@@ -16,6 +17,7 @@
 //! `#[wasm_bindgen]` macht sie nur für JavaScript sichtbar.
 
 use rooted_kern::aenderung::{self, Aenderung, Anfragefehler, Kontext};
+use rooted_kern::anzeige;
 use rooted_kern::baum::Stelle;
 use rooted_kern::erscheinungsbild::{self, Farben};
 use rooted_kern::rechte::{self, Akteur, Aktion, Datenquelle, Entscheidung, Rolle};
@@ -24,6 +26,9 @@ use wasm_bindgen::prelude::wasm_bindgen;
 
 /// Größte Eingabe je Aufruf (Schutz vor versehentlich riesigen Daten im Browser).
 const MAX_EINGABE_BYTES: usize = 2 * 1024 * 1024;
+/// Größte Datenmenge für die Anzeige-Funktionen: alle Tabellen einer Einrichtung, auch mit
+/// mehr als 1.000 Personen (Issue #69). Auf dem Server kommen die Zeilen mit allen Feldern an.
+const MAX_DATEN_BYTES: usize = 16 * 1024 * 1024;
 
 fn ungueltig() -> String {
     json!({ "fehler": Anfragefehler::AnfrageUngueltig }).to_string()
@@ -105,6 +110,65 @@ pub fn pruefe_farben(text: &str, hintergrund: &str, akzent: &str) -> String {
         akzent,
     });
     serde_json::to_string(&befunde).unwrap_or_else(|_| "[]".into())
+}
+
+/// Die Daten einer Einrichtung (JSON-Objekt mit den Tabellen als Listen).
+fn lies_daten(text: &str) -> Option<Value> {
+    if text.len() > MAX_DATEN_BYTES {
+        return None;
+    }
+    serde_json::from_str::<Value>(text)
+        .ok()
+        .filter(Value::is_object)
+}
+
+/// Datensparsamkeit und Einwilligung (siehe `rooted_kern::anzeige::reduziere`). Antwort: die
+/// reduzierten Daten oder `{"fehler":…}`.
+#[wasm_bindgen]
+pub fn reduziere(daten_json: &str, nur_mit_einwilligung: bool) -> String {
+    match lies_daten(daten_json) {
+        Some(d) => anzeige::reduziere(&d, nur_mit_einwilligung).to_string(),
+        None => ungueltig(),
+    }
+}
+
+/// Baut den Baum für die Anzeige. Antwort: `{"wurzeln":[…],"abteilungen":[…],…}` oder
+/// `{"fehler":…}`.
+#[wasm_bindgen]
+pub fn baue_baum(daten_json: &str, sprache: &str, standard: &str) -> String {
+    match lies_daten(daten_json) {
+        Some(d) => serde_json::to_string(&anzeige::baue_baum(&d, sprache, standard))
+            .unwrap_or_else(|_| ungueltig()),
+        None => ungueltig(),
+    }
+}
+
+/// Aktive Sprachen einer Einrichtung (Zeile als JSON, auch `null`). Antwort:
+/// `{"liste":["de","en"],"standard":"de"}`.
+#[wasm_bindgen]
+pub fn aktive_sprachen(einrichtung_json: &str) -> String {
+    let e = lies::<Value>(einrichtung_json).unwrap_or(Value::Null);
+    json!(anzeige::aktive_sprachen(&e)).to_string()
+}
+
+/// Sprache der Seite. Leerer Text = keine Angabe. Antwort: der Sprachcode (kein JSON).
+#[wasm_bindgen]
+pub fn bestimme_sprache(
+    wunsch: &str,
+    accept_language: &str,
+    aktive_json: &str,
+    standard: &str,
+    gemerkt: &str,
+) -> String {
+    let aktive: Vec<String> = lies(aktive_json).unwrap_or_default();
+    let angabe = |t: &str| Some(t).filter(|t| !t.is_empty()).map(str::to_string);
+    anzeige::bestimme_sprache(
+        angabe(wunsch).as_deref(),
+        angabe(accept_language).as_deref(),
+        &aktive,
+        standard,
+        angabe(gemerkt).as_deref(),
+    )
 }
 
 /// Version dieses Moduls (zur Kontrolle in der App).
@@ -202,6 +266,44 @@ mod tests {
             "realschule",
         ));
         assert_eq!(abt["grund"]["code"], "abteilung_nicht_erlaubt");
+    }
+
+    #[test]
+    fn anzeige_ueber_json() {
+        let roh = r#"{"einrichtung":{"$id":"e","sprachen":["de","en"]},
+            "stellen":[{"$id":"s","titel_i18n":"{\"de\":\"Leitung\"}"}],
+            "personen":[{"$id":"p","vorname":"Max","nachname":"Beispiel","email":"x@y.example"}],
+            "besetzungen":[{"$id":"b","stelle_id":"s","person_id":"p"}]}"#;
+        let r = reduziere(roh, true);
+        assert!(!r.contains("Beispiel") && !r.contains("x@y.example"));
+        let b = json(&baue_baum(&r, "de", "de"));
+        assert_eq!(b["wurzeln"][0]["titel"], "Leitung");
+        assert_eq!(b["wurzeln"][0]["personen"][0]["vorname"], "");
+        assert_eq!(b["anzahlStellen"], 1);
+        assert_eq!(b["wurzelText"], "Jesus");
+        for kaputt in ["kein json", "[]", "5", "null"] {
+            assert_eq!(
+                json(&reduziere(kaputt, true))["fehler"]["code"],
+                "anfrage_ungueltig"
+            );
+            assert_eq!(
+                json(&baue_baum(kaputt, "de", "de"))["fehler"]["code"],
+                "anfrage_ungueltig"
+            );
+        }
+        assert_eq!(
+            json(&aktive_sprachen(
+                r#"{"sprachen":["en"],"standardsprache":"en"}"#
+            ))["liste"],
+            json!(["en"])
+        );
+        assert_eq!(json(&aktive_sprachen("kaputt"))["standard"], "de");
+        assert_eq!(
+            bestimme_sprache("", "en-US,en;q=0.9", r#"["de","en"]"#, "de", ""),
+            "en"
+        );
+        assert_eq!(bestimme_sprache("fr", "", r#"["de","en"]"#, "de", ""), "de");
+        assert_eq!(bestimme_sprache("en", "", "kaputt", "de", ""), "de");
     }
 
     #[test]
