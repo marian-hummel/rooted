@@ -4,6 +4,11 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 (main, 46) – Checks no longer run twice
+- **Changed:** `check.yml` runs on pull requests and on pushes to `main` and `dev` only. Before, every
+  push to a work branch with an open pull request ran all checks twice (push and pull request).
+  Why: saves run time; the result is the same.
+
 ## 16 Dec 2026 (main, 45) – Kanban on GitHub, releases from milestones (from PR #135)
 - **What:** Kanban stages as labels (`status: backlog/triage/ready/in progress/in review/blocked/done`,
   `priority: urgent`, `needs info`, `triage: rejected`); workflow `kanban.yml` (issues and pull

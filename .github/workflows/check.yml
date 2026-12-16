@@ -1,7 +1,8 @@
 # rooted – org chart for Christian organizations
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
-# Automatic checks on every push and pull request.
+# Automatic checks on every pull request and on every push to main and dev.
+# Pushes to work branches are not checked twice: their pull request runs the same checks.
 # Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
 # Uses the tools that GitHub runners already have (Rust, Node), actions/checkout and Bun
 # (from the official npm package). The helper scripts are TypeScript and run directly with Bun.
@@ -9,6 +10,7 @@ name: Check
 
 on:
   push:
+    branches: [main, dev]
   pull_request:
 
 permissions:
