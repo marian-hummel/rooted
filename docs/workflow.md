@@ -60,6 +60,28 @@ The labels are the source of truth the automation can write. To mirror them into
 3. Turn on the board's own workflows "Item added", "Item closed" and "Pull request merged".
 Without the secret the automation still works; only the board is then moved by hand.
 
+## Version numbers: when does which part change?
+rooted follows [Semantic Versioning 2.0.0](https://semver.org) (`MAJOR.MINOR.PATCH`, tag `vMAJOR.MINOR.PATCH`).
+The "public contract" that others rely on is: the Appwrite data schema and the migrations, the
+requests and answers of the Functions and the core's error codes, the environment variables and
+setup steps in `docs/betrieb.md`, the permission model (roles and what they may do), and what the
+app visibly offers to users.
+
+| Part | Change it when | Examples in rooted | Milestone |
+|---|---|---|---|
+| **MAJOR** (`2.0.0`) | A change is **not backward compatible**: operators or users must do something, or something they used is gone | schema change that old data cannot survive without a "contract" migration; renamed or removed environment variable; removed or changed Function endpoint or error code; changed role/permission meaning; removed feature | new milestone `2.0` |
+| **MINOR** (`1.3.0`) | New functionality that is **backward compatible**; or something is deprecated (still works) | new screen, new role right that is off by default, additive migration ("expand": new table or column), new optional setting | milestone `1.3` |
+| **PATCH** (`1.3.2`) | Backward-compatible **fixes** only: bugs, security fixes, performance, docs, dependency updates without visible change | wrong contrast check, fixed permission bug, texts, library patch update | milestone `1.3.2` (only for a fix to an already released version) |
+
+Rules of thumb:
+1. **Decide by the worst change in the milestone.** One breaking change makes it a major; otherwise one new feature makes it a minor; otherwise it is a patch.
+2. **Below 1.0** (`0.y.z`) the product is still taking shape: anything may change. By convention a breaking change then raises the **minor** (`0.2` → `0.3`), fixes raise the patch. `1.0.0` is the first stable release: from then on the table above is binding.
+3. **Never change a published release.** A mistake is fixed by the next patch; a tag is never moved or reused. A broken release is marked as such in its notes.
+4. **Pre-releases** use a suffix (`1.0.0-rc.1`); they sort before the final release and are created by hand, not by the milestone automation.
+5. **Breaking changes are announced**: the issue gets the label `breaking change`, the pull request description starts with a "Migration" paragraph (what operators do), and the release notes list it first. Deprecate first (minor), remove later (major) wherever possible.
+6. **Commit and pull request titles** can follow Conventional Commits to make this visible: `feat:` → minor, `fix:` → patch, `feat!:` or a `BREAKING CHANGE:` line → major. Not mandatory, but the milestone version must match the worst entry.
+7. Only the **milestone name** decides the version: a milestone named like a version (`0.2`, `1.0`, `1.0.1`) becomes a release when its last issue is closed. Other milestones (`Quality (ongoing)`) never do.
+
 ## Files
 `.github/workflows/kanban.yml` (issues and pull requests), `.github/workflows/release.yml`
 (releases), `.github/scripts/kanban.sh` (logic; only `gh` and `jq`, no third-party actions),

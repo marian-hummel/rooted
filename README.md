@@ -208,7 +208,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (move positions by drag and drop, #41; smaller answer for big organizations, #146; names without consent always hidden, #145; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 16 Dec 2026 (creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

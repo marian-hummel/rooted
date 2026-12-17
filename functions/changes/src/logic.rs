@@ -12,7 +12,7 @@
 //! 4. [`log_row`] – one row in the table `change_log` per applied change,
 //! 5. [`response`] – the result of each change, in the same order as the request.
 
-use rooted_core::change::{Change, Rejection, RequestError};
+use rooted_core::change::{check_title, Change, Rejection, RequestError};
 use rooted_core::permissions::DataSource;
 use rooted_core::tree::{is_valid_id, Position};
 use serde::Deserialize;
@@ -32,8 +32,6 @@ const MAX_TITLE_BYTES: usize = 2000;
 const MAX_DETAILS_BYTES: usize = 4000;
 /// Longest allowed `actor` value in `change_log`.
 const MAX_ACTOR_CHARS: usize = 128;
-/// Generated IDs for people and assignments are cut to this length before a number may be added.
-const MAX_ID_STEM_CHARS: usize = 30;
 
 /// The request from the app. Unknown fields are rejected.
 #[derive(Debug, Deserialize)]
@@ -69,8 +67,10 @@ pub fn read_request(text: &str) -> Result<Request, RequestError> {
     }
     for (id, languages) in &request.titles {
         let json_length = serde_json::to_string(languages).map_or(usize::MAX, |s| s.len());
+        // Same title rule as for "edit position" (from the core, #172), plus the column size.
         if !is_valid_id(id)
             || languages.keys().any(|k| !is_language_code(k))
+            || check_title(languages).is_err()
             || json_length > MAX_TITLE_BYTES
         {
             return Err(RequestError::InvalidRequest);
@@ -289,27 +289,14 @@ pub fn needs_assignments(
             .any(|(c, r)| r.is_ok() && matches!(c, Change::PositionPerson { .. }))
 }
 
-/// Free ID of the form `prefix_position` (at most 36 characters, never taken before).
-fn free_id(prefix: &str, position: &str, taken: &mut HashSet<String>) -> String {
-    let stem: String = format!("{prefix}_{position}")
-        .chars()
-        .take(MAX_ID_STEM_CHARS)
-        .collect();
-    let mut candidate = stem.clone();
-    let mut n = 2;
-    while taken.contains(&candidate) {
-        candidate = format!("{stem}_{n}");
-        n += 1;
-    }
-    taken.insert(candidate.clone());
-    candidate
-}
-
 /// Plans the changes to people and assignments:
 /// * removed positions lose their assignment (and people without another assignment),
 /// * `PositionPerson` sets or changes the person of a position; both names empty = empty position.
 ///
-/// `person_ids`: all person IDs already used in the organization (against duplicates).
+/// `new_id` makes the IDs of new people and assignments. In the Function it is Appwrite's
+/// random `ID::unique()`: IDs are unique in the whole table (all organizations), so they must
+/// not be guessable from the position ID – otherwise another organization could take them
+/// first and block the assignment for good (#172).
 pub fn plan_people(
     organization_id: &str,
     before: &[Position],
@@ -317,12 +304,10 @@ pub fn plan_people(
     changes: &[Change],
     results: &[Result<(), Rejection>],
     assignments: &[AssignmentRow],
-    person_ids: &HashSet<String>,
+    new_id: &mut dyn FnMut() -> String,
 ) -> Vec<PeopleWrite> {
     let existing: HashSet<&str> = after.iter().map(|p| p.id.as_str()).collect();
     let mut current: Vec<AssignmentRow> = assignments.to_vec();
-    let mut taken_people = person_ids.clone();
-    let mut taken_assignments: HashSet<String> = assignments.iter().map(|a| a.id.clone()).collect();
     let mut plan: Vec<PeopleWrite> = Vec::new();
     // People who lost their assignment; a list (not a set) keeps the order of the writes.
     let mut orphaned: Vec<String> = Vec::new();
@@ -373,10 +358,8 @@ pub fn plan_people(
                 data: names,
             });
         } else {
-            // Prefixes "p" (person) and "b" (assignment) are kept from earlier versions,
-            // so that generated IDs stay the same.
-            let person_id = free_id("p", id, &mut taken_people);
-            let assignment_id = free_id("b", id, &mut taken_assignments);
+            let person_id = new_id();
+            let assignment_id = new_id();
             plan.push(PeopleWrite::CreatePerson {
                 id: person_id.clone(),
                 data: json!({
@@ -448,6 +431,17 @@ pub fn log_row(organization_id: &str, user_id: &str, change: &Change) -> Value {
         "result": "applied",
         "details": details,
     })
+}
+
+/// Does an Appwrite 409 mean "this ID already exists" (and not "changed at the same time")?
+/// IDs are unique in the whole table, so the row may belong to another organization. A retry
+/// cannot help then (#172). Appwrite names the error type: `row_already_exists` (TablesDB) or
+/// `document_already_exists` (older name).
+pub fn is_id_taken(error_type: Option<&str>) -> bool {
+    matches!(
+        error_type,
+        Some("row_already_exists" | "document_already_exists")
+    )
 }
 
 /// Answer to the app: for each change `{"ok":true}` or `{"ok":false,"reason":{…}}`.
@@ -639,6 +633,38 @@ mod tests {
     }
 
     #[test]
+    fn id_clash_is_told_apart_from_a_change_at_the_same_time() {
+        assert!(is_id_taken(Some("row_already_exists")));
+        assert!(is_id_taken(Some("document_already_exists")));
+        assert!(!is_id_taken(Some("transaction_conflict")));
+        assert!(!is_id_taken(Some("row_update_conflict")));
+        assert!(!is_id_taken(None));
+    }
+
+    #[test]
+    fn titles_of_new_positions_follow_the_core_rule() {
+        let request = |title: &str| {
+            read_request(&format!(
+                r#"{{"organization_id":"x","changes":[],"titles":{{"n":{{"de":"{title}"}}}}}}"#
+            ))
+        };
+        assert!(request("Hausmeister").is_ok());
+        assert!(request(&"x".repeat(120)).is_ok());
+        assert_eq!(
+            request(&"x".repeat(121)).unwrap_err(),
+            RequestError::InvalidRequest
+        );
+        assert_eq!(
+            request("two\\nlines").unwrap_err(),
+            RequestError::InvalidRequest
+        );
+        assert_eq!(
+            request("tab\\there").unwrap_err(),
+            RequestError::InvalidRequest
+        );
+    }
+
+    #[test]
     fn response_names_every_reason() {
         let r = response(&[
             Ok(()),
@@ -665,7 +691,12 @@ mod tests {
             position_id: "b".into(),
             person_id: "p1".into(),
         }];
-        let ids: HashSet<String> = ["p1".to_string()].into();
+        // Predictable IDs in the test; the Function uses random ones.
+        let mut n = 0;
+        let mut ids = || {
+            n += 1;
+            format!("new{n}")
+        };
         // New person at "a", change the names at "b".
         let changes = vec![person("a", " Mia ", "Muster"), person("b", "Neu", "Name")];
         let plan = plan_people(
@@ -675,14 +706,14 @@ mod tests {
             &changes,
             &ok(2),
             &assignments,
-            &ids,
+            &mut ids,
         );
         assert_eq!(plan.len(), 3);
         assert!(matches!(&plan[0], PeopleWrite::CreatePerson { id, data }
-            if id == "p_a" && data["first_name"] == "Mia"));
+            if id == "new1" && data["first_name"] == "Mia"));
         assert!(
             matches!(&plan[1], PeopleWrite::CreateAssignment { id, data }
-            if id == "b_a" && data["person_id"] == "p_a")
+            if id == "new2" && data["person_id"] == "new1")
         );
         assert!(matches!(&plan[2], PeopleWrite::UpdatePerson { id, .. } if id == "p1"));
         // Both names empty: the assignment and the orphaned person are deleted.
@@ -693,7 +724,7 @@ mod tests {
             &[person("b", "", " ")],
             &ok(1),
             &assignments,
-            &ids,
+            &mut ids,
         );
         assert_eq!(
             plan,
@@ -704,7 +735,7 @@ mod tests {
         );
         // Position removed: the assignment and the person go with it.
         let after = vec![Position::new("a", None)];
-        let plan = plan_people("e", &positions, &after, &[], &[], &assignments, &ids);
+        let plan = plan_people("e", &positions, &after, &[], &[], &assignments, &mut ids);
         assert_eq!(plan.len(), 2);
         // Rejected change or removed position: nothing.
         let rejected = vec![Err(Rejection::Invalid(TreeError::UnknownPosition(
@@ -717,7 +748,7 @@ mod tests {
             &[person("a", "x", "y")],
             &rejected,
             &[],
-            &ids
+            &mut ids
         )
         .is_empty());
         assert!(plan_people(
@@ -727,7 +758,7 @@ mod tests {
             &[person("b", "x", "y")],
             &ok(1),
             &[],
-            &ids
+            &mut ids
         )
         .is_empty());
     }
