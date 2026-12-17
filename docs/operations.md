@@ -33,19 +33,8 @@ License: EUPL 1.2 · For everyone who runs rooted for an organization. Why Appwr
    contains other organizations than the made-up ones. Rows that exist already are replaced
    (upsert). The team of an organization has the same ID as the organization; the row permissions
    come from the Rust core (`scripts/row-permissions.json`).
-3. A test project from before 15 Dec 2026 still has German table names. Migration 003 copies
-   everything into the English tables (same safeguards; the key also needs `tables.*`,
-   `columns.*`, `indexes.*`, `teams.*`, `users.*`, `buckets.*`, `files.*`). Run "expand", deploy
-   the new app and Function, check them, then run "contract" – it deletes the old tables only after
-   checking that every row was copied:
-   ```bash
-   ROOTED_ENVIRONMENT=test bun appwrite/migrations/003-english-names.ts --step=expand
-   ```
-   ```bash
-   ROOTED_ENVIRONMENT=test bun appwrite/migrations/003-english-names.ts --step=contract
-   ```
-   An even older test project (before 14 Dec 2026) first needs migration 002 from the Git history
-   (it was removed after it had been used).
+3. A test project from before 15 Dec 2026 still has German table names. Migration 003 (removed
+   after use; see the Git history before 17 Dec 2026) copies everything into the English tables.
 4. Projects created before 16 Dec 2026 let every signed-in user upload into the buckets `photos`
    and `appearance` (bucket permission `create("users")`). Migration 004 removes it, so that only
    the server key can upload (#171). The key needs `tables.read`, `rows.read`, `buckets.read`,

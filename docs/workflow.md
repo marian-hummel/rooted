@@ -9,7 +9,7 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 | Stage | Label | Meaning | Who moves it |
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
-| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/steckbrief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+| Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/project-brief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
 | Design | `status: design` | Only for features with a user interface: mockup in OpenPencil; **waits for the owner's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
@@ -26,7 +26,7 @@ Every new issue gets `status: triage`, a duplicate hint and, if it is too short,
 The evaluating agent then decides and writes the reason into the issue:
 1. **Relevant and correct?** For bugs: reproduce it with the made-up test data. If it is not a bug, close as *not planned* with `triage: rejected`.
 2. **Duplicate?** Close and point to the other issue.
-3. **In scope?** Anything beyond `docs/steckbrief.md` is reported to the client before building.
+3. **In scope?** Anything beyond `docs/project-brief.md` is reported to the client before building.
 4. **Sized small enough?** Split big wishes into issues that can each be tried out.
 5. **Version?** Assign a milestone (see below).
 6. **Mockup needed?** A feature with a user interface (new screen, new building block, bigger
@@ -39,7 +39,9 @@ written** (a mockup is a drawn draft of the screens). Talking about a mockup is 
 rebuilding code, and it saves AI tokens. Tool since 17 Dec 2026: **OpenPencil** (before: Penpot).
 Reason: [decision 0008](decisions/0008-design-first.md).
 1. The agent draws the mockup through the OpenPencil MCP (the OpenPencil connection for AI tools,
-   `https://cloud.openpencil.dev/mcp`; its access key is set up per person, never in the repository).
+   `https://cloud.openpencil.dev/mcp`, configured in `.mcp.json`). The access key is never in the
+   repository: in cloud sessions it is a network secret of the environment (sent only to
+   `cloud.openpencil.dev`); on your own computer set the environment variable `OPENPENCIL_TOKEN`.
    **One page per issue**, named `#123 Title`: one board per screen and state (empty, loading,
    error, offline, phone, desktop) and a board `Behaviour` with short notes (what happens on click,
    which rules apply). Only made-up data. Shared colours and fonts as design tokens.
@@ -122,7 +124,7 @@ costs money).
 - Only existing labels (e.g. `enhancement`, `bug`, `documentation`, `security`, `privacy`,
   `accessibility`, `offline`, `operations`, `quality`, `waiting for decision`); new labels only
   after asking. A milestone if clear. Split big wishes into small issues that can each be tried
-  out. Note anything beyond `docs/steckbrief.md` and tell the client. No real personal data,
+  out. Note anything beyond `docs/project-brief.md` and tell the client. No real personal data,
   credentials or internal addresses (issues are public). Then share the link.
 
 ### Finishing a change
