@@ -8,6 +8,26 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 - **Repository moved to `mighty-media/rooted`:** links, badges and the star history in the README
   and `docs/implementation-plan.md` point to the new address. Why: the old links only redirect.
 
+## 17 Dec 2026 – Rules and GitHub workflows tidied up in one change (#147–#152, #158, #164, #178)
+- **Fixed:** the AI review failed on every pull request; it now has the permission `id-token: write`.
+- **Changed:** `CLAUDE.md` is English and half as long (no rule dropped); details moved to
+  `docs/workflow.md` ("Working with AI"). Issue forms, review comments and labels are English (old
+  label `sicherheit` removed from the script). Reading build folders is blocked for the AI.
+- **Changed:** the AI review checks only new changes after its first review (at most 30 steps).
+- **New:** stage `status: design` – features with a user interface are drawn and approved in Penpot
+  first (labels `design: approved`, `design: not needed`; [decision 0008](docs/decisions/0008-design-first-in-penpot.md)).
+- **Changed:** `check.yml` runs on pull requests, pushes to `main`, weekly and by hand; caches Rust
+  and Bun; takes the wasm-bindgen version from `Cargo.lock`; `bun audit` is part of the job `app`;
+  documentation-only pull requests run only the project rule tests, and `approval` always reports.
+- **Changed:** `auto-merge.yml` reads all check runs and changed files (`--paginate`), merges only
+  "clean" pull requests, protects `.claude/` and renamed files, tolerates a double run, and after
+  its merge moves issues to "done" and checks for a release. Releases are titled "Version X.Y.Z";
+  `kanban.yml` no longer makes releases, `release.yml` runs weekly instead of daily.
+- **New:** `cleanup.yml` starts the Appwrite Function `cleanup` after pushes and every 6 hours.
+- **Removed:** `widgets.yml` – its pull requests could never pass the required check.
+- **Why:** fewer AI tokens and Actions minutes, without less security; replaces the open pull
+  requests #155, #157, #161 (in part), #162 and #177.
+
 ## 16 Dec 2026 (main, 49) – Limit on failed sign-ins (Issue #165)
 - **Security:** The sign-in page blocks an email address for 15 minutes after 5 failed attempts. It also
   blocks a client address after 30 failed attempts. The browser's user agent is passed on to Appwrite.
@@ -295,7 +315,6 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
   (`b76193d`); 12 old and broken Site versions were deleted by hand; the Site now builds only the
   branches `main` and `dev` automatically (setting "Branches").
 - **Fixed (in the code):** this branch brings the fix (34) to `main`.
-
 
 ## 15 Dec 2026 (older entries, condensed)
 - **Fix (main, 34):** the dev address crashed with 502, because `next.config.ts` imported from

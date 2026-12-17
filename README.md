@@ -1,7 +1,6 @@
 # rooted – an org chart for Christian organizations
 
 [![Check](https://github.com/mighty-media/rooted/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/mighty-media/rooted/actions/workflows/check.yml)
-[![README pictures](https://github.com/mighty-media/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/mighty-media/rooted/actions/workflows/widgets.yml)
 
 <!--
   LIVE WIDGETS FROM THIRD PARTIES – only turn them on when the repository is PUBLIC.
@@ -59,11 +58,13 @@ Every question has exactly one place:
 | What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
 | What comes next? | [Roadmap on GitHub](https://github.com/mighty-media/rooted/milestones) (issues, milestones, project board) |
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
+| What should a new feature look like? | Mockup in Penpot; how it works: [`docs/workflow.md`](docs/workflow.md) ("Design first") |
 | How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
-| Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) (in German) |
+| Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) |
 
-Since 15 Dec 2026, all code, comments and documents are in English. Texts in the app stay available
+Since 15 Dec 2026, all code, comments and documents are in English; since 16 Dec 2026 also issues,
+labels, pull requests and the rules for AI agents (`CLAUDE.md`). Texts in the app stay available
 in German and English.
 
 ## What does the app do, and who is it for?
@@ -153,6 +154,8 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
   the project only contains made-up test data. To turn it off, delete `.github/workflows/review.yml`.
 - The commented-out badges (shields.io, star-history.com) would, when turned on, only pass on the
   public repository name; GitHub loads them through its own proxy.
+- **Mockups in Penpot** (drawn before coding) contain only made-up data. They are stored wherever
+  the organization runs Penpot (self-hosted or penpot.app).
 - At the moment only **made-up test data** is used.
 
 ## Known limits
@@ -210,7 +213,9 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 17 Dec 2026 (repository moved to `mighty-media/rooted`; before that: sign-in limit, #165; drag and drop, #41; privacy fixes, #145, #169, #171, #172).
+Actively developed. Last updated: 17 Dec 2026 (repository moved to `mighty-media/rooted`; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
+renamed into English).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes, develop and test),
