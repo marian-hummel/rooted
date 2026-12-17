@@ -24,7 +24,8 @@ last=$(grep -v '^[[:space:]]*$' "$answer" | tail -n 1 | tr -d '*`_\r' | tr '[:lo
 verdict=""
 case "$last" in
   "VERDICT: PASS" | "VERDICT: PASS.") verdict="PASS" ;;
-  "VERDICT: BLOCK" | "VERDICT: BLOCK.") verdict="BLOCK" ;;
+  # BLOCK counts even with an explanation after it (safe side); PASS only on its own.
+  "VERDICT: BLOCK"*) verdict="BLOCK" ;;
 esac
 
 body="$RUNNER_TEMP/ai-review-comment.md"
