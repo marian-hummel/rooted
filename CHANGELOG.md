@@ -24,6 +24,16 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 - **Why:** fewer AI tokens and Actions minutes, without less security; replaces the open pull
   requests #155, #157, #161 (in part), #162 and #177.
 
+## 16 Dec 2026 (main, 49) – Limit on failed sign-ins (Issue #165)
+- **Security:** The sign-in page blocks an email address for 15 minutes after 5 failed attempts. It also
+  blocks a client address after 30 failed attempts. The browser's user agent is passed on to Appwrite.
+  Why: the app signs users in with the server key, and Appwrite does not limit requests made with a key,
+  so before this change anyone could try unlimited passwords. Found in the security pass (#132).
+## 16 Dec 2026 – Appearance: rows of other organizations are ignored (#169)
+- **Security:** The app reads the appearance with the server key and only filtered by `organization_id`. A member
+  with "edit appearance" could change that column of their own row and so disturb another organization. Now the
+  app (reading and saving) takes only a row that the organization's own team may read (`read("team:<id>")`).
+  Strangers cannot give that permission. Tests added. Issue #169.
 ## 16 Dec 2026 – Move positions by drag and drop (#41)
 - **Added:** In edit mode a card can be dragged onto another card (new leader) or onto the root (directly under
   Jesus). Invalid moves (cycles) change nothing. The "Leader" select in the editor stays as the keyboard and
@@ -301,7 +311,6 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
   (`b76193d`); 12 old and broken Site versions were deleted by hand; the Site now builds only the
   branches `main` and `dev` automatically (setting "Branches").
 - **Fixed (in the code):** this branch brings the fix (34) to `main`.
-
 
 ## 15 Dec 2026 (older entries, condensed)
 - **Fix (main, 34):** the dev address crashed with 502, because `next.config.ts` imported from

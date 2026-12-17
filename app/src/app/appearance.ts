@@ -9,7 +9,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { fetchRows } from "../lib/appwrite";
+import { findAppearanceRow } from "../lib/appwrite";
 import { readConfig } from "../lib/config";
 import { errorText } from "../lib/error-texts";
 import { serverCore } from "../lib/server-core";
@@ -47,7 +47,8 @@ export async function saveAppearance(raw: string, language = "de"): Promise<Appe
     const text = toServerText(settings);
     if (text.length > MAX_THEME_LENGTH) return { ok: false, message: "request_too_large" };
 
-    const row = (await fetchRows<{ $id: string }>(config, "appearance", config.organizationId))[0];
+    // Only the row of the own team (#169): a row another organization moved over is ignored.
+    const row = await findAppearanceRow(config);
     if (!row) return { ok: false, message: "server_error" };
     const response = await fetch(`${config.endpoint}/tablesdb/${encodeURIComponent(config.database)}/tables/appearance/rows/${encodeURIComponent(row.$id)}`, {
       method: "PATCH",

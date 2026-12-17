@@ -584,7 +584,6 @@ How it was done and why:
   "Besetzung"), because existing rows already use it; changing it would change stored data for
   no benefit.
 
-
 ## 15 Dec 2026 – Bringing parallel work over to the English names
 While the renaming was in progress, other sessions kept working on `main` and `dev` with the old
 German names. Their changes were applied to the English files by meaning, not copied line by line.
@@ -747,7 +746,6 @@ Decisions: Kanban instead of Scrum (no dates, WIP limit); stages as labels, beca
 cannot be changed through the API (mirroring optional with a token); no third-party actions, only
 `gh`/`jq`; releases from milestones.
 
-
 ## 16 Dec 2026 – Bun without npm in the GitHub checks (prompt, verbatim, translated)
 
 > "I only want to use Bun; all other dependencies on npm or similar should be removed if possible.
@@ -757,6 +755,21 @@ Decision: `oven-sh/setup-bun` v2.2.0 pinned to commit `0c5077e`, Bun 1.4.4, repl
 This is a third-party action, approved by the owner with this request (it overrides the earlier note
 "no third-party actions" for this one official Bun action). Packages stay on the npm registry, installed only by
 Bun. The `typescript` package stays: Bun runs TypeScript but does not check types.
+
+## 16 Dec 2026 – Security pass (prompt, verbatim, translated)
+
+> „mach den sicherheitsdurchgang und mache weiter“
+
+*Translation:* "Do the security pass and carry on."
+
+Decisions:
+- No `sicherheits-pruefer` agent exists, so three reviewers each checked one part: the app, Appwrite
+  with the functions and the core, and CI with the supply chain. Every finding was checked again by
+  hand and filed as an issue (#165–#172). The internal report is not published.
+- #165: the failed-attempt limit lives in the app. Appwrite does not rate-limit requests made with the
+  server key, and SSR sign-in needs the key to receive the session secret. This is connection
+  protection, not a domain rule, so it stays in TypeScript and is not in the core. The counter is kept
+  in memory per server instance. Assumption: this is enough for now; a shared counter can come later.
 
 ## 17 Dec 2026 – Repository tidied up: rules, Actions, fewer AI credits (one change replacing PRs #155, #157, #161 in part, #162, #177)
 

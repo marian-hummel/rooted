@@ -111,9 +111,29 @@ async function fetchOrganization(config: FetchConfig, id: string, fetcher: Fetch
   return (await response.json()) as OrganizationRow;
 }
 
+/**
+ * True when the whole team of the organization may read the row (`read("team:<id>")`).
+ * Team ID = organization ID. Only members of that team can give this permission: Appwrite allows
+ * permissions only for roles you hold yourself. A member of another organization can change the
+ * column `organization_id` of their own row, but cannot add this permission. So the check keeps
+ * organizations apart even though the server key sees every row.
+ */
+export function readableByTeam(row: { $permissions?: unknown }, teamId: string): boolean {
+  return teamId !== "" && Array.isArray(row.$permissions) && row.$permissions.includes(`read("team:${teamId}")`);
+}
+
+/** The appearance row of the organization: the first row its own team may read, or undefined. */
+export async function findAppearanceRow<T extends { $id: string; $permissions?: unknown }>(
+  config: FetchConfig,
+  fetcher: Fetcher = fetch,
+): Promise<T | undefined> {
+  const id = config.organizationId ?? "";
+  const rows = await fetchRows<T>(config, "appearance", id, fetcher);
+  return rows.find((row) => readableByTeam(row, id));
+}
+
 /** The stored appearance of the organization (one row) or null. */
 export async function loadAppearance(config: FetchConfig, fetcher: Fetcher = fetch): Promise<{ id: string; theme_json: string | null } | null> {
-  const rows = await fetchRows<{ $id: string; theme_json?: string | null }>(config, "appearance", config.organizationId ?? "", fetcher);
-  const row = rows[0];
+  const row = await findAppearanceRow<{ $id: string; $permissions?: unknown; theme_json?: string | null }>(config, fetcher);
   return row ? { id: row.$id, theme_json: typeof row.theme_json === "string" ? row.theme_json : null } : null;
 }
