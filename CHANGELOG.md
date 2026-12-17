@@ -4,6 +4,16 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 – Creating positions: random IDs for people, same checks as editing (#172)
+- **Security:** IDs of new people and assignments were built from the position ID. IDs are unique in the whole
+  table, so another organization could take them first and block the assignment for good. Now the Function
+  `changes` uses Appwrite's random `ID::unique()`.
+- **Security:** A "this ID already exists" error (409) is no longer treated as "changed at the same time" (no
+  useless retries, no server error); the request is refused as invalid.
+- **Core:** A new position gets the same department check as "assign department", and the titles of new
+  positions the same rule as "edit position" (120 characters, one line, no control characters). Tests for each.
+  Issue #172.
+
 ## 16 Dec 2026 – Buckets: no upload for every signed-in user (#171)
 - **Security:** The buckets `photos` and `appearance` had the bucket permission `create("users")`: every signed-in
   user could upload, make the file public and fill up the storage. The app has no upload yet (#42), so
