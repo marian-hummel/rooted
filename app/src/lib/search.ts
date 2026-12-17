@@ -59,14 +59,14 @@ export function parentMap(roots: TreeNode[]): Map<string, string> {
 }
 
 /** All searchable text of a node, in both spellings. */
-function haystack(node: TreeNode): [string, string] {
+function haystack(node: TreeNode, symbolTexts: ReadonlyMap<string, string>): [string, string] {
   const raw = [
     node.title,
     node.department_name,
     node.marker?.text,
     ...node.people.map((p) => `${p.first_name} ${p.last_name}`),
     ...node.tasks,
-    ...node.symbols.map((y) => y.text),
+    ...node.symbols.map((key) => symbolTexts.get(key)),
   ].join(" \n ");
   return [normalize(raw), normalizeUmlautAsE(raw)];
 }
@@ -83,7 +83,11 @@ export function hasCriterion(f: Partial<Filter> | null | undefined): boolean {
  * f = { text, departments: Set, markers: Set, symbols: Set, status: "filled"|"vacant"|"" }
  * Within one filter group "or" applies, between the groups "and".
  */
-export function search(nodes: Map<string, TreeNode>, f: Partial<Filter> | null | undefined): Set<string> | null {
+export function search(
+  nodes: Map<string, TreeNode>,
+  f: Partial<Filter> | null | undefined,
+  symbolTexts: ReadonlyMap<string, string> = new Map(),
+): Set<string> | null {
   if (!f || !hasCriterion(f)) return null;
   const words = String(f.text ?? "")
     .split(/\s+/)
@@ -94,11 +98,11 @@ export function search(nodes: Map<string, TreeNode>, f: Partial<Filter> | null |
   for (const node of nodes.values()) {
     if (departments?.size && !(node.department_id !== null && departments.has(node.department_id))) continue;
     if (markers?.size && !(node.marker && markers.has(node.marker.id))) continue;
-    if (symbols?.size && !node.symbols.some((y) => symbols.has(y.id))) continue;
+    if (symbols?.size && !node.symbols.some((key) => symbols.has(key))) continue;
     if (f.status === "filled" && node.people.length === 0) continue;
     if (f.status === "vacant" && node.people.length > 0) continue;
     if (words.length) {
-      const [text1, text2] = haystack(node);
+      const [text1, text2] = haystack(node, symbolTexts);
       if (!words.every(([w1, w2]) => text1.includes(w1) || text2.includes(w2))) continue;
     }
     matches.push(node.id);

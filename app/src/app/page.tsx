@@ -82,8 +82,9 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     const core = await serverCore();
     const languages = core.activeLanguages(data.organization);
     const startLanguage = core.chooseLanguage(requested, requestHeaders.get("accept-language"), languages.languages, languages.default_language);
-    // Names only with consent – except in the test environment with made-up data.
-    const reduced = core.reduceForBrowser(data, config.environment !== "test");
+    // Names only with consent. Only the explicit switch ROOTED_TEST_SHOW_ALL_NAMES (test
+    // environment, made-up data) turns the filter off – a missing setting never does (#145).
+    const reduced = core.reduceForBrowser(data, !config.showAllNames);
     prepared = { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
   } catch (e) {
     console.error("Preparing the data failed:", e instanceof Error ? e.message : e);

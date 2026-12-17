@@ -398,6 +398,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--accent), 0 0 34px 12px color-mix(in srgb, var(--accent) 35%, transparent); } }
 
 /* ---------- Editing: selection and "+" above the card ---------- */
+.card.drop-over .photo, .root-card.drop-over { outline: 3px dashed var(--accent); outline-offset: 4px; border-radius: 12px; }
+.card[draggable=true] { cursor: grab; }
 .card.selected .photo { box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--accent); }
 .editing .card .plus, .plus-root {
   position: absolute; top: -.9rem; left: 50%; transform: translateX(-50%); z-index: 20; width: 1.7rem; height: 1.7rem; padding: 0; border: 0; border-radius: 50%;
