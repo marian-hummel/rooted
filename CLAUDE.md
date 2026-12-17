@@ -99,19 +99,19 @@ This deviates from the VEBS default (Python/Flask/SQLite, no browser build); rea
   (unless they close a security hole). List them in the README.
 
 ## Security
-- Section 13 of the security recommendation (`docs/sicherheitsempfehlung.md`, if it exists):
+- Section 13 of the security recommendation (`docs/security-recommendation.md`, if it exists):
   permissions checked on the server on every call, queries with placeholders, escaped output,
   protection against forged forms, limits for input and uploads.
 - After bigger changes and before every publication: a security pass (security-check agent,
   otherwise task C of the security recommendation). Remind the client of it.
-- Internal reports (`docs/pruefbericht.md`, `docs/sicherheitsbericht.md`, `docs/steckbrief.md`) are
+- Internal reports (`docs/review-report.md`, `docs/security-report.md`, `docs/project-brief.md`) are
   in `.gitignore` and are never published.
-- Never weaken or bypass the protection rules in `.claude/settings.json` (`docs/schutzregeln.md`,
+- Never weaken or bypass the protection rules in `.claude/settings.json` (`docs/protection-rules.md`,
   if it exists). If the check script reports something: stop and explain it in simple words.
 
 ## Way of working
 - **As few questions as possible:** do what moves the platform forward; never ask about commit,
-  push or pull request. Ask beforehand only for scope beyond `docs/steckbrief.md` (project brief)
+  push or pull request. Ask beforehand only for scope beyond `docs/project-brief.md` (project brief)
   and for real live data. Small steps the client can try out, simple solutions, explanations in
   simple words.
 - **First an issue, then build** ("Creating an issue"): every idea, wish and bug. Exception: small
