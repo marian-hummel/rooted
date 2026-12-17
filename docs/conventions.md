@@ -12,6 +12,8 @@ understands quickly. We do *not* want layers, patterns or abstractions "just in 
 - Use **plain English**: short sentences, common words. Explain a technical term the first time.
 - Texts that users see in the app are not code. They live in `app/src/lib/texts.ts` and are
   offered in several languages (German and English so far).
+  Exception: `app/public/offline.html`, the static page the service worker shows without
+  network; it cannot load the app, so it holds its few texts in German and English itself.
 - Use the words from the [glossary](#7-glossary-domain-words). The same thing always has the same
   name – in Rust, TypeScript, JSON, Appwrite and docs.
 
