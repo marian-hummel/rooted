@@ -58,7 +58,8 @@ jobs:
       # Models can be changed without editing this file: repository variables (Settings → Variables).
       GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4.1' }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
-      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+      # Empty = pick the first available model from a preference list (Groq changes its models often).
+      GROQ_MODEL: ${{ vars.GROQ_MODEL }}
     steps:
       - name: Look at the changed files (docs only? security-relevant?)
         id: files
@@ -229,6 +230,17 @@ jobs:
           DIR: ${{ steps.input.outputs.dir }}
         run: |
           set -euo pipefail
+          if [ -z "$GROQ_MODEL" ]; then
+            curl -sS --max-time 30 -H "Authorization: Bearer $GROQ_API_KEY" \
+              "https://api.groq.com/openai/v1/models" > "$DIR/groq-models.json" || true
+            for m in openai/gpt-oss-120b llama-3.3-70b-versatile meta-llama/llama-4-maverick-17b-128e-instruct openai/gpt-oss-20b; do
+              if jq -e --arg m "$m" '.data[]? | select(.id == $m)' "$DIR/groq-models.json" > /dev/null; then GROQ_MODEL="$m"; break; fi
+            done
+            if [ -z "$GROQ_MODEL" ]; then
+              echo "::warning::Groq: failed – none of the preferred models is available (set the variable GROQ_MODEL)"; exit 1
+            fi
+          fi
+          echo "GROQ_MODEL=$GROQ_MODEL" >> "$GITHUB_ENV"
           # One call, no retries (cost limit). The key goes in a header, never in the address or the log.
           jq -n --arg model "$GROQ_MODEL" --rawfile rules .github/ai-review-rules.md --rawfile pr "$DIR/prompt-groq.md" \
             '{model: $model, temperature: 0.2, max_tokens: 4096,

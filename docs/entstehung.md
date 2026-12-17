@@ -857,5 +857,5 @@ not want to pay for it, so it has to work on a free plan.
 
 - The first test showed "Gemini API free tier is not available for this project" (403).
 - Groq added next to Gemini: free tier without payment data, OpenAI-compatible API, called with
-  `curl`; diff cut to 16 kB because of the free token limit. Model through the variable `GROQ_MODEL`.
+  `curl`; diff cut to 16 kB because of the free token limit. Model: the first available one from a short preference list, or the variable `GROQ_MODEL`.
 - Copilot code review needs a paid plan, so it is not used; GitHub Models stays the free GitHub option.
