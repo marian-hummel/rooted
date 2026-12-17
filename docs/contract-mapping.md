@@ -210,8 +210,26 @@ Name display (`names`): `voll` → `full`, `nur_vorname` → `first_name_only`, 
 
 ## 8. Appwrite names (`appwrite.config.json`)
 
-Tables, columns and buckets follow the "Final mapping" in
-[renaming-plan.md](renaming-plan.md#final-mapping-decided-15-dec-2026). In addition:
+Tables and columns:
+
+| Old table | New table | Columns (old → new) |
+|---|---|---|
+| `einrichtungen` | `organizations` | `name`; `datenquelle` → `data_source`; `fotos_manuell_ueberschreibbar` → `photos_manual_override`; `sprachen` → `languages`; `standardsprache` → `default_language`; `wurzel_beschriftung_i18n` → `root_label_i18n` |
+| `erscheinungsbild` | `appearance` | `einrichtung_id` → `organization_id`; `schrift_ueberschrift_datei` → `heading_font_file`; `schrift_text_datei` → `body_font_file`; `farben_json` → `theme_json`; `logo_datei` → `logo_file` |
+| `abteilungen` | `departments` | `einrichtung_id` → `organization_id`; `name_i18n`; `farbe` → `color`; `reihenfolge` → `sort_order`; `externe_id` → `external_id` |
+| `stellen` | `positions` | `einrichtung_id` → `organization_id`; `titel_i18n` → `title_i18n`; `geleitet_von` → `led_by`; `abteilung_id` → `department_id`; `standort` → `location`; `sortierung` → `sort_order`; `quelle` → `source`; `externe_id` → `external_id`; `aufgaben_i18n` → `tasks_i18n`; `symbole` → `symbols`; `markierung_id` → `marker_id` |
+| `personen` | `people` | `einrichtung_id` → `organization_id`; `vorname` → `first_name`; `nachname` → `last_name`; `foto_datei` → `photo_file`; `foto_manuell` → `photo_manual`; `email`; `externe_id` → `external_id`; `aktiv` → `active`; `oeffentlich_erlaubt` → `public_allowed` |
+| `besetzungen` | `assignments` | `einrichtung_id` → `organization_id`; `stelle_id` → `position_id`; `person_id`; `anteil_prozent` → `percentage` |
+| `freigaben` | `shares` | `einrichtung_id` → `organization_id`; `bezeichnung` → `label`; `code_hash`; `abteilungen` → `departments`; `felder_json` → `fields_json`; `sprachen` → `languages`; `ablauf` → `expires_at`; `widerrufen` → `revoked` |
+| `aenderungen` | `change_log` | `einrichtung_id` → `organization_id`; `art` → `type`; `objekt_id` → `object_id`; `akteur` → `actor`; `quelle` → `source`; `einzelheiten` → `details`; `geraet` → `device`; `ergebnis` → `result` |
+| `symbole` | `symbols` | `einrichtung_id` → `organization_id`; `bezeichnung_i18n` → `label_i18n`; `form` → `shape`; `pfad` → `path`; `farbe` → `color`; `reihenfolge` → `sort_order` |
+| `markierungen` | `markers` | `einrichtung_id` → `organization_id`; `bezeichnung_i18n` → `label_i18n`; `farbe` → `color`; `reihenfolge` → `sort_order` |
+
+Buckets: `fotos` → `photos`, `erscheinungsbild` → `appearance`. Stored values `data_source`
+`manuell`/`synchronisiert` → `manual`/`synced`. Keys inside `theme_json` follow the color roles
+(`text`, `background`, `accent`, `button_text`).
+
+In addition:
 
 | What | Old | New |
 |---|---|---|
@@ -436,3 +454,27 @@ translates the stored data; the app and scripts must use the new names.
 | Change log page | `/protokoll` | `/change-log` |
 | Device settings in browser storage | key `rooted:einstellungen`; field `baumstil` with `baum` / `schlicht` | key `rooted:settings`; field `tree_style` with `tree` / `plain` (the app translates an old entry once) |
 | Session cookie | `rooted_sitzung` | `rooted_session` (sign-out also deletes the old cookie) |
+
+## Environment variables and script options
+
+Renamed on 15 Dec 2026. The app refuses to start if only an old name is set: a forgotten variable
+must show up at once. Without the new variable, the code still uses the **test** database.
+
+| Old | New |
+|---|---|
+| `UMGEBUNG=test` | `ROOTED_ENVIRONMENT=test` |
+| `APPWRITE_PROJEKT_ID` | `APPWRITE_PROJECT_ID` |
+| `APPWRITE_API_SCHLUESSEL` | `APPWRITE_API_KEY` |
+| `ROOTED_EINRICHTUNG_ID` | `ROOTED_ORGANIZATION_ID` |
+| `ROOTED_DATENBANK_ID` | `ROOTED_DATABASE_ID` |
+| `ROOTED_LIVE_BESTAETIGT=ja` | `ROOTED_LIVE_CONFIRMED=yes` |
+| `ROOTED_CACHE_SEKUNDEN` | `ROOTED_CACHE_SECONDS` |
+| `ROOTED_BEARBEITEN_VORSCHAU=ja` | `ROOTED_EDIT_PREVIEW=yes` |
+| `APPWRITE_ENDPOINT` | unchanged |
+
+**Switching an older installation** (Site or Function in the Appwrite console):
+1. Add the new variables **next to** the old ones (same values; `ja` becomes `yes`).
+2. Deploy the new version and run the live check.
+3. Only then remove the old variables.
+
+Script options: `--wirklich` → `--write`, `--projekt=` → `--project=`, `--schritt=` → `--step=`.

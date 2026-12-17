@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
 // Migration 003: move the data in Appwrite from the old German names to the English names
-// (docs/renaming-plan.md, "Final mapping"; docs/contract-mapping.md).
+// (docs/contract-mapping.md).
 //
 // Appwrite cannot rename tables, columns or buckets. So this migration creates the new tables and
 // buckets (exactly as in appwrite.config.json) and COPIES the data over, with renamed column keys
@@ -49,7 +49,7 @@ type Names = Readonly<Record<string, string>>;
 
 /**
  * ALL old → new names and values of this migration, as pure data.
- * Source: docs/renaming-plan.md ("Final mapping") and docs/contract-mapping.md.
+ * Source: docs/contract-mapping.md, section 8.
  */
 export const MAPPING = {
   /** Old table → new table and old column → new column. */

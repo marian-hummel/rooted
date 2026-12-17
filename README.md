@@ -59,7 +59,7 @@ Every question has exactly one place:
 | What comes next? | [Roadmap on GitHub](https://github.com/mighty-media/rooted/milestones) (issues, milestones, project board) |
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
 | What should a new feature look like? | Mockup in Penpot; how it works: [`docs/workflow.md`](docs/workflow.md) ("Design first") |
-| How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
+| How were the names moved to English? | [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
 | Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) |
 
@@ -113,7 +113,7 @@ Only through environment variables, template: [`.env.example`](.env.example). Wi
 live setting (`ROOTED_ENVIRONMENT=live` **and** `ROOTED_LIVE_CONFIRMED=yes`), the test database is
 always used. Names of people without consent are hidden in every environment; only the extra test switch `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test environment only) shows all made-up names. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
 names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an older installation, see
-[`docs/renaming-plan.md`](docs/renaming-plan.md) (section "Environment variables").
+[`docs/contract-mapping.md`](docs/contract-mapping.md#environment-variables-and-script-options).
 
 ## How to use it
 - **Install as an app:** in the browser choose "Install app", on the iPhone share icon → "Add to
