@@ -34,7 +34,7 @@ edit without internet, sync later, using Appwrite features. A switchable integra
 would be great: either everything manual or everything fed in from outside. Make a plan for
 building it and think of a good name."
 
-Attached: design template for a person card → `docs/templates/personenkarte.png`
+Attached: design template for a person card → `docs/templates/person-card.png` (was `personenkarte.png`)
 (placeholder, no real personal data).
 
 **Answers to the follow-up questions:** HR connection open and standardized (SCIM; e.g. Atlantis by
