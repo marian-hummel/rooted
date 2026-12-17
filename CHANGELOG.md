@@ -4,6 +4,11 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 17 Dec 2026
+- **AI review works again:** `review.yml` uses `claude-code-action` v1.0.294 (pinned commit) instead
+  of v1.0.97. Why: the old version sent a setting that current models refuse (API error 400), so
+  the review failed on every pull request.
+
 ## 17 Dec 2026 – Rules and GitHub workflows tidied up in one change (#147–#152, #158, #164, #178)
 - **Fixed:** the AI review failed on every pull request; it now has the permission `id-token: write`.
 - **Changed:** `CLAUDE.md` is English and half as long (no rule dropped); details moved to
