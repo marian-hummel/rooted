@@ -5,6 +5,9 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **AI review works again:** `review.yml` uses `claude-code-action` v1.0.294 (pinned commit) instead
+  of v1.0.97. Why: the old version sent a setting that current models refuse (API error 400), so
+  the review failed on every pull request.
 - **Lost owner prompts and the token decision restored (#126):** the prompts from the replaced
   PRs #155, #157, #161 and #177 are back in `docs/entstehung.md`, verbatim with translation; the
   reasoning of #155 is [decision 0009](docs/decisions/0009-saving-ai-tokens.md). Why: an audit of

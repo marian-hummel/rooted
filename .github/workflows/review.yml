@@ -74,8 +74,9 @@ jobs:
           fi
       - name: Review by Claude (comments only, no changes)
         if: env.HAS_KEY == 'true'
-        # Fixed version (commit of v1.0.97), never a moving reference.
-        uses: anthropics/claude-code-action@5398b69fb890fd1f933625be88ce4b862d826c36
+        # Fixed version (commit of v1.0.294, 3 Dec 2026), never a moving reference. v1.0.97 sent an old
+        # "thinking" setting that newer models refuse (API error 400).
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           track_progress: true
