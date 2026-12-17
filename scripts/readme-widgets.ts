@@ -17,7 +17,7 @@
 //   bun scripts/readme-widgets.ts --check  writes nothing, only reports if something is out of date
 //
 // The result depends only on the repository (not on the clock): "today" is the date of the
-// last commit. Runs regularly in .github/workflows/widgets.yml.
+// last commit. Run it by hand when the pictures should be updated (there is no automatic run).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

@@ -4,6 +4,26 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 17 Dec 2026 – Rules and GitHub workflows tidied up in one change (#147–#152, #158, #164, #178)
+- **Fixed:** the AI review failed on every pull request; it now has the permission `id-token: write`.
+- **Changed:** `CLAUDE.md` is English and half as long (no rule dropped); details moved to
+  `docs/workflow.md` ("Working with AI"). Issue forms, review comments and labels are English (old
+  label `sicherheit` removed from the script). Reading build folders is blocked for the AI.
+- **Changed:** the AI review checks only new changes after its first review (at most 30 steps).
+- **New:** stage `status: design` – features with a user interface are drawn and approved in Penpot
+  first (labels `design: approved`, `design: not needed`; [decision 0008](docs/decisions/0008-design-first-in-penpot.md)).
+- **Changed:** `check.yml` runs on pull requests, pushes to `main`, weekly and by hand; caches Rust
+  and Bun; takes the wasm-bindgen version from `Cargo.lock`; `bun audit` is part of the job `app`;
+  documentation-only pull requests run only the project rule tests, and `approval` always reports.
+- **Changed:** `auto-merge.yml` reads all check runs and changed files (`--paginate`), merges only
+  "clean" pull requests, protects `.claude/` and renamed files, tolerates a double run, and after
+  its merge moves issues to "done" and checks for a release. Releases are titled "Version X.Y.Z";
+  `kanban.yml` no longer makes releases, `release.yml` runs weekly instead of daily.
+- **New:** `cleanup.yml` starts the Appwrite Function `cleanup` after pushes and every 6 hours.
+- **Removed:** `widgets.yml` – its pull requests could never pass the required check.
+- **Why:** fewer AI tokens and Actions minutes, without less security; replaces the open pull
+  requests #155, #157, #161 (in part), #162 and #177.
+
 ## 16 Dec 2026 – Creating positions: random IDs for people, same checks as editing (#172)
 - **Security:** IDs of new people and assignments were built from the position ID. IDs are unique in the whole
   table, so another organization could take them first and block the assignment for good. Now the Function

@@ -28,6 +28,9 @@ Please do **not** report **security holes** as a public issue. Report them priva
    the same name), the license must work with the EUPL, pin the exact version, load nothing from
    other servers.
 7. Temporary things (notes, trial scripts, reports) do not belong in the repository.
+8. **Everything in plain English:** code, comments, documents, commit messages, issues, issue
+   comments, pull requests and labels. Only the texts users see in the app are translated
+   (`app/src/lib/texts.ts`).
 
 Names, style and the glossary: see `docs/conventions.md`.
 
@@ -66,16 +69,23 @@ TypeScript only checks while developing, not while the app runs. That is why dat
 still checked in the code and in the Rust core.
 
 ## Automatic checks on GitHub
-- `check.yml`: calls `scripts/check.ts`, plus `bun audit`; the job **Approval** only passes when
-  everything else passed.
-- `review.yml`: AI review of every pull request (comments only, not blocking).
+- `check.yml`: calls `scripts/check.ts`, plus `bun audit`; on pull requests, pushes to `main`,
+  weekly and by hand. Rust and Bun downloads and build results are cached. A pull request that
+  changes only documentation (`*.md`, `docs/**`) runs only `bun test scripts/tests/`. The job
+  **Approval** always reports and only passes when every job that had to run passed.
+- `review.yml`: AI review of every pull request (comments only). After the first review, a new
+  push is reviewed only for its new changes (at most 30 steps).
 - `auto-merge.yml`: merges `claude/*` pull requests with squash once all checks are green **and**
   the summary check `approval` exists and has passed. Pull requests that change the check rules
-  themselves (`.github/`, `CLAUDE.md`, `scripts/check.ts`, `scripts/tests/`) are **never** merged
-  automatically – a person looks at them. Why: the checks run in the version of the pull request,
-  so without this rule a pull request could weaken its own check and then pass it.
+  themselves (`.github/`, `.claude/`, `CLAUDE.md`, `scripts/check.ts`, `scripts/tests/`, also when
+  a file is renamed) are **never** merged automatically – a person looks at them. Why: the checks
+  run in the version of the pull request, so without this rule a pull request could weaken its own
+  check and then pass it. After its own merge it moves the linked issues to "done", checks for a
+  finished release and starts the live check (a merge by the workflow starts no other workflows).
 - `check-live.yml`: checks the published Site after every push to `dev`/`main`.
-- `widgets.yml`: keeps the README pictures up to date (through a pull request, never directly).
+- `kanban.yml`, `release.yml`: board stages and releases (see [`docs/workflow.md`](docs/workflow.md)).
+- `cleanup.yml`: starts the Appwrite Function `cleanup` (see `docs/operations.md`, section 6).
+- The README pictures (`docs/widgets/`) are made by hand with `bun scripts/readme-widgets.ts`.
 
 ## What the security tests protect
 - **Permissions:** for all combinations of permissions, actions, data source modes and departments:
