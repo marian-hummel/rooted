@@ -21,7 +21,7 @@ Look mainly for real bugs and rule violations, not for matters of taste:
    servers; a new library only with approval and an entry in the README.
 5. Technology: TypeScript instead of JavaScript, only Bun, Rust core for business rules; output
    escaped; offline behaviour not broken. Code, comments, docs and commit messages in plain English;
-   user-facing texts only in app/src/lib/texts.ts (one exception: the static fallback page
+   user-facing texts only in app/messages/<locale>.json (one exception: the static fallback page
    app/public/offline.html, which the service worker shows without the app, holds its few texts
    in German and English itself).
 6. Maintenance: Were README, CHANGELOG.md and docs/history.md updated in the same pull request,

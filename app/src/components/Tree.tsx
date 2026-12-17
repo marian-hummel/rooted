@@ -12,6 +12,7 @@
 
 import { memo } from "react";
 import type { TreeStyle } from "../lib/settings";
+import { m } from "../lib/i18n";
 import type { TreeNode } from "../lib/types";
 import PersonCard, { type CardActions } from "./PersonCard";
 import { useDropTarget } from "./drag-move";
@@ -152,15 +153,15 @@ interface Props extends PassedOn {
   collapsed: Set<string>;
 }
 
-function Tree({ treeStyle, roots, rootLabel, collapsed, matches, selectedId, isEditing, texts, onClick, onCounter, onDetails, onPlus, onMove }: Props) {
-  const rest: CardActions = { texts, isEditing, onClick, onCounter, onDetails, onPlus, onMove };
+function Tree({ treeStyle, roots, rootLabel, collapsed, matches, selectedId, isEditing, locale, onClick, onCounter, onDetails, onPlus, onMove }: Props) {
+  const rest: CardActions = { locale, isEditing, onClick, onCounter, onDetails, onPlus, onMove };
   const rootDrop = useDropTarget(null, isEditing, onMove);
   return (
     <ul className={`tree style-${treeStyle}`}>
       <li className="root">
         <div className={`root-card${rootDrop.isOver ? " drop-over" : ""}`} {...rootDrop.props}>
           {isEditing && (
-            <button type="button" className="plus plus-root" aria-label={texts.newPositionAtRoot} title={texts.newPositionAtRoot} onClick={() => onPlus(null)}>
+            <button type="button" className="plus plus-root" aria-label={m.new_position_at_root({}, { locale })} title={m.new_position_at_root({}, { locale })} onClick={() => onPlus(null)}>
               +
             </button>
           )}
@@ -171,8 +172,8 @@ function Tree({ treeStyle, roots, rootLabel, collapsed, matches, selectedId, isE
           <>
             <RootsDrawing />
             <figure className="root-verse">
-              <blockquote>{texts.rootVerse}</blockquote>
-              <figcaption>{texts.rootVerseReference}</figcaption>
+              <blockquote>{m.root_verse({}, { locale })}</blockquote>
+              <figcaption>{m.root_verse_reference({}, { locale })}</figcaption>
             </figure>
           </>
         )}

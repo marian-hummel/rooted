@@ -49,7 +49,7 @@ flowchart LR
   offline, [0003](decisions/0003-one-write-path-change.md)). Appearance and photos are written by the
   app with the user's session; Appwrite checks the team role through row and file permissions.
 - Errors and rejections are **codes** (`{"code":"cycle","value":"gf"}`); the app translates them
-  (`app/src/lib/error-texts.ts`, list from `cargo run -p rooted-core --example error_codes`). Texts in
+  (`app/src/lib/error-messages.ts` with the messages `error_<code>` in `app/messages/`, list from `cargo run -p rooted-core --example error_codes`). Texts in
   the core are only meant for logs.
 
 ## 3. The core (`core/`)

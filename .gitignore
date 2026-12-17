@@ -26,5 +26,9 @@ pkg/
 # Service worker built from app/src/sw/sw.ts (do not edit, do not commit)
 app/public/sw.js
 
+# Interface texts compiled by Paraglide JS from app/messages (bun run messages; created again
+# before every build, check and test)
+app/src/paraglide/
+
 # Temporary work folders of Claude Code helpers (never commit)
 .claude/worktrees/

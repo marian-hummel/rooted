@@ -9,7 +9,7 @@
 
 import { type ChangeEvent, useEffect, useState } from "react";
 import { type CoreMessage, loadCore } from "../lib/core";
-import { errorText } from "../lib/error-texts";
+import { errorText } from "../lib/error-messages";
 import {
   type ColorSet,
   DEFAULT_SETTINGS,
@@ -21,10 +21,10 @@ import {
   type Settings as SettingsData,
   type TreeStyle,
 } from "../lib/settings";
-import type { Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 
 interface Props {
-  texts: Texts;
+  locale: Locale;
   settings: SettingsData;
   onChange: (changed: SettingsData) => void;
   /** All languages of the organization. */
@@ -36,7 +36,7 @@ interface Props {
   onSaveForEveryone?: () => Promise<string>;
 }
 
-export default function Settings({ texts, settings, onChange, languages, language, browserLanguages, onSaveForEveryone }: Props) {
+export default function Settings({ locale, settings, onChange, languages, language, browserLanguages, onSaveForEveryone }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [logoError, setLogoError] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -62,12 +62,12 @@ export default function Settings({ texts, settings, onChange, languages, languag
     e.target.value = "";
     if (!file) return;
     setLogoError("");
-    if (file.size > MAX_LOGO_BYTES) return setLogoError(texts.logoTooLarge);
+    if (file.size > MAX_LOGO_BYTES) return setLogoError(m.logo_too_large({}, { locale }));
     const reader = new FileReader();
     reader.onload = () => {
       // Checked like when loading: only real PNG/JPG/WebP/SVG data is accepted.
       const checked = readSettings(JSON.stringify({ logo: String(reader.result) }));
-      if (!checked.logo) return setLogoError(texts.logoInvalid);
+      if (!checked.logo) return setLogoError(m.logo_invalid({}, { locale }));
       onChange({ ...settings, logo: checked.logo });
     };
     reader.readAsDataURL(file);
@@ -83,35 +83,35 @@ export default function Settings({ texts, settings, onChange, languages, languag
 
   return (
     <div className="settings-box" data-no-drag>
-      <button type="button" className={`round-button${isOpen ? " active" : ""}`} aria-expanded={isOpen} aria-label={texts.settings} title={texts.settings} onClick={() => setIsOpen(!isOpen)}>
+      <button type="button" className={`round-button${isOpen ? " active" : ""}`} aria-expanded={isOpen} aria-label={m.settings({}, { locale })} title={m.settings({}, { locale })} onClick={() => setIsOpen(!isOpen)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="3.2" />
           <path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5" />
         </svg>
       </button>
       {isOpen && (
-        <div className="settings-window" role="dialog" aria-label={texts.settings}>
-          <button type="button" className="close-button" onClick={() => setIsOpen(false)} aria-label={texts.closeWindow}>×</button>
-          <h2>{texts.settings}</h2>
+        <div className="settings-window" role="dialog" aria-label={m.settings({}, { locale })}>
+          <button type="button" className="close-button" onClick={() => setIsOpen(false)} aria-label={m.close_window({}, { locale })}>×</button>
+          <h2>{m.settings({}, { locale })}</h2>
 
           <section>
-            <h3>{texts.treeStyle}</h3>
+            <h3>{m.tree_style({}, { locale })}</h3>
             <label>
               <select value={settings.tree_style} onChange={(e) => onChange({ ...settings, tree_style: e.target.value as TreeStyle })}>
-                <option value="tree">{texts.treeStyleTree}</option>
-                <option value="plain">{texts.treeStylePlain}</option>
+                <option value="tree">{m.tree_style_tree({}, { locale })}</option>
+                <option value="plain">{m.tree_style_plain({}, { locale })}</option>
               </select>
             </label>
           </section>
 
           <section>
-            <h3>{texts.fonts}</h3>
-            <label>{texts.titleFont}
+            <h3>{m.fonts({}, { locale })}</h3>
+            <label>{m.title_font({}, { locale })}
               <select value={settings.title_font} onChange={(e) => onChange({ ...settings, title_font: e.target.value as FontId })}>
                 {Object.entries(FONTS).map(([id, font]) => <option key={id} value={id}>{font.name}</option>)}
               </select>
             </label>
-            <label>{texts.nameFont}
+            <label>{m.name_font({}, { locale })}
               <select value={settings.name_font} onChange={(e) => onChange({ ...settings, name_font: e.target.value as FontId })}>
                 {Object.entries(FONTS).map(([id, font]) => <option key={id} value={id}>{font.name}</option>)}
               </select>
@@ -119,8 +119,8 @@ export default function Settings({ texts, settings, onChange, languages, languag
           </section>
 
           <section>
-            <h3>{texts.colors}</h3>
-            <div className="presets" role="group" aria-label={texts.presets}>
+            <h3>{m.colors({}, { locale })}</h3>
+            <div className="presets" role="group" aria-label={m.presets({}, { locale })}>
               {Object.entries(PRESETS).map(([id, p]) => (
                 <button key={id} type="button" className="preset" onClick={() => choosePreset(p)} title={p.name} style={{ background: p.background, color: p.text, borderColor: p.accent }}>
                   <span className="dot" style={{ background: p.accent }} aria-hidden="true" />{p.name}
@@ -128,7 +128,7 @@ export default function Settings({ texts, settings, onChange, languages, languag
               ))}
             </div>
             <div className="color-fields">
-              {([["accent", texts.accent], ["background", texts.background], ["lines", texts.lines], ["text", texts.textColor]] as [keyof ColorSet, string][]).map(([key, name]) => (
+              {([["accent", m.accent({}, { locale })], ["background", m.background({}, { locale })], ["lines", m.lines({}, { locale })], ["text", m.text_color({}, { locale })]] as [keyof ColorSet, string][]).map(([key, name]) => (
                 <label key={key} className="color-field">
                   <input type="color" value={settings.colors[key]} onChange={(e) => setColor(key, e.target.value)} />
                   {name}
@@ -143,38 +143,38 @@ export default function Settings({ texts, settings, onChange, languages, languag
           </section>
 
           <section>
-            <h3>{texts.logo}</h3>
+            <h3>{m.logo({}, { locale })}</h3>
             <div className="logo-row">
               {settings.logo && <img src={settings.logo} alt="" className="logo-preview" />}
               <label className="text-button file-button">
-                {texts.chooseLogo}
+                {m.choose_logo({}, { locale })}
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={onLogo} />
               </label>
-              {settings.logo && <button type="button" className="text-button" onClick={() => onChange({ ...settings, logo: null })}>{texts.removeLogo}</button>}
+              {settings.logo && <button type="button" className="text-button" onClick={() => onChange({ ...settings, logo: null })}>{m.remove_logo({}, { locale })}</button>}
             </div>
-            <p className="small" role={logoError ? "alert" : undefined}>{logoError || texts.logoHint}</p>
+            <p className="small" role={logoError ? "alert" : undefined}>{logoError || m.logo_hint({}, { locale })}</p>
           </section>
 
           <section>
-            <h3>{texts.availableLanguages}</h3>
+            <h3>{m.available_languages({}, { locale })}</h3>
             <div className="language-list">
               {languages.map((l) => (
                 <label key={l} className="checkbox">
                   <input type="checkbox" checked={offered.includes(l)} onChange={() => toggleLanguage(l)} />
                   {l.toUpperCase()}
-                  {l === language && <em> · {texts.shown}</em>}
+                  {l === language && <em> · {m.shown({}, { locale })}</em>}
                 </label>
               ))}
             </div>
-            <p className="small">{texts.languagesHint} {texts.browserLanguage}: {(browserLanguages[0] ?? "–").toLowerCase()}.</p>
+            <p className="small">{m.languages_hint({}, { locale })} {m.browser_language({}, { locale })}: {(browserLanguages[0] ?? "–").toLowerCase()}.</p>
           </section>
 
-          <button type="button" className="text-button" onClick={() => onChange({ ...DEFAULT_SETTINGS })}>{texts.resetSettings}</button>
+          <button type="button" className="text-button" onClick={() => onChange({ ...DEFAULT_SETTINGS })}>{m.reset_settings({}, { locale })}</button>
           {onSaveForEveryone && (
-            <button type="button" className="text-button" onClick={async () => setSaveMessage(await onSaveForEveryone())}>{texts.saveForEveryone}</button>
+            <button type="button" className="text-button" onClick={async () => setSaveMessage(await onSaveForEveryone())}>{m.save_for_everyone({}, { locale })}</button>
           )}
           {saveMessage && <p className="small" role="status">{saveMessage}</p>}
-          <p className="small">{texts.settingsHint}</p>
+          <p className="small">{m.settings_hint({}, { locale })}</p>
         </div>
       )}
     </div>

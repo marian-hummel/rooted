@@ -17,11 +17,11 @@ import { saveAppearance } from "../app/appearance";
 import { saveChanges } from "../app/save";
 import { type Core, loadCore } from "../lib/core";
 import { deletePosition, editPosition, insertPosition, movePosition, possibleLeaders, setPerson } from "../lib/edit";
-import { errorText } from "../lib/error-texts";
+import { errorText } from "../lib/error-messages";
 import { computeChanges } from "../lib/save";
 import { allNodes, ancestors, parentMap, search } from "../lib/search";
 import { DEFAULT_SETTINGS, type Settings as SettingsData, STORAGE_KEY, loadStoredSettings, pickBrowserLanguage, readSettings, toCssVariables, toServerText } from "../lib/settings";
-import { insertNumber, textsFor } from "../lib/texts";
+import { m, textDirection, uiLocale } from "../lib/i18n";
 import type { ActiveLanguages, CanvasControl, Filter, OrgChartData, TreeResult } from "../lib/types";
 import Account from "./Account";
 import Detail from "./Detail";
@@ -138,16 +138,18 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
     () => fixedLanguage && available.includes(fixedLanguage) ? fixedLanguage : browserLanguages.length ? pickBrowserLanguage(browserLanguages, available, defaultLanguage) : startLanguage,
     [fixedLanguage, browserLanguages, available, defaultLanguage, startLanguage],
   );
-  const texts = useMemo(() => textsFor(language), [language]);
+  // Interface texts in the shown language; without texts for it, German (lib/i18n.ts).
+  const locale = uiLocale(language);
   useEffect(() => {
     document.documentElement.lang = language;
+    document.documentElement.dir = textDirection(language);
   }, [language]);
 
   const saveForEveryone = async (): Promise<string> => {
     const result = await saveAppearance(toServerText(settings), language);
-    if (result.ok) return texts.savedForEveryone;
-    if (result.message === "not_signed_in") return texts.signInAgain;
-    return APPEARANCE_FAILURE_CODES.includes(result.message) ? texts.saveFailed : result.message;
+    if (result.ok) return m.saved_for_everyone({}, { locale });
+    if (result.message === "not_signed_in") return m.sign_in_again({}, { locale });
+    return APPEARANCE_FAILURE_CODES.includes(result.message) ? m.save_failed({}, { locale }) : result.message;
   };
   const changeSettings = (changed: SettingsData) => {
     setSettings(changed);
@@ -205,13 +207,13 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
   const onMove = useCallback((id: string, leaderId: string | null) => setData((old) => movePosition(old, id, leaderId)), []);
   const onPlus = useCallback(
     (parentId: string | null) => {
-      const { data: changed, id } = insertPosition(dataRef.current, { parentId, language, title: texts.newPositionTitle });
+      const { data: changed, id } = insertPosition(dataRef.current, { parentId, language, title: m.new_position_title({}, { locale }) });
       if (!id) return;
       setData(changed);
       setTimeout(() => showNewPosition(id, parentId), 0);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [language, texts.newPositionTitle],
+    [language, locale],
   );
 
   const selectedNode = selectedId ? nodes.get(selectedId) : null;
@@ -226,13 +228,13 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
     setMessage(null);
     try {
       const request = computeChanges(base, data);
-      if (request.changes.length === 0) { setMessage(texts.saved); return; }
+      if (request.changes.length === 0) { setMessage(m.saved({}, { locale })); return; }
       const result = await saveChanges(request);
-      if (result.ok) { setBase(data); setMessage(texts.saved); }
+      if (result.ok) { setBase(data); setMessage(m.saved({}, { locale })); }
       else if (result.rejected[0]) setMessage(errorText(result.rejected[0], language));
-      else setMessage(result.error === "not_signed_in" ? texts.signInAgain : texts.saveFailed);
+      else setMessage(result.error === "not_signed_in" ? m.sign_in_again({}, { locale }) : m.save_failed({}, { locale }));
     } catch {
-      setMessage(texts.saveFailed);
+      setMessage(m.save_failed({}, { locale }));
     } finally {
       setIsSaving(false);
     }
@@ -245,7 +247,7 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
         roots={tree.roots}
         rootLabel={rootLabel}
         treeStyle={settings.tree_style}
-        texts={texts}
+        locale={locale}
         matches={matches}
         toExpand={toExpand}
         isEditing={isEditing}
@@ -260,10 +262,10 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
       <div className="top-bar">
         <div className="top-left" data-no-drag>
           {settings.logo && <img src={settings.logo} alt="" className="logo" />}
-          {isTestEnvironment && <span className="test-chip" title={texts.testBanner}>{texts.testChip}</span>}
+          {isTestEnvironment && <span className="test-chip" title={m.test_banner({}, { locale })}>{m.test_chip({}, { locale })}</span>}
         </div>
         <Search
-          texts={texts}
+          locale={locale}
           filter={filter}
           onFilter={setFilter}
           count={matchList.length}
@@ -274,31 +276,31 @@ export default function OrgChartApp({ data: start, startTree, languages, startLa
           onJump={jumpToMatch}
         />
         <div className="top-right">
-          <Account texts={texts} name={user ? user.name || "·" : null} isAdmin={canSeeChangeLog} />
-          <Settings texts={texts} settings={settings} onChange={changeSettings} languages={active} language={language} browserLanguages={browserLanguages} onSaveForEveryone={user && canEditAppearance ? saveForEveryone : undefined} />
+          <Account locale={locale} name={user ? user.name || "·" : null} isAdmin={canSeeChangeLog} />
+          <Settings locale={locale} settings={settings} onChange={changeSettings} languages={active} language={language} browserLanguages={browserLanguages} onSaveForEveryone={user && canEditAppearance ? saveForEveryone : undefined} />
         </div>
       </div>
 
       {tree.unreachable > 0 && (
-        <p className="warning" role="alert" data-no-drag>{insertNumber(texts.notPlaced, tree.unreachable)}</p>
+        <p className="warning" role="alert" data-no-drag>{m.not_placed({ count: tree.unreachable }, { locale })}</p>
       )}
 
       {canEdit && (
-        <EditToolbar texts={texts} isActive={isEditing} onStart={startEditing} onFinish={finishEditing} onDiscard={discardDraft} onNewRoot={() => onPlus(null)} onSave={user && canEditStructure ? save : undefined} message={message} isSaving={isSaving} />
+        <EditToolbar locale={locale} isActive={isEditing} onStart={startEditing} onFinish={finishEditing} onDiscard={discardDraft} onNewRoot={() => onPlus(null)} onSave={user && canEditStructure ? save : undefined} message={message} isSaving={isSaving} />
       )}
-      <Legend texts={texts} isOpen={isLegendOpen} onToggle={() => setIsLegendOpen(!isLegendOpen)} departments={tree.departments} markers={tree.markers} symbols={symbolList} />
+      <Legend locale={locale} isOpen={isLegendOpen} onToggle={() => setIsLegendOpen(!isLegendOpen)} departments={tree.departments} markers={tree.markers} symbols={symbolList} />
 
-      {detailNode && <Detail node={detailNode} department={detailNode.department_name} texts={texts} onClose={() => setDetailId(null)} />}
+      {detailNode && <Detail node={detailNode} department={detailNode.department_name} locale={locale} onClose={() => setDetailId(null)} />}
       {isEditing && selectedNode && selectedPosition && (
         <PositionEditor
           key={selectedId}
-          texts={texts}
+          locale={locale}
           position={selectedPosition}
           node={selectedNode}
           departments={tree.departments}
           markers={tree.markers}
           symbols={symbolList}
-          leaders={possibleLeaders(data, selectedNode.id, language, texts.untitledPosition)}
+          leaders={possibleLeaders(data, selectedNode.id, language, m.untitled_position({}, { locale }))}
           onLeader={(leader) => setData((old) => movePosition(old, selectedNode.id, leader))}
           onChange={(edit) => setData((old) => editPosition(old, selectedNode.id, edit, language))}
           onPerson={(firstName, lastName) => setData((old) => setPerson(old, selectedNode.id, firstName, lastName))}
