@@ -10,7 +10,8 @@
 # - Documentation only (docs/, *.md, pictures): no AI at all. The check reports "skipped – docs only"
 #   as passed, so auto-merge still works. The project rule tests in check.yml still run.
 # - Every code pull request: two free reviewers, GitHub Models (Microsoft, USA; built-in token) and
-#   Google Gemini (Google, USA; secret GEMINI_API_KEY, free tier). One call each, diff size limited.
+#   Google Gemini (Google, USA; secret GEMINI_API_KEY, free tier) and Groq (Groq, USA; secret
+#   GROQ_API_KEY, free tier). One call each, diff size limited.
 # - Claude (Anthropic, USA; secret ANTHROPIC_API_KEY, paid): only when the pull request touches
 #   security-relevant files (sign-in, server actions, Functions, permissions, Appwrite settings,
 #   GitHub/agent rules, lock files and package lists), or as a backup when both free reviewers failed.
@@ -53,9 +54,12 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HAS_CLAUDE_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
       HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+      HAS_GROQ_KEY: ${{ secrets.GROQ_API_KEY != '' }}
       # Models can be changed without editing this file: repository variables (Settings → Variables).
       GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4.1' }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
+      # Empty = pick the first available model from a preference list (Groq changes its models often).
+      GROQ_MODEL: ${{ vars.GROQ_MODEL }}
     steps:
       - name: Look at the changed files (docs only? security-relevant?)
         id: files
@@ -135,6 +139,8 @@ jobs:
           }
           cut_diff 16000 "$dir/prompt-github.md"
           cut_diff 150000 "$dir/prompt-gemini.md"
+          # Groq (free) allows only a few thousand tokens per minute.
+          cut_diff 16000 "$dir/prompt-groq.md"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
       # --- Reviewer 1: GitHub Models (free, built-in token) -------------------------------------
@@ -215,6 +221,52 @@ jobs:
           DIR: ${{ steps.input.outputs.dir }}
         run: .github/scripts/ai-review-post.sh "Google Gemini ($GEMINI_MODEL)" "$DIR/gemini-response.md"
 
+      - name: Review by Groq (free tier)
+        id: groq
+        if: steps.input.outputs.dir != '' && env.HAS_GROQ_KEY == 'true'
+        continue-on-error: true
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DIR: ${{ steps.input.outputs.dir }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GROQ_MODEL" ]; then
+            curl -sS --max-time 30 -H "Authorization: Bearer $GROQ_API_KEY" \
+              "https://api.groq.com/openai/v1/models" > "$DIR/groq-models.json" || true
+            for m in openai/gpt-oss-120b llama-3.3-70b-versatile meta-llama/llama-4-maverick-17b-128e-instruct openai/gpt-oss-20b; do
+              if jq -e --arg m "$m" '.data[]? | select(.id == $m)' "$DIR/groq-models.json" > /dev/null; then GROQ_MODEL="$m"; break; fi
+            done
+            if [ -z "$GROQ_MODEL" ]; then
+              echo "::warning::Groq: failed – none of the preferred models is available (set the variable GROQ_MODEL)"; exit 1
+            fi
+          fi
+          echo "GROQ_MODEL=$GROQ_MODEL" >> "$GITHUB_ENV"
+          # One call, no retries (cost limit). The key goes in a header, never in the address or the log.
+          jq -n --arg model "$GROQ_MODEL" --rawfile rules .github/ai-review-rules.md --rawfile pr "$DIR/prompt-groq.md" \
+            '{model: $model, temperature: 0.2, max_tokens: 4096,
+              messages: [{role: "system", content: $rules}, {role: "user", content: $pr}]}' > "$DIR/groq-request.json"
+          code=$(curl -sS -o "$DIR/groq-answer.json" -w '%{http_code}' --max-time 180 \
+            -H "Authorization: Bearer $GROQ_API_KEY" -H "Content-Type: application/json" \
+            --data-binary @"$DIR/groq-request.json" \
+            "https://api.groq.com/openai/v1/chat/completions") || code=000
+          if [ "$code" != "200" ]; then
+            reason=$(jq -r '.error.message // "no message"' "$DIR/groq-answer.json" 2>/dev/null | head -c 300 || true)
+            echo "::warning::Groq: failed – HTTP $code ${reason:-no message}"
+            exit 1
+          fi
+          jq -r '.choices[0].message.content // empty' "$DIR/groq-answer.json" > "$DIR/groq-response.md"
+          if [ ! -s "$DIR/groq-response.md" ]; then
+            echo "::warning::Groq: failed – empty answer"
+            exit 1
+          fi
+
+      - name: Post the Groq review
+        id: groq_result
+        if: steps.groq.outcome == 'success'
+        env:
+          DIR: ${{ steps.input.outputs.dir }}
+        run: .github/scripts/ai-review-post.sh "Groq ($GROQ_MODEL)" "$DIR/groq-response.md"
+
       # --- Reviewer 3: Claude (paid; security-relevant changes, or as a backup) -------------------
       - name: Is Claude needed?
         id: need_claude
@@ -223,12 +275,13 @@ jobs:
           SECURITY: ${{ steps.files.outputs.security }}
           GITHUB_VERDICT: ${{ steps.github_models_result.outputs.verdict }}
           GEMINI_VERDICT: ${{ steps.gemini_result.outputs.verdict }}
+          GROQ_VERDICT: ${{ steps.groq_result.outputs.verdict }}
         run: |
           if [ "$HAS_CLAUDE_KEY" != "true" ]; then echo "No secret ANTHROPIC_API_KEY – Claude is skipped."; exit 0; fi
           if [ "$SECURITY" = "true" ]; then
             echo "Security-relevant files changed – Claude reviews too."; echo "run=true" >> "$GITHUB_OUTPUT"
-          elif [ -z "$GITHUB_VERDICT" ] && [ -z "$GEMINI_VERDICT" ]; then
-            echo "Both free reviewers failed – Claude reviews as a backup."; echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$GITHUB_VERDICT$GEMINI_VERDICT$GROQ_VERDICT" ]; then
+            echo "All free reviewers failed – Claude reviews as a backup."; echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "Not security-relevant and a free reviewer finished – Claude is not needed (saves tokens)."
           fi
@@ -287,6 +340,8 @@ jobs:
           GEMINI_VERDICT: ${{ steps.gemini_result.outputs.verdict }}
           GITHUB_OUTCOME: ${{ steps.github_models.outcome }}
           GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
+          GROQ_VERDICT: ${{ steps.groq_result.outputs.verdict }}
+          GROQ_OUTCOME: ${{ steps.groq.outcome }}
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
           # "success" only when Claude really ran. The action also ends "successfully" when it skips
           # itself (for example on a pull request that changes this file) – that must not count.
@@ -302,8 +357,9 @@ jobs:
           claude=""; [ "$CLAUDE_CONCLUSION" = "success" ] && claude="PASS"
           line "GitHub Models" "$GITHUB_VERDICT" "$GITHUB_OUTCOME"
           line "Google Gemini" "$GEMINI_VERDICT" "$GEMINI_OUTCOME"
+          line "Groq" "$GROQ_VERDICT" "$GROQ_OUTCOME"
           line "Claude" "$claude" "$CLAUDE_OUTCOME"
-          if [ -z "$GITHUB_VERDICT$GEMINI_VERDICT$claude" ]; then
+          if [ -z "$GITHUB_VERDICT$GEMINI_VERDICT$GROQ_VERDICT$claude" ]; then
             msg="All AI reviewers failed for technical reasons (no credit, wrong key, rate limit or outage). A person must review this pull request."
             echo "::error::$msg"
             # Label "needs: human review" if it exists; otherwise a comment (no new labels without asking).
@@ -314,7 +370,7 @@ jobs:
             fi
             exit 1
           fi
-          if [ "$GITHUB_VERDICT" = "BLOCK" ] || [ "$GEMINI_VERDICT" = "BLOCK" ]; then
+          if [ "$GITHUB_VERDICT" = "BLOCK" ] || [ "$GEMINI_VERDICT" = "BLOCK" ] || [ "$GROQ_VERDICT" = "BLOCK" ]; then
             echo "::error::At least one AI reviewer said BLOCK – see its comment on the pull request."
             exit 1
           fi

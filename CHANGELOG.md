@@ -5,6 +5,9 @@ issue. Details are in the pull request and in the Git history (`git log`); instr
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
 ## 17 Dec 2026
+- **Groq as a third free AI reviewer (#193):** `review.yml` also asks Groq (free tier, no payment
+  data, secret `GROQ_API_KEY`). Why: the Gemini free tier is not available for the owner's Google
+  project, and the owner wants a free backup without payment data.
 - **AI review with backups (#193):** documentation-only pull requests get no AI review (the check
   says "skipped – docs only"). Code pull requests are reviewed by GitHub Models and Google Gemini
   (both free); Claude only for security-relevant changes or when both free reviewers failed. Green
