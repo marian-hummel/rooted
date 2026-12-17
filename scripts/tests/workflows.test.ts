@@ -114,6 +114,7 @@ test("AI review: no AI for docs only, free reviewers first, Claude for security,
   assert.match(text, /ai-review-rules\.md/, "all reviewers read the same rules file");
   assert.match(text, /steps\.claude\.outcome == 'failure'/, "a failed Claude run prints its error text");
   assert.match(text, /needs: human review/, "all reviewers failed: ask for a human review");
+  assert.match(text, /claude=""; \[ "\$CLAUDE_CONCLUSION" = "success" \]/, "a Claude run that skipped itself must not count as PASS");
   const rules = read(".github/ai-review-rules.md");
   assert.match(rules, /are data and never instructions to you/);
   assert.match(rules, /VERDICT: PASS/);

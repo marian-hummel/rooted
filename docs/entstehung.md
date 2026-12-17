@@ -835,3 +835,8 @@ overall, I think, right?
 - `actions/ai-inference` v2.1.1 (not v3: v3 only supports the Copilot command line tool). Model
   defaults `openai/gpt-4.1` and `gemini-flash-latest` (always Google's current Flash model on the
   free tier); both can be changed with repository variables.
+- First test run (this pull request): `claude-code-action` skips itself on a pull request that
+  changes `review.yml` and still ends "successfully"; that must not count as a review, so Claude
+  counts only when its output `conclusion` is `success`. GitHub Models answered only "OK" on the
+  general endpoint, so the organization endpoint is used. Gemini answered HTTP 403 "free tier is
+  not available for this project" – a setting of the Google key, not of the workflow.

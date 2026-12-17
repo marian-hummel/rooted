@@ -133,7 +133,7 @@ jobs:
               fi
             } > "$2"
           }
-          cut_diff 20000 "$dir/prompt-github.md"
+          cut_diff 16000 "$dir/prompt-github.md"
           cut_diff 150000 "$dir/prompt-gemini.md"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
@@ -147,6 +147,8 @@ jobs:
         uses: actions/ai-inference@a7805884c80886efc241e94a5351df715968a0ad
         with:
           model: ${{ env.GITHUB_MODELS_MODEL }}
+          # The endpoint for organizations (the general one answered only "OK" on 17 Dec 2026).
+          endpoint: https://models.github.ai/orgs/${{ github.repository_owner }}/inference
           system-prompt-file: .github/ai-review-rules.md
           prompt-file: ${{ steps.input.outputs.dir }}/prompt-github.md
           max-completion-tokens: 1500
@@ -249,7 +251,7 @@ jobs:
       - name: Why did Claude fail? (only the error text)
         # The action hides its output. Print only the result/error text of the run – never the
         # environment or secrets. (The step above continues on error, so failure() would not fire.)
-        if: steps.claude.outcome == 'failure'
+        if: steps.claude.outcome == 'failure' || (steps.claude.outcome == 'success' && steps.claude.outputs.conclusion != 'success')
         env:
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: |
@@ -270,6 +272,9 @@ jobs:
           GITHUB_OUTCOME: ${{ steps.github_models.outcome }}
           GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          # "success" only when Claude really ran. The action also ends "successfully" when it skips
+          # itself (for example on a pull request that changes this file) – that must not count.
+          CLAUDE_CONCLUSION: ${{ steps.claude.outputs.conclusion }}
         run: |
           set -euo pipefail
           # One line per reviewer, so everybody can see in the log which reviewer really worked.
@@ -278,7 +283,7 @@ jobs:
             if [ -n "$2" ]; then echo "$1: completed, VERDICT $2"; else echo "$1: not counted (step: ${3:-skipped})"; fi
           }
           # Claude gives no machine-readable verdict: a finished Claude run counts as PASS (as before).
-          claude=""; [ "$CLAUDE_OUTCOME" = "success" ] && claude="PASS"
+          claude=""; [ "$CLAUDE_CONCLUSION" = "success" ] && claude="PASS"
           line "GitHub Models" "$GITHUB_VERDICT" "$GITHUB_OUTCOME"
           line "Google Gemini" "$GEMINI_VERDICT" "$GEMINI_OUTCOME"
           line "Claude" "$claude" "$CLAUDE_OUTCOME"
