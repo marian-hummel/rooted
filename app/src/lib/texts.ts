@@ -117,6 +117,42 @@ const de = {
   openFilters: "Filter öffnen",
   openSettings: "Einstellungen öffnen",
   newWindow: "Position",
+  // Pages outside the org chart (server notices, sign-in, change log, app metadata)
+  appTitle: "rooted – Organigramm",
+  appDescription: "Organigramm für christliche Einrichtungen: verwurzelt in Jesus, Leitung dient.",
+  manifestDescription: "Organigramm für christliche Einrichtungen",
+  backToOrgChart: "Zurück zum Organigramm",
+  notSetUp: "Noch nicht eingerichtet",
+  configMissing: "Konfiguration fehlt.",
+  noOrganizationSelected: "Keine Einrichtung ausgewählt",
+  organizationIdMissing: "ROOTED_ORGANIZATION_ID ist nicht gesetzt.",
+  loadFailed: "Daten konnten nicht geladen werden",
+  prepareFailed: "Daten konnten nicht aufbereitet werden",
+  tryAgainLater: "Bitte später erneut versuchen.",
+  organizationNotFound: "Einrichtung nicht gefunden",
+  noDataForOrganization: "Für diese Einrichtung liegen keine Daten vor.",
+  email: "E-Mail",
+  password: "Passwort",
+  tooManySignInAttempts: "Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.",
+  signInUnavailable: "Die Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen.",
+  wrongCredentials: "E-Mail oder Passwort stimmt nicht.",
+  changeLogTitle: "Änderungsprotokoll",
+  signInFirst: "Bitte zuerst anmelden.",
+  changeLogAdminsOnly: "Das Protokoll sehen nur Verwalter der Einrichtung.",
+  changeLogLoadFailed: "Das Protokoll konnte nicht geladen werden.",
+  changeLogIntro: "Die letzten {n} Änderungen, neueste zuerst. Gespeichert wird nur eine Nutzer-Kennung, kein Name.",
+  noChanges: "Noch keine Änderungen.",
+  columnTime: "Zeit",
+  columnWhat: "Was",
+  columnObject: "Objekt",
+  columnWho: "Wer",
+  columnSource: "Quelle",
+  changeCreatePosition: "Stelle angelegt",
+  changeMovePosition: "Stelle verschoben",
+  changeAssignDepartment: "Abteilung zugeordnet",
+  changeRemovePosition: "Stelle entfernt",
+  changePositionContent: "Inhalt geändert",
+  changePositionPerson: "Person geändert",
 };
 
 const en: Partial<Texts> = {
@@ -230,12 +266,51 @@ const en: Partial<Texts> = {
   openFilters: "Open filters",
   openSettings: "Open settings",
   newWindow: "Position",
+  // Pages outside the org chart (server notices, sign-in, change log, app metadata)
+  appTitle: "rooted – org chart",
+  appDescription: "Org chart for Christian organizations: rooted in Jesus, leadership serves.",
+  manifestDescription: "Org chart for Christian organizations",
+  backToOrgChart: "Back to the org chart",
+  notSetUp: "Not set up yet",
+  configMissing: "Configuration is missing.",
+  noOrganizationSelected: "No organization selected",
+  organizationIdMissing: "ROOTED_ORGANIZATION_ID is not set.",
+  loadFailed: "Data could not be loaded",
+  prepareFailed: "Data could not be prepared",
+  tryAgainLater: "Please try again later.",
+  organizationNotFound: "Organization not found",
+  noDataForOrganization: "There is no data for this organization.",
+  email: "Email",
+  password: "Password",
+  tooManySignInAttempts: "Too many sign-in attempts. Please try again in 15 minutes.",
+  signInUnavailable: "Signing in is not possible right now. Please try again later.",
+  wrongCredentials: "Email or password is wrong.",
+  changeLogTitle: "Change log",
+  signInFirst: "Please sign in first.",
+  changeLogAdminsOnly: "Only admins of the organization can see the log.",
+  changeLogLoadFailed: "The log could not be loaded.",
+  changeLogIntro: "The last {n} changes, newest first. Only a user ID is stored, no name.",
+  noChanges: "No changes yet.",
+  columnTime: "Time",
+  columnWhat: "What",
+  columnObject: "Object",
+  columnWho: "Who",
+  columnSource: "Source",
+  changeCreatePosition: "Position created",
+  changeMovePosition: "Position moved",
+  changeAssignDepartment: "Department assigned",
+  changeRemovePosition: "Position removed",
+  changePositionContent: "Content changed",
+  changePositionPerson: "Person changed",
 };
 
 /** All user interface texts of one language (keys as in the German block). */
 export type Texts = typeof de;
 
 const ALL: Record<string, Partial<Texts>> = { de, en };
+
+/** Language of pages that do not choose a language yet (server notices, sign-in, metadata). */
+export const DEFAULT_LANGUAGE = "de";
 
 /** Returns the texts of a language (missing entries fall back to German). */
 export function textsFor(language: string): Texts {

@@ -12,10 +12,13 @@ import { loadAppearance, loadOrgChart } from "../lib/appwrite";
 import { ConfigError, readConfig } from "../lib/config";
 import { serverCore } from "../lib/server-core";
 import { COOKIE_NAME, loadUser } from "../lib/session";
+import { DEFAULT_LANGUAGE, textsFor } from "../lib/texts";
 
 export const dynamic = "force-dynamic";
 
-// The titles and texts of these notices are shown to users (German UI text).
+// Notices before a language is chosen use the default language (texts: lib/texts.ts).
+const texts = textsFor(DEFAULT_LANGUAGE);
+
 function Notice({ title, text }: { title: string; text: string }) {
   return (
     <main className="page">
@@ -37,10 +40,10 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     config = readConfig(requestHeaders);
   } catch (e) {
     // Configuration errors are our own messages (without secrets) and may be shown.
-    return <Notice title="Noch nicht eingerichtet" text={e instanceof ConfigError ? e.message : "Konfiguration fehlt."} />;
+    return <Notice title={texts.notSetUp} text={e instanceof ConfigError ? e.message : texts.configMissing} />;
   }
   if (!config.organizationId) {
-    return <Notice title="Keine Einrichtung ausgewählt" text="ROOTED_ORGANIZATION_ID ist nicht gesetzt." />;
+    return <Notice title={texts.noOrganizationSelected} text={texts.organizationIdMissing} />;
   }
 
   // Signed in? An invalid or expired cookie counts as "not signed in".
@@ -57,10 +60,10 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     data = await loadOrgChart(user ? { ...config, cacheSeconds: 0 } : config);
   } catch (e) {
     console.error("Loading failed:", e instanceof Error ? e.message : e);
-    return <Notice title="Daten konnten nicht geladen werden" text="Bitte später erneut versuchen." />;
+    return <Notice title={texts.loadFailed} text={texts.tryAgainLater} />;
   }
   if (!data.organization) {
-    return <Notice title="Einrichtung nicht gefunden" text="Für diese Einrichtung liegen keine Daten vor." />;
+    return <Notice title={texts.organizationNotFound} text={texts.noDataForOrganization} />;
   }
 
   // Appearance of the organization (the same for everybody); without a row the default applies.
@@ -88,7 +91,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     prepared = { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
   } catch (e) {
     console.error("Preparing the data failed:", e instanceof Error ? e.message : e);
-    return <Notice title="Daten konnten nicht aufbereitet werden" text="Bitte später erneut versuchen." />;
+    return <Notice title={texts.prepareFailed} text={texts.tryAgainLater} />;
   }
   const { languages, startLanguage, reduced, startTree } = prepared;
   const fixedLanguage = typeof requested === "string" && languages.languages.includes(requested.toLowerCase()) ? requested.toLowerCase() : null;

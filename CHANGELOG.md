@@ -5,6 +5,9 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **All UI texts in one place (#175):** German texts of the start page, sign-in, change log, page
+  title and manifest moved into `app/src/lib/texts.ts`, with English versions; the offline page is
+  bilingual; the design template is now `docs/templates/person-card.png`. Why: easy to translate.
 - **Repository moved to `mighty-media/rooted`:** links, badges and the star history in the README
   and `docs/implementation-plan.md` point to the new address. Why: the old links only redirect.
 - **AI review fixes (#193):** a verdict like "**Verdict:** PASS" now counts (any spelling);

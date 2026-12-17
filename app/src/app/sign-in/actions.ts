@@ -10,12 +10,15 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { readConfig } from "../../lib/config";
 import { clientAddress, signInLimit } from "../../lib/sign-in-limit";
+import { DEFAULT_LANGUAGE, textsFor } from "../../lib/texts";
 import { COOKIE_MAX_AGE, COOKIE_NAME, LEGACY_COOKIE_NAME, signIn as signInWithAppwrite, signOut as signOutOfAppwrite } from "../../lib/session";
 
 export interface SignInState {
-  /** Message for the user (German UI text) or null. */
+  /** Message for the user (text from lib/texts.ts) or null. */
   error: string | null;
 }
+
+const texts = textsFor(DEFAULT_LANGUAGE);
 
 export async function signIn(_previous: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get("email") ?? "").trim();
@@ -25,7 +28,7 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
   // Appwrite does not limit requests made with the server key, so the app limits failed
   // attempts itself (Issue #165). Same message for every account: it does not reveal which exist.
   if (!signInLimit.isAllowed(email, client, Date.now())) {
-    return { error: "Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen." };
+    return { error: texts.tooManySignInAttempts };
   }
   let secret: string | null;
   let isSecure: boolean;
@@ -35,11 +38,11 @@ export async function signIn(_previous: SignInState, form: FormData): Promise<Si
     secret = await signInWithAppwrite(config, email, password, fetch, requestHeaders.get("user-agent") ?? "");
   } catch (e) {
     console.error("Sign-in not possible:", e instanceof Error ? e.message : e);
-    return { error: "Die Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen." };
+    return { error: texts.signInUnavailable };
   }
   if (!secret) {
     signInLimit.recordFailure(email, client, Date.now());
-    return { error: "E-Mail oder Passwort stimmt nicht." };
+    return { error: texts.wrongCredentials };
   }
   signInLimit.recordSuccess(email);
   (await cookies()).set(COOKIE_NAME, secret, { httpOnly: true, secure: isSecure, sameSite: "lax", path: "/", maxAge: COOKIE_MAX_AGE });

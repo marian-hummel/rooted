@@ -34,7 +34,7 @@ gegründet*).
 2. **Departments** (e.g. secondary school, kindergarten, administration) as groups with a colored
    frame in the tree – you see at a glance who belongs to whom and who leads whom. They can be
    folded in and out.
-3. **Person card** following the template `docs/templates/personenkarte.png`: round picture
+3. **Person card** following the template `docs/templates/person-card.png`: round picture
    (a silhouette if there is no photo), first and last name in bold, position in gray in
    brackets.
 4. **Add staff** with a few clicks: "+" on a card → insert a person above it.
