@@ -331,6 +331,29 @@ const DISPLAYED_FIELDS: &[(&str, &[&str])] = &[
 ];
 const ORGANIZATION_FIELDS: &[&str] = &["name", "languages", "default_language", "root_label_i18n"];
 const PERSON_FIELDS: &[&str] = &["first_name", "last_name", "active"];
+/// Read on the server for the consent check, but never sent to the browser.
+const CONSENT_FIELD: &str = "public_allowed";
+
+/// The columns the server loads per table for the display (issue #146): `$id`, the fields that
+/// `reduce_for_browser` keeps and, for people, the consent field. Everything else (email
+/// addresses, photos, external IDs …) is not even loaded, so it uses no memory and does not count
+/// towards the size limit. The organization row is loaded on its own and is not listed here.
+pub fn loaded_columns() -> Map<String, Value> {
+    let with_id = |fields: &[&str]| -> Value {
+        std::iter::once("$id")
+            .chain(fields.iter().copied())
+            .map(|f| Value::String(f.to_string()))
+            .collect()
+    };
+    let mut columns: Map<String, Value> = DISPLAYED_FIELDS
+        .iter()
+        .map(|(table, fields)| ((*table).to_string(), with_id(fields)))
+        .collect();
+    let mut people = PERSON_FIELDS.to_vec();
+    people.push(CONSENT_FIELD);
+    columns.insert("people".into(), with_id(&people));
+    columns
+}
 
 /// Copies only `$id` and the named fields of a row.
 fn pick_fields(row: &Map<String, Value>, fields: &[&str]) -> Map<String, Value> {
@@ -360,7 +383,7 @@ pub fn reduce_for_browser(data: &Value, only_with_consent: bool) -> Value {
     let people: Vec<Value> = rows(data, "people")
         .map(|p| {
             let mut row = pick_fields(p, PERSON_FIELDS);
-            if only_with_consent && p.get("public_allowed") != Some(&Value::Bool(true)) {
+            if only_with_consent && p.get(CONSENT_FIELD) != Some(&Value::Bool(true)) {
                 row.insert("first_name".into(), Value::String(String::new()));
                 row.insert("last_name".into(), Value::String(String::new()));
             }
@@ -1092,5 +1115,53 @@ mod tests {
         // 500 positions x 12 keys of a few bytes each, plus the symbols once.
         assert!(size < 200_000, "answer too large: {size} bytes");
         assert_eq!(tree.symbols.len(), 12);
+    }
+
+    #[test]
+    fn loaded_columns_cover_the_display_and_leave_out_the_rest() {
+        let columns = loaded_columns();
+        let list = |table: &str| -> Vec<String> {
+            columns[table]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap().to_string())
+                .collect()
+        };
+        // Every field that reduce_for_browser keeps is loaded, plus `$id`.
+        for (table, fields) in DISPLAYED_FIELDS {
+            let loaded = list(table);
+            assert!(loaded.contains(&"$id".to_string()), "{table}: $id");
+            for f in *fields {
+                assert!(loaded.contains(&f.to_string()), "{table}: {f}");
+            }
+        }
+        let people = list("people");
+        for f in ["$id", "first_name", "last_name", "active", "public_allowed"] {
+            assert!(people.contains(&f.to_string()), "people: {f}");
+        }
+        // Personal data the display does not need is not even loaded.
+        for f in ["email", "photo_file", "external_id"] {
+            assert!(
+                !people.contains(&f.to_string()),
+                "people: {f} must not be loaded"
+            );
+        }
+        assert!(!list("positions").contains(&"location".to_string()));
+        // Loading only these columns gives the same result for the browser.
+        let full = json!({
+            "people": [{ "$id": "p", "first_name": "A", "last_name": "B", "active": true,
+                         "public_allowed": true, "email": "a@b.example", "external_id": "1" }],
+            "positions": [{ "$id": "s", "title_i18n": "{}", "location": "x", "external_id": "2" }]
+        });
+        let only_loaded = json!({
+            "people": [{ "$id": "p", "first_name": "A", "last_name": "B", "active": true,
+                         "public_allowed": true }],
+            "positions": [{ "$id": "s", "title_i18n": "{}" }]
+        });
+        assert_eq!(
+            reduce_for_browser(&full, true),
+            reduce_for_browser(&only_loaded, true)
+        );
     }
 }

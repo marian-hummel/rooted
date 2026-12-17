@@ -18,7 +18,9 @@ import initWasm, {
   check_colors,
   choose_language,
   initSync,
+  loaded_columns,
   reduce_for_browser,
+  resetInstance,
   version,
 } from "./core-wasm/core.js";
 import type { ActiveLanguages, OrgChartData, OrganizationRow, RawData, TreeResult } from "./types";
@@ -67,8 +69,13 @@ function answer<T>(text: string): T {
   return result as T;
 }
 
+/** Columns per table that the server loads for the display, e.g. {"people":["$id","first_name",…]}. */
+export type LoadedColumns = Record<string, string[]>;
+
 export interface Core {
   version: () => string;
+  /** Columns the server loads per table (only what the display needs, issue #146). */
+  loadedColumns: () => LoadedColumns;
   apply: (positions: CorePosition[], changes: unknown[], teamRoles: unknown, dataSource?: DataSource) => ApplyResult;
   can: (teamRoles: unknown, action: string, dataSource?: DataSource, department?: string | null) => CanResult;
   checkColors: (colors: Colors) => CoreMessage[];
@@ -88,6 +95,7 @@ const textOrEmpty = (x: unknown): string => (typeof x === "string" ? x : "");
 const api: Core = {
   /** Version of the loaded core. */
   version: () => version(),
+  loadedColumns: () => answer(loaded_columns()),
   /**
    * Applies changes to a copy of the positions ({id, led_by, department, sort_order}).
    * Result: {positions, results: [{ok:true} | {ok:false, reason}]} or {error}.
@@ -129,4 +137,13 @@ export function loadCoreFromBytes(bytes: BufferSource): Core {
   initSync({ module: bytes });
   loading = Promise.resolve(api);
   return api;
+}
+
+/**
+ * Server only: forgets the loaded instance, so that the next `loadCoreFromBytes` makes a new one
+ * with fresh memory (issue #146). Used after an unexpected error (lib/server-core.ts).
+ */
+export function resetCore(): void {
+  resetInstance();
+  loading = null;
 }

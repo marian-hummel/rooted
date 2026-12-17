@@ -622,3 +622,17 @@ English: "I don't want Penpot any more, I just found something much better: … 
 not Penpot! Record it and carry on."
 - The design tool is OpenPencil (MCP) instead of Penpot.
 - The token is a secret: it is never stored in the repository; it is supplied through the environment.
+
+## 17 Dec 2026 – Org chart with less server load (#146, rest)
+
+> Gib einem agenten die aufgabe die urgent issues im repo abzuarbeiten
+
+English: "Give an agent the task of working through the urgent issues in the repository."
+- The Rust core says which columns the server loads (`loaded_columns`: the displayed fields plus
+  `public_allowed`); Appwrite gets a `select` query (checked on the test project). Unneeded personal
+  data such as email addresses is not loaded at all.
+- `startTree` stays: it is the tree of the first page from the server, before the browser has the
+  WebAssembly core, and the fallback if it fails. Since part 1 it holds only symbol IDs.
+- After an unexpected error the server drops its core instance; the next request loads a new one
+  with fresh memory. The wasm-bindgen glue gets a small `resetInstance()` in
+  `scripts/build-core-wasm.ts`; the build stops if a new wasm-bindgen changes the glue.

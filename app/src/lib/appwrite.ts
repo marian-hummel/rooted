@@ -6,6 +6,7 @@
 // Every query is limited to ONE organization (tenant separation).
 
 import type { Config } from "./config";
+import type { LoadedColumns } from "./core";
 import type { OrganizationRow, RawData, Tables } from "./types";
 
 const PAGE_SIZE = 100; // Appwrite returns at most 100 rows per request
@@ -23,12 +24,16 @@ export type Fetcher = (url: string | URL, init?: RequestInit) => Promise<Respons
 export type FetchConfig = Pick<Config, "endpoint" | "project" | "apiKey" | "database"> &
   Partial<Pick<Config, "organizationId" | "cacheSeconds">>;
 
-/** Fetches ALL rows of a table for one organization (page by page). */
+/**
+ * Fetches ALL rows of a table for one organization (page by page). With `columns`, Appwrite sends
+ * only these columns (`select`; it must contain `$id`, which paging needs) – issue #146.
+ */
 export async function fetchRows<T extends { $id: string } = { $id: string }>(
   config: FetchConfig,
   table: string,
   organizationId: string,
   fetcher: Fetcher = fetch,
+  columns?: string[],
 ): Promise<T[]> {
   const rows: T[] = [];
   let lastId: string | null = null;
@@ -39,6 +44,7 @@ export async function fetchRows<T extends { $id: string } = { $id: string }>(
       { method: "limit", values: [PAGE_SIZE] },
     ];
     if (lastId) queries.push({ method: "cursorAfter", values: [lastId] });
+    if (columns) queries.push({ method: "select", values: columns.includes("$id") ? columns : ["$id", ...columns] });
 
     const url = new URL(
       `${config.endpoint}/tablesdb/${encode(config.database)}/tables/${encode(table)}/rows`,
@@ -72,30 +78,39 @@ export async function fetchRows<T extends { $id: string } = { $id: string }>(
 const cache = new Map<string, { until: number; data: RawData }>();
 const MAX_CACHE_ENTRIES = 20;
 
-/** Loads everything the tree view needs, in parallel (with a short cache). */
-export async function loadOrgChart(config: FetchConfig, fetcher: Fetcher = fetch, now: () => number = Date.now): Promise<RawData> {
+/**
+ * Loads everything the tree view needs, in parallel (with a short cache). `columns` comes from the
+ * core (`loadedColumns()`): per table only the columns the display needs, so unneeded data (email
+ * addresses, photos, external IDs) is not loaded and does not count towards the size limit (#146).
+ */
+export async function loadOrgChart(
+  config: FetchConfig,
+  fetcher: Fetcher = fetch,
+  now: () => number = Date.now,
+  columns: LoadedColumns = {},
+): Promise<RawData> {
   const seconds = config.cacheSeconds ?? 0;
-  if (seconds <= 0) return loadOrgChartFresh(config, fetcher);
+  if (seconds <= 0) return loadOrgChartFresh(config, fetcher, columns);
   const key = `${config.endpoint}|${config.project}|${config.database}|${config.organizationId}`;
   const hit = cache.get(key);
   if (hit && hit.until > now()) return hit.data;
-  const data = await loadOrgChartFresh(config, fetcher);
+  const data = await loadOrgChartFresh(config, fetcher, columns);
   const oldest = cache.keys().next().value;
   if (cache.size >= MAX_CACHE_ENTRIES && oldest !== undefined) cache.delete(oldest);
   cache.set(key, { until: now() + seconds * 1000, data });
   return data;
 }
 
-async function loadOrgChartFresh(config: FetchConfig, fetcher: Fetcher): Promise<RawData> {
+async function loadOrgChartFresh(config: FetchConfig, fetcher: Fetcher, columns: LoadedColumns): Promise<RawData> {
   const id = config.organizationId ?? "";
   const [organization, departments, positions, people, assignments, symbols, markers] = await Promise.all([
     fetchOrganization(config, id, fetcher),
-    fetchRows<Tables["departments"][number]>(config, "departments", id, fetcher),
-    fetchRows<Tables["positions"][number]>(config, "positions", id, fetcher),
-    fetchRows<Tables["people"][number]>(config, "people", id, fetcher),
-    fetchRows<Tables["assignments"][number]>(config, "assignments", id, fetcher),
-    fetchRows<Tables["symbols"][number]>(config, "symbols", id, fetcher),
-    fetchRows<Tables["markers"][number]>(config, "markers", id, fetcher),
+    fetchRows<Tables["departments"][number]>(config, "departments", id, fetcher, columns.departments),
+    fetchRows<Tables["positions"][number]>(config, "positions", id, fetcher, columns.positions),
+    fetchRows<Tables["people"][number]>(config, "people", id, fetcher, columns.people),
+    fetchRows<Tables["assignments"][number]>(config, "assignments", id, fetcher, columns.assignments),
+    fetchRows<Tables["symbols"][number]>(config, "symbols", id, fetcher, columns.symbols),
+    fetchRows<Tables["markers"][number]>(config, "markers", id, fetcher, columns.markers),
   ]);
   return { organization, departments, positions, people, assignments, symbols, markers };
 }

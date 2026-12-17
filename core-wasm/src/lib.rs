@@ -26,7 +26,8 @@ use wasm_bindgen::prelude::wasm_bindgen;
 /// Largest input per call (protects against huge data in the browser by mistake).
 const MAX_INPUT_BYTES: usize = 2 * 1024 * 1024;
 /// Largest data for the display functions: all tables of an organization, also with more
-/// than 1,000 people (Issue #69). On the server the rows arrive with all their fields.
+/// than 1,000 people (Issue #69). The server loads only the needed columns (`loaded_columns`,
+/// issue #146), so unneeded fields do not count towards this limit.
 const MAX_DATA_BYTES: usize = 16 * 1024 * 1024;
 
 fn invalid() -> String {
@@ -174,6 +175,13 @@ pub fn choose_language(
         default_language,
         given(remembered).as_deref(),
     )
+}
+
+/// The columns the server loads per table for the display (see
+/// `rooted_core::display::loaded_columns`). Answer: `{"people":["$id",…],…}`.
+#[wasm_bindgen]
+pub fn loaded_columns() -> String {
+    Value::Object(display::loaded_columns()).to_string()
 }
 
 /// Version of this module (to check in the app).

@@ -217,6 +217,24 @@ export function choose_language(requested, accept_language, active_json, default
 }
 
 /**
+ * The columns the server loads per table for the display (see
+ * `rooted_core::display::loaded_columns`). Answer: `{"people":["$id",…],…}`.
+ * @returns {string}
+ */
+export function loaded_columns() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const ret = wasm.loaded_columns();
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Data minimization and consent (see `rooted_core::display::reduce_for_browser`). Answer:
  * the reduced data or `{"error":…}`.
  * @param {string} data_json
@@ -454,3 +472,11 @@ async function __wbg_init_once(module_or_path) {
 }
 
 export { initSync, __wbg_init as default };
+
+// Added by scripts/build-core-wasm.ts (issue #146): forget the instance, so that the next
+// initSync() makes a new one with fresh memory. __wbg_finalize_init clears the memory view.
+export function resetInstance() {
+    wasm = undefined;
+    wasmInstance = undefined;
+    wasmModule = undefined;
+}

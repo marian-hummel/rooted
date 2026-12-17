@@ -54,6 +54,28 @@ export function withLicenseHeader(js: string): string {
   return header + js;
 }
 
+/**
+ * Adds `resetInstance()` to the glue code (issue #146). The server calls it after an unexpected
+ * error: the next `initSync()` then makes a new instance with fresh memory (WebAssembly memory
+ * never shrinks, and a crash may leave the old one in a bad state). wasm-bindgen keeps the
+ * instance in the variable `wasm` and reuses it while it is set; if a new wasm-bindgen version
+ * changes this, the build stops here instead of silently doing nothing.
+ */
+export function withReset(js: string, typing: boolean): string {
+  if (typing) {
+    return js + "\n/** Forgets the instance; the next initSync() makes a new one (rooted, issue #146). */\nexport function resetInstance(): void;\n";
+  }
+  for (const needed of ["let wasmModule, wasmInstance, wasm;", "if (wasm !== undefined) return wasm;", "cachedUint8ArrayMemory0 = null;"]) {
+    if (!js.includes(needed)) throw new Error(`The wasm-bindgen glue code changed (missing: ${needed}) – check resetInstance().`);
+  }
+  return (
+    js +
+    "\n// Added by scripts/build-core-wasm.ts (issue #146): forget the instance, so that the next\n" +
+    "// initSync() makes a new one with fresh memory. __wbg_finalize_init clears the memory view.\n" +
+    "export function resetInstance() {\n    wasm = undefined;\n    wasmInstance = undefined;\n    wasmModule = undefined;\n}\n"
+  );
+}
+
 function build() {
   const run = (command: string, args: string[], env: NodeJS.ProcessEnv = process.env) =>
     execFileSync(command, args, { cwd: root, env, stdio: ["ignore", "pipe", "inherit"] }).toString();
@@ -79,7 +101,7 @@ function build() {
   mkdirSync(jsTarget, { recursive: true });
   mkdirSync(wasmTarget, { recursive: true });
   for (const file of ["core.js", "core.d.ts"]) {
-    writeFileSync(join(jsTarget, file), withLicenseHeader(readFileSync(join(temp, file), "utf8")));
+    writeFileSync(join(jsTarget, file), withLicenseHeader(withReset(readFileSync(join(temp, file), "utf8"), file.endsWith(".d.ts"))));
   }
   renameSync(join(temp, "core_bg.wasm"), join(wasmTarget, "core_bg.wasm"));
   console.log("Built: app/src/lib/core-wasm/core.js, core.d.ts and app/public/core/core_bg.wasm");
