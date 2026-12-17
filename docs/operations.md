@@ -123,8 +123,11 @@ are pinned exactly).
 - Still open: two-factor sign-in for admins (#64).
 
 ## 6. GitHub
-- AI review (`.github/workflows/review.yml`): create the secret `ANTHROPIC_API_KEY`; without the
-  secret it is skipped. It sends the code of a pull request to the Anthropic API (USA). If you do
+- AI review (`.github/workflows/review.yml`): GitHub Models works with the built-in token. Optional
+  secrets: `GEMINI_API_KEY` (free key from Google AI Studio), `GROQ_API_KEY` (free key from console.groq.com) and `ANTHROPIC_API_KEY` (Claude);
+  a reviewer without its key is skipped. Optional repository variables `GITHUB_MODELS_MODEL` and
+  `GEMINI_MODEL`, `GROQ_MODEL` change the model without editing the file. It sends the changes of a code pull
+  request to Microsoft, Google and (for security-relevant changes) Anthropic, all USA. If you do
   not want this, delete the file – the approval check works without it.
 - Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`/`dev`
   and every 6 hours. In the Appwrite console create an API key with **only** the scope `execution.write`
