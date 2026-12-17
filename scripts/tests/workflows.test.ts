@@ -107,7 +107,9 @@ test("AI review: no AI for docs only, free reviewers first, Claude for security,
   const text = read(".github/workflows/review.yml");
   assert.match(text, /Skipped – docs only/, "documentation-only pull requests must still report a passed check");
   assert.match(text, /^  models: read\b/m, "GitHub Models needs models: read");
-  assert.match(text, /Authorization: Bearer \$GH_TOKEN/, "GitHub Models uses the built-in token in a header");
+  assert.match(text, /Authorization: Bearer \$MODELS_TOKEN/, "GitHub Models uses its token in a header");
+  assert.match(text, /secrets\.GH_MODELS_TOKEN \|\| github\.token/, "personal token for the free quota, else the built-in token");
+  assert.match(text, /Authorization: Bearer \$GROQ_API_KEY/, "the Groq key goes in a header, never in the address");
   assert.match(text, /secrets\.GEMINI_API_KEY/);
   assert.match(text, /x-goog-api-key: \$GEMINI_API_KEY/, "the Gemini key goes in a header, never in the address");
   assert.match(text, /steps\.need_claude\.outputs\.run == 'true'/, "Claude only when needed");
