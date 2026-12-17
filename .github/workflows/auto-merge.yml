@@ -67,7 +67,10 @@ jobs:
             runs=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" | jq -s '[.[].check_runs[]]')
             open=$(jq '[.[] | select(.name != "merge" and .status != "completed")] | length' <<<"$runs")
             others=$(jq '[.[] | select(.name != "merge" and .status != "completed" and (.name | test("^(CodeQL|Analyze)") | not))] | length' <<<"$runs")
-            if [ "$open" = "0" ] || [ "$others" != "0" ]; then break; fi
+            if [ "$open" = "0" ]; then break; fi
+            # Another check (not code scanning) is still running: do NOT merge now. Its own run
+            # starts this workflow again when it finishes.
+            if [ "$others" != "0" ]; then echo "Still $open check(s) open – the last run will merge."; exit 0; fi
             echo "Waiting for code scanning ($open check(s) open) …"; sleep 30
           done
           failed=$(jq '[.[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length' <<<"$runs")
