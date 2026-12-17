@@ -4,6 +4,11 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 16 Dec 2026 – Appearance: rows of other organizations are ignored (#169)
+- **Security:** The app reads the appearance with the server key and only filtered by `organization_id`. A member
+  with "edit appearance" could change that column of their own row and so disturb another organization. Now the
+  app (reading and saving) takes only a row that the organization's own team may read (`read("team:<id>")`).
+  Strangers cannot give that permission. Tests added. Issue #169.
 ## 16 Dec 2026 – Move positions by drag and drop (#41)
 - **Added:** In edit mode a card can be dragged onto another card (new leader) or onto the root (directly under
   Jesus). Invalid moves (cycles) change nothing. The "Leader" select in the editor stays as the keyboard and
