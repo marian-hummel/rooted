@@ -4,6 +4,7 @@ What changed and why, newest first: one short line per change. Details are in th
 and the Git history; prompts and decisions are in [`docs/history.md`](docs/history.md).
 
 ## 17 Dec 2026
+- **Merging pull requests allowed without asking (owner decision):** `.claude/settings.json` allows `gh api -X PUT repos/mighty-media/rooted/pulls/*/merge`. Why: the owner does not want approval prompts; the required checks and the AI review stay.
 - **AI review: no approval on a cut-off diff; rules from `main` (#200, #168):** the diff is measured against the merge base with `main`; if it is bigger than the free reviewers see (16 kB), Claude must review or the check stays red; Groq retries once after 60 s on HTTP 429; `.claude/`, `CLAUDE.md`, `.mcp.json`, the review rules and helper scripts are taken from `main`. Why: on #159 a Groq PASS on 16 of 269 kB approved the change; a pull request must not change how it is reviewed.
 - **Neutral sample data (#143):** the made-up test organizations are now `sample_org` ("Sample Christian Organization", `scripts/create-test-data-large.ts`, English IDs) and `sample_school`; files `sample-org.json` and `sample-school.json`; test project and Site variable updated. Why: sample data must not name a real organization.
 - **OpenPencil connected; English report names:** `.mcp.json` adds the OpenPencil MCP (token only from the environment), `.claude/settings.json` allows it instead of Penpot; internal report names in English; operations guide no longer points to the removed migration 003.
