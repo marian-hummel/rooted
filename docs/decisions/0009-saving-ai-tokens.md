@@ -11,7 +11,7 @@ piece of text the AI reads or writes; every token costs money. The main causes:
 - The AI review checked the whole pull request again after every push.
 - Each change took many steps (read all issues, wait for the deployment) and sessions ran long.
 - The look of a screen was tuned in rounds directly in the code.
-- Large files such as `CHANGELOG.md` or `docs/entstehung.md` were read in full.
+- Large files such as `CHANGELOG.md` or `docs/history.md` were read in full.
 
 ## Decision
 Do all six measures below. For each one we name the possible downside and how we prevent it.

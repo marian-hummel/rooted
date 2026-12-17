@@ -21,7 +21,7 @@ read only the part you need right now. Reason: fewer AI tokens.
 - **Exception:** texts that users see in the app live in `app/src/lib/texts.ts`, in several
   languages; German stays available.
 - **The client is spoken to in German** in chat. Prompts of the client are recorded verbatim with an
-  English translation in `docs/entstehung.md`.
+  English translation in `docs/history.md`.
 - Naming and style follow `docs/conventions.md` (Rust `snake_case`/`UpperCamelCase`, TypeScript
   `camelCase`/`PascalCase`, files `kebab-case`, JSON and database `snake_case`); technical terms
   only as in its glossary. New German identifiers are a bug.
@@ -48,7 +48,7 @@ read only the part you need right now. Reason: fewer AI tokens.
   such as AI APIs in the USA); Known limits; Maintenance status (actively maintained? last update –
   update it with every change); License (liability exclusion EUPL Art. 7 and 8, why rooted is free
   and public, invitation to contribute – never remove this); Contact; the libraries used.
-- `CHANGELOG.md`: one short entry per change (date, what, why, issue). `docs/entstehung.md`: prompt
+- `CHANGELOG.md`: one short entry per change (date, what, why, issue). `docs/history.md`: prompt
   verbatim with translation, decisions as bullet points. Fundamental decisions only in
   `docs/decisions/`; operations in `docs/operations.md`; developing and testing in `CONTRIBUTING.md`.
 - Comment the code where the intent is not obvious. Every source file has the license note
@@ -76,7 +76,7 @@ read only the part you need right now. Reason: fewer AI tokens.
 
 ## Technology (approved by the client on 14 Dec 2026; never change it without approval)
 This deviates from the VEBS default (Python/Flask/SQLite, no browser build); reasons in
-`docs/decisions/` (0001, 0002, 0004, 0007) and `docs/entstehung.md`.
+`docs/decisions/` (0001, 0002, 0004, 0007) and `docs/history.md`.
 - Website Astro (static), app Next.js (App Router, SSR) with React. TypeScript everywhere, only
   Bun; type check `cd app && bun run typecheck`. Build steps (Bun, cargo) are allowed.
 - Appwrite for sign-in, teams/permissions, data (TablesDB), files, realtime, Functions; no own
@@ -143,7 +143,7 @@ This deviates from the VEBS default (Python/Flask/SQLite, no browser build); rea
   `ROOTED_SITE_URL=… bun scripts/check-live.ts`. If something does not work: open an issue.
 
 ## Working sparingly (tokens; "Saving tokens")
-- Search first, then read only the needed part. Never read `CHANGELOG.md`, `docs/entstehung.md` or
+- Search first, then read only the needed part. Never read `CHANGELOG.md`, `docs/history.md` or
   `docs/implementation-plan.md` in full. Build folders are blocked for reading.
 - List issues in short form; full text only for the issue you work on.
 - One session per task; start a new one after the pull request. No sub-agents for a few steps.

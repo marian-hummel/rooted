@@ -24,7 +24,7 @@ Look mainly for real bugs and rule violations, not for matters of taste:
    user-facing texts only in app/src/lib/texts.ts (one exception: the static fallback page
    app/public/offline.html, which the service worker shows without the app, holds its few texts
    in German and English itself).
-6. Maintenance: Were README, CHANGELOG.md and docs/entstehung.md updated in the same pull request,
+6. Maintenance: Were README, CHANGELOG.md and docs/history.md updated in the same pull request,
    license line in new source files, tests for new behaviour?
 
 Use simple words; most readers are not developers. If nothing stands out, say so briefly.

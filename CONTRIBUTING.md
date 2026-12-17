@@ -21,7 +21,7 @@ Please do **not** report **security holes** as a public issue. Report them priva
    shows every place that needs work. The server checks permissions on **every** call, limits
    inputs and escapes outputs.
 4. **Documentation in the same step:** `CHANGELOG.md` (one short entry: what, why, issue), the date
-   in "Maintenance status" in `README.md`, for a new task `docs/entstehung.md`, for a big, lasting
+   in "Maintenance status" in `README.md`, for a new task `docs/history.md`, for a big, lasting
    decision `docs/decisions/`. One place per topic – link instead of copying.
 5. Put the **license header** into every new source file (line `SPDX-License-Identifier: EUPL-1.2`).
 6. **New libraries** only after a careful check: check the name closely (there are fakes with almost

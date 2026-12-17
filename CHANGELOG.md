@@ -5,6 +5,9 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **`docs/entstehung.md` renamed to `docs/history.md`; Penpot tools allowed without asking:** all
+  references updated; `mcp__Penpot_MCP__*` added to `.claude/settings.json`. Why: owner's wish
+  (everything in English; design work in Penpot without questions).
 - **GitHub Models back as a free reviewer (#193):** it runs when the secret `MH_AI_REVIEW_GITHUB_TOKEN`
   is set and, like Groq, never blocks when it fails (empty answer, quota used up). Claude reviews
   security-relevant changes and takes over when all free reviewers fail. Why: owner's wish.

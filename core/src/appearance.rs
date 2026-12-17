@@ -14,7 +14,7 @@
 //!
 //! The lines of the tree are not checked on purpose: you can see who belongs where
 //! from the layout even without them, and subtle lines are wanted (assumption, see
-//! docs/entstehung.md).
+//! docs/history.md).
 //!
 //! Results come as codes (`{"code":"contrast_too_low", …}`) so that the app
 //! can translate them into any language.

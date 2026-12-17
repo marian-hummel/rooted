@@ -13,7 +13,7 @@
  *   text as JavaScript.
  * - `style-src 'unsafe-inline'` is needed because the organization's colors are set as a
  *   `style` attribute (department colors, markers). Style attributes cannot run scripts;
- *   the risk is small and accepted on purpose (docs/entstehung.md).
+ *   the risk is small and accepted on purpose (docs/history.md).
  * - `connect-src 'self'`: the browser only talks to our own server. All calls to Appwrite
  *   happen on the server.
  * - `frame-ancestors 'none'`: the app must not be embedded in other pages.
