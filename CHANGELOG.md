@@ -7,7 +7,7 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 ## 17 Dec 2026
 - **AI review fixes (#193):** a verdict like "**Verdict:** PASS" now counts (any spelling);
   auto-merge waits up to 10 minutes for code scanning (CodeQL), which finishes last and cannot start
-  auto-merge itself; GitHub Models and Gemini are off by default (both need payment data here).
+  auto-merge itself; Gemini is off by default (needs payment data here); GitHub Models runs with a personal token `GH_MODELS_TOKEN` (free quota of a personal account) or when switched on.
   Why: green pull requests stayed unmerged, and two reviewers failed on every run.
 - **Deleted teams cannot open old data (#170):** the Function `changes` refuses a team that is newer
   than the organization row; `docs/operations.md` explains how to delete rows together with a team.

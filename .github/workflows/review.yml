@@ -56,7 +56,9 @@ jobs:
       # Gemini and GitHub Models need payment data for this project (17 Dec 2026), so they run
       # only when switched on with the repository variables USE_GEMINI / USE_GITHUB_MODELS = true.
       HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' && vars.USE_GEMINI == 'true' }}
-      USE_GITHUB_MODELS: ${{ vars.USE_GITHUB_MODELS == 'true' }}
+      # A personal access token with "Models: read" (secret GH_MODELS_TOKEN) uses the free GitHub
+      # Models quota of a personal account, which needs no payment data.
+      USE_GITHUB_MODELS: ${{ vars.USE_GITHUB_MODELS == 'true' || secrets.GH_MODELS_TOKEN != '' }}
       HAS_GROQ_KEY: ${{ secrets.GROQ_API_KEY != '' }}
       # Models can be changed without editing this file: repository variables (Settings → Variables).
       GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4.1' }}
@@ -156,15 +158,16 @@ jobs:
         # shows the HTTP status and the error message, and there is one moving part less.
         env:
           DIR: ${{ steps.input.outputs.dir }}
+          MODELS_TOKEN: ${{ secrets.GH_MODELS_TOKEN || github.token }}
         run: |
           set -euo pipefail
-          # One call, no retries (cost limit). The built-in token goes in a header, never in the log.
+          # One call, no retries (cost limit). The token goes in a header, never in the log.
           jq -n --arg model "$GITHUB_MODELS_MODEL" --rawfile rules .github/ai-review-rules.md \
             --rawfile pr "$DIR/prompt-github.md" \
             '{model: $model, max_tokens: 1500, temperature: 0.2,
               messages: [{role: "system", content: $rules}, {role: "user", content: $pr}]}' > "$DIR/github-request.json"
           code=$(curl -sS -o "$DIR/github-answer.json" -w '%{http_code}' --max-time 180 \
-            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $MODELS_TOKEN" -H "Accept: application/vnd.github+json" \
             -H "Content-Type: application/json" --data-binary @"$DIR/github-request.json" \
             "https://models.github.ai/inference/chat/completions") || code=000
           if [ "$code" != "200" ]; then
