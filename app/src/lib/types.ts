@@ -142,7 +142,8 @@ export interface TreeNode {
   color: string;
   sort_order: number;
   tasks: string[];
-  symbols: SymbolView[];
+  /** Only the keys; the symbol itself (text, path, color) is in `TreeResult.symbols` (#146). */
+  symbols: string[];
   marker: MarkerView | null;
   people: PersonView[];
   children: TreeNode[];

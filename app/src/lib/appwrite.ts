@@ -9,7 +9,10 @@ import type { Config } from "./config";
 import type { OrganizationRow, RawData, Tables } from "./types";
 
 const PAGE_SIZE = 100; // Appwrite returns at most 100 rows per request
-const MAX_PAGES = 50; // upper limit: 5000 rows per table (protects against overload)
+// Upper limit per table: ONE row more than the core accepts (10,000). So too big data reaches
+// the core, which refuses it with a clear message – it is never cut off silently (issue #146).
+const MAX_ROWS = 10_001;
+const MAX_PAGES = Math.ceil(MAX_ROWS / PAGE_SIZE);
 
 const encode = encodeURIComponent;
 
@@ -61,7 +64,7 @@ export async function fetchRows<T extends { $id: string } = { $id: string }>(
     if (newRows.length < PAGE_SIZE || !lastRow) break;
     lastId = lastRow.$id;
   }
-  return rows;
+  return rows.slice(0, MAX_ROWS);
 }
 
 // Cache in the server's memory: the same request within a few seconds needs no new
@@ -108,9 +111,29 @@ async function fetchOrganization(config: FetchConfig, id: string, fetcher: Fetch
   return (await response.json()) as OrganizationRow;
 }
 
+/**
+ * True when the whole team of the organization may read the row (`read("team:<id>")`).
+ * Team ID = organization ID. Only members of that team can give this permission: Appwrite allows
+ * permissions only for roles you hold yourself. A member of another organization can change the
+ * column `organization_id` of their own row, but cannot add this permission. So the check keeps
+ * organizations apart even though the server key sees every row.
+ */
+export function readableByTeam(row: { $permissions?: unknown }, teamId: string): boolean {
+  return teamId !== "" && Array.isArray(row.$permissions) && row.$permissions.includes(`read("team:${teamId}")`);
+}
+
+/** The appearance row of the organization: the first row its own team may read, or undefined. */
+export async function findAppearanceRow<T extends { $id: string; $permissions?: unknown }>(
+  config: FetchConfig,
+  fetcher: Fetcher = fetch,
+): Promise<T | undefined> {
+  const id = config.organizationId ?? "";
+  const rows = await fetchRows<T>(config, "appearance", id, fetcher);
+  return rows.find((row) => readableByTeam(row, id));
+}
+
 /** The stored appearance of the organization (one row) or null. */
 export async function loadAppearance(config: FetchConfig, fetcher: Fetcher = fetch): Promise<{ id: string; theme_json: string | null } | null> {
-  const rows = await fetchRows<{ $id: string; theme_json?: string | null }>(config, "appearance", config.organizationId ?? "", fetcher);
-  const row = rows[0];
+  const row = await findAppearanceRow<{ $id: string; $permissions?: unknown; theme_json?: string | null }>(config, fetcher);
   return row ? { id: row.$id, theme_json: typeof row.theme_json === "string" ? row.theme_json : null } : null;
 }

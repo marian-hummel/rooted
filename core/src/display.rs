@@ -33,6 +33,21 @@ pub const MAX_SYMBOLS_PER_POSITION: usize = 12;
 pub const MAX_PATH_CHARS: usize = 1000;
 /// Fallback color for departments and positions without a valid color (gray).
 pub const FALLBACK_COLOR: &str = "#6b7280";
+/// Largest number of positions and of people the display accepts (issue #146). Bigger data is
+/// refused with a clear message instead of using up memory and time.
+pub const MAX_POSITIONS: usize = 10_000;
+pub const MAX_PEOPLE: usize = 10_000;
+
+/// `true` if the data has more positions or people than the display accepts.
+pub fn exceeds_limits(data: &Value) -> bool {
+    let count = |table: &str| {
+        data.get(table)
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len)
+    };
+    count("positions") > MAX_POSITIONS || count("people") > MAX_PEOPLE
+}
+
 /// Fallback color for symbols and markers (darker gray).
 pub const FALLBACK_ICON_COLOR: &str = "#4b5563";
 /// Language of plain texts that are not JSON, and default language if none is set.
@@ -114,7 +129,9 @@ pub struct TreeNode {
     pub color: String,
     pub sort_order: f64,
     pub tasks: Vec<String>,
-    pub symbols: Vec<SymbolView>,
+    /// Only the keys of the symbols. Text, path and color are in `TreeResult::symbols`, once
+    /// (issue #146: copies per position made the answer huge).
+    pub symbols: Vec<String>,
     pub marker: Option<MarkerView>,
     pub people: Vec<PersonView>,
     pub children: Vec<TreeNode>,
@@ -564,7 +581,7 @@ pub fn build_tree(data: &Value, language: &str, default_language: &str) -> TreeR
             .and_then(|d| departments.get(d));
         let position_symbols = read_symbol_keys(field(row, "symbols"))
             .iter()
-            .filter_map(|key| symbol_index.get(key).map(|&n| symbols[n].clone()))
+            .filter_map(|key| symbol_index.get(key).map(|&n| symbols[n].id.clone()))
             .collect();
         let marker = field(row, "marker_id")
             .as_str()
@@ -941,7 +958,11 @@ mod tests {
         assert_eq!(node.title, "Leitung");
         assert_eq!(node.tasks, ["Eins", "Zwei"]);
         assert_eq!(node.symbols.len(), 1, "unknown symbol keys are ignored");
-        assert_eq!(node.symbols[0].text, "Cloud-Zugang");
+        let symbol = de.symbols.iter().find(|y| y.id == node.symbols[0]).unwrap();
+        assert_eq!(
+            symbol.text, "Cloud-Zugang",
+            "the node holds only the key; the text is listed once"
+        );
         assert_eq!(node.marker.as_ref().unwrap().color, FALLBACK_ICON_COLOR);
         assert_eq!(
             node.people.len(),
@@ -1036,5 +1057,40 @@ mod tests {
             .map(|d| d.name)
             .collect();
         assert_eq!(names, ["Kita", "Ärzte", "Verwaltung"]);
+    }
+
+    #[test]
+    fn data_over_the_limits_is_detected() {
+        let rows = |n: usize| {
+            (0..n)
+                .map(|i| json!({ "$id": format!("s{i}") }))
+                .collect::<Vec<_>>()
+        };
+        assert!(!exceeds_limits(
+            &json!({ "positions": rows(MAX_POSITIONS) })
+        ));
+        assert!(exceeds_limits(
+            &json!({ "positions": rows(MAX_POSITIONS + 1) })
+        ));
+        assert!(exceeds_limits(&json!({ "people": rows(MAX_PEOPLE + 1) })));
+        assert!(!exceeds_limits(&json!({})));
+    }
+
+    #[test]
+    fn many_symbols_stay_small_in_the_answer() {
+        // Issue #146: before, every position carried full copies of its 12 symbols.
+        let symbol_rows: Vec<_> = (0..12)
+            .map(|i| json!({ "$id": format!("y{i}"), "label_i18n": r#"{"de":"Ein langer Text für das Symbol"}"#, "shape": "cloud", "sort_order": i }))
+            .collect();
+        let keys: Vec<String> = (0..12).map(|i| format!("y{i}")).collect();
+        let positions: Vec<_> = (0..500)
+            .map(|i| json!({ "$id": format!("s{i}"), "title_i18n": r#"{"de":"x"}"#, "symbols": keys, "sort_order": i }))
+            .collect();
+        let data = json!({ "positions": positions, "symbols": symbol_rows });
+        let tree = build_tree(&data, "de", "de");
+        let size = serde_json::to_string(&tree).unwrap().len();
+        // 500 positions x 12 keys of a few bytes each, plus the symbols once.
+        assert!(size < 200_000, "answer too large: {size} bytes");
+        assert_eq!(tree.symbols.len(), 12);
     }
 }

@@ -9,6 +9,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { readConfig } from "../../lib/config";
+import { clientAddress, signInLimit } from "../../lib/sign-in-limit";
 import { COOKIE_MAX_AGE, COOKIE_NAME, LEGACY_COOKIE_NAME, signIn as signInWithAppwrite, signOut as signOutOfAppwrite } from "../../lib/session";
 
 export interface SignInState {
@@ -19,17 +20,28 @@ export interface SignInState {
 export async function signIn(_previous: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
+  const requestHeaders = await headers();
+  const client = clientAddress(requestHeaders);
+  // Appwrite does not limit requests made with the server key, so the app limits failed
+  // attempts itself (Issue #165). Same message for every account: it does not reveal which exist.
+  if (!signInLimit.isAllowed(email, client, Date.now())) {
+    return { error: "Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen." };
+  }
   let secret: string | null;
   let isSecure: boolean;
   try {
-    const config = readConfig(await headers());
+    const config = readConfig(requestHeaders);
     isSecure = config.endpoint.startsWith("https://");
-    secret = await signInWithAppwrite(config, email, password);
+    secret = await signInWithAppwrite(config, email, password, fetch, requestHeaders.get("user-agent") ?? "");
   } catch (e) {
     console.error("Sign-in not possible:", e instanceof Error ? e.message : e);
     return { error: "Die Anmeldung ist gerade nicht möglich. Bitte später erneut versuchen." };
   }
-  if (!secret) return { error: "E-Mail oder Passwort stimmt nicht." };
+  if (!secret) {
+    signInLimit.recordFailure(email, client, Date.now());
+    return { error: "E-Mail oder Passwort stimmt nicht." };
+  }
+  signInLimit.recordSuccess(email);
   (await cookies()).set(COOKIE_NAME, secret, { httpOnly: true, secure: isSecure, sameSite: "lax", path: "/", maxAge: COOKIE_MAX_AGE });
   redirect("/");
 }

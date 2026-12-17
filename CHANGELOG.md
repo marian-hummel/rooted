@@ -4,15 +4,38 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
-## 17 Dec 2026 – Deleted teams cannot open old data (#170)
-- **Security:** All data of an organization is protected by the team with the same ID. Appwrite keeps the rows
-  when a team is deleted, and a new team with the same ID would have reached them. The Function `changes` now
-  refuses a team that is newer than the organization row (the original team is always made first). Fails
-  closed on unexpected time formats. Tests added; wrong comment in `organization.rs` corrected.
-- **Docs:** `docs/operations.md` says how to stop self-registration and team creation from the browser, and that
-  the rows must be deleted together with a team. Teams and GraphQL are already off for clients in the test
-  project. Issue #170.
+## 17 Dec 2026
+- **Deleted teams cannot open old data (#170):** the Function `changes` refuses a team that is newer
+  than the organization row; `docs/operations.md` explains how to delete rows together with a team.
+  Why: a new team with the same ID would reach the old rows.
 
+## 16 Dec 2026 (main, 49) – Limit on failed sign-ins (Issue #165)
+- **Security:** The sign-in page blocks an email address for 15 minutes after 5 failed attempts. It also
+  blocks a client address after 30 failed attempts. The browser's user agent is passed on to Appwrite.
+  Why: the app signs users in with the server key, and Appwrite does not limit requests made with a key,
+  so before this change anyone could try unlimited passwords. Found in the security pass (#132).
+## 16 Dec 2026 – Appearance: rows of other organizations are ignored (#169)
+- **Security:** The app reads the appearance with the server key and only filtered by `organization_id`. A member
+  with "edit appearance" could change that column of their own row and so disturb another organization. Now the
+  app (reading and saving) takes only a row that the organization's own team may read (`read("team:<id>")`).
+  Strangers cannot give that permission. Tests added. Issue #169.
+## 16 Dec 2026 – Move positions by drag and drop (#41)
+- **Added:** In edit mode a card can be dragged onto another card (new leader) or onto the root (directly under
+  Jesus). Invalid moves (cycles) change nothing. The "Leader" select in the editor stays as the keyboard and
+  touch way. Why: second half of #41; the first half (select) was done on 15 Dec.
+
+## 16 Dec 2026 – Smaller answer for big organizations (#146, first part)
+- **Changed:** Tree nodes carry only symbol keys; text, path and color are listed once in the result. The
+  display refuses more than 10,000 positions or 10,000 people with `request_too_large`.
+  Why: 5,000 positions with 12 symbols each used about 400 MB; now the answer stays small.
+  The server now reads up to 10,001 rows per table (before: silently cut at 5,000), so too big data is refused, never cut.
+  Still open in #146: select only needed columns on the server, check `startTree`, reload the server core after an error.
+
+## 16 Dec 2026 – Names without consent are always hidden (#145)
+- **Changed:** The start page always filters by consent. Before, a missing `ROOTED_ENVIRONMENT`
+  counted as "test" and showed every name. Now only `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test
+  environment only) shows all made-up names; it never works in live mode.
+  Why: a forgotten setting on a real installation must never leak names. Closes #145.
 ## 16 Dec 2026 – Creating positions: random IDs for people, same checks as editing (#172)
 - **Security:** IDs of new people and assignments were built from the position ID. IDs are unique in the whole
   table, so another organization could take them first and block the assignment for good. Now the Function
