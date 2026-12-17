@@ -7,6 +7,24 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 ## 17 Dec 2026
 - **Repository moved to `mighty-media/rooted`:** links, badges and the star history in the README
   and `docs/implementation-plan.md` point to the new address. Why: the old links only redirect.
+- **AI review fixes (#193):** a verdict like "**Verdict:** PASS" now counts (any spelling);
+  auto-merge waits up to 10 minutes for code scanning (CodeQL), which finishes last and cannot start
+  auto-merge itself; Gemini is off by default (needs payment data here); GitHub Models is off too (it answered only "OK"; switch on with `USE_GITHUB_MODELS`, optionally with a personal token `GH_MODELS_TOKEN`).
+  Why: green pull requests stayed unmerged, and two reviewers failed on every run.
+- **Deleted teams cannot open old data (#170):** the Function `changes` refuses a team that is newer
+  than the organization row; `docs/operations.md` explains how to delete rows together with a team.
+  Why: a new team with the same ID would reach the old rows.
+- **Groq as a third free AI reviewer (#193):** `review.yml` also asks Groq (free tier, no payment
+  data, secret `GROQ_API_KEY`). Why: the Gemini free tier is not available for the owner's Google
+  project, and the owner wants a free backup without payment data.
+- **AI review with backups (#193):** documentation-only pull requests get no AI review (the check
+  says "skipped – docs only"). Code pull requests are reviewed by GitHub Models and Google Gemini
+  (both free); Claude only for security-relevant changes or when both free reviewers failed. Green
+  only with at least one finished review and no `BLOCK`. A failed Claude run prints its error text.
+  Why: when the Anthropic credit ran out, no pull request could be merged; and fewer paid tokens.
+- **AI review works again:** `review.yml` uses `claude-code-action` v1.0.294 (pinned commit) instead
+  of v1.0.97. Why: the old version sent a setting that current models refuse (API error 400), so
+  the review failed on every pull request.
 
 ## 17 Dec 2026 – Rules and GitHub workflows tidied up in one change (#147–#152, #158, #164, #178)
 - **Fixed:** the AI review failed on every pull request; it now has the permission `id-token: write`.

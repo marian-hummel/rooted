@@ -433,6 +433,20 @@ pub fn log_row(organization_id: &str, user_id: &str, change: &Change) -> Value {
     })
 }
 
+/// Is the team the one that was made together with the organization? Creating an organization
+/// makes the team first and the organization row after it, so the original team is never newer
+/// than the row. A newer team with the same ID was made again after a deletion; its members must
+/// not get the old data (#170). Appwrite gives both times as UTC text of the same form
+/// (`2026-12-15T14:27:51.922+00:00`), so comparing the text compares the times. Empty or
+/// different forms count as "not original" (fail closed).
+pub fn team_is_original(team_created_at: &str, organization_created_at: &str) -> bool {
+    let same_form = |a: &str, b: &str| {
+        a.len() == b.len() && a.len() >= 20 && a.ends_with("+00:00") && b.ends_with("+00:00")
+    };
+    same_form(team_created_at, organization_created_at)
+        && team_created_at <= organization_created_at
+}
+
 /// Does an Appwrite 409 mean "this ID already exists" (and not "changed at the same time")?
 /// IDs are unique in the whole table, so the row may belong to another organization. A retry
 /// cannot help then (#172). Appwrite names the error type: `row_already_exists` (TablesDB) or
@@ -630,6 +644,28 @@ mod tests {
         assert_eq!(l["source"], "manual");
         assert_eq!(l["result"], "applied");
         assert!(!l.to_string().contains('@'));
+    }
+
+    #[test]
+    fn only_the_original_team_reaches_the_organization() {
+        let organization = "2026-12-15T14:27:51.922+00:00";
+        assert!(team_is_original(
+            "2026-12-14T17:01:54.026+00:00",
+            organization
+        ));
+        assert!(team_is_original(organization, organization));
+        // Team made again after the organization: refused.
+        assert!(!team_is_original(
+            "2026-12-16T09:00:00.000+00:00",
+            organization
+        ));
+        // Anything unexpected: refused (fail closed).
+        assert!(!team_is_original("", organization));
+        assert!(!team_is_original("2026-12-14T17:01:54+00:00", organization));
+        assert!(!team_is_original(
+            "2026-12-14T17:01:54.026+01:00",
+            organization
+        ));
     }
 
     #[test]

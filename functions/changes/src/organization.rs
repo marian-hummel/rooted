@@ -229,7 +229,9 @@ pub(crate) async fn handle(context: &Context) -> Result<Value, CreateError> {
             }
         })?;
 
-    // 2. and 3.: on any error, remove the team again (its rows are removed too).
+    // 2. and 3.: on any error, remove what was made (see `clean_up`). Appwrite does NOT delete
+    // the rows of a deleted team; the Function `changes` therefore refuses a team that is newer
+    // than its organization row (#170).
     let result = async {
         teams
             .create_membership(id, ["owner"], None, Some(user), None, None, None, None)
