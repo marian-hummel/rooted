@@ -771,8 +771,53 @@ Decisions:
 credits; tests and checks as efficient and token-saving as possible, without saving on security or
 cleanliness.
 
-The prompts behind the replaced pull requests (rules in English; fewer AI tokens #147–#152; design
-first in Penpot #158; release title #164) are in their pull requests and summed up here.
+The prompts behind the replaced pull requests follow (recorded from PRs #155, #157, #161 and #177;
+the release title #164 had no own prompt).
+
+**Fewer AI tokens (#147–#152, PR #155):**
+> Wir verbrauchen aktuell unglaublich viele Credits bzw. Tokens hier in Claude Code. Hilf mir zu
+> planen, wie wir einsparen können, dass wir mit wenig Verbrauch viel erreichen. Eins davon will ich
+> durch Design vor Programmierung umsetzen (siehe Penpot Chat)
+>
+> Deine Maßnahmen gefallen mir alle sehr gut. Prüfe für jeden Schritt in wiefern Nachteile, die
+> Entstehen können möglichst gut verhindert werden können und setzte dann nacheinander alles, um
+> dass es in Zukunft alles sparsamer läuft.
+
+*Translation:* We are using an enormous amount of credits/tokens in Claude Code. Help me plan how to
+save, so we achieve a lot with little use. One measure should be "design before programming" (see
+the Penpot chat). – I like all your measures. For each step, check how possible downsides can best
+be prevented, then implement everything one after the other so that everything runs more cheaply.
+Six measures with downsides and safeguards: [decision 0009](decisions/0009-saving-ai-tokens.md).
+
+**Design first in Penpot (#158, PR #157; prompt only kept in meaning, in English):**
+> "I added Penpot as an MCP. All designs should be made there first and checked by me before new
+> features are built – this saves tokens, because it is clear first how it should look and behave.
+> Penpot is the mockup platform where we discuss the design before building it. This is always the
+> first step and needs the human in the loop. Claude may use everything in Penpot through the MCP
+> without asking."
+
+**Security pass before merging; updates stay compatible (#137, #138, #139, PR #161):**
+> Sicherheitsdurchgang: Das ist sehr schlecht! Er soll unbedingt schon vorher also vor dem mergen in
+> main und vor dem mergen in dev alles prüfen, sonst soll es nur eine branch bleiben!!! … dass es
+> immer rückwärtskompatibel bleibt … automatisch ein Pop-up: Neue Version vorhanden … Version behalten …
+
+*Translation:* The security pass must check everything before merging into main and into dev,
+otherwise it stays a branch. Always backward compatible; a "new version available" pop-up
+(reload/download, or keep the old version, which keeps working). The owner-comment gate from #161
+was not taken (agents write with the owner's account, so it proves little); #137 gets an automated
+security check instead. Updates: issues #138, #139, #127.
+
+**GitHub and agents in English (PR #177):**
+> prüfe noch einmal ob auch alle actions und alles, was in github usw. angelegt ist auf englishc
+> gemacht wird. schaue, dass in zukunft alle issues usw. auf englisch erstellt werden und dort noch
+> alles umgestellt wird, damit alle agents praktisch nur noch auf englisch arbeiten und alles
+> umsetzen, damit das repo international. funktioniert
+
+*Translation:* Check once more whether all actions and everything created on GitHub etc. is in
+English. Make sure that in future all issues etc. are created in English and that everything there
+is switched over, so that all agents practically only work in English and the repo works
+internationally. Decisions: open issues translated in place (links and history stay); German labels
+renamed, `doku` merged into `documentation`; German UI texts outside `texts.ts` became issue #175.
 
 - **Base text** is the English `CLAUDE.md` from #177, shortened as planned in #155: every rule stays
   as one line, the detailed steps are in `docs/workflow.md` ("Working with AI"), linked, not copied.

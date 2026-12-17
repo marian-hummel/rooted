@@ -5,6 +5,10 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **Lost owner prompts and the token decision restored (#126):** the prompts from the replaced
+  PRs #155, #157, #161 and #177 are back in `docs/entstehung.md`, verbatim with translation; the
+  reasoning of #155 is [decision 0009](docs/decisions/0009-saving-ai-tokens.md). Why: an audit of
+  closed pull requests found only these documentation losses.
 - **Rules and GitHub workflows tidied up in one change (#187, closes #147–#152, #158, #164, #178, #186):**
   `CLAUDE.md` in English and half as long; the AI review works again (`id-token: write`) and checks
   only new changes; new stage `status: design` (Penpot, decision 0008); `check.yml` with caches and a

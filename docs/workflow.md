@@ -167,7 +167,7 @@ unless they close a security hole.
 rooted follows [Semantic Versioning 2.0.0](https://semver.org) (`MAJOR.MINOR.PATCH`, tag `vMAJOR.MINOR.PATCH`).
 The "public contract" that others rely on is: the Appwrite data schema and the migrations, the
 requests and answers of the Functions and the core's error codes, the environment variables and
-setup steps in `docs/betrieb.md`, the permission model (roles and what they may do), and what the
+setup steps in `docs/operations.md`, the permission model (roles and what they may do), and what the
 app visibly offers to users.
 
 | Part | Change it when | Examples in rooted | Milestone |
