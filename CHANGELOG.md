@@ -4,6 +4,15 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 17 Dec 2026 – Deleted teams cannot open old data (#170)
+- **Security:** All data of an organization is protected by the team with the same ID. Appwrite keeps the rows
+  when a team is deleted, and a new team with the same ID would have reached them. The Function `changes` now
+  refuses a team that is newer than the organization row (the original team is always made first). Fails
+  closed on unexpected time formats. Tests added; wrong comment in `organization.rs` corrected.
+- **Docs:** `docs/operations.md` says how to stop self-registration and team creation from the browser, and that
+  the rows must be deleted together with a team. Teams and GraphQL are already off for clients in the test
+  project. Issue #170.
+
 ## 16 Dec 2026 – Creating positions: random IDs for people, same checks as editing (#172)
 - **Security:** IDs of new people and assignments were built from the position ID. IDs are unique in the whole
   table, so another organization could take them first and block the assignment for good. Now the Function
