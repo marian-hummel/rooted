@@ -126,8 +126,8 @@ are pinned exactly).
 - AI review (`.github/workflows/review.yml`): GitHub Models works with the built-in token. Optional
   secrets: `GEMINI_API_KEY` (free key from Google AI Studio), `GROQ_API_KEY` (free key from console.groq.com) and `ANTHROPIC_API_KEY` (Claude);
   a reviewer without its key is skipped. Optional repository variables `GITHUB_MODELS_MODEL` and
-  `GEMINI_MODEL`, `GROQ_MODEL` change the model without editing the file. It sends the changes of a code pull
-  request to Microsoft, Google and (for security-relevant changes) Anthropic, all USA. If you do
+  `GEMINI_MODEL`, `GROQ_MODEL` change the model; `USE_GEMINI` and `USE_GITHUB_MODELS` (`true`) switch those two reviewers on (for the organization both need payment data, so they are off by default). With `USE_GITHUB_MODELS=true`, GitHub Models uses the secret `GH_MODELS_TOKEN` if set (a fine-grained personal access token with only "Models: read", free quota of a personal account). Known limit (17 Dec 2026): the endpoint answered only "OK" without text, so it is off. It sends the changes of a code pull
+  request to Groq, to Anthropic (security-relevant changes) and, if switched on, to Microsoft and Google, all USA. If you do
   not want this, delete the file – the approval check works without it.
 - Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`/`dev`
   and every 6 hours. In the Appwrite console create an API key with **only** the scope `execution.write`
