@@ -9,7 +9,7 @@
       "mcp__Appwrite_MCP__appwrite_call_tool",
       "mcp__Appwrite_MCP__appwrite_call_write_tool",
       "mcp__Appwrite_MCP__appwrite_send_feedback",
-      "mcp__Penpot_MCP__*"
+      "mcp__openpencil__*"
     ],
     "deny": [
       "Read(**/.next/**)",

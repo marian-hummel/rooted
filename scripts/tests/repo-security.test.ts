@@ -54,7 +54,7 @@ test("no .env file, key file or certificate file in the project", () => {
 
 test(".gitignore protects credentials and internal reports", () => {
   const gitignore = read(".gitignore");
-  for (const required of [".env", "docs/pruefbericht.md", "docs/sicherheitsbericht.md", "docs/steckbrief.md", "node_modules/", "target/"]) {
+  for (const required of [".env", "docs/review-report.md", "docs/security-report.md", "docs/project-brief.md", "node_modules/", "target/"]) {
     assert.ok(gitignore.split("\n").some((line) => line.trim() === required), `.gitignore is missing: ${required}`);
   }
 });

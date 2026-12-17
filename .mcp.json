@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "openpencil": {
+      "type": "http",
+      "url": "https://cloud.openpencil.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer ${OPENPENCIL_TOKEN:-proxy-injected}"
+      }
+    }
+  }
+}

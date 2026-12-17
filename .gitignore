@@ -7,10 +7,11 @@
 docs/review-report.md
 docs/security-report.md
 docs/project-brief.md
-# Old German names of the same reports (kept so that older local copies stay private)
+# Old German names of the same internal reports (still ignored, in case a local copy exists)
 docs/pruefbericht.md
 docs/sicherheitsbericht.md
 docs/steckbrief.md
+# Old German names of the same reports (kept so that older local copies stay private)
 
 # Build results and dependencies
 node_modules/
