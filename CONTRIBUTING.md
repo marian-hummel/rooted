@@ -74,17 +74,22 @@ still checked in the code and in the Rust core.
   changes only documentation (`*.md`, `docs/**`) runs only `bun test scripts/tests/`. The job
   **Approval** always reports and only passes when every job that had to run passed.
 - `review.yml`: AI review of code pull requests (comments only; none for documentation only) by
-  GitHub Models and Google Gemini, plus Claude for security-relevant files or as a backup. After
+  GitHub Models and Groq, plus Claude for security-relevant files or as a backup. After
   the first review, a new push is reviewed only for its new changes. Rules for all reviewers:
   `.github/ai-review-rules.md`; details in `docs/workflow.md` ("Saving tokens").
 - `auto-merge.yml`: merges `claude/*` pull requests with squash once all checks are green **and**
   the summary check `approval` exists and has passed. Pull requests that change the check rules
-  themselves (`.github/`, `.claude/`, `CLAUDE.md`, `scripts/check.ts`, `scripts/tests/`, also when
-  a file is renamed) are **never** merged automatically – a person looks at them. Why: the checks
+  themselves (`.github/workflows/`, `.github/scripts/`, `.github/ai-review-rules.md`,
+  `.claude/settings*.json`, `CLAUDE.md`, `scripts/check.ts`, changed or deleted files in
+  `scripts/tests/` – new test files are fine; also when a file is renamed) are **never** merged automatically – a person looks at them. Why: the checks
   run in the version of the pull request, so without this rule a pull request could weaken its own
   check and then pass it. After its own merge it moves the linked issues to "done", checks for a
   finished release and starts the live check (a merge by the workflow starts no other workflows).
-- `check-live.yml`: checks the published Site after every push to `dev`/`main`.
+- `check-live.yml`: checks the published Site after every push to `main` (there is no `dev` branch);
+  failures go into one issue "Live check failed", which closes itself when the check passes again.
+- `platforms.yml`: core and app tests on Linux, Windows and macOS – weekly, by hand and for release
+  tags, not on pull requests and not a required check (#183).
+- `branch-cleanup.yml`: deletes stale branches once a week (see `docs/operations.md`, section 6).
 - `kanban.yml`, `release.yml`: board stages and releases (see [`docs/workflow.md`](docs/workflow.md)).
 - `cleanup.yml`: starts the Appwrite Function `cleanup` (see `docs/operations.md`, section 6).
 - The README pictures (`docs/widgets/`) are made by hand with `bun scripts/readme-widgets.ts`.

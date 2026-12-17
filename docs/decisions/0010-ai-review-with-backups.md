@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 17 Dec 2026
+- **17 Dec 2026:** Gemini removed (it needs payment data; owner). Free reviewers now: GitHub Models and Groq.
 
 ## Context
 The AI review (`.github/workflows/review.yml`) used only Claude (Anthropic API, paid). When the

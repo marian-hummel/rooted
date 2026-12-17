@@ -62,9 +62,10 @@ Framework Next.js, adapter SSR, root directory `app`, runtime **Bun 1.4**, insta
 `tables.read`, `rows.read`, variables as in `.env.example` (`ROOTED_ENVIRONMENT=test`,
 `ROOTED_ORGANIZATION_ID`, `ROOTED_DATABASE_ID`). Turn off the Site statistics.
 
-- Appwrite builds only the branches **`main`** (main address `rooted.appwrite.network`) and **`dev`**
-  (test address `rooted-dev.appwrite.network`), and only when something changes in `app/`. Every
-  version takes about 160 MB (the free plan has 2 GB); work branches are tested through `dev`.
+- Appwrite builds only the branch **`main`** (address `rooted.appwrite.network`), and only when
+  something changes in `app/`. The Appwrite **test project** is the staging environment; there is
+  no `dev` branch any more (retired on 17 Dec 2026). Every version takes about 160 MB (the free plan
+  has 2 GB).
 - Appwrite does not wait for GitHub checks. So set up **branch protection** for `main` in GitHub
   (*Settings → Branches*): pull request required, the status check **Approval** must be green.
 - `next.config.ts` must not import anything from `src/` (the Site starts only with `.next` and this
@@ -73,14 +74,15 @@ Framework Next.js, adapter SSR, root directory `app`, runtime **Bun 1.4**, insta
   Function `changes` `functions/changes/**` and `core/**`, Function `cleanup` `functions/cleanup/**`.
   A single push can skip Appwrite with `[skip appwrite]` in the commit message.
 
-**Live check** after every publication (the workflow "Live check", `.github/workflows/check-live.yml`,
-does this by itself for `dev` and `main` and creates an issue if something fails):
+**Live check** after every publication (the workflow "Check live", `.github/workflows/check-live.yml`,
+does this by itself for `main`; a newer push cancels an older check). On failure it comments on the
+one open issue "Live check failed" (it opens it only if none is open); the next passing check closes
+it. By hand:
 ```bash
-ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts
+ROOTED_SITE_URL=https://rooted.appwrite.network bun scripts/check-live.ts
 ```
 It only fetches public pages (start page, sign-in, `/status`, environment "test") and waits up to
-4 minutes for the deployment. If the test address shows "This page is empty", there is no finished
-deployment for `dev`: push the state to `dev` again (`git push origin HEAD:dev`).
+4 minutes for the deployment.
 
 ## 4. Functions (Rust 1.83)
 Appwrite only offers Rust 1.83 and builds a Function only from its own folder. Both Functions are
@@ -123,13 +125,23 @@ are pinned exactly).
 - Still open: two-factor sign-in for admins (#64).
 
 ## 6. GitHub
-- AI review (`.github/workflows/review.yml`): GitHub Models works with the built-in token. Optional
-  secrets: `GEMINI_API_KEY` (free key from Google AI Studio), `GROQ_API_KEY` (free key from console.groq.com) and `ANTHROPIC_API_KEY` (Claude);
-  a reviewer without its key is skipped. Optional repository variables `GITHUB_MODELS_MODEL` and
-  `GEMINI_MODEL`, `GROQ_MODEL` change the model; `USE_GEMINI` and `USE_GITHUB_MODELS` (`true`) switch those two reviewers on (for the organization both need payment data, so they are off by default). GitHub Models runs when the secret `MH_AI_REVIEW_GITHUB_TOKEN` is set (a fine-grained personal access token with only "Models: read", free quota of a personal account; it can be an organization secret). Like Groq, it never blocks when it fails technically. It sends the changes of a code pull
-  request to Groq, to Anthropic (security-relevant changes) and, if switched on, to Microsoft and Google, all USA. If you do
-  not want this, delete the file – the approval check works without it.
-- Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`/`dev`
+- AI review (`.github/workflows/review.yml`): optional secrets `MH_AI_REVIEW_GITHUB_TOKEN` (GitHub
+  Models: a fine-grained personal access token with only "Models: read", free quota of a personal
+  account; it can be an organization secret), `GROQ_API_KEY` (free key from console.groq.com) and
+  `ANTHROPIC_API_KEY` (Claude); a reviewer without its key is skipped. Optional repository
+  variables `GITHUB_MODELS_MODEL` and `GROQ_MODEL` change the model. The free reviewers never block
+  when they fail technically. It sends the changes of a code pull request to Microsoft (GitHub
+  Models), Groq and Anthropic (security-relevant changes), all USA. Google Gemini was removed on
+  17 Dec 2026 (it needs payment data). If you do not want this, delete the file – the approval
+  check works without it.
+- Branch cleanup (`.github/workflows/branch-cleanup.yml`, weekly and by hand): deletes branches
+  whose last commit is older than 3 days and that have no open pull request, when they are
+  `claude/*` branches with a closed or merged pull request, or have no commit that `main` lacks.
+  `main` is never touched; every deleted branch is listed in the run's log. It uses only the
+  built-in token (`contents: write`). A deleted branch can be restored from its pull request page.
+- Platform tests (`.github/workflows/platforms.yml`): core and app tests on Linux, Windows and
+  macOS, weekly, by hand and for release tags (#183). Not a required check.
+- Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`
   and every 6 hours. In the Appwrite console create an API key with **only** the scope `execution.write`
   and store it as the secret `APPWRITE_CLEANUP_KEY`; set the variable `APPWRITE_PROJECT_ID` (and
   `APPWRITE_ENDPOINT` if you do not use Appwrite Cloud). Without them it is skipped. Why: in the

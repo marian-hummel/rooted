@@ -58,7 +58,7 @@ Every question has exactly one place:
 | What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
 | What comes next? | [Roadmap on GitHub](https://github.com/mighty-media/rooted/milestones) (issues, milestones, project board) |
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
-| What should a new feature look like? | Mockup in Penpot; how it works: [`docs/workflow.md`](docs/workflow.md) ("Design first") |
+| What should a new feature look like? | Mockup in OpenPencil; how it works: [`docs/workflow.md`](docs/workflow.md) ("Design first") |
 | How were the names moved to English? | [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
 | Rules for working with AI | [`CLAUDE.md`](CLAUDE.md) |
@@ -151,15 +151,16 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
   admins can read it.
 - The cache of the installed app holds only program files, no data of the organization.
 - Only the **AI review on GitHub** sends code to AI services, and only the changes of a code pull
-  request (documentation-only pull requests get no AI review): to **Groq** (Groq, USA; free tier, no payment data) on every code pull request (optional, switched
-  off by default: **GitHub Models**, Microsoft, USA, and **Google Gemini**, Google, USA), and to the **Anthropic API** (Claude, USA)
+  request (documentation-only pull requests get no AI review): to **Groq** (Groq, USA; free tier, no
+  payment data) and **GitHub Models** (Microsoft, USA; free quota) on every code pull request, and
+  to the **Anthropic API** (Claude, USA)
   only for security-relevant changes or as a backup. Acceptable because the repository and its pull
   requests are public anyway and hold only made-up test data. To turn it off, delete
   `.github/workflows/review.yml`; details in [decision 0010](docs/decisions/0010-ai-review-with-backups.md).
 - The commented-out badges (shields.io, star-history.com) would, when turned on, only pass on the
   public repository name; GitHub loads them through its own proxy.
-- **Mockups in Penpot** (drawn before coding) contain only made-up data. They are stored wherever
-  the organization runs Penpot (self-hosted or penpot.app).
+- **Mockups in OpenPencil** (drawn before coding, external service `cloud.openpencil.dev`) contain
+  only made-up data. They are stored with the OpenPencil service, not in this repository.
 - At the moment only **made-up test data** is used.
 
 ## Known limits
@@ -205,9 +206,9 @@ App (`app/`), pinned in `app/bun.lock`:
 | (indirect) csstype, undici-types | 3.2.4, 6.21.0 | needed by the type descriptions (development only) | MIT |
 
 Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
-core; on GitHub `actions/checkout` (MIT), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
+core; on GitHub `actions/checkout` v4.4.0 (MIT, pinned to a commit), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
 review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.294) with the Anthropic API
-and GitHub Models, Google Gemini and Groq, all called with `curl` (services, no code in the project).
+and GitHub Models and Groq, both called with `curl` (services, no code in the project).
 
 All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
 old. For the Functions, older versions were chosen on purpose that still build with Rust 1.83.
@@ -217,8 +218,9 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 17 Dec 2026 (English clean-up: shorter history, changelog and
-contract, finished migration 003 removed, English EUPL text, #126). Older changes: [CHANGELOG](CHANGELOG.md).
+Actively developed. Last updated: 17 Dec 2026 (English clean-up, #126; workflows tidied up: no `dev` branch, one issue for live check failures, kanban fixed, fewer pull requests merged by hand, weekly platform tests #183 and branch cleanup, Gemini removed, design tool OpenPencil; `docs/entstehung.md` renamed to `docs/history.md`, Penpot tools allowed without asking; all UI texts in one place, #175; repository moved to `mighty-media/rooted`; AI review fixes: verdicts in any spelling, merge after code scanning; deleted teams cannot open old data, #170; Groq added as a free AI reviewer; AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
+renamed into English).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes, develop and test),

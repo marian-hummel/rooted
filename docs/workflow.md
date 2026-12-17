@@ -10,7 +10,7 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
 | Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/steckbrief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
-| Design | `status: design` | Only for features with a user interface: mockup in Penpot; **waits for the owner's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
+| Design | `status: design` | Only for features with a user interface: mockup in OpenPencil; **waits for the owner's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
 | In review | `status: in review` | Built; pull request open; quality gate running | automatic when the pull request is ready |
@@ -33,35 +33,34 @@ The evaluating agent then decides and writes the reason into the issue:
    redesign) goes to `status: design` (next section). Everything else gets `design: not needed`
    with a reason; the issue then moves to `status: ready` by itself.
 
-## Design first (Penpot)
-Since 16 Dec 2026 every feature with a user interface is **drawn and approved in Penpot before
-any code is written** (Penpot is an open-source design tool; a mockup is a drawn draft of the
-screens). Talking about a mockup is cheaper than rebuilding code, and it saves AI tokens.
-Reason: [decision 0008](decisions/0008-design-first-in-penpot.md).
-1. The agent draws the mockup through the Penpot MCP (the Penpot connection for AI tools).
-   Penpot project `rooted`, file `rooted – mockups`: **one page per issue**, named `#123 Title`.
-   On the page: one board per screen and state (empty, loading, error, offline, phone, desktop)
-   and a board `Behaviour` with short notes (what happens on click, which rules apply).
-   Only made-up data. Shared colours and fonts live in the file's library (design tokens).
+## Design first (OpenPencil)
+Since 16 Dec 2026 every feature with a user interface is **drawn and approved before any code is
+written** (a mockup is a drawn draft of the screens). Talking about a mockup is cheaper than
+rebuilding code, and it saves AI tokens. Tool since 17 Dec 2026: **OpenPencil** (before: Penpot).
+Reason: [decision 0008](decisions/0008-design-first.md).
+1. The agent draws the mockup through the OpenPencil MCP (the OpenPencil connection for AI tools,
+   `https://cloud.openpencil.dev/mcp`; its access key is set up per person, never in the repository).
+   **One page per issue**, named `#123 Title`: one board per screen and state (empty, loading,
+   error, offline, phone, desktop) and a board `Behaviour` with short notes (what happens on click,
+   which rules apply). Only made-up data. Shared colours and fonts as design tokens.
 2. The agent posts the link to the page and a short summary in the issue, then waits.
 3. **Only the owner approves**: label `design: approved` (the issue moves to `status: ready`
    automatically) or a comment that says it is approved. Change requests go into the mockup, not
    into code.
 4. Build exactly what was approved, in one pass. Colours, fonts and spacing come only from the CSS
-   variables in `app/src/app/globals.css` (Penpot uses the same names; a new value first becomes a
-   variable). Then compare a screenshot with the Penpot export and fix only the differences.
+   variables in `app/src/app/globals.css` (the mockup uses the same names; a new value first becomes
+   a variable). Then compare a screenshot with the mockup export and fix only the differences.
    If something must differ, update the mockup and ask again.
    A pull request that names an issue still in design gets a warning comment.
 5. `design: not needed`: bugs without new UI, purely technical or security work, docs, small fixes.
 
-If Penpot is not connected (the MCP plugin is not open in Penpot), the agent says so and works on
-another issue instead.
+If OpenPencil is not connected, the agent says so and works on another issue instead.
 
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
 tests and `bun scripts/check.ts` are green, rights are checked on the server, the security
 review ran for security-relevant changes, documentation was updated in the same step, and the
-change was checked live on `dev`. Problems found during review become **new issues**, not
+change was checked live after the merge ("Check live"). Problems found during review become **new issues**, not
 silent extras. `auto-merge.yml` merges only when the required checks are green.
 
 ## Milestones are versions
@@ -76,10 +75,10 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 ## Who may do what
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
-- **A human is in the loop for designs:** only the owner approves Penpot mockups (see above).
+- **A human is in the loop for designs:** only the owner approves the mockups (see above).
   Further planned places for a human, once wanted:
   decisions (`waiting for decision`), new libraries, scope beyond the project brief, changes to
-  `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
+  workflows, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
 
 ## Mirroring into the GitHub Project board (optional)
@@ -119,7 +118,7 @@ costs money).
 - Sections: **What and why** (benefit for the organization, teachers, parents) · **What exactly**
   (bullet points, also what is *not* included) · **Done when** (things one can try out) ·
   **Depends on** (`#number` or "nothing") · **Notes** (affected parts `core`, app, website,
-  Function, schema; privacy; new libraries; assumptions; for screens the Penpot link).
+  Function, schema; privacy; new libraries; assumptions; for screens the mockup link).
 - Only existing labels (e.g. `enhancement`, `bug`, `documentation`, `security`, `privacy`,
   `accessibility`, `offline`, `operations`, `quality`, `waiting for decision`); new labels only
   after asking. A milestone if clear. Split big wishes into small issues that can each be tried
@@ -134,9 +133,10 @@ costs money).
    instruction in `docs/history.md` (prompt word for word with translation, decisions as bullet
    points), big decisions only in `docs/decisions/`. No temporary files.
 3. Commit message in English, naming `Issue #number`.
-4. Push the work branch and the same state to `dev` (`git push origin HEAD:dev`). You do not need
-   to wait for the deployment: "Check live" tests `dev` and `main` and opens an issue if something
-   fails. By hand: `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts`.
+4. Push the work branch. There is no `dev` branch (retired on 17 Dec 2026): only `main` is built,
+   into the Appwrite test project. You do not need to wait for the deployment: after the merge
+   "Check live" tests `https://rooted.appwrite.network` and keeps one issue "Live check failed" up
+   to date. By hand: `ROOTED_SITE_URL=https://rooted.appwrite.network bun scripts/check-live.ts`.
 5. Pull request to `main` without asking, following the template, `Closes #number` for each issue
    (one issue per pull request; at most about 3 closely related small ones). First bring in the
    current `main`. Fix red checks yourself.
@@ -162,7 +162,7 @@ unless they close a security hole.
   permissions, offline sync and hard bugs.
 - The AI review on GitHub checks the whole pull request once, then only the new changes of each
   push (at most 30 steps for Claude). Documentation-only pull requests get no AI review. Code pull
-  requests: GitHub Models and Google Gemini (free, one call each, diff size limited) always, Claude
+  requests: GitHub Models and Groq (free, one call each, diff size limited) always, Claude
   only for security-relevant files or as a backup. Green only if at least one reviewer finished and
   none said `VERDICT: BLOCK`; if all failed for technical reasons it is red and a person must review.
   The review rules for all reviewers are in `.github/ai-review-rules.md`

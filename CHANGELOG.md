@@ -4,9 +4,10 @@ What changed and why, newest first: one short line per change. Details are in th
 and the Git history; prompts and decisions are in [`docs/history.md`](docs/history.md).
 
 ## 17 Dec 2026
+- **Workflows tidied up (#183):** `dev` branch retired (only `main` deploys to the Appwrite test project); live check: one issue instead of duplicates, closes itself, no 20-minute runs piling up; kanban runs again (`pull_request`); fewer pull requests need a manual merge; weekly platform tests (Linux, Windows, macOS) and branch cleanup; actions pinned to commits; Gemini removed; design tool now OpenPencil. Why: owner's wish for a clean, cheap, automatic pipeline.
 - **English clean-up (#126):** `docs/history.md`, this changelog and `docs/contract-mapping.md` cut to the essentials; finished migration 003 removed; English EUPL text in `LICENSE`. Why: one place per topic, less to read.
 - **`docs/entstehung.md` is now `docs/history.md`; Penpot tools allowed without asking.** Why: everything in English; design work without questions.
-- **AI review with free backups (#193):** Groq and GitHub Models review every code pull request for free and never block when they fail; Claude reviews security-relevant changes or steps in when both fail; Gemini is off (its free tier needs payment data here); docs-only pull requests get no AI review. Why: no merge stop when credits run out, fewer paid tokens.
+- **AI review with free backups (#193):** Groq and GitHub Models review every code pull request for free and never block when they fail; Claude reviews security-relevant changes or steps in when both fail; Gemini removed (its free tier needs payment data here); docs-only pull requests get no AI review. Why: no merge stop when credits run out, fewer paid tokens.
 - **AI review fixes (#193):** `claude-code-action` v1.0.294 (old version got API error 400); any spelling of "Verdict: PASS" counts; auto-merge waits up to 10 minutes for CodeQL.
 - **All UI texts in `app/src/lib/texts.ts` (#175),** with English versions; bilingual offline page. Why: easy to translate.
 - **Repository moved to `mighty-media/rooted`:** links and badges updated.

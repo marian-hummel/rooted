@@ -1,0 +1,47 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Platform tests (owner wish, issue #183): the tests of the Rust core and of the app on Linux,
+# Windows and macOS. Paths, line endings and file names are the usual traps between systems.
+# Not on every pull request (keeps pull requests fast), and NOT a required check: it runs once a
+# week, by hand and for every release tag. The repository is public, so these runners are free.
+# Android and iOS follow once there are native apps.
+name: Platform tests
+
+on:
+  schedule:
+    - cron: "17 4 * * 3" # weekly, Wednesday (UTC)
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false # one system failing must not hide the result of the others
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Rust 1.83 (like Appwrite)
+        run: rustup toolchain install 1.83 --profile minimal
+      - name: Core tests on ${{ matrix.os }}
+        run: cargo +1.83 test --locked -p rooted-core
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: App tests on ${{ matrix.os }}
+        working-directory: app
+        run: |
+          bun install --frozen-lockfile
+          bun test tests/
