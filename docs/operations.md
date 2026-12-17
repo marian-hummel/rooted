@@ -116,9 +116,9 @@ are pinned exactly).
 
 ## 6. GitHub
 - AI review (`.github/workflows/review.yml`): GitHub Models works with the built-in token. Optional
-  secrets: `GEMINI_API_KEY` (free key from Google AI Studio) and `ANTHROPIC_API_KEY` (Claude);
+  secrets: `GEMINI_API_KEY` (free key from Google AI Studio), `GROQ_API_KEY` (free key from console.groq.com) and `ANTHROPIC_API_KEY` (Claude);
   a reviewer without its key is skipped. Optional repository variables `GITHUB_MODELS_MODEL` and
-  `GEMINI_MODEL` change the model without editing the file. It sends the changes of a code pull
+  `GEMINI_MODEL`, `GROQ_MODEL` change the model without editing the file. It sends the changes of a code pull
   request to Microsoft, Google and (for security-relevant changes) Anthropic, all USA. If you do
   not want this, delete the file – the approval check works without it.
 - Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`/`dev`
