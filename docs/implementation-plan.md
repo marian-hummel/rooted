@@ -1,7 +1,7 @@
 # Functional concept of "rooted" (implementation plan)
 
 License: EUPL 1.2 · **What** rooted should be able to do – agreed with the client. How it is built:
-[`architecture.md`](architecture.md); what comes next: [roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones).
+[`architecture.md`](architecture.md); what comes next: [roadmap on GitHub](https://github.com/mighty-media/rooted/milestones).
 
 ## 1. The idea in one sentence
 
