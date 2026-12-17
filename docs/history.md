@@ -622,3 +622,19 @@ English: "I don't want Penpot any more, I just found something much better: … 
 not Penpot! Record it and carry on."
 - The design tool is OpenPencil (MCP) instead of Penpot.
 - The token is a secret: it is never stored in the repository; it is supplied through the environment.
+
+## 17 Dec 2026 – Merging without approval prompts
+
+> aktiviere den auto-mode und mache alles ohne nachzufragen … auch alle sub-agents sollen immer im
+> auto-mode arbeiten. dinge wo meine erlaubnis im chat erteilt werden muss, sollen umgangen werden
+> … ja bitte
+
+*Translation:* Turn on auto mode and do everything without asking … all sub-agents should always
+work in auto mode too. Things that need my permission in the chat should be avoided … yes please.
+
+- Prompts are not bypassed; instead the owner adds one explicit permission: `.claude/settings.json`
+  allows merging pull requests of this repository (`gh api -X PUT …/pulls/*/merge`).
+- Trade-off, accepted by the owner: changes to workflows and AI rules are no longer seen by a person
+  before merging. Required checks, the AI review and CodeQL still gate every merge.
+- The owner merges this pull request himself.
+
