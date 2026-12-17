@@ -9,7 +9,10 @@ import type { Config } from "./config";
 import type { OrganizationRow, RawData, Tables } from "./types";
 
 const PAGE_SIZE = 100; // Appwrite returns at most 100 rows per request
-const MAX_PAGES = 50; // upper limit: 5000 rows per table (protects against overload)
+// Upper limit per table: ONE row more than the core accepts (10,000). So too big data reaches
+// the core, which refuses it with a clear message – it is never cut off silently (issue #146).
+const MAX_ROWS = 10_001;
+const MAX_PAGES = Math.ceil(MAX_ROWS / PAGE_SIZE);
 
 const encode = encodeURIComponent;
 
@@ -61,7 +64,7 @@ export async function fetchRows<T extends { $id: string } = { $id: string }>(
     if (newRows.length < PAGE_SIZE || !lastRow) break;
     lastId = lastRow.$id;
   }
-  return rows;
+  return rows.slice(0, MAX_ROWS);
 }
 
 // Cache in the server's memory: the same request within a few seconds needs no new
