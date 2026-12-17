@@ -18,6 +18,14 @@
 # - Result: green only if at least one reviewer finished and no finished reviewer said BLOCK. If all
 #   failed for technical reasons (no credit, wrong key, rate limit, outage), it is red and asks for a
 #   human review. The review rules for all three are in .github/ai-review-rules.md (one place).
+# - Size (issue #200): the diff is measured against the merge base with main (merged main commits are
+#   not new work). If it is bigger than what the free reviewers can see, their PASS does not count
+#   alone: Claude must review and finish, otherwise the check stays red and a person reviews.
+# - Rules and settings from main (issue #168): after the checkout, the agent settings (.claude/,
+#   CLAUDE.md, .mcp.json), the review rules and the helper scripts are replaced by the version in
+#   main. A pull request cannot change how it is reviewed. (A pull request that changes this workflow
+#   file itself runs its own version – GitHub's rule for `pull_request`; such pull requests are always
+#   merged by a person, and the Claude action refuses to run when this file differs from main.)
 #
 # Privacy: only the code of the pull request (diff, for Claude also touched files) leaves GitHub. The
 # repository and its pull requests are public and hold no real personal data (only made-up test data).
@@ -93,7 +101,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.files.outputs.code == 'true'
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # to find the merge base with main and the last reviewed state
+
+      - name: Rules, agent settings and helper scripts from main, not from the pull request
+        # Otherwise a pull request could add a hook to .claude/settings.json (runs commands next to the
+        # keys), an MCP server in .mcp.json, or weaker rules in CLAUDE.md or ai-review-rules.md.
+        if: steps.files.outputs.code == 'true'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          # Every agent file anywhere in the tree goes; the ones of main come back.
+          find . -path ./.git -prune -o \( -name .claude -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name .mcp.json \) -print0 \
+            | xargs -0 -r rm -rf
+          rm -rf .github/ai-review-rules.md .github/scripts
+          paths=(.claude CLAUDE.md .mcp.json .github/ai-review-rules.md .github/scripts)
+          present=()
+          for path in "${paths[@]}"; do
+            if git cat-file -e "origin/$BASE_REF:$path" 2>/dev/null; then present+=("$path"); fi
+          done
+          git checkout "origin/$BASE_REF" -- "${present[@]}"
+          echo "Taken from $BASE_REF: ${present[*]}"
 
       - name: After the first review, review only what is new (saves AI tokens)
         # Opening the pull request, "reopened" and "ready for review" check everything. A later push
@@ -101,18 +129,23 @@ jobs:
         # since the previous push: that review may have been cancelled or failed). If there is no
         # passed review, or the old state is no longer part of the branch (force push), no file is
         # written and the whole pull request is reviewed again.
+        # Only files that the pull request itself changes (against the merge base with main): when
+        # main was merged into the branch, the files that only main changed are not new work (#200).
         if: steps.files.outputs.code == 'true' && github.event.action == 'synchronize'
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           AFTER: ${{ github.event.pull_request.head.sha }}
         run: |
           base=$(gh api -X GET "repos/$REPO/actions/workflows/review.yml/runs" -f branch="$HEAD_REF" \
             -f event=pull_request -f status=success -f per_page=20 \
             --jq "[.workflow_runs[] | select(.head_sha != \"$AFTER\")][0].head_sha // empty" || true)
-          if [ -n "$base" ] \
-             && [ "$(gh api "repos/$REPO/compare/$base...$AFTER" --jq .status || true)" = "ahead" ] \
-             && gh api "repos/$REPO/compare/$base...$AFTER" -H "Accept: application/vnd.github.diff" > .ai-review-new.diff \
-             && [ -s .ai-review-new.diff ]; then
+          merge_base=$(git merge-base "origin/$BASE_REF" "$AFTER" || true)
+          if [ -n "$base" ] && [ -n "$merge_base" ] && git merge-base --is-ancestor "$base" "$AFTER" 2>/dev/null; then
+            mapfile -t own < <(git diff --name-only "$merge_base" "$AFTER")
+            if [ "${#own[@]}" -gt 0 ]; then git diff "$base" "$AFTER" -- "${own[@]}" > .ai-review-new.diff; fi
+          fi
+          if [ -s .ai-review-new.diff ]; then
             echo "Only new changes since $base: $(grep -c '^diff --git' .ai-review-new.diff) file(s)"
           else
             rm -f .ai-review-new.diff; echo "No earlier passed review to build on – reviewing the whole pull request."
@@ -121,14 +154,25 @@ jobs:
       - name: Prepare the input for the free reviewers (rules + limited diff)
         id: input
         if: steps.files.outputs.code == 'true'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          AFTER: ${{ github.event.pull_request.head.sha }}
         run: |
           set -uo pipefail
           dir="$RUNNER_TEMP/ai-review"; mkdir -p "$dir"
-          if [ -f .ai-review-new.diff ]; then cp .ai-review-new.diff "$dir/diff.txt"; scope="only the new changes since the last passed review"
-          elif gh pr diff "$PR" --repo "$REPO" > "$dir/diff.txt" && [ -s "$dir/diff.txt" ]; then scope="the whole pull request"
-          else echo "::warning::Could not load the diff – the free reviewers are skipped."; exit 0; fi
           # Cost limit: each free model gets at most this many bytes of the diff. GitHub Models (free)
-          # accepts only about 8000 tokens per request.
+          # accepts only about 8000 tokens per request, Groq only a few thousand tokens per minute.
+          limit=16000
+          # The whole pull request is measured against the merge base with main (like "Files changed"
+          # on GitHub): commits of main that were merged into the branch are not new work (#200).
+          merge_base=$(git merge-base "origin/$BASE_REF" "$AFTER" || true)
+          if [ -f .ai-review-new.diff ]; then cp .ai-review-new.diff "$dir/diff.txt"; scope="only the new changes since the last passed review"
+          elif [ -n "$merge_base" ] && git diff "$merge_base" "$AFTER" > "$dir/diff.txt" && [ -s "$dir/diff.txt" ]; then scope="the whole pull request"
+          else echo "::warning::Could not load the diff – the free reviewers are skipped."; exit 0; fi
+          size=$(wc -c < "$dir/diff.txt")
+          echo "Diff to review ($scope): $size bytes; the free reviewers see at most $limit bytes."
+          # A PASS on a part must not approve the whole change: then Claude must review (#200).
+          if [ "$size" -gt "$limit" ]; then echo "cut=true" >> "$GITHUB_OUTPUT"; else echo "cut=false" >> "$GITHUB_OUTPUT"; fi
           cut_diff() { # $1 = limit in bytes, $2 = output file
             local size; size=$(wc -c < "$dir/diff.txt")
             { echo "## The pull request ($scope)"
@@ -139,9 +183,8 @@ jobs:
               fi
             } > "$2"
           }
-          cut_diff 16000 "$dir/prompt-github.md"
-          # Groq (free) allows only a few thousand tokens per minute.
-          cut_diff 16000 "$dir/prompt-groq.md"
+          cut_diff "$limit" "$dir/prompt-github.md"
+          cut_diff "$limit" "$dir/prompt-groq.md"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
       # --- Reviewer 1: GitHub Models (free, built-in token) -------------------------------------
@@ -208,14 +251,24 @@ jobs:
             fi
           fi
           echo "GROQ_MODEL=$GROQ_MODEL" >> "$GITHUB_ENV"
-          # One call, no retries (cost limit). The key goes in a header, never in the address or the log.
+          # One call (cost limit). The key goes in a header, never in the address or the log.
           jq -n --arg model "$GROQ_MODEL" --rawfile rules .github/ai-review-rules.md --rawfile pr "$DIR/prompt-groq.md" \
             '{model: $model, temperature: 0.2, max_tokens: 4096,
               messages: [{role: "system", content: $rules}, {role: "user", content: $pr}]}' > "$DIR/groq-request.json"
-          code=$(curl -sS -o "$DIR/groq-answer.json" -w '%{http_code}' --max-time 180 \
-            -H "Authorization: Bearer $GROQ_API_KEY" -H "Content-Type: application/json" \
-            --data-binary @"$DIR/groq-request.json" \
-            "https://api.groq.com/openai/v1/chat/completions") || code=000
+          call_groq() {
+            curl -sS -o "$DIR/groq-answer.json" -w '%{http_code}' --max-time 180 \
+              -H "Authorization: Bearer $GROQ_API_KEY" -H "Content-Type: application/json" \
+              --data-binary @"$DIR/groq-request.json" \
+              "https://api.groq.com/openai/v1/chat/completions" || echo 000
+          }
+          code=$(call_groq)
+          # HTTP 429: the free tier allows about 8000 tokens per minute, and two pull requests reviewed
+          # at the same time use it up. Wait one minute and try exactly once more (#200).
+          if [ "$code" = "429" ]; then
+            echo "Groq: rate limit (HTTP 429) – waiting 60 s and trying once more."
+            sleep 60
+            code=$(call_groq)
+          fi
           if [ "$code" != "200" ]; then
             reason=$(jq -r '.error.message // "no message"' "$DIR/groq-answer.json" 2>/dev/null | head -c 300 || true)
             echo "::warning::Groq: failed – HTTP $code ${reason:-no message}"
@@ -240,12 +293,15 @@ jobs:
         if: steps.files.outputs.code == 'true'
         env:
           SECURITY: ${{ steps.files.outputs.security }}
+          CUT: ${{ steps.input.outputs.cut }}
           GITHUB_VERDICT: ${{ steps.github_models_result.outputs.verdict }}
           GROQ_VERDICT: ${{ steps.groq_result.outputs.verdict }}
         run: |
           if [ "$HAS_CLAUDE_KEY" != "true" ]; then echo "No secret ANTHROPIC_API_KEY – Claude is skipped."; exit 0; fi
           if [ "$SECURITY" = "true" ]; then
             echo "Security-relevant files changed – Claude reviews too."; echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CUT" = "true" ]; then
+            echo "The diff is bigger than what the free reviewers saw – Claude reviews the whole change."; echo "run=true" >> "$GITHUB_OUTPUT"
           elif [ -z "$GITHUB_VERDICT$GROQ_VERDICT" ]; then
             echo "All free reviewers failed – Claude reviews as a backup."; echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -310,6 +366,7 @@ jobs:
           # "success" only when Claude really ran. The action also ends "successfully" when it skips
           # itself (for example on a pull request that changes this file) – that must not count.
           CLAUDE_CONCLUSION: ${{ steps.claude.outputs.conclusion }}
+          CUT: ${{ steps.input.outputs.cut }}
         run: |
           set -euo pipefail
           # One line per reviewer, so everybody can see in the log which reviewer really worked.
@@ -335,6 +392,17 @@ jobs:
           fi
           if [ "$GITHUB_VERDICT" = "BLOCK" ] || [ "$GROQ_VERDICT" = "BLOCK" ]; then
             echo "::error::At least one AI reviewer said BLOCK – see its comment on the pull request."
+            exit 1
+          fi
+          # The free reviewers saw only a part of the diff: their PASS does not count alone (#200).
+          if [ "$CUT" = "true" ] && [ -z "$claude" ]; then
+            msg="The diff is bigger than what the free AI reviewers can see, and Claude did not finish a review (no key, no credit or an error). A person must review this pull request."
+            echo "::error::$msg"
+            if gh api "repos/$REPO/labels/needs:%20human%20review" > /dev/null 2>&1; then
+              gh pr edit "$PR" --repo "$REPO" --add-label "needs: human review" || true
+            else
+              gh pr comment "$PR" --repo "$REPO" --body "**AI review:** $msg" || true
+            fi
             exit 1
           fi
           echo "AI review passed."
