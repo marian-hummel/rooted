@@ -74,7 +74,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     console.error("Appearance not loaded:", e instanceof Error ? e.message : e);
   }
 
-  // Preparation with the Rust core (Issue #119): consent and data minimization, language, tree.
+  // Preparation with the Rust core: consent and data minimization, language, tree.
   // First language for the server side: request (?language=) or the browser's Accept-Language.
   // After that the browser chooses by its own settings (no cookie, no switch).
   // The old German parameter `?sprache=` still works, so that existing links keep working.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 # Issue form "report a bug". Issues are written in plain English (see CLAUDE.md, "Language").
 # "bug" is a label that exists in the repository.
 name: Report a bug

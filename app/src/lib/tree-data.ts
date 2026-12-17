@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
 // Preparing the data for display (consent, tree, language, colors, symbols) lives in the Rust
-// core since Issue #119 (core/src/display.rs, used in the app through lib/core.ts).
+// core (core/src/display.rs, used in the app through lib/core.ts).
 //
-// Only reading multilingual texts for editing in the browser stays here. It moves into the
-// core as well with Issue #120 (editing and the list of changes in the core).
+// Only reading multilingual texts for editing in the browser stays here, until editing moves
+// into the core as well (Issue #120).
 
 /** Multilingual text: language code → text. */
 export type I18n = Record<string, string>;

@@ -217,9 +217,8 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 17 Dec 2026 (`docs/entstehung.md` renamed to `docs/history.md`, Penpot tools allowed without asking; all UI texts in one place, #175; repository moved to `mighty-media/rooted`; AI review fixes: verdicts in any spelling, merge after code scanning; deleted teams cannot open old data, #170; Groq added as a free AI reviewer; AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
-docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
-renamed into English).
+Actively developed. Last updated: 17 Dec 2026 (English clean-up: shorter history, changelog and
+contract, finished migration 003 removed, English EUPL text, #126). Older changes: [CHANGELOG](CHANGELOG.md).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes, develop and test),

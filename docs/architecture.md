@@ -98,7 +98,7 @@ Functions. `scripts/package-function.ts` puts a copy of the core into the Functi
 - Texts in several languages as JSON in columns ending with `_i18n` (`{"de":"Lehrkraft","en":"Teacher"}`),
   lists as list columns. The log `change_log` only holds the user ID.
 - A schema change = a change of this file, first pushed to the test project. If existing data must
-  be rebuilt, a numbered script goes into `appwrite/migrations/` (today: 003, English names). A
+  be rebuilt, a numbered script goes into `appwrite/migrations/` (today: 004, bucket permissions). A
   migration is removed once every project has been moved; it stays in the Git history.
 
 ## 6. Appwrite features: what is used

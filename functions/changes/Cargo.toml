@@ -1,4 +1,5 @@
-# rooted – Appwrite Function "changes": the one write path on the server. License: EUPL-1.2
+# rooted – Appwrite Function "changes": the one write path on the server.
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 # Checks every structure change with the Rust core (permissions + tree rules) and only then saves it.
 [package]
 name = "rooted-changes"
