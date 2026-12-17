@@ -1,24 +1,24 @@
 # rooted – an org chart for Christian organizations
 
-[![Check](https://github.com/marian-hummel/rooted/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/marian-hummel/rooted/actions/workflows/check.yml)
-[![README pictures](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/marian-hummel/rooted/actions/workflows/widgets.yml)
+[![Check](https://github.com/mighty-media/rooted/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/mighty-media/rooted/actions/workflows/check.yml)
+[![README pictures](https://github.com/mighty-media/rooted/actions/workflows/widgets.yml/badge.svg)](https://github.com/mighty-media/rooted/actions/workflows/widgets.yml)
 
 <!--
   LIVE WIDGETS FROM THIRD PARTIES – only turn them on when the repository is PUBLIC.
   shields.io and star-history.com cannot read private repositories (they would show errors).
   To turn them on, remove the comment marks. If another organization takes over rooted, replace
-  "marian-hummel/rooted" with your own repository. See the note in the section "Privacy".
+  "mighty-media/rooted" with your own repository. See the note in the section "Privacy".
 
-[![Last commit](https://img.shields.io/github/last-commit/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/commits/main)
-[![Commits per month](https://img.shields.io/github/commit-activity/m/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/graphs/commit-activity)
-[![Release](https://img.shields.io/github/v/release/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/releases)
-[![Open issues](https://img.shields.io/github/issues/marian-hummel/rooted)](https://github.com/marian-hummel/rooted/issues)
-[![Stars](https://img.shields.io/github/stars/marian-hummel/rooted?style=social)](https://github.com/marian-hummel/rooted/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/mighty-media/rooted)](https://github.com/mighty-media/rooted/commits/main)
+[![Commits per month](https://img.shields.io/github/commit-activity/m/mighty-media/rooted)](https://github.com/mighty-media/rooted/graphs/commit-activity)
+[![Release](https://img.shields.io/github/v/release/mighty-media/rooted)](https://github.com/mighty-media/rooted/releases)
+[![Open issues](https://img.shields.io/github/issues/mighty-media/rooted)](https://github.com/mighty-media/rooted/issues)
+[![Stars](https://img.shields.io/github/stars/mighty-media/rooted?style=social)](https://github.com/mighty-media/rooted/stargazers)
 
-<a href="https://star-history.com/#marian-hummel/rooted&Date">
+<a href="https://star-history.com/#mighty-media/rooted&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date&theme=dark">
-    <img alt="History of GitHub stars" src="https://api.star-history.com/svg?repos=marian-hummel/rooted&type=Date" width="600">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=mighty-media/rooted&type=Date&theme=dark">
+    <img alt="History of GitHub stars" src="https://api.star-history.com/svg?repos=mighty-media/rooted&type=Date" width="600">
   </picture>
 </a>
 -->
@@ -57,7 +57,7 @@ Every question has exactly one place:
 | Why was something decided this way (big decisions)? | [`docs/decisions/`](docs/decisions/) |
 | With which instructions (prompts) was it made? | [`docs/entstehung.md`](docs/entstehung.md) |
 | What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
-| What comes next? | [Roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones) (issues, milestones, project board) |
+| What comes next? | [Roadmap on GitHub](https://github.com/mighty-media/rooted/milestones) (issues, milestones, project board) |
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
 | How were the names moved to English? | [`docs/renaming-plan.md`](docs/renaming-plan.md), [`docs/contract-mapping.md`](docs/contract-mapping.md) |
 | Report a security hole | [`SECURITY.md`](SECURITY.md) |
@@ -205,14 +205,12 @@ review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.97) w
 All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
 old. For the Functions, older versions were chosen on purpose that still build with Rust 1.83.
 TypeScript 6 instead of 7: the last version written in JavaScript, no extra packages. More libraries
-(Appwrite CLI, Astro …) are proposed in the [roadmap on GitHub](https://github.com/marian-hummel/rooted/milestones)
+(Appwrite CLI, Astro …) are proposed in the [roadmap on GitHub](https://github.com/mighty-media/rooted/milestones)
 and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 16 Dec 2026 (creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
-docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
-renamed into English).
+Actively developed. Last updated: 17 Dec 2026 (repository moved to `mighty-media/rooted`; before that: sign-in limit, #165; drag and drop, #41; privacy fixes, #145, #169, #171, #172).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md) (report bugs, suggest changes, develop and test),
