@@ -70,7 +70,9 @@ still checked in the code and in the Rust core.
 
 ## Automatic checks on GitHub
 - `check.yml`: calls `scripts/check.ts`, plus `bun audit`; on pull requests, pushes to `main`,
-  weekly and by hand. Rust and Bun downloads and build results are cached. A pull request that
+  weekly and by hand. The job `security` scans every new commit for secrets (gitleaks) and the Rust
+  crates for known holes (`cargo audit`); a finding makes `approval` red (#137). Locally:
+  `cargo install cargo-audit --version =0.23.0 --locked && cargo audit`. Rust and Bun downloads and build results are cached. A pull request that
   changes only documentation (`*.md`, `docs/**`) runs only `bun test scripts/tests/`. The job
   **Approval** always reports and only passes when every job that had to run passed.
 - `review.yml`: AI review of code pull requests (comments only; none for documentation only) by

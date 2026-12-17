@@ -188,7 +188,7 @@ Rust (core, Functions), pinned in `Cargo.lock`:
 
 | Library | Version | Used for | License |
 |---|---|---|---|
-| serde, serde_json | 1.0.228, 1.0.154 | reading and writing JSON | MIT or Apache-2.0 |
+| serde, serde_json | 1.0.228, 1.0.157 | reading and writing JSON | MIT or Apache-2.0 |
 | openruntimes-types-for-rust (in code: `openruntimes`) | 1.0.3 | connects the Functions to the Appwrite runtime (Functions only) | MIT |
 | appwrite (official Rust SDK) | 0.20.0 | tables, teams and transactions (Functions only) | BSD-3-Clause |
 | tokio | 1.53.3 | runs the SDK (the SDK brings it anyway) | MIT |
@@ -208,7 +208,9 @@ App (`app/`), pinned in `app/bun.lock`:
 Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
 core; on GitHub `actions/checkout` v4.4.0 (MIT, pinned to a commit), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
 review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.294) with the Anthropic API
-and GitHub Models and Groq, both called with `curl` (services, no code in the project).
+and GitHub Models and Groq, both called with `curl` (services, no code in the project). Security
+scans on GitHub (#137): `gitleaks` v8.30.1 (MIT) and `cargo-audit` 0.23.0 (MIT or Apache-2.0),
+both built from source with a fixed version; nothing of them ends up in the app.
 
 All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
 old. For the Functions, older versions were chosen on purpose that still build with Rust 1.83.
@@ -218,7 +220,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 17 Dec 2026 (neutral sample data, #143; OpenPencil connected; English clean-up, #126; workflows tidied up: no `dev` branch, one issue for live check failures, kanban fixed, fewer pull requests merged by hand, weekly platform tests #183 and branch cleanup, Gemini removed, design tool OpenPencil; `docs/entstehung.md` renamed to `docs/history.md`, Penpot tools allowed without asking; all UI texts in one place, #175; repository moved to `mighty-media/rooted`; AI review fixes: verdicts in any spelling, merge after code scanning; deleted teams cannot open old data, #170; Groq added as a free AI reviewer; AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 17 Dec 2026 (automatic security scans that block the merge: secret scan and `cargo audit`, #137; `serde_json` 1.0.157 closes three security holes, #216; neutral sample data, #143; OpenPencil connected; English clean-up, #126; workflows tidied up: no `dev` branch, one issue for live check failures, kanban fixed, fewer pull requests merged by hand, weekly platform tests #183 and branch cleanup, Gemini removed, design tool OpenPencil; `docs/entstehung.md` renamed to `docs/history.md`, Penpot tools allowed without asking; all UI texts in one place, #175; repository moved to `mighty-media/rooted`; AI review fixes: verdicts in any spelling, merge after code scanning; deleted teams cannot open old data, #170; Groq added as a free AI reviewer; AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

@@ -125,6 +125,16 @@ are pinned exactly).
   Models), Groq and Anthropic (security-relevant changes), all USA. Google Gemini was removed on
   17 Dec 2026 (it needs payment data). If you do not want this, delete the file – the approval
   check works without it.
+- Security scans (`.github/workflows/check.yml`, job `security`, #137): a secret scan with
+  gitleaks (v8.30.1, MIT; settings and allowed false alarms in `.github/scripts/gitleaks.toml`) of
+  every new commit of a pull request, and `cargo audit` (0.23.0, RustSec database, MIT or
+  Apache-2.0) for `core/` and `functions/`. Together with `bun audit` in the job `app`, any finding
+  makes `approval` red, so nothing is merged. No AI tokens, no extra secret. **If the secret scan
+  finds a key:** it is public already – revoke it at the service first, then remove it. **If
+  `cargo audit` fails:** update the crate (`cargo update -p NAME --precise VERSION`); if there is no
+  fix yet, a person decides. Also switch on in Settings → Code security (free for public
+  repositories): secret scanning with push protection, Dependabot alerts and security updates, and
+  code scanning (CodeQL, default setup). All are on for `mighty-media/rooted` (17 Dec 2026).
 - Branch cleanup (`.github/workflows/branch-cleanup.yml`, weekly and by hand): deletes branches
   whose last commit is older than 3 days and that have no open pull request, when they are
   `claude/*` branches with a closed or merged pull request, or have no commit that `main` lacks.

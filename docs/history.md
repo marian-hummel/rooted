@@ -622,3 +622,17 @@ English: "I don't want Penpot any more, I just found something much better: … 
 not Penpot! Record it and carry on."
 - The design tool is OpenPencil (MCP) instead of Penpot.
 - The token is a secret: it is never stored in the repository; it is supplied through the environment.
+
+## 17 Dec 2026 – Work through the urgent issues
+
+> Gib einem agenten die aufgabe die urgent issues im repo abzuarbeiten
+
+English: "Give an agent the task of working through the urgent issues in the repository."
+- Already done issues were closed with evidence (#166, #167, #172); the rest one by one, one pull
+  request each.
+- #137: automatic security scans instead of a manual owner comment: gitleaks (secret scan of the
+  new commits) and `cargo audit` (RustSec) in the job `security`; any finding makes `approval` red.
+  Both tools are built from source with a fixed version (Go checksum database, `cargo --locked`);
+  the gitleaks GitHub action needs a paid licence for organizations, so it is not used.
+- `cargo audit` found 3 holes in `serde_json` 1.0.154 at once: updated to 1.0.157 (#216; the
+  14-day rule does not apply to security fixes).
