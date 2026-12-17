@@ -117,9 +117,9 @@ show them, it translates the codes.
 
 ## 9. Test data files (`scripts/test-data/`)
 
-- `fes.json`: rows in Appwrite format, one key per table: `organization`, `departments`,
+- `sample-org.json` (made by `scripts/create-test-data-large.ts`): rows in Appwrite format, one key per table: `organization`, `departments`,
   `symbols`, `markers`, `positions`, `people`, `assignments`. Column keys as in section 8.
-- `musterschule.json` (simple format, read by `core/tests/test_data.rs`): `note`,
+- `sample-school.json` (simple format, read by `core/tests/test_data.rs`): `note`,
   `organization` (`data_source`, `languages`, `default_language`, `root_label`), `departments[]`
   (`id`, `name`, `color`, `sort_order`), `positions[]` (`id`, `title`, `led_by`, `department`,
   `sort_order`), `people[]` (`id`, `first_name`, `last_name`, `public_allowed`), `assignments[]`
@@ -135,7 +135,7 @@ All inputs and outputs are JSON texts. Broken input gives `{"error":{"code":"inv
 | `can(team_roles_json, action, data_source, department)` | team role names, action (section 3), data source, department ID (`""` = none) | `{"allowed":true}` or `{"allowed":false,"reason":{…}}` |
 | `check_colors(text, background, accent)` | three hex colors | list of findings, `[]` = all fine |
 | `version()` | – | version text |
-| `reduce_for_browser(data_json, only_with_consent)` | all rows of an organization (keys as in `fes.json`), consent on/off | same keys, only displayed fields; names empty without `public_allowed: true` |
+| `reduce_for_browser(data_json, only_with_consent)` | all rows of an organization (keys as in `sample-org.json`), consent on/off | same keys, only displayed fields; names empty without `public_allowed: true` |
 | `build_tree(data_json, language, default_language)` | reduced rows, language code, default language | `TreeResult` |
 | `active_languages(organization_json)` | organization row or `null` | `{"languages":["de","en"],"default_language":"de"}` |
 | `choose_language(requested, accept_language, active_json, default_language, remembered)` | texts (`""` = not given), list of active languages | language code (plain text) |

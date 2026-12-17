@@ -71,7 +71,7 @@ export const STEPS: Step[] = [
     unchanged: ["app/src/lib/core-wasm", "app/public/core"],
   },
   { name: "Check schema, test data and project rules", part: "core", commands: [["bun", "test", "scripts/tests/"]] },
-  { name: "FES sample data is current", part: "core", commands: [["bun", "scripts/create-test-data-fes.ts"]], unchanged: ["scripts/test-data/"] },
+  { name: "Large sample data is current", part: "core", commands: [["bun", "scripts/create-test-data-large.ts"]], unchanged: ["scripts/test-data/"] },
   { name: "Install packages exactly as in the lock file", part: "app", folder: "app", commands: [["bun", "install", "--frozen-lockfile"]] },
   { name: "Check types (app, app tests and helper scripts)", part: "app", folder: "app", commands: [["bun", "run", "typecheck"]] },
   { name: "App tests", part: "app", folder: "app", commands: [["bun", "test", "tests/"]] },

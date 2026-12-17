@@ -1,7 +1,7 @@
 {
   "note": "All data is made up. Created by scripts/create-test-data.ts – do not edit by hand.",
   "organization": {
-    "name": "Evangelische Musterschule Beispielstadt",
+    "name": "Christliche Beispielschule (Dummy-Daten)",
     "data_source": "manual",
     "languages": [
       "de",

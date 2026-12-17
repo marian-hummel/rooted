@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { Abort, PLACEHOLDER, TABLES, type TestData, checkData, checkEnvironment, checkTargetProject, planWrites } from "../upload-test-data.ts";
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
-const fes: TestData = read("../test-data/fes.json");
+const sample: TestData = read("../test-data/sample-org.json");
 const permissions = read("../row-permissions.json");
 const ok = { ROOTED_ENVIRONMENT: "test" };
 
@@ -48,35 +48,35 @@ test("writing needs https, a project and a real key; IDs are checked", () => {
   assert.deepEqual(checkEnvironment(ok, ["--step=expand"], ["step"]).options, { step: "expand" });
 });
 
-test("FES data passes the check; a foreign organization or e-mail addresses do not", () => {
-  assert.equal(checkData(fes), "fes");
-  const foreign = structuredClone(fes);
+test("Sample data passes the check; a foreign organization or e-mail addresses do not", () => {
+  assert.equal(checkData(sample), "sample_org");
+  const foreign = structuredClone(sample);
   foreign.positions![0]!.organization_id = "other";
   assert.throws(() => checkData(foreign), Abort);
-  const mail = structuredClone(fes);
+  const mail = structuredClone(sample);
   mail.people![0]!.first_name = "someone@example.invalid";
   assert.throws(() => checkData(mail), Abort);
 });
 
 test("plan: every row with the permissions from the core, team filled in, $id not in the data", () => {
-  const plan = planWrites(fes, permissions, "team-test");
-  const expected = TABLES.reduce((n, [key]) => n + (fes[key]?.length ?? 0), 0);
+  const plan = planWrites(sample, permissions, "team-test");
+  const expected = TABLES.reduce((n, [key]) => n + (sample[key]?.length ?? 0), 0);
   assert.equal(plan.length, expected);
   for (const s of plan) {
     assert.ok(!("$id" in s.data));
     assert.ok(s.permissions.length > 0 && s.permissions.every((p) => p.includes("team:team-test") && !p.includes(PLACEHOLDER)));
   }
   assert.deepEqual(plan.find((s) => s.table === "positions")?.permissions, ['read("team:team-test")']);
-  assert.throws(() => planWrites(fes, {}, "team-test"), Abort, "without permissions from the core nothing is planned");
+  assert.throws(() => planWrites(sample, {}, "team-test"), Abort, "without permissions from the core nothing is planned");
 });
 
 test("target project: written only with made-up test organizations (or empty)", () => {
   checkTargetProject({ total: 0, rows: [] });
-  checkTargetProject({ total: 2, rows: [{ $id: "fes" }, { $id: "musterschule" }] });
+  checkTargetProject({ total: 2, rows: [{ $id: "sample_org" }, { $id: "sample_school" }] });
   for (const broken of [
     { total: 1, rows: [{ $id: "real-school" }] },
-    { total: 2, rows: [{ $id: "fes" }, { $id: "other" }] },
-    { total: 300, rows: [{ $id: "fes" }] }, // more organizations than were read
+    { total: 2, rows: [{ $id: "sample_org" }, { $id: "other" }] },
+    { total: 300, rows: [{ $id: "sample_org" }] }, // more organizations than were read
     { rows: [] },
     null,
   ]) {

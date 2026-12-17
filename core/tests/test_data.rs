@@ -1,7 +1,7 @@
 // rooted – org chart for Christian organizations
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Checks the made-up test data (scripts/test-data/musterschule.json) against the
+// Checks the made-up test data (scripts/test-data/sample-school.json) against the
 // core. So we notice at once if the test data script creates an invalid tree.
 // Create it again with the test data script in scripts/ (create-test-data.ts).
 
@@ -33,7 +33,7 @@ struct TestData {
 fn load() -> TestData {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../scripts/test-data/musterschule.json"
+        "/../scripts/test-data/sample-school.json"
     );
     let text = std::fs::read_to_string(path)
         .expect("test data missing: run the test data script in scripts/");

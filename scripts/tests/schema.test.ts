@@ -128,7 +128,7 @@ test("share codes are only stored as a hash", () => {
 });
 
 test("test data: only made-up content, no e-mail addresses, matching IDs", () => {
-  const t = load("scripts", "test-data", "musterschule.json");
+  const t = load("scripts", "test-data", "sample-school.json");
   assert.match(t.note, /made up/);
   const text = JSON.stringify(t);
   assert.ok(!/@/.test(text), "test data contains an @ (e-mail address?)");
@@ -151,8 +151,8 @@ test("test data: only made-up content, no e-mail addresses, matching IDs", () =>
   }
 });
 
-test("FES sample data: made up, no e-mail addresses, fits the schema", () => {
-  const t = load("scripts", "test-data", "fes.json");
+test("Large sample data: made up, no e-mail addresses, fits the schema", () => {
+  const t = load("scripts", "test-data", "sample-org.json");
   const text = JSON.stringify(t);
   assert.ok(!/@/.test(text), "sample data contains an @ (e-mail address?)");
   for (const [table, rows] of Object.entries(t)) {

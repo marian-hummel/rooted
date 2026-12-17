@@ -15,7 +15,7 @@ const config: AppwriteConfig = JSON.parse(readFileSync(new URL("../../appwrite.c
 /** Fake Appwrite: one made-up organization and the buckets as given. Records every write. */
 function fakeApi(buckets: Record<string, string[] | null>, writes: { method: string; path: string; body: unknown }[] = []): Api {
   return async (method, path, body) => {
-    if (method === "GET" && path.endsWith("/tables/organizations/rows")) return { total: 1, rows: [{ $id: "musterschule" }] };
+    if (method === "GET" && path.endsWith("/tables/organizations/rows")) return { total: 1, rows: [{ $id: "sample_school" }] };
     const id = /^\/storage\/buckets\/([^/]+)$/.exec(path)?.[1];
     if (method === "GET" && id) return buckets[id] === null || buckets[id] === undefined ? null : { $id: id, $permissions: buckets[id] };
     if (method === "PUT" && id) {
