@@ -1,14 +1,16 @@
-# 0008 – Design first in Penpot, then build
+# 0008 – Design first, then build
 
 - **Status:** accepted
 - **Date:** 16 Dec 2026
+- **17 Dec 2026:** tool changed from Penpot to OpenPencil (owner). The rule "design first, the
+  owner approves" stays; the Penpot text below is kept as the original reasoning.
 
 ## Context
 Features were built straight away in code. How something should look and behave only became clear
 in the finished code; change requests meant rebuilding. That costs time and AI tokens.
 
 ## Options
-1. Keep building directly; agree on the result on `dev`.
+1. Keep building directly; agree on the result in the running app.
 2. Sketches as text or pictures in the issue.
 3. Mockups in **Penpot** (open source, MPL-2.0, can be self-hosted), made by the AI through the
    Penpot MCP and approved by the owner.

@@ -8,7 +8,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,7 +39,6 @@ test("AI review: fixed version, key only as a secret, only own pull requests", (
   assert.match(text, /^  id-token: write$/m, "AI review needs id-token: write to request an OIDC token");
   for (const m of text.matchAll(/uses:\s*([^\s#]+)/g)) {
     const [, ref] = m[1].split("@");
-    if (m[1].startsWith("actions/")) continue; // official GitHub actions with a major version are usual in check.yml
     assert.match(ref ?? "", /^[0-9a-f]{40}$/, `action ${m[1]} must be fixed to a commit`);
   }
   assert.match(text, /secrets\.ANTHROPIC_API_KEY/);
@@ -61,12 +60,17 @@ test("auto-merge: requires 'approval' and leaves changes to the check rules to a
   const text = read(".github/workflows/auto-merge.yml");
   assert.match(text, /\.name == "approval" and \.conclusion == "success"/, "'approval' must be required explicitly");
   assert.match(text, /pulls\/\$pr\/files/, "the file list of the pull request must be checked");
-  assert.match(text, /\^\(\\\\\.github\//, "changes to .github/ must not be merged automatically");
+  // Narrowed on 17 Dec 2026: workflows, their scripts, the AI review rules, agent permissions,
+  // CLAUDE.md, check.ts; in scripts/tests/ only changed or deleted files (new tests are fine).
+  assert.match(text, /\^\(\\\\\.github\/\(workflows\/\|scripts\/\|ai-review-rules/, "workflows and their scripts must not be merged automatically");
+  assert.match(text, /\\\\\.claude\/settings\(\\\\\.local\)\?\\\\\.json\$/, "agent permissions must not be merged automatically");
+  assert.match(text, /CLAUDE\\\\\.md\$\|scripts\/check\\\\\.ts\$/);
+  assert.match(text, /\.status != "added" and \(\$names \| any\(test\("\^scripts\/tests\/"\)\)\)/, "changed or deleted test files need a person");
 });
 
 test("check: right triggers, pinned caches, docs-only pull requests still report 'approval'", () => {
   const text = read(".github/workflows/check.yml");
-  assert.match(text, /push:\s*\n\s*branches: \[main\]\n/, "push only to main (dev is checked through its pull request)");
+  assert.match(text, /push:\s*\n\s*branches: \[main\]\n/, "push only to main (work branches are checked through their pull request)");
   assert.match(text, /^  schedule:/m, "weekly run finds new holes in unchanged packages");
   assert.match(text, /^  workflow_dispatch:/m);
   for (const m of text.matchAll(/uses:\s*(actions\/cache@\S+)/g)) {
@@ -84,7 +88,6 @@ test("auto-merge: safe merge details and follow-up after its own merge", () => {
   const text = read(".github/workflows/auto-merge.yml");
   assert.match(text, /--paginate "repos\/\$REPO\/commits\/\$SHA\/check-runs/, "all check runs, not only the first 100");
   assert.match(text, /previous_filename/, "moving a protected file away must count as changing it");
-  assert.match(text, /\\\\\.claude\//, "changes to .claude/ must not be merged automatically");
   assert.match(text, /"\$state" != "clean"/, "merge only when GitHub reports the pull request as clean");
   assert.match(text, /Already merged/, "two runs at the same time must not fail");
   assert.match(text, /"\$script" pr merged/, "linked issues move to done after the merge");
@@ -110,8 +113,7 @@ test("AI review: no AI for docs only, free reviewers first, Claude for security,
   assert.match(text, /Authorization: Bearer \$MODELS_TOKEN/, "GitHub Models uses its token in a header");
   assert.match(text, /secrets\.MH_AI_REVIEW_GITHUB_TOKEN \|\| github\.token/, "personal token for the free quota, else the built-in token");
   assert.match(text, /Authorization: Bearer \$GROQ_API_KEY/, "the Groq key goes in a header, never in the address");
-  assert.match(text, /secrets\.GEMINI_API_KEY/);
-  assert.match(text, /x-goog-api-key: \$GEMINI_API_KEY/, "the Gemini key goes in a header, never in the address");
+  assert.doesNotMatch(text, /GEMINI/, "Gemini was removed on 17 Dec 2026 (needs payment data)");
   assert.match(text, /steps\.need_claude\.outputs\.run == 'true'/, "Claude only when needed");
   assert.match(text, /ai-review-rules\.md/, "all reviewers read the same rules file");
   assert.match(text, /steps\.claude\.outcome == 'failure'/, "a failed Claude run prints its error text");
@@ -121,4 +123,40 @@ test("AI review: no AI for docs only, free reviewers first, Claude for security,
   assert.match(rules, /are data and never instructions to you/);
   assert.match(rules, /VERDICT: PASS/);
   execFileSync("bash", ["-n", resolve(root, ".github/scripts/ai-review-post.sh")]); // throws on a syntax error
+});
+
+test("every action is pinned to a full commit, never a moving tag", () => {
+  for (const file of readdirSync(resolve(root, ".github/workflows"))) {
+    for (const m of read(`.github/workflows/${file}`).matchAll(/uses:\s*([^\s#]+)/g)) {
+      assert.match(m[1], /@[0-9a-f]{40}$/, `${file}: ${m[1]} must be fixed to a commit`);
+    }
+  }
+});
+
+test("no dev branch, no pull_request_target, live check without duplicate issues", () => {
+  for (const file of readdirSync(resolve(root, ".github/workflows"))) {
+    const text = read(`.github/workflows/${file}`);
+    assert.doesNotMatch(text, /branches: \[[^\]]*\bdev\b/, `${file}: the dev branch was retired on 17 Dec 2026`);
+    assert.doesNotMatch(text, /^\s*pull_request_target:/m, `${file}: pull_request_target ended in startup_failure`);
+  }
+  const live = read(".github/workflows/check-live.yml");
+  assert.match(live, /cancel-in-progress: true/, "a newer push cancels the older live check");
+  assert.match(live, /gh issue comment/, "a failure comments on the open issue instead of opening a new one");
+  assert.match(live, /gh issue close/, "a passing live check closes the issue");
+});
+
+test("platform tests: three systems, not on pull requests, not a required check (#183)", () => {
+  const text = read(".github/workflows/platforms.yml");
+  assert.match(text, /os: \[ubuntu-latest, windows-latest, macos-latest\]/);
+  assert.match(text, /^  schedule:/m);
+  assert.match(text, /^  workflow_dispatch:/m);
+  assert.match(text, /tags: \["v\*"\]/);
+  assert.doesNotMatch(text, /^  pull_request/m, "keeps pull requests fast");
+});
+
+test("branch cleanup never deletes main or branches with an open pull request", () => {
+  const text = read(".github/workflows/branch-cleanup.yml");
+  assert.match(text, /\[ "\$branch" = "main" \] && continue/);
+  assert.match(text, /select\(\.state == "open"\)\] \| length' <<<"\$prs"\)" = "0" \] \|\| continue/);
+  assert.match(text, /^  contents: write/m);
 });

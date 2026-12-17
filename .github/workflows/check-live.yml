@@ -1,64 +1,85 @@
 # rooted – org chart for Christian organizations
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
-# Live check after every release on `main` and `dev`.
-# Tests and security checks run before (workflow "Check"). This workflow waits until
-# Appwrite has built and released this state, then loads the Site through its public
-# address and opens an issue by itself if something fails.
-# Two addresses: `main` → main address (only main), `dev` → dev address (latest dev state).
-# Can be changed with the repository variables ROOTED_SITE_URL and ROOTED_DEV_URL (Settings → Variables).
+# Live check after every release on `main` (Appwrite builds only `main`, into the test project).
+# Tests and security checks run before (workflow "Check"). This workflow waits until Appwrite has
+# built and released this state, then loads the Site through its public address.
+# Problems: ONE open issue "Live check failed" collects them (a comment per failure, no duplicates);
+# the next passing live check closes it by itself.
+# The address can be changed with the repository variable ROOTED_SITE_URL (Settings → Variables).
 name: Check live
-run-name: Check live (${{ github.ref_name }})
 
 on:
   push:
-    branches: [main, dev]
-  workflow_dispatch:
+    branches: [main]
+  workflow_dispatch: # also started by auto-merge.yml after its own merges
 
 permissions:
   contents: read
   checks: read
   issues: write
 
+# Only the newest state matters: a new push cancels the older, still waiting check.
+concurrency:
+  group: check-live
+  cancel-in-progress: true
+
+env:
+  ISSUE_TITLE: Live check failed
+
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     env:
-      ROOTED_SITE_URL: ${{ github.ref_name == 'dev' && (vars.ROOTED_DEV_URL || 'https://rooted-dev.appwrite.network') || (vars.ROOTED_SITE_URL || 'https://rooted.appwrite.network') }}
+      ROOTED_SITE_URL: ${{ vars.ROOTED_SITE_URL || 'https://rooted.appwrite.network' }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Wait until Appwrite has released this state
+        # Appwrite reports every build as a check run of the app "appwrite" on the commit. Only when
+        # all of them are finished is the page checked – otherwise the old version might be tested.
+        # One API call every 30 seconds, at most 15 minutes (a build takes about 2–4 minutes).
+        run: |
+          for i in $(seq 1 30); do
+            counts=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "appwrite")]
+                    | "\(length) \(map(select(.status != "completed")) | length) \(map(select(.conclusion | IN("failure","cancelled","timed_out"))) | length)"')
+            read -r found running failed <<<"$counts"
+            echo "Try $i: Appwrite checks found=$found running=$running failed=$failed"
+            if [ "$failed" != "0" ]; then echo "::error::Appwrite build failed"; exit 1; fi
+            if [ "$found" != "0" ] && [ "$running" = "0" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::error::Appwrite did not finish in time"; exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      - name: Wait until Appwrite has released this state
-        # Appwrite reports every build as a check run of the app "appwrite" on the commit.
-        # Only when all of them are finished and successful is the page checked – otherwise the
-        # old version might still be tested. "neutral"/"skipped" do not count as errors: that is
-        # how Appwrite reports Functions that only build from `main` on pushes to `dev` (issue #91).
-        run: |
-          for i in $(seq 1 60); do
-            running=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.app.slug=="appwrite")] | map(select(.status!="completed")) | length')
-            found=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.app.slug=="appwrite")] | length')
-            failed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.app.slug=="appwrite" and .status=="completed" and (.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out"))] | length')
-            echo "Try $i: Appwrite checks found=$found running=$running failed=$failed"
-            if [ "$failed" != "0" ]; then echo "Appwrite build failed" >&2; exit 1; fi
-            if [ "$found" != "0" ] && [ "$running" = "0" ]; then exit 0; fi
-            sleep 20
-          done
-          echo "Appwrite did not finish in time" >&2; exit 1
       - name: Check the live site
         run: bun scripts/check-live.ts
-      - name: On failure, open an issue
+
+      - name: On failure, comment on the open issue (or open one)
         if: failure()
         run: |
-          gh issue create --title "Live check after release failed ($GITHUB_REF_NAME, $GITHUB_SHA)" \
-            --body "The live check for commit $GITHUB_SHA failed. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          set -euo pipefail
+          text="The live check for commit $GITHUB_SHA failed. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # Older issues had the commit in the title, so look for the start of the title.
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"Live check\" in:title" \
+            --json number,title --jq '[.[] | select(.title | startswith("Live check"))] | sort_by(.number) | .[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$text"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" \
+              --body "$text"$'\n\n---\n_Opened automatically by the workflow "Check live". The next passing live check closes it._'
+          fi
 
-          ---
-          _Opened automatically by the workflow \"Check live\"._"
+      - name: On success, close the open issue
+        if: success()
+        run: |
+          set -euo pipefail
+          for issue in $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"Live check\" in:title" \
+              --json number,title --jq '.[] | select(.title | startswith("Live check")) | .number'); do
+            gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --reason completed \
+              --comment "Live check passed again for commit $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          done

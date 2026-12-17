@@ -18,7 +18,7 @@ Do all six measures below. For each one we name the possible downside and how we
 
 | Measure | Possible downside | How we prevent it |
 |---|---|---|
-| **1. Design first, then code** (#147): new screens are drawn in Penpot (an open-source design tool), approved, and then built in one pass | Extra work for small things; design and code drift apart; real people in mock-ups | Only for new screens and bigger redesigns. Colours, fonts and spacing come only from the CSS variables in `app/src/app/globals.css`; Penpot uses the same names. After building, compare a screenshot with the design. Only made-up names in designs |
+| **1. Design first, then code** (#147): new screens are drawn in a design tool (Penpot, since 17 Dec 2026 OpenPencil), approved, and then built in one pass | Extra work for small things; design and code drift apart; real people in mock-ups | Only for new screens and bigger redesigns. Colours, fonts and spacing come only from the CSS variables in `app/src/app/globals.css`; Penpot uses the same names. After building, compare a screenshot with the design. Only made-up names in designs |
 | **2. Short `CLAUDE.md`** (#148): a short version of all rules; detailed steps move to `docs/workflow.md`, which the AI reads only when needed | A rule gets lost; the AI forgets to read the details | Every rule stays as a short line; the old text is in Git. `CLAUDE.md` names the exact section of `docs/workflow.md` for each task. The AI review still checks against `CLAUDE.md` |
 | **3. Review only what is new** (#149): after the first review, later pushes are checked only for the new changes, with at most 30 steps | A bug that only shows together with older changes; the review stops at the limit | Opening the pull request and "ready for review" still check everything. The review may read nearby files. If the new part cannot be computed (e.g. after a force push), everything is checked. If the review stops, the check turns red and nothing is merged (safe state). The review is still required for every state before auto-merge |
 | **4. Fewer steps per change** (#150): sort issues only at the start of a block of work, list issues in short form, leave the live check to the "Check live" workflow, up to 3 closely related small issues in one pull request | A bug on `dev` is noticed later; a pull request becomes harder to read | "Check live" opens an issue by itself when something fails, and every session first looks at open bug issues. Each issue still gets its own `Closes #…` |
@@ -27,7 +27,7 @@ Do all six measures below. For each one we name the possible downside and how we
 
 ### Which model for what (the person starting the session chooses)
 - **Cheaper (Sonnet; Haiku for very small tasks):** documentation, changelog, issue texts, small
-  changes with a clear plan, building a screen from an approved Penpot design.
+  changes with a clear plan, building a screen from an approved design.
 - **Strongest (Opus):** architecture, security, permissions, offline sync, hard bugs.
 
 ## Consequences

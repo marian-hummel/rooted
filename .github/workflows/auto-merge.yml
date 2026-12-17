@@ -15,7 +15,7 @@
 # version milestone is complete (release) and starts the live check for main.
 # Security: no code from the pull request is run or checked out. Only own `claude/*` branches of
 # this repository – never forks, never drafts. The Kanban script is read from the merged state of
-# main; pull requests that change `.github/` are never merged here, so it is always the reviewed script.
+# main; pull requests that change `.github/scripts/` are never merged here, so it is always the reviewed script.
 name: Auto-merge
 
 on:
@@ -83,13 +83,19 @@ jobs:
           if [ "$open" != "0" ]; then echo "Still $open check(s) open – the last run will merge."; exit 0; fi
           if [ "$failed" != "0" ]; then echo "::warning::$failed check(s) failed – not merging."; exit 0; fi
 
-          # A person decides on pull requests that change the check rules themselves (workflows,
-          # CLAUDE.md, agent settings, check tests). Otherwise a pull request could weaken its own check
-          # and then pass it. Renamed files count with their old name too (moving a file away changes it).
+          # A person decides on pull requests that change the check rules themselves: workflows and their
+          # scripts, the AI review rules, agent permissions, CLAUDE.md, the check script. Otherwise a pull request could weaken
+          # its own check and then pass it. Test files in scripts/tests/ are protected when they are
+          # changed or deleted; NEW test files are fine (they only add checks). Renamed files count with
+          # their old name too (moving a file away changes it). Other files (issue templates, the pull
+          # request template, docs) are merged automatically (owner, 17 Dec 2026: fewer merges by hand).
           protected=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
-            --jq '.[] | select([.filename, (.previous_filename // empty)] | any(test("^(\\.github/|\\.claude/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)"))) | .filename' | wc -l | tr -d ' ')
+            --jq '.[] | [.filename, (.previous_filename // empty)] as $names
+              | select(($names | any(test("^(\\.github/(workflows/|scripts/|ai-review-rules\\.md$)|\\.claude/settings(\\.local)?\\.json$|CLAUDE\\.md$|scripts/check\\.ts$)")))
+                       or (.status != "added" and ($names | any(test("^scripts/tests/")))))
+              | .filename' | wc -l | tr -d ' ')
           if [ "$protected" != "0" ]; then
-            echo "::warning::Pull request $pr changes check rules (.github/, .claude/, CLAUDE.md, scripts/check.ts, scripts/tests/) – please review and merge by hand."; exit 0
+            echo "::warning::Pull request $pr changes check rules (.github/workflows/, .github/scripts/, .github/ai-review-rules.md, .claude/settings*.json, CLAUDE.md, scripts/check.ts, changed files in scripts/tests/) – please review and merge by hand."; exit 0
           fi
 
           # The branch must build on the current main and be mergeable. Only "clean" (or "has_hooks")

@@ -1,0 +1,59 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Deletes old branches that nobody needs any more, so the branch list stays short.
+# A branch is deleted when it is older than 3 days (last commit), has NO open pull request, and
+#   - it is named `claude/*` and its pull request was closed or merged, or
+#   - it has no commit that `main` does not already have (0 commits ahead).
+# `main` is never touched. Every deleted branch is written to the log.
+# Runs once a week and by hand (Actions → Branch cleanup → Run workflow). Details: docs/operations.md.
+name: Branch cleanup
+
+on:
+  schedule:
+    - cron: "37 5 * * 6" # weekly, Saturday (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write # delete branches
+  pull-requests: read
+
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      MIN_AGE_DAYS: 3
+    steps:
+      - name: Delete stale branches
+        run: |
+          set -euo pipefail
+          limit=$(date -u -d "-$MIN_AGE_DAYS days" +%s)
+          deleted=0
+          # Branch names come from GitHub; they are only used as data (quoted, URL-encoded).
+          while IFS= read -r branch; do
+            [ "$branch" = "main" ] && continue
+            # URL-encode the name but keep "/" (GitHub expects it as is in paths).
+            enc=$(jq -rn --arg b "$branch" '$b|@uri|gsub("%2F"; "/")')
+            date=$(gh api "repos/$REPO/branches/$enc" --jq '.commit.commit.committer.date')
+            [ "$(date -u -d "$date" +%s)" -lt "$limit" ] || continue
+            prs=$(gh api "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$enc&per_page=100")
+            [ "$(jq '[.[] | select(.state == "open")] | length' <<<"$prs")" = "0" ] || continue
+            reason=""
+            if [[ "$branch" == claude/* ]] && [ "$(jq 'length' <<<"$prs")" != "0" ]; then
+              reason="pull request closed or merged"
+            elif [ "$(gh api "repos/$REPO/compare/main...$enc" --jq .ahead_by)" = "0" ]; then
+              reason="0 commits ahead of main"
+            fi
+            [ -n "$reason" ] || continue
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$enc" --silent
+            echo "Deleted branch '$branch' ($reason, last commit $date)."
+            deleted=$((deleted + 1))
+          done < <(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[] | select(.protected == false) | .name')
+          echo "Done: $deleted branch(es) deleted."

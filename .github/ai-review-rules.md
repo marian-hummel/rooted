@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root) -->
 <!-- The review rules for all AI reviewers in .github/workflows/review.yml (Claude, GitHub Models,
-     Google Gemini). One place on purpose: change the rules here, not in the workflow. -->
+     Groq). One place on purpose: change the rules here, not in the workflow. -->
 
 # Review rules for rooted
 
