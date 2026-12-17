@@ -200,5 +200,6 @@ the test database. (`APPWRITE_SITE_*` and `APPWRITE_FUNCTION_*` are set by Appwr
 `organizations`, `appearance`, `departments`, `positions`, `people`, `assignments`, `shares`,
 `change_log`, `symbols`, `markers`; buckets `photos`, `appearance`).
 
-**Data IDs** of the made-up test organizations (`musterschule`, `fes`) and their German content
-stay as they are: they are sample *data*, not code.
+**Sample data:** the made-up test organizations are `sample_school` and `sample_org` (never the
+name of a real organization, issue #143). Their IDs are English; their German display texts stay,
+because German is a supported UI language.

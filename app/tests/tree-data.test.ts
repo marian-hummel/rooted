@@ -14,7 +14,7 @@ import type { TreeNode, Tables } from "../src/lib/types";
 const core = loadCoreFromBytes(readFileSync(new URL("../public/core/core_bg.wasm", import.meta.url)));
 const { buildTree, chooseLanguage, activeLanguages } = core;
 
-/** Shape of scripts/test-data/musterschule.json (only the fields used here). */
+/** Shape of scripts/test-data/sample-school.json (only the fields used here). */
 interface SampleSchool {
   departments: { id: string; name: object; color: string; sort_order: number }[];
   positions: { id: string; title: object; led_by: string | null; department: string; sort_order: number }[];
@@ -23,7 +23,7 @@ interface SampleSchool {
 }
 
 // Bring the made-up test data into the shape Appwrite returns.
-const t: SampleSchool = JSON.parse(readFileSync(new URL("../../scripts/test-data/musterschule.json", import.meta.url), "utf8"));
+const t: SampleSchool = JSON.parse(readFileSync(new URL("../../scripts/test-data/sample-school.json", import.meta.url), "utf8"));
 const tables = (): Partial<Tables> => ({
   departments: t.departments.map((a) => ({ $id: a.id, name_i18n: JSON.stringify(a.name), color: a.color, sort_order: a.sort_order })),
   positions: t.positions.map((s) => ({ $id: s.id, title_i18n: JSON.stringify(s.title), led_by: s.led_by, department_id: s.department, sort_order: s.sort_order })),

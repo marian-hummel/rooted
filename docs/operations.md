@@ -32,7 +32,9 @@ License: EUPL 1.2 · For everyone who runs rooted for an organization. Why Appwr
    address does not use https, if the data contains email addresses, or if the target project
    contains other organizations than the made-up ones. Rows that exist already are replaced
    (upsert). The team of an organization has the same ID as the organization; the row permissions
-   come from the Rust core (`scripts/row-permissions.json`).
+   come from the Rust core (`scripts/row-permissions.json`). The made-up organizations are
+   `sample_org` (`scripts/test-data/sample-org.json`, uploaded) and `sample_school`; create their
+   team with the same ID first.
 3. A test project from before 15 Dec 2026 still has German table names. Migration 003 copies
    everything into the English tables (same safeguards; the key also needs `tables.*`,
    `columns.*`, `indexes.*`, `teams.*`, `users.*`, `buckets.*`, `files.*`). Run "expand", deploy

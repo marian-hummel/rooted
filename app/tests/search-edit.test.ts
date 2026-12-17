@@ -22,9 +22,9 @@ import {
   type SettingsStorage,
 } from "../src/lib/settings";
 
-// Remove the prefix fes_ from the IDs (only for short test IDs).
-const fes = JSON.parse(readFileSync(new URL("../../scripts/test-data/fes.json", import.meta.url), "utf8").replaceAll('"fes_', '"'));
-const data = { ...fes, organization: fes.organization[0] };
+// Remove the prefix sample_ from the IDs (only for short test IDs).
+const sample = JSON.parse(readFileSync(new URL("../../scripts/test-data/sample-org.json", import.meta.url), "utf8").replaceAll('"sample_', '"'));
+const data = { ...sample, organization: sample.organization[0] };
 // Tree and consent come from the Rust core (WebAssembly), as in the app (Issue #119).
 const core = loadCoreFromBytes(readFileSync(new URL("../public/core/core_bg.wasm", import.meta.url)));
 const { buildTree } = core;
@@ -48,21 +48,21 @@ test("normalize: upper/lower case, umlauts and ß", () => {
 test("search: position, name, task, symbol text, department and marker are found", () => {
   const n = nodes();
   assert.ok(matches(n, { text: "hausmeister" }).size >= 2);
-  assert.ok(matches(n, { text: "schuelerinnen" }).has("sek_sozial"), "task text, ae/ue spelling");
+  assert.ok(matches(n, { text: "schuelerinnen" }).has("sec_social"), "task text, ae/ue spelling");
   assert.ok(matches(n, { text: "personenbezogenen daten" }).size > 10, "symbol explanation, several words");
-  assert.ok(matches(n, { text: "ganztag" }).has("gt_leitung"), "department");
-  assert.ok(matches(n, { text: "gesucht" }).has("gs_foerder"), "marker");
+  assert.ok(matches(n, { text: "ganztag" }).has("care_head"), "department");
+  assert.ok(matches(n, { text: "gesucht" }).has("ps_support"), "marker");
   const firstName = tree().roots[0]?.people[0]?.first_name ?? "";
-  assert.ok(matches(n, { text: firstName }).has("vorstand"), "first name");
+  assert.ok(matches(n, { text: firstName }).has("board_chair"), "first name");
 });
 
 test("search: null without a criterion, filter groups are “and”, inside a group “or”", () => {
   const n = nodes();
   assert.equal(search(n, { text: "  " }), null);
-  const onlySek = matches(n, { departments: new Set(["sek"]) });
-  assert.ok([...onlySek].every((id) => n.get(id)?.department_id === "sek"));
-  const sekAndWanted = matches(n, { departments: new Set(["sek", "grundschule"]), markers: new Set(["gesucht"]) });
-  assert.deepEqual([...sekAndWanted], ["gs_foerder"]);
+  const onlySecondary = matches(n, { departments: new Set(["secondary"]) });
+  assert.ok([...onlySecondary].every((id) => n.get(id)?.department_id === "secondary"));
+  const secondaryAndWanted = matches(n, { departments: new Set(["secondary", "primary"]), markers: new Set(["wanted"]) });
+  assert.deepEqual([...secondaryAndWanted], ["ps_support"]);
   // Vacant = without an active person. The expected numbers come from the data (special cases:
   // shared positions, people with several positions and inactive people change the count
   // compared with "positions − people").
@@ -70,16 +70,16 @@ test("search: null without a criterion, filter groups are “and”, inside a gr
   const filled = new Set(data.assignments.filter((a: { person_id: string }) => active.has(a.person_id)).map((a: { position_id: string }) => a.position_id));
   const vacant = matches(n, { status: "vacant" });
   assert.equal(vacant.size, data.positions.length - filled.size);
-  assert.ok(vacant.has("kita_praktikum"), "an inactive person (parental leave) counts as vacant");
+  assert.ok(vacant.has("kg_intern"), "an inactive person (parental leave) counts as vacant");
   assert.equal(matches(n, { status: "filled" }).size, filled.size);
   assert.equal(matches(n, { text: "doesnotexist" }).size, 0);
 });
 
 test("search: the ancestors of the matches are found (to expand them)", () => {
   const parents = parentMap(tree().roots);
-  const a = ancestors(new Set(["gs_klasse_1"]), parents);
-  for (const id of ["gs_stv", "gs_leitung", "gesamtleitung", "vorstand"]) assert.ok(a.has(id), id);
-  assert.ok(!a.has("gs_klasse_1"));
+  const a = ancestors(new Set(["ps_class_1"]), parents);
+  for (const id of ["ps_deputy", "ps_head", "head", "board_chair"]) assert.ok(a.has(id), id);
+  assert.ok(!a.has("ps_class_1"));
 });
 
 test("the display refuses more than 10,000 positions with a clear code (issue #146)", () => {
@@ -98,27 +98,27 @@ test("search: stays fast with 10,000 nodes", () => {
 
 test("edit: insert, change, fill and delete a position – without changing the input", () => {
   const original = JSON.stringify(data);
-  const r = insertPosition(data, { parentId: "gs_leitung", language: "de", title: "Neue Lehrkraft" });
+  const r = insertPosition(data, { parentId: "ps_head", language: "de", title: "Neue Lehrkraft" });
   assert.ok(r.id && r.id.length <= 36);
   assert.equal(JSON.stringify(data), original, "the input stays unchanged");
   let d = r.data;
-  assert.equal(d.positions.find((s) => s.$id === r.id)?.department_id, "grundschule", "inherits the department of the leader");
-  d = editPosition(d, r.id, { tasks: "Eins\nZwei", markerId: "neu", symbols: ["cloud", "mail"], departmentId: "kita" }, "de");
+  assert.equal(d.positions.find((s) => s.$id === r.id)?.department_id, "primary", "inherits the department of the leader");
+  d = editPosition(d, r.id, { tasks: "Eins\nZwei", markerId: "new", symbols: ["cloud", "mail"], departmentId: "kindergarten" }, "de");
   d = setPerson(d, r.id, "Max", "Muster");
   const b = buildTree(d, "de", "de");
   const node = allNodes(b.roots).get(r.id);
   assert.ok(node);
   assert.deepEqual(node.tasks, ["Eins", "Zwei"]);
   assert.equal(node.people[0]?.first_name, "Max");
-  assert.equal(node.marker?.id, "neu");
-  assert.equal(node.department_id, "kita");
+  assert.equal(node.marker?.id, "new");
+  assert.equal(node.department_id, "kindergarten");
   d = setPerson(d, r.id, "", "");
   assert.equal(allNodes(buildTree(d, "de", "de").roots).get(r.id)?.people.length, 0, "empty names make the position vacant");
-  const deleted = deletePosition(d, "gs_stv");
+  const deleted = deletePosition(d, "ps_deputy");
   const b2 = allNodes(buildTree(deleted, "de", "de").roots);
-  assert.ok(!b2.has("gs_stv"));
-  assert.equal(b2.get("gs_klasse_1")?.people.length, 1);
-  assert.equal(deleted.positions.find((s) => s.$id === "gs_klasse_1")?.led_by, "gs_leitung", "positions below move up");
+  assert.ok(!b2.has("ps_deputy"));
+  assert.equal(b2.get("ps_class_1")?.people.length, 1);
+  assert.equal(deleted.positions.find((s) => s.$id === "ps_class_1")?.led_by, "ps_head", "positions below move up");
   assert.equal(buildTree(deleted, "de", "de").unreachable, 0);
 });
 
@@ -128,12 +128,12 @@ test("edit: limits, other languages stay, an unknown leader is rejected", () => 
   const t = JSON.parse(r.data.positions.at(-1)?.title_i18n ?? "{}").de;
   assert.equal(t.length, 120);
   assert.equal(insertPosition(data, { parentId: "does-not-exist", language: "de", title: "x" }).id, null);
-  const d = editPosition(data, "gesamtleitung", { title: "Gesamtleitung neu" }, "de");
-  const title = JSON.parse(d.positions.find((s) => s.$id === "gesamtleitung")?.title_i18n ?? "{}");
+  const d = editPosition(data, "head", { title: "Gesamtleitung neu" }, "de");
+  const title = JSON.parse(d.positions.find((s) => s.$id === "head")?.title_i18n ?? "{}");
   assert.equal(title.de, "Gesamtleitung neu");
   assert.equal(title.en, "Head of school", "the English title is kept");
-  const many = editPosition(data, "gesamtleitung", { tasks: Array.from({ length: 100 }, (_, i) => `z${i}`).join("\n") }, "de");
-  assert.ok(JSON.parse(many.positions.find((s) => s.$id === "gesamtleitung")?.tasks_i18n ?? "{}").de.split("\n").length <= 20);
+  const many = editPosition(data, "head", { tasks: Array.from({ length: 100 }, (_, i) => `z${i}`).join("\n") }, "de");
+  assert.ok(JSON.parse(many.positions.find((s) => s.$id === "head")?.tasks_i18n ?? "{}").de.split("\n").length <= 20);
   assert.equal(setI18n('{"de":"a","en":"b"}', "de", ""), '{"en":"b"}');
   assert.match(newId(data), /^new_\d+$/);
 });
@@ -277,22 +277,22 @@ test("special cases of the test data: several positions, shared position, names,
   const n = nodes();
   // One person on four positions: searching for her finds all four cards.
   const many = matches(n, { text: "Quellenthal" });
-  for (const id of ["seel_reli_1", "seel_reli_2", "sek_klasse_3", "gt_betreuung_1"]) assert.ok(many.has(id), id);
+  for (const id of ["religion_1", "religion_2", "sec_class_3", "care_worker_1"]) assert.ok(many.has(id), id);
   assert.equal(many.size, 4);
   // Shared position: two people on one card.
-  assert.equal(n.get("gs_klasse_2")?.people.length, 2);
+  assert.equal(n.get("ps_class_2")?.people.length, 2);
   // Special characters and long names are found.
-  assert.ok(matches(n, { text: "Schmidt-Müller-Wiesenthal" }).has("sonder_namen"));
+  assert.ok(matches(n, { text: "Schmidt-Müller-Wiesenthal" }).has("exchange"));
   assert.ok(matches(n, { text: "Çelik" }).size >= 1 && matches(n, { text: "celik" }).size >= 1, "accents are normalized");
   assert.ok(matches(n, { text: "张" }).size >= 1, "other script");
   // Inactive people appear nowhere.
   assert.equal(matches(n, { text: "Altmann" }).size, 0);
   // Deep chain and wide level.
   const parents = parentMap(tree().roots);
-  assert.ok(ancestors(new Set(["projekt_ebene_8"]), parents).has("projekt_ebene_1"));
-  assert.equal([...n.values()].filter((node) => node.id.startsWith("ferien_honorar")).length, 14);
+  assert.ok(ancestors(new Set(["project_level_8"]), parents).has("project_level_1"));
+  assert.equal([...n.values()].filter((node) => node.id.startsWith("holiday")).length, 14);
   // A position without department and with a German-only title break nothing.
-  assert.equal(n.get("ohne_abteilung")?.department_id ?? null, null);
-  assert.equal(n.get("alle_symbole")?.title, "Mädchen für alles");
-  assert.equal(n.get("alle_symbole")?.symbols.length, 12);
+  assert.equal(n.get("no_department")?.department_id ?? null, null);
+  assert.equal(n.get("all_symbols")?.title, "Mädchen für alles");
+  assert.equal(n.get("all_symbols")?.symbols.length, 12);
 });

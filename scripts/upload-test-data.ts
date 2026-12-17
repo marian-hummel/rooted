@@ -1,7 +1,7 @@
 // rooted – org chart for Christian organizations
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
-// Uploads the MADE-UP FES sample data (scripts/test-data/fes.json) to the Appwrite
+// Uploads the MADE-UP sample organization (scripts/test-data/sample-org.json) to the Appwrite
 // TEST project – with exactly the row permissions from the Rust core (scripts/row-permissions.json,
 // made with `cargo run -q --locked -p rooted-core --example row_permissions`).
 //
@@ -35,7 +35,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,35}$/; // like core::tree::is_valid_id
 export const PLACEHOLDER = "TEAM__PLACEHOLDER";
 
-/** Key in fes.json → table in Appwrite. Order = order of the upload. */
+/** Key in sample-org.json → table in Appwrite. Order = order of the upload. */
 export const TABLES: [key: string, table: string][] = [
   ["organization", "organizations"],
   ["departments", "departments"],
@@ -60,7 +60,7 @@ export interface Config {
   apiKey?: string;
 }
 
-/** Content of test-data/fes.json: a list of rows per table. */
+/** Content of test-data/sample-org.json: a list of rows per table. */
 export type TestData = Record<string, { $id: string; organization_id?: string; [column: string]: unknown }[]>;
 
 /** One planned write. */
@@ -155,7 +155,7 @@ export function planWrites(data: TestData, permissionTemplate: Record<string, un
 }
 
 /** IDs of the made-up test organizations that may exist in the test project. */
-export const TEST_ORGANIZATIONS = new Set(["fes", "musterschule"]);
+export const TEST_ORGANIZATIONS = new Set(["sample_org", "sample_school"]);
 
 /**
  * Throws `Abort` if the target project contains organizations other than the made-up ones.
@@ -198,7 +198,7 @@ async function writeRow(config: Config, step: WriteStep) {
 
 async function main() {
   const config = checkEnvironment(process.env, process.argv.slice(2));
-  const data: TestData = JSON.parse(readFileSync(resolve(here, "test-data", "fes.json"), "utf8"));
+  const data: TestData = JSON.parse(readFileSync(resolve(here, "test-data", "sample-org.json"), "utf8"));
   const permissions = JSON.parse(readFileSync(resolve(here, "row-permissions.json"), "utf8"));
   const organization = checkData(data);
   const plan = planWrites(data, permissions, organization); // team ID = organization ID

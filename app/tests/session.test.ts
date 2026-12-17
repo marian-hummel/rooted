@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import type { Fetcher } from "../src/lib/appwrite";
 import { COOKIE_NAME, LEGACY_COOKIE_NAME, loadUser, signIn, signOut } from "../src/lib/session";
 
-const config = { endpoint: "https://a.example/v1", project: "p1", apiKey: "SECRET", database: "rooted", organizationId: "musterschule" };
+const config = { endpoint: "https://a.example/v1", project: "p1", apiKey: "SECRET", database: "rooted", organizationId: "sample_school" };
 const response = (status: number, data: unknown = {}) => new Response(JSON.stringify(data), { status });
 
 test("the session cookie has the agreed name", () => {
@@ -45,7 +45,7 @@ test("roles only come from confirmed memberships of the organization", async () 
   const fetcher: Fetcher = async (url) => {
     const u = String(url);
     if (u.endsWith("/account")) return response(200, { $id: "u1", name: "Erika", labels: ["operator"] });
-    assert.match(u, /\/teams\/musterschule\/memberships/);
+    assert.match(u, /\/teams\/sample_school\/memberships/);
     return response(200, { memberships: [{ userId: "u1", confirm: true, roles: ["owner", "dept_kita"] }] });
   };
   const user = await loadUser(config, "session", fetcher);

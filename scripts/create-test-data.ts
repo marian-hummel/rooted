@@ -8,7 +8,7 @@
 // Run it (no extra library, with Bun – as set up in Appwrite):
 //   bun scripts/create-test-data.ts
 // Bun runs TypeScript directly – no build step and no Node.js needed.
-// It writes scripts/test-data/musterschule.json. The result is always the same
+// It writes scripts/test-data/sample-school.json. The result is always the same
 // (no randomness), so that tests stay easy to follow.
 //
 // To upload made-up data to the Appwrite TEST project, see scripts/upload-test-data.ts.
@@ -18,7 +18,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outputFile = resolve(here, "test-data", "musterschule.json");
+const outputFile = resolve(here, "test-data", "sample-school.json");
 
 // Made-up names. The combinations are mixed freely and stand for nobody.
 const FIRST_NAMES = [
@@ -95,7 +95,7 @@ position("hausmeister_kita", "Hausmeister Kita", "Caretaker kindergarten", "haus
 const data = {
   note: "All data is made up. Created by scripts/create-test-data.ts – do not edit by hand.",
   organization: {
-    name: "Evangelische Musterschule Beispielstadt",
+    name: "Christliche Beispielschule (Dummy-Daten)",
     data_source: "manual",
     languages: ["de", "en"],
     default_language: "de",
