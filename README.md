@@ -164,6 +164,8 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
 - The display handles at most 10,000 positions and 10,000 people per organization; more is refused with a clear message (#146).
 - At most 40 changes per save (Appwrite: 100 operations per transaction in the smallest plan).
 - Profile pictures are generated placeholders.
+- Failed sign-ins are counted in the memory of each server instance (#165). With several instances
+  the limit is higher, and a restart resets it.
 - Signed-in users could upload files without linking them to a person (cleanup: #18).
 - The Content Security Policy allows inline styles (`style-src 'unsafe-inline'`) for the
   organization's colors; scripts stay strictly blocked.
