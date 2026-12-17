@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
 # Automatic checks on every pull request, on every push to main, once a week and by hand.
-# Pushes to work branches and to dev are not checked twice: their pull request runs the same checks.
+# Pushes to work branches are not checked twice: their pull request runs the same checks.
 # The weekly run finds new security holes in packages that did not change (bun audit).
 # Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
 # Uses the tools that GitHub runners already have (Rust, Node), actions/checkout, actions/cache and Bun
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -79,7 +79,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -136,7 +136,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:

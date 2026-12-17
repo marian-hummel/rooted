@@ -5,6 +5,7 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **Workflows tidied up (#183):** `dev` branch retired (only `main` deploys to the Appwrite test project); live check: one issue instead of duplicates, closes itself, no 20-minute runs piling up; kanban runs again (`pull_request`); fewer pull requests need a manual merge; weekly platform tests (Linux, Windows, macOS) and branch cleanup; actions pinned to commits; Gemini removed; design tool now OpenPencil. Why: owner's wish for a clean, cheap, automatic pipeline.
 - **`docs/entstehung.md` renamed to `docs/history.md`; Penpot tools allowed without asking:** all
   references updated; `mcp__Penpot_MCP__*` added to `.claude/settings.json`. Why: owner's wish
   (everything in English; design work in Penpot without questions).

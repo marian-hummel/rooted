@@ -127,19 +127,22 @@ This deviates from the VEBS default (Python/Flask/SQLite, no browser build); rea
   at most one issue `status: in progress` per agent (check first), `priority: urgent` and
   `security` at once. Boards cannot be changed through the API here: point out gaps.
 - **Design first, for features with a user interface** (`docs/workflow.md`, "Design first";
-  decision 0008): after triage such an issue goes to `status: design`; draw the mockup in Penpot,
+  decision 0008): after triage such an issue goes to `status: design`; draw the mockup in OpenPencil,
   post the link in the issue and wait. **Only the client approves** (label `design: approved`).
   Build exactly the approved mockup. Everything else gets `design: not needed` with a reason.
-  If Penpot is not connected, say so and work on another issue – never build without approval.
+  If OpenPencil is not connected, say so and work on another issue – never build without approval.
 - One issue after the other; at most about 3 closely related small issues in one pull request.
 - **Finished only with a pull request to `main`** ("Finishing a change"): docs, commit
-  (`Issue #number`), push to the work branch and `dev`, pull request with `Closes #number`, give
+  (`Issue #number`), push to the work branch, pull request with `Closes #number`, give
   the link; follow the checklist in `.github/pull_request_template.md`, problems found become new
   issues. `auto-merge.yml` squash-merges `claude/*` pull requests when "Check"/`approval` and
   "AI review" are green and the branch builds on the current `main`; fix red checks yourself.
-  Changes to `.github/`, `.claude/`, `CLAUDE.md` and the check scripts are merged by a person.
-- Live: `https://rooted-dev.appwrite.network` (`dev`), `https://rooted.appwrite.network` (`main`).
-  The workflow "Check live" tests both and opens an issue on failure; by hand:
+  Changes to `.github/workflows/`, `.github/scripts/`, `.github/ai-review-rules.md`,
+  `.claude/settings*.json`, `CLAUDE.md`, `scripts/check.ts` and changed (not new) files in
+  `scripts/tests/` are merged by a person.
+- Live: `https://rooted.appwrite.network` (built from `main` into the Appwrite test project; there
+  is no `dev` branch). "Check live" tests it after every release and keeps one issue
+  "Live check failed" up to date; by hand:
   `ROOTED_SITE_URL=… bun scripts/check-live.ts`. If something does not work: open an issue.
 
 ## Working sparingly (tokens; "Saving tokens")

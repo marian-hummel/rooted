@@ -21,7 +21,7 @@ body:
   - type: input
     id: design
     attributes:
-      label: Design (Penpot link)
+      label: Design (mockup link)
       description: For new screens or bigger changes of the look – design first, then build.
   - type: textarea
     id: done_when

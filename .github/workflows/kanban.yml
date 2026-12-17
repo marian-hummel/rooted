@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
 # Kanban automation for issues and pull requests, from whoever opens them (people or agents).
-# Stages: backlog -> triage -> [design: Penpot mockup, human approval, UI features only] -> ready
+# Stages: backlog -> triage -> [design: mockup in OpenPencil, human approval, UI features only] -> ready
 #   -> in progress -> in review -> done (issue closed).
 # Releases are made by release.yml (and by auto-merge.yml after its own merges), not here.
 # Details and rules: docs/workflow.md. Logic: .github/scripts/kanban.sh (no third-party actions).
@@ -14,7 +14,10 @@ name: Kanban
 on:
   issues:
     types: [opened, reopened, closed, labeled]
-  pull_request_target:
+  # `pull_request`, not `pull_request_target`: the latter ended in "startup_failure" on every run
+  # since 17 Dec 2026, and all pull requests come from branches of this repository anyway.
+  # Pull requests from forks get a read-only token here, so their issues are simply not moved.
+  pull_request:
     types: [opened, reopened, ready_for_review, converted_to_draft, closed]
 
 permissions:
@@ -45,7 +48,7 @@ jobs:
       LABEL_NAME: ${{ github.event.label.name }}
     steps:
       # Only the script is needed. Nothing from the issue is ever executed.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.repository.default_branch }}
       - name: New or reopened issue goes to triage
@@ -54,20 +57,21 @@ jobs:
       - name: Closed issue is done (or rejected)
         if: github.event.action == 'closed'
         run: .github/scripts/kanban.sh issue-closed
-      - name: Approved Penpot mockup releases the issue for building
+      - name: Approved mockup releases the issue for building
         if: github.event.action == 'labeled'
         run: .github/scripts/kanban.sh issue-labeled
 
   pull-request:
-    # Never for forks' code: this job only reads the PR description and moves labels.
-    if: github.event_name == 'pull_request_target'
+    # Only own branches (forks get no write token). This job only reads the PR description and
+    # moves labels; the script comes from main, nothing from the pull request is run.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       PR_NUMBER: ${{ github.event.pull_request.number }}
       PR_BODY: ${{ github.event.pull_request.body }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.repository.default_branch }}
       - name: Move linked issues with the pull request

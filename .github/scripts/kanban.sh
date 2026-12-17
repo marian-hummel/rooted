@@ -9,7 +9,7 @@
 #
 # Stages (labels "status: …"; closed issue = done):
 #   backlog -> triage -> [design] -> ready -> in progress -> in review -> done
-# "design": only for features with a user interface. Mockup in Penpot, waits for a human's
+# "design": only for features with a user interface. Mockup in OpenPencil, waits for a human's
 # approval (label "design: approved"). Everything else gets "design: not needed".
 # Usage: kanban.sh <command> [args]
 set -euo pipefail
@@ -23,7 +23,7 @@ ensure_labels() {
   for spec in \
     "status: backlog|ededed|Raised, not evaluated yet" \
     "status: triage|c5def5|Being evaluated: relevant? correct? duplicate? in scope?" \
-    "status: design|f9d0c4|Mockup in Penpot; waits for the client's approval" \
+    "status: design|f9d0c4|Mockup in OpenPencil; waits for the client's approval" \
     "status: ready|0e8a16|To do: evaluated, next in line" \
     "status: in progress|fbca04|Being built" \
     "status: in review|1d76db|Built; quality assurance running (pull request open)" \
@@ -31,7 +31,7 @@ ensure_labels() {
     "status: done|5319e7|Finished and quality-checked" \
     "priority: urgent|d93f0b|Jumps to the top of the queue (e.g. security hole)" \
     "needs info|d4c5f9|Triage: the author must add details" \
-    "design: approved|0e8a16|The client approved the Penpot mockup; build exactly that" \
+    "design: approved|0e8a16|The client approved the mockup; build exactly that" \
     "design: not needed|ededed|No mockup needed (bug without new UI, technical, docs)" \
     "triage: rejected|cccccc|Triage: not relevant, not a bug, duplicate or out of scope"; do
     IFS='|' read -r name color desc <<<"$spec"
@@ -98,7 +98,7 @@ on_issue_opened() {
 }
 
 # --- design approval ---------------------------------------------------------------------
-# on_issue_labeled: the approval of a Penpot mockup releases the issue for building.
+# on_issue_labeled: the approval of a mockup releases the issue for building.
 on_issue_labeled() {
   local n="$ISSUE_NUMBER"
   case "${LABEL_NAME:-}" in
@@ -125,7 +125,7 @@ on_pull_request() { # on_pull_request <opened|ready|draft|merged|closed>
   for i in $issues; do
     # Design first: building before the mockup is approved is flagged, not silently accepted.
     if [ "$ev" = "opened" ] && has_label "$i" "status: design" && ! has_label "$i" "design: approved"; then
-      gh pr comment "$PR_NUMBER" --repo "$REPO" --body "Issue #$i is still in **design**: its Penpot mockup has not been approved yet (label \`design: approved\`). Please wait for the approval before building (docs/workflow.md, \"Design first\")." >/dev/null
+      gh pr comment "$PR_NUMBER" --repo "$REPO" --body "Issue #$i is still in **design**: its mockup has not been approved yet (label \`design: approved\`). Please wait for the approval before building (docs/workflow.md, \"Design first\")." >/dev/null
     fi
     case "$ev" in
       draft)  set_status "$i" "in progress" ;;

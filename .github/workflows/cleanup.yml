@@ -6,10 +6,10 @@
 # event `sites.*.deployments.*.create` nor on its 60-minute interval (checked on 16 Dec 2026:
 # no automatic run in 5 hours and after 2 new Site builds). Cron schedules are not in the free
 # plan. Without cleanup the storage fills up and Appwrite blocks the whole project.
-# This workflow calls the Function after every push to `main`/`dev` (that is when a new Site
+# This workflow calls the Function after every push to `main` (that is when a new Site
 # deployment is made) and every 6 hours as a safety net (merges by auto-merge.yml start no push
 # workflow; hourly would use too many free GitHub minutes). The Function itself decides what to delete
-# (keeps the active deployment, running builds and the newest of `main` and `dev`).
+# (keeps the active deployment, running builds and the newest of `main`).
 #
 # Needs (Settings → Secrets and variables → Actions):
 # - Secret  APPWRITE_CLEANUP_KEY: an Appwrite API key with only the scope `execution.write`.
@@ -21,7 +21,7 @@ run-name: Cleanup (${{ github.event_name }})
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
