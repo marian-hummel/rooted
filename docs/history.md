@@ -649,3 +649,16 @@ English: "Give an agent the task of working through the urgent issues in the rep
   reviews of other pull requests).
 - The review always uses the rules, agent settings and helper scripts of `main` (#168 remainder;
   the kanban part was done in #210).
+
+## 17 Dec 2026 – inlang and Paraglide JS (#214)
+
+> bzgl. inlang: No unpacked project.inlang/settings.json found in this repository.
+
+English: "About inlang: No unpacked project.inlang/settings.json found in this repository."
+- Unpacked inlang project at the repository root, so Fink finds it; texts in
+  `app/messages/<locale>.json`, compiled with Paraglide JS
+  ([decision 0011](decisions/0011-localization-with-inlang.md)).
+- Paraglide 3.2.2: the newest version at least 14 days old; maintenance moved to General
+  Translation in Nov 2026 – noted and watched.
+- Compiled output not committed: it is compiled before every build, check and test, so translation
+  pull requests from Fink go green without anyone running a command (coordinator, 17 Dec 2026).

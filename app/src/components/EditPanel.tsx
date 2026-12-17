@@ -12,11 +12,11 @@
 
 import { useState } from "react";
 import { LIMITS, type PositionEdit } from "../lib/edit";
-import type { Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 import type { DepartmentView, MarkerView, PositionRow, SymbolView, TreeNode } from "../lib/types";
 
 interface ToolbarProps {
-  texts: Texts;
+  locale: Locale;
   isActive: boolean;
   onStart: () => void;
   onFinish: () => void;
@@ -28,27 +28,27 @@ interface ToolbarProps {
   isSaving?: boolean;
 }
 
-export function EditToolbar({ texts, isActive, onStart, onFinish, onDiscard, onNewRoot, onSave, message, isSaving }: ToolbarProps) {
+export function EditToolbar({ locale, isActive, onStart, onFinish, onDiscard, onNewRoot, onSave, message, isSaving }: ToolbarProps) {
   if (!isActive) {
     return (
       <div className="bottom-left" data-no-drag>
         <button type="button" className="floating-button accent" onClick={onStart}>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z" /></svg>
-          <span>{texts.edit}</span>
+          <span>{m.edit({}, { locale })}</span>
         </button>
       </div>
     );
   }
   return (
-    <div className="bottom-left edit-bar" data-no-drag role="toolbar" aria-label={texts.edit}>
-      <span className="draft">{texts.draft}</span>
-      <p className="small">{texts.editHint}</p>
+    <div className="bottom-left edit-bar" data-no-drag role="toolbar" aria-label={m.edit({}, { locale })}>
+      <span className="draft">{m.draft({}, { locale })}</span>
+      <p className="small">{m.edit_hint({}, { locale })}</p>
       {message && <p className="small" role="status">{message}</p>}
       <div className="actions">
-        <button type="button" className="text-button" onClick={onNewRoot}>+ {texts.newPositionAtRoot}</button>
-        <button type="button" className="text-button" onClick={onDiscard}>{texts.discardDraft}</button>
-        {onSave && <button type="button" className="floating-button accent" disabled={isSaving} onClick={onSave}>{texts.save}</button>}
-        <button type="button" className="floating-button accent" onClick={onFinish}>{texts.finishEditing}</button>
+        <button type="button" className="text-button" onClick={onNewRoot}>+ {m.new_position_at_root({}, { locale })}</button>
+        <button type="button" className="text-button" onClick={onDiscard}>{m.discard_draft({}, { locale })}</button>
+        {onSave && <button type="button" className="floating-button accent" disabled={isSaving} onClick={onSave}>{m.save({}, { locale })}</button>}
+        <button type="button" className="floating-button accent" onClick={onFinish}>{m.finish_editing({}, { locale })}</button>
       </div>
     </div>
   );
@@ -56,7 +56,7 @@ export function EditToolbar({ texts, isActive, onStart, onFinish, onDiscard, onN
 
 /** Editor for one position. Used with key = position ID, so that the fields restart on a switch. */
 interface EditorProps {
-  texts: Texts;
+  locale: Locale;
   position: PositionRow;
   node: TreeNode;
   departments: DepartmentView[];
@@ -70,7 +70,7 @@ interface EditorProps {
   onClose: () => void;
 }
 
-export function PositionEditor({ texts, position, node, departments, markers, symbols, leaders, onLeader, onChange, onPerson, onDelete, onClose }: EditorProps) {
+export function PositionEditor({ locale, position, node, departments, markers, symbols, leaders, onLeader, onChange, onPerson, onDelete, onClose }: EditorProps) {
   const first = node.people[0];
   const [title, setTitle] = useState(node.title);
   const [firstName, setFirstName] = useState(first?.first_name ?? "");
@@ -87,51 +87,51 @@ export function PositionEditor({ texts, position, node, departments, markers, sy
   };
 
   return (
-    <aside className="side-panel editor" role="dialog" aria-label={texts.editPosition} data-no-drag>
-      <button type="button" className="close-button" onClick={onClose} aria-label={texts.close}>×</button>
-      <h2>{texts.editPosition}</h2>
+    <aside className="side-panel editor" role="dialog" aria-label={m.edit_position({}, { locale })} data-no-drag>
+      <button type="button" className="close-button" onClick={onClose} aria-label={m.close({}, { locale })}>×</button>
+      <h2>{m.edit_position({}, { locale })}</h2>
 
-      <label>{texts.fieldTitle}
+      <label>{m.field_title({}, { locale })}
         <input type="text" value={title} maxLength={LIMITS.title} onChange={(e) => { setTitle(e.target.value); onChange({ title: e.target.value }); }} />
       </label>
       <div className="two-columns">
-        <label>{texts.fieldFirstName}
+        <label>{m.field_first_name({}, { locale })}
           <input type="text" value={firstName} maxLength={LIMITS.name} onChange={(e) => { setFirstName(e.target.value); onPerson(e.target.value, lastName); }} />
         </label>
-        <label>{texts.fieldLastName}
+        <label>{m.field_last_name({}, { locale })}
           <input type="text" value={lastName} maxLength={LIMITS.name} onChange={(e) => { setLastName(e.target.value); onPerson(firstName, e.target.value); }} />
         </label>
       </div>
-      <p className="small">{texts.vacantHint}</p>
+      <p className="small">{m.vacant_hint({}, { locale })}</p>
 
-      <label>{texts.fieldLeader}
+      <label>{m.field_leader({}, { locale })}
         <select value={position.led_by ?? ""} onChange={(e) => onLeader(e.target.value || null)}>
-          <option value="">{texts.directlyUnderJesus}</option>
+          <option value="">{m.directly_under_jesus({}, { locale })}</option>
           {leaders.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
       </label>
 
-      <label>{texts.fieldDepartment}
+      <label>{m.field_department({}, { locale })}
         <select value={position.department_id ?? ""} onChange={(e) => onChange({ departmentId: e.target.value })}>
-          <option value="">{texts.noDepartment}</option>
+          <option value="">{m.no_department({}, { locale })}</option>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </label>
 
-      <label>{texts.fieldMarker}
+      <label>{m.field_marker({}, { locale })}
         <select value={position.marker_id ?? ""} onChange={(e) => onChange({ markerId: e.target.value })}>
-          <option value="">{texts.none}</option>
-          {markers.map((m) => <option key={m.id} value={m.id}>{m.text}</option>)}
+          <option value="">{m.none({}, { locale })}</option>
+          {markers.map((marker) => <option key={marker.id} value={marker.id}>{marker.text}</option>)}
         </select>
       </label>
 
-      <label>{texts.fieldTasks}
+      <label>{m.field_tasks({}, { locale })}
         <textarea rows={4} value={tasks} maxLength={LIMITS.tasksText} onChange={(e) => { setTasks(e.target.value); onChange({ tasks: e.target.value }); }} />
       </label>
 
       {symbols.length > 0 && (
         <fieldset className="symbol-choice">
-          <legend>{texts.symbols}</legend>
+          <legend>{m.symbols({}, { locale })}</legend>
           {symbols.map((y) => (
             <button key={y.id} type="button" className={`chip${selectedSymbols.has(y.id) ? " active" : ""}`} aria-pressed={selectedSymbols.has(y.id)} onClick={() => toggleSymbol(y.id)} style={{ "--chip": y.color }}>
               {y.text}
@@ -142,12 +142,12 @@ export function PositionEditor({ texts, position, node, departments, markers, sy
 
       {isAskingDelete ? (
         <div className="delete-question" role="alert">
-          <p>{texts.deleteQuestion}</p>
-          <button type="button" className="text-button danger" onClick={onDelete}>{texts.deleteConfirm}</button>
-          <button type="button" className="text-button" onClick={() => setIsAskingDelete(false)}>{texts.cancel}</button>
+          <p>{m.delete_question({}, { locale })}</p>
+          <button type="button" className="text-button danger" onClick={onDelete}>{m.delete_confirm({}, { locale })}</button>
+          <button type="button" className="text-button" onClick={() => setIsAskingDelete(false)}>{m.cancel({}, { locale })}</button>
         </div>
       ) : (
-        <button type="button" className="text-button danger" onClick={() => setIsAskingDelete(true)}>{texts.deletePosition}</button>
+        <button type="button" className="text-button danger" onClick={() => setIsAskingDelete(true)}>{m.delete_position({}, { locale })}</button>
       )}
     </aside>
   );

@@ -227,9 +227,9 @@ How it is done:
 Two levels:
 
 1. **User interface** (buttons, menus, messages): texts per language in one place
-   (`app/src/lib/texts.ts`). Start with **German and English**; every organization can add more
-   languages (easy to translate with AI). Built by ourselves in a few lines, without an extra
-   library.
+   (`app/messages/<language>.json`, inlang and Paraglide JS since #214,
+   [0011](decisions/0011-localization-with-inlang.md)). Start with **German and English**; every
+   organization can add more languages (translators use the inlang editor Fink).
 2. **Content** (positions such as "Head of school", department names, the label of the root):
    each of these fields can have its own text per language, e.g.
    `{ "de": "Schulleitung", "en": "Head of School", "uk": "Директор школи" }`.
