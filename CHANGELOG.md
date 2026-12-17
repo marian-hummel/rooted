@@ -4,6 +4,12 @@ What changed and why, newest first. Since 16 Dec 2026 one short entry per change
 issue. Details are in the pull request and in the Git history (`git log`); instructions (prompts)
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
+## 17 Dec 2026
+- **What (#175):** All German user-facing texts of the app (start page notices, sign-in, change log, page
+  title, manifest) now live in `app/src/lib/texts.ts`, with English versions. The offline page shows German
+  and English. The design template is renamed to `docs/templates/person-card.png`.
+  Why: one place for UI texts makes translating easy; file names are in English.
+
 ## 16 Dec 2026 (main, 49) – Limit on failed sign-ins (Issue #165)
 - **Security:** The sign-in page blocks an email address for 15 minutes after 5 failed attempts. It also
   blocks a client address after 30 failed attempts. The browser's user agent is passed on to Appwrite.
