@@ -2,7 +2,7 @@
 <!-- In simple words. Link to the issue: Closes #… -->
 
 ## Checklist
-- [ ] Feature with a user interface: mockup approved (OpenPencil) (`design: approved`) and built exactly like it – otherwise `design: not needed`
+- [ ] Feature with a user interface: mockup approved in OpenPencil (`design: approved`) and built exactly like it – otherwise `design: not needed`
 - [ ] `bun scripts/check.ts` is green (tests, types, build)
 - [ ] Only made-up test data; no credentials or personal data in the code or in the description
 - [ ] `CHANGELOG.md` updated (one short entry: what, why, issue)
