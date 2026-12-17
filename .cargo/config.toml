@@ -1,6 +1,6 @@
-# rooted – Cargo-Einstellungen. Lizenz: EUPL-1.2
-# Appwrite bietet für Functions nur die Laufzeit rust-1.83 an. Damit `cargo update`
-# keine Bibliotheksversionen wählt, die eine neuere Rust-Version verlangen, beachtet
-# Cargo die Angabe `rust-version` der eigenen Pakete (Cargo ab 1.84; ältere ignorieren das).
+# rooted – Cargo settings. SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+# Appwrite offers only the runtime rust-1.83 for Functions. So that `cargo update` does not
+# choose library versions that need a newer Rust, Cargo respects the `rust-version` of our own
+# packages (Cargo 1.84 and newer; older versions ignore this).
 [resolver]
 incompatible-rust-versions = "fallback"
