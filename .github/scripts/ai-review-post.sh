@@ -18,11 +18,13 @@ if [ ! -s "$answer" ]; then
 fi
 
 # The last line that is not empty (ignoring spaces, "*" and "`" that models like to add).
-last=$(grep -v '^[[:space:]]*$' "$answer" | tail -n 1 | tr -d '*`\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+# Upper case, so "Verdict: Pass" counts too; the colon is optional.
+last=$(grep -v '^[[:space:]]*$' "$answer" | tail -n 1 | tr -d '*`_\r' | tr '[:lower:]' '[:upper:]' \
+  | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/[[:space:]]*:[[:space:]]*/: /; s/^VERDICT[[:space:]]\+/VERDICT: /')
 verdict=""
 case "$last" in
-  "VERDICT: PASS") verdict="PASS" ;;
-  "VERDICT: BLOCK") verdict="BLOCK" ;;
+  "VERDICT: PASS" | "VERDICT: PASS.") verdict="PASS" ;;
+  "VERDICT: BLOCK" | "VERDICT: BLOCK.") verdict="BLOCK" ;;
 esac
 
 body="$RUNNER_TEMP/ai-review-comment.md"

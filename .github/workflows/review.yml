@@ -53,7 +53,10 @@ jobs:
       REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
       HAS_CLAUDE_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
-      HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+      # Gemini and GitHub Models need payment data for this project (17 Dec 2026), so they run
+      # only when switched on with the repository variables USE_GEMINI / USE_GITHUB_MODELS = true.
+      HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' && vars.USE_GEMINI == 'true' }}
+      USE_GITHUB_MODELS: ${{ vars.USE_GITHUB_MODELS == 'true' }}
       HAS_GROQ_KEY: ${{ secrets.GROQ_API_KEY != '' }}
       # Models can be changed without editing this file: repository variables (Settings → Variables).
       GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4.1' }}
@@ -146,7 +149,7 @@ jobs:
       # --- Reviewer 1: GitHub Models (free, built-in token) -------------------------------------
       - name: Review by GitHub Models (free)
         id: github_models
-        if: steps.input.outputs.dir != ''
+        if: steps.input.outputs.dir != '' && env.USE_GITHUB_MODELS == 'true'
         continue-on-error: true # a technical failure must not stop the other reviewers
         # Called with curl, like Gemini: the action actions/ai-inference (v2.1.1) only reported
         # "response was not valid JSON" on 17 Dec 2026 and hid the real HTTP answer. With curl the log
