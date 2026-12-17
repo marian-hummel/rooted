@@ -73,8 +73,10 @@ still checked in the code and in the Rust core.
   weekly and by hand. Rust and Bun downloads and build results are cached. A pull request that
   changes only documentation (`*.md`, `docs/**`) runs only `bun test scripts/tests/`. The job
   **Approval** always reports and only passes when every job that had to run passed.
-- `review.yml`: AI review of every pull request (comments only). After the first review, a new
-  push is reviewed only for its new changes (at most 30 steps).
+- `review.yml`: AI review of code pull requests (comments only; none for documentation only) by
+  GitHub Models and Google Gemini, plus Claude for security-relevant files or as a backup. After
+  the first review, a new push is reviewed only for its new changes. Rules for all reviewers:
+  `.github/ai-review-rules.md`; details in `docs/workflow.md` ("Saving tokens").
 - `auto-merge.yml`: merges `claude/*` pull requests with squash once all checks are green **and**
   the summary check `approval` exists and has passed. Pull requests that change the check rules
   themselves (`.github/`, `.claude/`, `CLAUDE.md`, `scripts/check.ts`, `scripts/tests/`, also when

@@ -133,10 +133,16 @@ async fn handle(context: &Context) -> Result<Value, RequestError> {
         .set_project(project)
         .set_key(key);
 
-    let role = role_in_team(context, &client, &request.organization_id, user).await?;
+    let (role, team_created_at) =
+        role_in_team(context, &client, &request.organization_id, user).await?;
 
     for attempt in 1..=ATTEMPTS {
-        match run_once(context, &client, &database, &request, &role, user).await {
+        let member = Member {
+            role: &role,
+            user,
+            team_created_at: &team_created_at,
+        };
+        match run_once(context, &client, &database, &request, member).await {
             Err(Attempt::Conflict) if attempt < ATTEMPTS => {
                 context.log(format!("Conflict, attempt {attempt} – loading again."));
             }
@@ -148,14 +154,34 @@ async fn handle(context: &Context) -> Result<Value, RequestError> {
     Err(RequestError::ServerError)
 }
 
-/// Role of the user from their **confirmed** membership in the organization's team.
+/// The caller: their role, user ID and when the organization's team was created.
+#[derive(Clone, Copy)]
+struct Member<'a> {
+    role: &'a Role,
+    user: &'a str,
+    team_created_at: &'a str,
+}
+
+/// Role of the user from their **confirmed** membership in the organization's team, and the
+/// creation time of the team (to check that it is the original team, #170).
 async fn role_in_team(
     context: &Context,
     client: &Client,
     team: &str,
     user: &str,
-) -> Result<Role, RequestError> {
+) -> Result<(Role, String), RequestError> {
     let teams = Teams::new(client);
+    let team_created_at = teams
+        .get(team)
+        .await
+        .map_err(|e| {
+            if e.status_code() == 404 {
+                RequestError::UnknownOrganization
+            } else {
+                server(context, "Read team")(e)
+            }
+        })?
+        .created_at;
     let list = teams
         .list_memberships(
             team,
@@ -176,7 +202,7 @@ async fn role_in_team(
         .iter()
         .find(|m| m.user_id == user && m.team_id == team && m.confirm)
         .ok_or(RequestError::NotAMember)?;
-    Ok(Role::from_team_roles(&membership.roles))
+    Ok((Role::from_team_roles(&membership.roles), team_created_at))
 }
 
 /// Why one attempt did not finish.
@@ -198,9 +224,9 @@ async fn run_once(
     client: &Client,
     db: &str,
     request: &Request,
-    role: &Role,
-    user: &str,
+    member: Member<'_>,
 ) -> Result<Value, Attempt> {
+    let Member { role, user, .. } = member;
     let tables = TablesDB::new(client);
     let organization_id = request.organization_id.as_str();
     let organization = tables
@@ -213,6 +239,12 @@ async fn run_once(
                 server(context, "Read organization")(e)
             }
         })?;
+    // A team with the same ID that was created after the organization is not the original
+    // team (it was deleted and made again): its members must not reach the old rows (#170).
+    if !logic::team_is_original(member.team_created_at, &organization.created_at) {
+        context.error("The team is newer than the organization – refused (team was made again?).");
+        return Err(RequestError::NotAMember.into());
+    }
     let mode = logic::data_source(&organization.data);
     let before = load_positions(context, &tables, db, organization_id).await?;
 
