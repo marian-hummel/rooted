@@ -110,7 +110,7 @@ docs/                  documentation (see "Where is what?"); widgets/ = generate
 ## Configuration
 Only through environment variables, template: [`.env.example`](.env.example). Without an explicit
 live setting (`ROOTED_ENVIRONMENT=live` **and** `ROOTED_LIVE_CONFIRMED=yes`), the test database is
-always used. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
+always used. Names of people without consent are hidden in every environment; only the extra test switch `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test environment only) shows all made-up names. Credentials never belong in the project. Since 15 Dec 2026 the variables have English
 names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an older installation, see
 [`docs/contract-mapping.md`](docs/contract-mapping.md#environment-variables-and-script-options).
 
@@ -129,7 +129,7 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
 - **Legend (bottom right):** department colors, markers, symbols.
 - **Sign in / sign out (top right):** email and password. The organization creates accounts in
   Appwrite (member of the organization's team). Signing out deletes the local data on the device.
-- **Edit (bottom left, only with permission):** add positions, move them (field "Lead"),
+- **Edit (bottom left, only with permission):** add positions, move them (drag a card onto its new leader, or use the field "Lead"; a card dropped on Jesus goes to the top level),
   department, title, tasks, symbols, marker, person (first/last name), remove; "Save" writes to
   the server.
 - **Change log (top right, admins only):** the latest changes with the user ID (no name).
@@ -161,6 +161,7 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
   consent and several people per position will follow.
 - A successful write with a real user session has not been tried yet; neither whether Appwrite
   reliably reports changes to the same organization at the same time as a conflict.
+- The display handles at most 10,000 positions and 10,000 people per organization; more is refused with a clear message (#146).
 - At most 40 changes per save (Appwrite: 100 operations per transaction in the smallest plan).
 - Profile pictures are generated placeholders.
 - Signed-in users could upload files without linking them to a person (cleanup: #18).

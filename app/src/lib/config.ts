@@ -18,6 +18,8 @@ export interface Config {
   organizationId: string;
   cacheSeconds: number;
   editPreview: boolean;
+  /** Test only: show all made-up names, even without consent. Never true in live mode. */
+  showAllNames: boolean;
 }
 
 /** Only the method `get` of the request headers is needed (makes tests easier). */
@@ -98,5 +100,9 @@ export function readConfig(
   // Draft mode to try out editing – only in the test environment. Real permissions
   // (sign-in, roles) are checked on the server.
   const editPreview = environment === "test" && env.ROOTED_EDIT_PREVIEW === "yes";
-  return { environment, endpoint, project, apiKey, database, organizationId, cacheSeconds, editPreview };
+  // Names without consent are hidden ALWAYS – even if ROOTED_ENVIRONMENT is missing or wrong
+  // (issue #145: a forgotten setting must never leak names). Showing all made-up names needs
+  // this extra, deliberate switch, and it only works together with the test environment.
+  const showAllNames = environment === "test" && env.ROOTED_TEST_SHOW_ALL_NAMES === "yes";
+  return { environment, endpoint, project, apiKey, database, organizationId, cacheSeconds, editPreview, showAllNames };
 }

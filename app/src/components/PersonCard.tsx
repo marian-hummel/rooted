@@ -10,6 +10,8 @@
 // a position below this one (positions below stand above, after all).
 // During a search, matches are highlighted and everything else steps back.
 
+import { useNodeSymbols } from "./symbols-context";
+import { dragSourceProps, useDropTarget } from "./drag-move";
 import { memo } from "react";
 import { insertNumber, type Texts } from "../lib/texts";
 import type { TreeNode } from "../lib/types";
@@ -35,6 +37,8 @@ export interface CardActions {
   onCounter: (id: string) => void;
   onDetails: (id: string) => void;
   onPlus: (parentId: string | null) => void;
+  /** Drag and drop: move position `id` under `leaderId` (null = under the root). */
+  onMove: (id: string, leaderId: string | null) => void;
 }
 
 interface Props extends CardActions {
@@ -45,16 +49,18 @@ interface Props extends CardActions {
   isSelected: boolean;
 }
 
-function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onClick, onCounter, onDetails, onPlus, texts }: Props) {
+function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onClick, onCounter, onDetails, onPlus, onMove, texts }: Props) {
+  const drop = useDropTarget(node.id, isEditing, onMove);
+  const symbols = useNodeSymbols(node.symbols);
   const [first, ...others] = node.people;
   const isVacant = !first;
   const hasReports = node.children.length > 0;
   const tasksSummary = node.tasks.length > 0 ? node.tasks.join(" · ") : undefined;
   const label = `${first ? `${first.first_name} ${first.last_name}` : texts.vacant}, ${node.title}`;
-  const classes = ["card", isVacant && "vacant", highlight, isSelected && "selected"].filter(Boolean).join(" ");
+  const classes = ["card", isVacant && "vacant", highlight, isSelected && "selected", drop.isOver && "drop-over"].filter(Boolean).join(" ");
 
   return (
-    <div className={classes} data-card data-id={node.id}>
+    <div className={classes} data-card data-id={node.id} {...dragSourceProps(node.id, isEditing)} {...drop.props}>
       {isEditing && (
         <button type="button" className="plus" aria-label={`${texts.addPositionAbove}: ${node.title}`} title={texts.addPositionAbove} onClick={() => onPlus(node.id)}>
           +
@@ -94,10 +100,10 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
           {isCollapsed ? `+${node.count_below}` : "−"}
         </button>
       )}
-      {node.symbols.length > 0 && (
+      {symbols.length > 0 && (
         // span instead of ul/li: the line rules of the tree apply to all list items in the tree.
         <span className="symbols" role="list">
-          {node.symbols.map((y) => (
+          {symbols.map((y) => (
             <span key={y.id} role="listitem" className="symbol" data-tip={y.text} tabIndex={0} aria-label={y.text} style={{ color: y.color }}>
               <Icon path={y.path} />
             </span>

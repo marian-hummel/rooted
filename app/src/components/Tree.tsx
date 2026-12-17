@@ -14,6 +14,7 @@ import { memo } from "react";
 import type { TreeStyle } from "../lib/settings";
 import type { TreeNode } from "../lib/types";
 import PersonCard, { type CardActions } from "./PersonCard";
+import { useDropTarget } from "./drag-move";
 
 const MAX_DEPTH = 60;
 const GROUP_FROM = 2; // more than 2 leaves below one leader → group
@@ -151,12 +152,13 @@ interface Props extends PassedOn {
   collapsed: Set<string>;
 }
 
-function Tree({ treeStyle, roots, rootLabel, collapsed, matches, selectedId, isEditing, texts, onClick, onCounter, onDetails, onPlus }: Props) {
-  const rest: CardActions = { texts, isEditing, onClick, onCounter, onDetails, onPlus };
+function Tree({ treeStyle, roots, rootLabel, collapsed, matches, selectedId, isEditing, texts, onClick, onCounter, onDetails, onPlus, onMove }: Props) {
+  const rest: CardActions = { texts, isEditing, onClick, onCounter, onDetails, onPlus, onMove };
+  const rootDrop = useDropTarget(null, isEditing, onMove);
   return (
     <ul className={`tree style-${treeStyle}`}>
       <li className="root">
-        <div className="root-card">
+        <div className={`root-card${rootDrop.isOver ? " drop-over" : ""}`} {...rootDrop.props}>
           {isEditing && (
             <button type="button" className="plus plus-root" aria-label={texts.newPositionAtRoot} title={texts.newPositionAtRoot} onClick={() => onPlus(null)}>
               +

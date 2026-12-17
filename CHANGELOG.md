@@ -46,6 +46,23 @@ the pull request and the Git history (`git log`); prompts and decisions are in
   milestones.
 - **Storage: cleanup on every Site deployment, path filters per Site/Function.** Why: 12 deployments
   in 15 minutes filled the storage before the hourly cleanup ran.
+## 16 Dec 2026 – Move positions by drag and drop (#41)
+- **Added:** In edit mode a card can be dragged onto another card (new leader) or onto the root (directly under
+  Jesus). Invalid moves (cycles) change nothing. The "Leader" select in the editor stays as the keyboard and
+  touch way. Why: second half of #41; the first half (select) was done on 15 Dec.
+
+## 16 Dec 2026 – Smaller answer for big organizations (#146, first part)
+- **Changed:** Tree nodes carry only symbol keys; text, path and color are listed once in the result. The
+  display refuses more than 10,000 positions or 10,000 people with `request_too_large`.
+  Why: 5,000 positions with 12 symbols each used about 400 MB; now the answer stays small.
+  The server now reads up to 10,001 rows per table (before: silently cut at 5,000), so too big data is refused, never cut.
+  Still open in #146: select only needed columns on the server, check `startTree`, reload the server core after an error.
+
+## 16 Dec 2026 – Names without consent are always hidden (#145)
+- **Changed:** The start page always filters by consent. Before, a missing `ROOTED_ENVIRONMENT`
+  counted as "test" and showed every name. Now only `ROOTED_TEST_SHOW_ALL_NAMES=yes` (test
+  environment only) shows all made-up names; it never works in live mode.
+  Why: a forgotten setting on a real installation must never leak names. Closes #145.
 ## 16 Dec 2026 – Creating positions: random IDs for people, same checks as editing (#172)
 - **Security:** IDs of new people and assignments were built from the position ID. IDs are unique in the whole
   table, so another organization could take them first and block the assignment for good. Now the Function
