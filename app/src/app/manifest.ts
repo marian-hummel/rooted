@@ -2,16 +2,18 @@
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
 // Web app manifest (issue #27): makes rooted installable on phone, tablet and desktop.
-// Names and description are shown to users (German UI text).
+// Names and description are shown to users (texts: lib/texts.ts).
 
 import type { MetadataRoute } from "next";
+import { DEFAULT_LANGUAGE, textsFor } from "../lib/texts";
 
 export default function manifest(): MetadataRoute.Manifest {
+  const texts = textsFor(DEFAULT_LANGUAGE);
   return {
-    name: "rooted – Organigramm",
+    name: texts.appTitle,
     short_name: "rooted",
-    description: "Organigramm für christliche Einrichtungen",
-    lang: "de",
+    description: texts.manifestDescription,
+    lang: DEFAULT_LANGUAGE,
     start_url: "/",
     scope: "/",
     display: "standalone",
