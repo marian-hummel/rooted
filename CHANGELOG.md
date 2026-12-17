@@ -5,6 +5,9 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **GitHub Models back as a free reviewer (#193):** it runs when the secret `AI_REVIEW_GITHUB_TOKEN`
+  is set and, like Groq, never blocks when it fails (empty answer, quota used up). Claude reviews
+  security-relevant changes and takes over when all free reviewers fail. Why: owner's wish.
 - **Repository moved to `mighty-media/rooted`:** links, badges and the star history in the README
   and `docs/implementation-plan.md` point to the new address. Why: the old links only redirect.
 - **AI review fixes (#193):** a verdict like "**Verdict:** PASS" now counts (any spelling);

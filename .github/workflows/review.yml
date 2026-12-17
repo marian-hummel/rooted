@@ -56,11 +56,10 @@ jobs:
       # Gemini and GitHub Models need payment data for this project (17 Dec 2026), so they run
       # only when switched on with the repository variables USE_GEMINI / USE_GITHUB_MODELS = true.
       HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' && vars.USE_GEMINI == 'true' }}
-      # A personal access token with "Models: read" (secret GH_MODELS_TOKEN) uses the free GitHub
-      # Models quota of a personal account, which needs no payment data.
-      # Off by default: on 17 Dec 2026 the endpoint answered only "OK" (HTTP 200, no text), with the
-      # built-in and with a personal token. Switch on with USE_GITHUB_MODELS = true to try again.
-      USE_GITHUB_MODELS: ${{ vars.USE_GITHUB_MODELS == 'true' }}
+      # GitHub Models runs when the secret AI_REVIEW_GITHUB_TOKEN is set: a fine-grained personal
+      # access token with only "Models: read" (free quota of a personal account, no payment data).
+      # Like Groq it never blocks on a technical failure (empty answer, quota used up).
+      USE_GITHUB_MODELS: ${{ vars.USE_GITHUB_MODELS == 'true' || secrets.AI_REVIEW_GITHUB_TOKEN != '' }}
       HAS_GROQ_KEY: ${{ secrets.GROQ_API_KEY != '' }}
       # Models can be changed without editing this file: repository variables (Settings → Variables).
       GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4.1' }}
@@ -160,8 +159,8 @@ jobs:
         # shows the HTTP status and the error message, and there is one moving part less.
         env:
           DIR: ${{ steps.input.outputs.dir }}
-          MODELS_TOKEN: ${{ secrets.GH_MODELS_TOKEN || github.token }}
-          TOKEN_KIND: ${{ secrets.GH_MODELS_TOKEN != '' && 'personal token GH_MODELS_TOKEN' || 'built-in token' }}
+          MODELS_TOKEN: ${{ secrets.AI_REVIEW_GITHUB_TOKEN || github.token }}
+          TOKEN_KIND: ${{ secrets.AI_REVIEW_GITHUB_TOKEN != '' && 'personal token AI_REVIEW_GITHUB_TOKEN' || 'built-in token' }}
         run: |
           set -euo pipefail
           echo "GitHub Models: calling with the $TOKEN_KIND (never printed)"
