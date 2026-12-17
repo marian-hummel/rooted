@@ -24,7 +24,7 @@ deutschen Sprachraums das Projekt verstehen und mitarbeiten können.
   `camelCase`/`PascalCase`, Dateien `kebab-case`, JSON und Datenbank `snake_case`).
   Fachbegriffe nur nach dem Glossar dort – dasselbe Ding heißt überall gleich.
 - Die Umbenennung des Bestands ist am 15.12.2026 abgeschlossen worden
-  (docs/renaming-plan.md). Neue deutsche Bezeichner sind ein Fehler.
+  (Namen alt → neu: docs/contract-mapping.md). Neue deutsche Bezeichner sind ein Fehler.
 - **Namen in Appwrite** (Tabellen, Spalten, Buckets, Functions, Team-Rollen)
   ändern sich nur über ein Migrationsskript, das zuerst an der Testdatenbank
   geprüft wird, und nur zusammen mit Kern, Function und App
