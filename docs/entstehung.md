@@ -843,3 +843,40 @@ renamed, `doku` merged into `documentation`; German UI texts outside `texts.ts` 
   the pictures are made by hand).
 - **Cleanup from GitHub** (from `dev`, commit eb3148e): taken, but every 6 hours instead of hourly
   (free Actions minutes); pushes to `main`/`dev` still start it at once.
+
+## 17 Dec 2026 – AI review with backups (issue #193; prompts verbatim, translated)
+
+> wegen den KI Review modellen... ich fände es cool, wenn die Reihenfolge diese ist: 1. Claude
+> 2. Github Copilot 3. ... andere Anbieter ... Stelle grundsätzlich aber so ein, dass die KI-Reviews
+> nur dann gebraucht werden, wenn es wirklich wichtig ist, also dass wir Tokens sparen...
+
+*Translation:* About the AI review models … I would like this order: 1. Claude 2. GitHub Copilot
+3. … other providers … But in general set it up so that the AI reviews are only used when it really
+matters, so that we save tokens …
+
+> ich denke man könnte auch immer alles 3 reviewen lassen. Wenn dann nur gemini es am ende
+> bestätigt, weil die anderen limits erreicht haben, wäre das auch ok, sonst gibt es halt besseres
+> feedback insgesamt denke ich oder?
+
+*Translation:* I think we could also always let all 3 review. If in the end only Gemini confirms it
+because the others reached their limits, that would be fine too; otherwise there is better feedback
+overall, I think, right?
+
+- Free reviewers (GitHub Models, Google Gemini) on every code pull request; Claude only for
+  security-relevant changes or as a backup; documentation only without AI
+  ([decision 0010](decisions/0010-ai-review-with-backups.md)).
+- Green only with at least one finished review and no `BLOCK`; all failed: red and a person reviews.
+  The label `needs: human review` does not exist yet, so the workflow writes a comment instead (it
+  uses the label once the owner creates it).
+- GitHub Models first through `actions/ai-inference` v2.1.1 (v3 only supports the Copilot command
+  line tool); see the test runs below for why it is now called with `curl`. Model
+  defaults `openai/gpt-4.1` and `gemini-flash-latest` (always Google's current Flash model on the
+  free tier); both can be changed with repository variables.
+- First test run (this pull request): `claude-code-action` skips itself on a pull request that
+  changes `review.yml` and still ends "successfully"; that must not count as a review, so Claude
+  counts only when its output `conclusion` is `success`. GitHub Models answered only "OK" on the
+  general endpoint, so the organization endpoint was tried. Gemini answered HTTP 403 "free tier is
+  not available for this project" – a setting of the Google key, not of the workflow.
+- Second test run: `actions/ai-inference` failed on both endpoints with only "response was not
+  valid JSON (OK)" and hid the real answer. GitHub Models is now called with `curl` like Gemini:
+  the log shows the HTTP status and the error message, and there is one action less.

@@ -20,3 +20,4 @@ deleted; a new note "replaces" it (change the status).
 | [0007](0007-postgresql.md) | PostgreSQL as the database engine under Appwrite | accepted |
 | [0008](0008-design-first-in-penpot.md) | Design first in Penpot, then build | accepted |
 | [0009](0009-saving-ai-tokens.md) | Using fewer AI tokens | accepted |
+| [0010](0010-ai-review-with-backups.md) | AI review with free backups, Claude only where it matters | accepted |

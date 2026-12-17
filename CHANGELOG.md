@@ -5,6 +5,11 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
+- **AI review with backups (#193):** documentation-only pull requests get no AI review (the check
+  says "skipped – docs only"). Code pull requests are reviewed by GitHub Models and Google Gemini
+  (both free); Claude only for security-relevant changes or when both free reviewers failed. Green
+  only with at least one finished review and no `BLOCK`. A failed Claude run prints its error text.
+  Why: when the Anthropic credit ran out, no pull request could be merged; and fewer paid tokens.
 - **AI review works again:** `review.yml` uses `claude-code-action` v1.0.294 (pinned commit) instead
   of v1.0.97. Why: the old version sent a setting that current models refuse (API error 400), so
   the review failed on every pull request.

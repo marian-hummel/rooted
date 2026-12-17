@@ -150,8 +150,13 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
 - The change log (table `change_log`) stores only the user ID, not the name or email address; only
   admins can read it.
 - The cache of the installed app holds only program files, no data of the organization.
-- Only the **AI review on GitHub** sends the code of each pull request to the Anthropic API (USA);
-  the project only contains made-up test data. To turn it off, delete `.github/workflows/review.yml`.
+- Only the **AI review on GitHub** sends code to AI services, and only the changes of a code pull
+  request (documentation-only pull requests get no AI review): to **GitHub Models** (Microsoft,
+  USA; free, built-in token) and **Google Gemini** (Google, USA; free tier – Google may use the input
+  to improve its products) on every code pull request, and to the **Anthropic API** (Claude, USA)
+  only for security-relevant changes or as a backup. Acceptable because the repository and its pull
+  requests are public anyway and hold only made-up test data. To turn it off, delete
+  `.github/workflows/review.yml`; details in [decision 0010](docs/decisions/0010-ai-review-with-backups.md).
 - The commented-out badges (shields.io, star-history.com) would, when turned on, only pass on the
   public repository name; GitHub loads them through its own proxy.
 - **Mockups in Penpot** (drawn before coding) contain only made-up data. They are stored wherever
@@ -201,9 +206,9 @@ App (`app/`), pinned in `app/bun.lock`:
 | (indirect) csstype, undici-types | 3.2.4, 6.21.0 | needed by the type descriptions (development only) | MIT |
 
 Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
-core; on GitHub `actions/checkout` (MIT), Bun 1.4.4 from the npm package `bun` (MIT) and, for the AI
-review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.97) with the Anthropic API
-(a service, no code in the project).
+core; on GitHub `actions/checkout` (MIT), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
+review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.294) with the Anthropic API
+and GitHub Models and Google Gemini, both called with `curl` (services, no code in the project).
 
 All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
 old. For the Functions, older versions were chosen on purpose that still build with Rust 1.83.
@@ -213,7 +218,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 17 Dec 2026 (AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 17 Dec 2026 (AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

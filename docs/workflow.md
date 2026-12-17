@@ -161,7 +161,12 @@ unless they close a security hole.
 - Model: cheaper models for docs and clear small tasks, the strongest for architecture, security,
   permissions, offline sync and hard bugs.
 - The AI review on GitHub checks the whole pull request once, then only the new changes of each
-  push (at most 30 steps). If a review stops or fails, it is red and nothing is merged.
+  push (at most 30 steps for Claude). Documentation-only pull requests get no AI review. Code pull
+  requests: GitHub Models and Google Gemini (free, one call each, diff size limited) always, Claude
+  only for security-relevant files or as a backup. Green only if at least one reviewer finished and
+  none said `VERDICT: BLOCK`; if all failed for technical reasons it is red and a person must review.
+  The review rules for all reviewers are in `.github/ai-review-rules.md`
+  ([decision 0010](decisions/0010-ai-review-with-backups.md)).
 
 ## Version numbers: when does which part change?
 rooted follows [Semantic Versioning 2.0.0](https://semver.org) (`MAJOR.MINOR.PATCH`, tag `vMAJOR.MINOR.PATCH`).
