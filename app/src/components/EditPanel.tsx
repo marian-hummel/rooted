@@ -77,7 +77,7 @@ export function PositionEditor({ texts, position, node, departments, markers, sy
   const [lastName, setLastName] = useState(first?.last_name ?? "");
   const [tasks, setTasks] = useState(node.tasks.join("\n"));
   const [isAskingDelete, setIsAskingDelete] = useState(false);
-  const selectedSymbols = new Set(node.symbols.map((y) => y.id));
+  const selectedSymbols = new Set(node.symbols);
 
   const toggleSymbol = (id: string) => {
     const changed = new Set(selectedSymbols);
