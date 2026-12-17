@@ -165,7 +165,8 @@ unless they close a security hole.
 - The AI review on GitHub checks the whole pull request once, then only the new changes of each
   push (at most 30 steps for Claude). Documentation-only pull requests get no AI review. Code pull
   requests: GitHub Models and Groq (free, one call each, diff size limited) always, Claude
-  only for security-relevant files or as a backup. Green only if at least one reviewer finished and
+  only for security-relevant files, for a diff bigger than the free reviewers can see (a free PASS
+  on a part does not count alone; without Claude the check is red, #200) or as a backup. Green only if at least one reviewer finished and
   none said `VERDICT: BLOCK`; if all failed for technical reasons it is red and a person must review.
   The review rules for all reviewers are in `.github/ai-review-rules.md`
   ([decision 0010](decisions/0010-ai-review-with-backups.md)).

@@ -75,7 +75,9 @@ still checked in the code and in the Rust core.
   **Approval** always reports and only passes when every job that had to run passed.
 - `review.yml`: AI review of code pull requests (comments only; none for documentation only) by
   GitHub Models and Groq, plus Claude for security-relevant files or as a backup. After
-  the first review, a new push is reviewed only for its new changes. Rules for all reviewers:
+  the first review, a new push is reviewed only for its new changes. The diff is measured against
+  the merge base with `main`; a diff bigger than the free reviewers see needs Claude (#200). Rules
+  and agent settings come from `main`, not from the pull request (#168). Rules for all reviewers:
   `.github/ai-review-rules.md`; details in `docs/workflow.md` ("Saving tokens").
 - `auto-merge.yml`: merges `claude/*` pull requests with squash once all checks are green **and**
   the summary check `approval` exists and has passed. Pull requests that change the check rules

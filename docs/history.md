@@ -622,3 +622,15 @@ English: "I don't want Penpot any more, I just found something much better: … 
 not Penpot! Record it and carry on."
 - The design tool is OpenPencil (MCP) instead of Penpot.
 - The token is a secret: it is never stored in the repository; it is supplied through the environment.
+
+## 17 Dec 2026 – AI review: cut-off diffs and rules from main (#200, #168)
+
+> Gib einem agenten die aufgabe die urgent issues im repo abzuarbeiten
+
+English: "Give an agent the task of working through the urgent issues in the repository."
+- The diff is measured against the merge base with `main` (merged `main` commits are not new work).
+- A free PASS on a cut-off diff does not count alone: Claude must review, or a person.
+- Groq HTTP 429: wait 60 s and retry once (no repository-wide queue: GitHub would cancel waiting
+  reviews of other pull requests).
+- The review always uses the rules, agent settings and helper scripts of `main` (#168 remainder;
+  the kanban part was done in #210).
