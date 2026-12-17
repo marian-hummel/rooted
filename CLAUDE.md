@@ -18,8 +18,12 @@ read only the part you need right now. Reason: fewer AI tokens.
 - **Also on GitHub:** issues (title and text), issue comments, labels, milestones, pull requests
   (title, description, review comments), workflow and step names, Actions messages, issue
   templates, release notes.
-- **Exception:** texts that users see in the app live in `app/src/lib/texts.ts`, in several
-  languages; German stays available.
+- **Exception:** texts that users see in the app live in `app/messages/<locale>.json` (inlang
+  project `project.inlang/`, compiled with Paraglide JS before every build), in several languages;
+  German stays available. New texts: add the key to `de.json` and `en.json`. Translators use only
+  the inlang editor Fink (no programming); its pull requests change only `app/messages/` and the
+  AI review checks them for sense (`.github/ai-review-rules.md`, point 7). Never edit the
+  compiled folder `app/src/paraglide/`.
 - **The client is spoken to in German** in chat. Prompts of the client are recorded verbatim with an
   English translation in `docs/history.md`.
 - Naming and style follow `docs/conventions.md` (Rust `snake_case`/`UpperCamelCase`, TypeScript
