@@ -8,6 +8,8 @@ and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35)
 - **All UI texts in one place (#175):** German texts of the start page, sign-in, change log, page
   title and manifest moved into `app/src/lib/texts.ts`, with English versions; the offline page is
   bilingual; the design template is now `docs/templates/person-card.png`. Why: easy to translate.
+- **Repository moved to `mighty-media/rooted`:** links, badges and the star history in the README
+  and `docs/implementation-plan.md` point to the new address. Why: the old links only redirect.
 - **AI review fixes (#193):** a verdict like "**Verdict:** PASS" now counts (any spelling);
   auto-merge waits up to 10 minutes for code scanning (CodeQL), which finishes last and cannot start
   auto-merge itself; Gemini is off by default (needs payment data here); GitHub Models is off too (it answered only "OK"; switch on with `USE_GITHUB_MODELS`, optionally with a personal token `GH_MODELS_TOKEN`).
