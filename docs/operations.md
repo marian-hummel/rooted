@@ -112,14 +112,22 @@ are pinned exactly).
 - Only "email and password" (plus invitations) on; anonymous, phone, magic URL and email code off.
 - "Membership privacy" on (members do not see the email addresses of others).
 - Who may create organizations: label `operator` on the user account (console → Auth → Users).
+- **No self-registration:** set Auth → Security → "Users limit" to the number of existing users, so
+  that strangers cannot sign up; new people come only by invitation (#170).
+- **No teams from the browser:** turn off the services **Teams** and **GraphQL** for client access
+  (Settings → Services). The app and the Function use them only with the server key. Otherwise a
+  signed-in user could make a team with the ID of a deleted organization. As a second guard, the
+  Function `changes` refuses a team that is newer than its organization row (#170).
+- Deleting an organization: Appwrite does **not** delete the rows of a deleted team. Delete the rows
+  (all tables with this `organization_id`) together with the team.
 - Still open: two-factor sign-in for admins (#64).
 
 ## 6. GitHub
 - AI review (`.github/workflows/review.yml`): GitHub Models works with the built-in token. Optional
-  secrets: `GEMINI_API_KEY` (free key from Google AI Studio) and `ANTHROPIC_API_KEY` (Claude);
+  secrets: `GEMINI_API_KEY` (free key from Google AI Studio), `GROQ_API_KEY` (free key from console.groq.com) and `ANTHROPIC_API_KEY` (Claude);
   a reviewer without its key is skipped. Optional repository variables `GITHUB_MODELS_MODEL` and
-  `GEMINI_MODEL` change the model without editing the file. It sends the changes of a code pull
-  request to Microsoft, Google and (for security-relevant changes) Anthropic, all USA. If you do
+  `GEMINI_MODEL`, `GROQ_MODEL` change the model; `USE_GEMINI` and `USE_GITHUB_MODELS` (`true`) switch those two reviewers on (for the organization both need payment data, so they are off by default). With `USE_GITHUB_MODELS=true`, GitHub Models uses the secret `GH_MODELS_TOKEN` if set (a fine-grained personal access token with only "Models: read", free quota of a personal account). Known limit (17 Dec 2026): the endpoint answered only "OK" without text, so it is off. It sends the changes of a code pull
+  request to Groq, to Anthropic (security-relevant changes) and, if switched on, to Microsoft and Google, all USA. If you do
   not want this, delete the file – the approval check works without it.
 - Cleanup (`.github/workflows/cleanup.yml`): starts the Function `cleanup` after every push to `main`/`dev`
   and every 6 hours. In the Appwrite console create an API key with **only** the scope `execution.write`

@@ -880,3 +880,18 @@ overall, I think, right?
 - Second test run: `actions/ai-inference` failed on both endpoints with only "response was not
   valid JSON (OK)" and hid the real answer. GitHub Models is now called with `curl` like Gemini:
   the log shows the HTTP status and the error message, and there is one action less.
+
+## 17 Dec 2026 – Groq as a free AI reviewer (#193)
+
+> c) würde mir gefallen, wenn das geht, sonst würde ich gerne noch eine andere free alternative ohne
+> zahlungsdaten präferieren als 3. part … Bezahlen will ich nicht dafür, also es muss irgendwie im
+> free-plan gehen...
+
+*Translation:* I would like option c) (a Gemini key from a private Google account) if that works;
+otherwise I would prefer another free alternative without payment data as the third part … I do
+not want to pay for it, so it has to work on a free plan.
+
+- The first test showed "Gemini API free tier is not available for this project" (403).
+- Groq added next to Gemini: free tier without payment data, OpenAI-compatible API, called with
+  `curl`; diff cut to 16 kB because of the free token limit. Model: the first available one from a short preference list, or the variable `GROQ_MODEL`.
+- Copilot code review needs a paid plan, so it is not used; GitHub Models stays the free GitHub option.
