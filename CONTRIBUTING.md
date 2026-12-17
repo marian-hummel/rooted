@@ -52,7 +52,7 @@ With `--fast` it skips the slow builds with Rust 1.83 and WebAssembly; with `--p
 | `cd app && bun test tests/` | app tests |
 | `cd app && bun run typecheck` | type check of the app, its tests and the helper scripts |
 | `cd app && bun --bun run dev` | start the app locally at http://localhost:3000 (credentials only through `.env`) |
-| `bun scripts/create-test-data.ts` / `bun scripts/create-test-data-fes.ts` | create the made-up test data again |
+| `bun scripts/create-test-data.ts` / `bun scripts/create-test-data-large.ts` | create the made-up test data again |
 | `bun scripts/build-core-wasm.ts` | build the core as WebAssembly again – needed after every change to the core |
 | `bun scripts/package-function.ts changes` | package the Function with a copy of the core into `dist/` |
 | `bun scripts/readme-widgets.ts` | create the README pictures again (`--check`: only report; the roadmap picture needs `gh`) |

@@ -500,12 +500,12 @@ mod tests {
     #[test]
     fn request_is_read() {
         let r = read_request(
-            r#"{"organization_id":"musterschule","changes":[
+            r#"{"organization_id":"sample_school","changes":[
                 {"type":"move_position","id":"a","new_leader":"b"}],
                 "titles":{"new":{"de":"Hausmeister"}}}"#,
         )
         .unwrap();
-        assert_eq!(r.organization_id, "musterschule");
+        assert_eq!(r.organization_id, "sample_school");
         assert_eq!(r.changes.len(), 1);
     }
 

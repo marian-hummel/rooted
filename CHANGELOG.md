@@ -4,6 +4,7 @@ What changed and why, newest first: one short line per change. Details are in th
 and the Git history; prompts and decisions are in [`docs/history.md`](docs/history.md).
 
 ## 17 Dec 2026
+- **Neutral sample data (#143):** the made-up test organizations are now `sample_org` ("Sample Christian Organization", `scripts/create-test-data-large.ts`, English IDs) and `sample_school`; files `sample-org.json` and `sample-school.json`; test project and Site variable updated. Why: sample data must not name a real organization.
 - **OpenPencil connected; English report names:** `.mcp.json` adds the OpenPencil MCP (token only from the environment), `.claude/settings.json` allows it instead of Penpot; internal report names in English; operations guide no longer points to the removed migration 003.
 - **Workflows tidied up (#183):** `dev` branch retired (only `main` deploys to the Appwrite test project); live check: one issue instead of duplicates, closes itself, no 20-minute runs piling up; kanban runs again (`pull_request`); fewer pull requests need a manual merge; weekly platform tests (Linux, Windows, macOS) and branch cleanup; actions pinned to commits; Gemini removed; design tool now OpenPencil. Why: owner's wish for a clean, cheap, automatic pipeline.
 - **English clean-up (#126):** `docs/history.md`, this changelog and `docs/contract-mapping.md` cut to the essentials; finished migration 003 removed; English EUPL text in `LICENSE`. Why: one place per topic, less to read.

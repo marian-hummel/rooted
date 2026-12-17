@@ -8,7 +8,7 @@ const headers = (values: Record<string, string> = {}) => ({ get: (n: string) => 
 const base = {
   APPWRITE_SITE_API_ENDPOINT: "https://fra.cloud.appwrite.io/v1/",
   APPWRITE_SITE_PROJECT_ID: "proj123",
-  ROOTED_ORGANIZATION_ID: "musterschule",
+  ROOTED_ORGANIZATION_ID: "sample_school",
 };
 
 test("the default is always the test environment", () => {
@@ -98,7 +98,7 @@ test("if old and new variable names are both set, the new one is used", () => {
     ROOTED_CACHE_SEKUNDEN: "99", ROOTED_CACHE_SECONDS: "5",
   });
   assert.equal(c.environment, "live");
-  assert.equal(c.organizationId, "musterschule");
+  assert.equal(c.organizationId, "sample_school");
   assert.equal(c.database, "rooted2");
   assert.equal(c.cacheSeconds, 5);
 });
