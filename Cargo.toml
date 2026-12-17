@@ -1,10 +1,10 @@
-# rooted – Rust-Arbeitsbereich. Lizenz: EUPL-1.2
-# Hier werden alle Rust-Teile gesammelt (gemeinsamer Kern, später die Appwrite-Functions).
+# rooted – Rust workspace. SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+# All Rust parts are collected here (shared core, the Appwrite Functions).
 [workspace]
 resolver = "2"
 members = ["core", "core-wasm", "functions/changes", "functions/cleanup"]
 
-# Kleinere, schnellere Release-Bauten (vor allem für den Kern als WebAssembly im Browser).
+# Smaller, faster release builds (above all for the core as WebAssembly in the browser).
 [profile.release]
 opt-level = "s"
 lto = true

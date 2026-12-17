@@ -35,6 +35,7 @@ test("summary check \"approval\" waits for all other jobs in check.yml", () => {
 
 test("AI review: fixed version, key only as a secret, only own pull requests", () => {
   const text = read(".github/workflows/review.yml");
+  assert.match(text, /^  id-token: write$/m, "AI review needs id-token: write to request an OIDC token");
   for (const m of text.matchAll(/uses:\s*([^\s#]+)/g)) {
     const [, ref] = m[1].split("@");
     if (m[1].startsWith("actions/")) continue; // official GitHub actions with a major version are usual in check.yml
@@ -60,4 +61,43 @@ test("auto-merge: requires 'approval' and leaves changes to the check rules to a
   assert.match(text, /\.name == "approval" and \.conclusion == "success"/, "'approval' must be required explicitly");
   assert.match(text, /pulls\/\$pr\/files/, "the file list of the pull request must be checked");
   assert.match(text, /\^\(\\\\\.github\//, "changes to .github/ must not be merged automatically");
+});
+
+test("check: right triggers, pinned caches, docs-only pull requests still report 'approval'", () => {
+  const text = read(".github/workflows/check.yml");
+  assert.match(text, /push:\s*\n\s*branches: \[main\]\n/, "push only to main (dev is checked through its pull request)");
+  assert.match(text, /^  schedule:/m, "weekly run finds new holes in unchanged packages");
+  assert.match(text, /^  workflow_dispatch:/m);
+  for (const m of text.matchAll(/uses:\s*(actions\/cache@\S+)/g)) {
+    assert.match(m[1], /@[0-9a-f]{40}$/, `${m[1]} must be fixed to a commit`);
+  }
+  assert.match(text, /bun audit --audit-level=high/, "the package audit must stay");
+  assert.match(text, /bun scripts\/check\.ts --part=core/);
+  assert.match(text, /bun scripts\/check\.ts --part=app/);
+  assert.match(text, /docs:[\s\S]*?bun test scripts\/tests\//, "docs-only pull requests still run the project rule tests");
+  // Skipped jobs must not count as passed in general: only in the documentation case.
+  assert.match(text, /\[ "\$CODE" = "true" \] && \[ "\$CORE" = "success" \] && \[ "\$APP" = "success" \]/);
+});
+
+test("auto-merge: safe merge details and follow-up after its own merge", () => {
+  const text = read(".github/workflows/auto-merge.yml");
+  assert.match(text, /--paginate "repos\/\$REPO\/commits\/\$SHA\/check-runs/, "all check runs, not only the first 100");
+  assert.match(text, /previous_filename/, "moving a protected file away must count as changing it");
+  assert.match(text, /\\\\\.claude\//, "changes to .claude/ must not be merged automatically");
+  assert.match(text, /"\$state" != "clean"/, "merge only when GitHub reports the pull request as clean");
+  assert.match(text, /Already merged/, "two runs at the same time must not fail");
+  assert.match(text, /"\$script" pr merged/, "linked issues move to done after the merge");
+  assert.match(text, /"\$script" release-check/, "a finished version becomes a release after the merge");
+});
+
+test("releases only from release.yml and auto-merge.yml, not twice from kanban.yml", () => {
+  assert.doesNotMatch(read(".github/workflows/kanban.yml"), /release-check/);
+  assert.match(read(".github/workflows/release.yml"), /cron: "\d+ \d+ \* \* \d"/, "weekly safety net");
+});
+
+test("AI review: only new changes after the first review, limited steps", () => {
+  const text = read(".github/workflows/review.yml");
+  assert.match(text, /--max-turns 30/);
+  assert.match(text, /status=success/, "the new part is measured from the last PASSED review");
+  assert.match(text, /\.ai-review-new\.diff/);
 });

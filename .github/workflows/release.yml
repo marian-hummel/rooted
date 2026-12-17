@@ -4,14 +4,15 @@
 # Releases follow the milestones: a milestone named like a version ("0.2", "1.0") with no open
 # issues left becomes the release "v0.2.0" / "v1.0.0" (tag on main, generated notes), and the
 # milestone is closed. Milestones that are not versions (e.g. "Quality (ongoing)") are ignored.
-# Runs whenever an issue is closed, daily as a safety net, and by hand.
+# Runs whenever an issue is closed, weekly as a safety net, and by hand. auto-merge.yml also runs
+# the check after its own merges (a merge with the workflow token starts no "issue closed" event).
 name: Release
 
 on:
   issues:
     types: [closed]
   schedule:
-    - cron: "41 3 * * *"
+    - cron: "41 3 * * 1" # weekly, Monday
   workflow_dispatch:
 
 permissions:

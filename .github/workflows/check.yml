@@ -1,28 +1,82 @@
 # rooted – org chart for Christian organizations
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
-# Automatic checks on every pull request and on every push to main and dev.
-# Pushes to work branches are not checked twice: their pull request runs the same checks.
+# Automatic checks on every pull request, on every push to main, once a week and by hand.
+# Pushes to work branches and to dev are not checked twice: their pull request runs the same checks.
+# The weekly run finds new security holes in packages that did not change (bun audit).
 # Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
-# Uses the tools that GitHub runners already have (Rust, Node), actions/checkout and Bun
+# Uses the tools that GitHub runners already have (Rust, Node), actions/checkout, actions/cache and Bun
 # (official action oven-sh/setup-bun). The helper scripts are TypeScript and run directly with Bun.
+#
+# A pull request that changes only documentation (*.md, docs/**) skips the slow jobs "core" and "app";
+# the quick project rule tests still run. The summary check "approval" always reports.
 name: Check
 
 on:
-  push:
-    branches: [main, dev]
   pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "29 2 * * 0" # weekly, Sunday night (UTC)
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read # to list the changed files of a pull request
 
 # A new push to the same branch cancels the older check that is no longer needed (saves run time).
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
+env:
+  CARGO_INCREMENTAL: 0 # smaller cache, the same result
+
 jobs:
+  changes:
+    # Only documentation changed? Then "core" and "app" are not needed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: Look at the changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PR" ]; then echo "Not a pull request – check everything."; echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Old names of renamed files count too. The API lists at most 3000 files: above that, check everything.
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          count=$(gh api "repos/$REPO/pulls/$PR" --jq .changed_files)
+          if [ "$count" -ge 3000 ] || [ -z "$files" ] || grep -qvE '(\.md$|^docs/)' <<<"$files"; then
+            echo "Code changed – check everything."; echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only documentation changed – core and app are skipped."; echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  docs:
+    # Only for documentation-only pull requests: the quick project rule tests (README pictures,
+    # no secrets, license headers) – they also read README.md and docs/.
+    needs: changes
+    if: needs.changes.outputs.code == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Check schema, test data and project rules
+        run: bun test scripts/tests/
+
   core:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,15 +84,47 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
-      - name: Tools like Appwrite (Rust 1.83, wasm32, wasm-bindgen 0.2.130)
+      - name: Rust 1.83 and wasm32 (like Appwrite)
         # The same tool versions as on your computer, so that generated files are identical byte for byte.
         run: |
           rustup toolchain install 1.83 --profile minimal
           rustup target add wasm32-unknown-unknown --toolchain 1.83
-          cargo install wasm-bindgen-cli --version =0.2.130 --locked
+      - name: Read the wasm-bindgen version from Cargo.lock
+        id: wasm-bindgen
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          [ -n "$version" ] || { echo "::error::wasm-bindgen not found in Cargo.lock"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Cache for Rust (downloaded crates and build results)
+        # Fixed version (commit of v6.1.0), never a moving reference.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain*') }}
+          restore-keys: cargo-${{ runner.os }}-
+      - name: Cache for wasm-bindgen-cli ${{ steps.wasm-bindgen.outputs.version }}
+        id: wasm-bindgen-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen-test-runner
+            ~/.cargo/bin/wasm2es6js
+          key: wasm-bindgen-cli-${{ runner.os }}-${{ steps.wasm-bindgen.outputs.version }}
+      - name: Install wasm-bindgen-cli ${{ steps.wasm-bindgen.outputs.version }} (exactly the version in Cargo.lock)
+        # From crates.io; cargo checks the checksums of all crates (--locked). Only when not in the cache.
+        if: steps.wasm-bindgen-cache.outputs.cache-hit != 'true'
+        env:
+          VERSION: ${{ steps.wasm-bindgen.outputs.version }}
+        run: cargo install wasm-bindgen-cli --version "=$VERSION" --locked
       - name: All checks of the core (the same script as locally, issue #56)
         # Includes: cargo test/clippy/fmt; error-codes.json, row-permissions.json, test data and
-        # the WebAssembly build (app/src/lib/core-wasm, app/public/core) must be current;
+        # the WebAssembly build (app/src/lib/core-wasm, app/public/core) must be current
+        # (build-core-wasm.ts also checks the wasm-bindgen version);
         # Functions "changes" and "cleanup" packaged and built with `cargo +1.83 build --locked`
         # in dist/functions/<name>; script tests.
         run: bun scripts/check.ts --part=core
@@ -46,6 +132,8 @@ jobs:
   app:
     # The Next.js app with Bun – like Appwrite Sites: exactly the packages from bun.lock, type check, test, build.
     # check.ts runs these steps in the folder `app` (bun run typecheck, bun test tests/, build).
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,42 +141,48 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
+      - name: Cache for Bun packages and the Next.js build
+        # Only a download cache: `bun install --frozen-lockfile` still installs exactly bun.lock.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            app/.next/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}-${{ hashFiles('app/src/**') }}
+          restore-keys: |
+            bun-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}-
+            bun-${{ runner.os }}-
       - name: All checks of the app (the same script as locally, issue #56)
         run: bun scripts/check.ts --part=app
-
-  dependencies:
-    # Known security holes (severity "high" and "critical") in the app packages.
-    # Uses the npm database through the official registry (registry.npmjs.org); the packages
-    # themselves come exactly from bun.lock. If it fails, check or update the package rather than work around it.
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Bun (official Bun action, pinned to a checked commit, fixed Bun version)
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
       - name: Look for known security holes in app packages
+        # Severity "high" and "critical". Uses the npm database through the official registry
+        # (registry.npmjs.org); the packages themselves come exactly from bun.lock.
+        # If it fails, check or update the package rather than work around it.
+        working-directory: app
         run: bun audit --audit-level=high
 
   approval:
-    # Summary check for the branch protection: passes only if ALL jobs above have passed.
+    # Summary check for the branch protection: ALWAYS reports. Passes only if every job that had
+    # to run has passed: "core" and "app" for code, "docs" for documentation-only pull requests.
     # Add new check jobs here under "needs" (a test in scripts/tests/ reminds you).
     if: always()
-    needs: [core, app, dependencies]
+    needs: [changes, docs, core, app]
     runs-on: ubuntu-latest
     steps:
       - name: All checks must have passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          DOCS: ${{ needs.docs.result }}
+          CORE: ${{ needs.core.result }}
+          APP: ${{ needs.app.result }}
         run: |
-          echo "Results: $RESULTS"
-          for r in $RESULTS; do
-            if [ "$r" != "success" ]; then
-              echo "::error::At least one check did not pass – no approval."
-              exit 1
-            fi
-          done
-          echo "All checks passed – approval given."
+          echo "Code changed: $CODE – changes: $CHANGES, docs: $DOCS, core: $CORE, app: $APP"
+          if [ "$CHANGES" = "success" ] && [ "$CODE" = "true" ] && [ "$CORE" = "success" ] && [ "$APP" = "success" ]; then
+            echo "All checks passed – approval given."
+          elif [ "$CHANGES" = "success" ] && [ "$CODE" = "false" ] && [ "$DOCS" = "success" ]; then
+            echo "Only documentation changed and the project rule tests passed – approval given."
+          else
+            echo "::error::At least one check did not pass – no approval."
+            exit 1
+          fi
