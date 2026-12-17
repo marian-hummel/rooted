@@ -895,3 +895,22 @@ not want to pay for it, so it has to work on a free plan.
 - Groq added next to Gemini: free tier without payment data, OpenAI-compatible API, called with
   `curl`; diff cut to 16 kB because of the free token limit. Model: the first available one from a short preference list, or the variable `GROQ_MODEL`.
 - Copilot code review needs a paid plan, so it is not used; GitHub Models stays the free GitHub option.
+
+## 17 Dec 2026 – GitHub Models as a non-blocking free reviewer (#193)
+
+> wegen der github ki: es könnte auch sein, dass es daran liegt, weil ich mein limit schon verbraucht
+> habe... benutze es bitte trotzdem aber mache genauso wie bei groq es nicht abhängig vom
+> funktionieren. wenn es klappt cool, wenn nicht soll claude übernehmen und wenn das auch nicht mehr
+> kann, mache ich das. Sonst claude nur für security issues... das github ki secret würde ich dann
+> gerne so nennen in zukunft MARIAN_HUMMEL_GITHUB_AI_TOKEN
+
+*Translation:* About the GitHub AI: maybe my limit is already used up... please use it anyway, but
+like Groq, do not depend on it working. If it works, fine; if not, Claude takes over, and if Claude
+cannot either, I do it. Otherwise Claude only for security issues. I would like to call the GitHub
+AI secret MARIAN_HUMMEL_GITHUB_AI_TOKEN in future.
+
+- GitHub Models runs whenever its token secret is set and never blocks on a technical failure.
+- Secret name: first proposed `AI_REVIEW_GITHUB_TOKEN` instead of a full personal name (the workflow
+  is public and should work for other schools; GitHub forbids names that start with `GITHUB_`).
+  The owner chose `MH_AI_REVIEW_GITHUB_TOKEN` ("ok dann nenne es bitte: MH_AI_REVIEW_GITHUB_TOKEN" –
+  "ok, then please call it MH_AI_REVIEW_GITHUB_TOKEN"). Other schools rename this one secret.
