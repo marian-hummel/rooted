@@ -910,6 +910,7 @@ cannot either, I do it. Otherwise Claude only for security issues. I would like 
 AI secret MARIAN_HUMMEL_GITHUB_AI_TOKEN in future.
 
 - GitHub Models runs whenever its token secret is set and never blocks on a technical failure.
-- Secret name: `AI_REVIEW_GITHUB_TOKEN` instead of a personal name, because the workflow is public
-  and should work unchanged for other schools (shareability rule); GitHub also forbids secret
-  names that start with `GITHUB_`. Assumption: the owner agrees; the name is one line to change.
+- Secret name: first proposed `AI_REVIEW_GITHUB_TOKEN` instead of a full personal name (the workflow
+  is public and should work for other schools; GitHub forbids names that start with `GITHUB_`).
+  The owner chose `MH_AI_REVIEW_GITHUB_TOKEN` ("ok dann nenne es bitte: MH_AI_REVIEW_GITHUB_TOKEN" –
+  "ok, then please call it MH_AI_REVIEW_GITHUB_TOKEN"). Other schools rename this one secret.

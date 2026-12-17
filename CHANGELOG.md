@@ -5,7 +5,7 @@ the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
 ## 17 Dec 2026
-- **GitHub Models back as a free reviewer (#193):** it runs when the secret `AI_REVIEW_GITHUB_TOKEN`
+- **GitHub Models back as a free reviewer (#193):** it runs when the secret `MH_AI_REVIEW_GITHUB_TOKEN`
   is set and, like Groq, never blocks when it fails (empty answer, quota used up). Claude reviews
   security-relevant changes and takes over when all free reviewers fail. Why: owner's wish.
 - **All UI texts in one place (#175):** German texts of the start page, sign-in, change log, page
