@@ -2,18 +2,20 @@
 # rooted – org chart for Christian organizations
 # SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 #
-# Kanban automation. Called by .github/workflows/kanban.yml and release.yml.
+# Kanban automation. Called by .github/workflows/kanban.yml, release.yml and auto-merge.yml.
 # Only uses the preinstalled `gh` and `jq`; no third-party actions.
 # Everything that comes from issue or PR text is untrusted: it is only read from the
 # environment, never pasted into commands.
 #
 # Stages (labels "status: …"; closed issue = done):
-#   backlog -> triage -> ready -> in progress -> in review -> done
+#   backlog -> triage -> [design] -> ready -> in progress -> in review -> done
+# "design": only for features with a user interface. Mockup in Penpot, waits for a human's
+# approval (label "design: approved"). Everything else gets "design: not needed".
 # Usage: kanban.sh <command> [args]
 set -euo pipefail
 
 REPO="${GITHUB_REPOSITORY:?}"
-STATUSES=("backlog" "triage" "ready" "in progress" "in review" "blocked" "done")
+STATUSES=("backlog" "triage" "design" "ready" "in progress" "in review" "blocked" "done")
 
 # --- labels -------------------------------------------------------------------
 ensure_labels() {
@@ -21,6 +23,7 @@ ensure_labels() {
   for spec in \
     "status: backlog|ededed|Raised, not evaluated yet" \
     "status: triage|c5def5|Being evaluated: relevant? correct? duplicate? in scope?" \
+    "status: design|f9d0c4|Mockup in Penpot; waits for the client's approval" \
     "status: ready|0e8a16|To do: evaluated, next in line" \
     "status: in progress|fbca04|Being built" \
     "status: in review|1d76db|Built; quality assurance running (pull request open)" \
@@ -28,6 +31,8 @@ ensure_labels() {
     "status: done|5319e7|Finished and quality-checked" \
     "priority: urgent|d93f0b|Jumps to the top of the queue (e.g. security hole)" \
     "needs info|d4c5f9|Triage: the author must add details" \
+    "design: approved|0e8a16|The client approved the Penpot mockup; build exactly that" \
+    "design: not needed|ededed|No mockup needed (bug without new UI, technical, docs)" \
     "triage: rejected|cccccc|Triage: not relevant, not a bug, duplicate or out of scope"; do
     IFS='|' read -r name color desc <<<"$spec"
     gh api -X POST "repos/$REPO/labels" -f name="$name" -f color="$color" -f description="$desc" --silent 2>/dev/null || true
@@ -53,7 +58,7 @@ has_label() { # has_label <issue> <label>
 # --- optional: mirror the stage into the GitHub Project board ----------------------------
 # Needs the secret PROJECT_TOKEN (a token with the "project" scope) and the repository
 # variable PROJECT_NUMBER. The board's "Status" field needs the options Backlog, Triage,
-# Ready, In progress, In review, Blocked, Done. Without both, this step does nothing.
+# Design, Ready, In progress, In review, Blocked, Done. Without both, this step does nothing.
 project_sync() {
   local issue="$1" stage="$2"
   [ -n "${PROJECT_TOKEN:-}" ] && [ -n "${PROJECT_NUMBER:-}" ] || return 0
@@ -75,7 +80,7 @@ project_sync() {
 on_issue_opened() {
   local n="$ISSUE_NUMBER" title="${ISSUE_TITLE:-}" body="${ISSUE_BODY:-}"
   ensure_labels
-  if has_label "$n" "security" || has_label "$n" "sicherheit" || has_label "$n" "priority: urgent"; then
+  if has_label "$n" "security" || has_label "$n" "priority: urgent"; then
     gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=priority: urgent" --silent
   fi
   set_status "$n" "triage"
@@ -90,6 +95,16 @@ on_issue_opened() {
   if [ -n "$dupes" ]; then
     gh issue comment "$n" --repo "$REPO" --body "Possible duplicates (same words in the title): $dupes. Triage will check; please add your details there if it is the same topic." >/dev/null
   fi
+}
+
+# --- design approval ---------------------------------------------------------------------
+# on_issue_labeled: the approval of a Penpot mockup releases the issue for building.
+on_issue_labeled() {
+  local n="$ISSUE_NUMBER"
+  case "${LABEL_NAME:-}" in
+    "design: approved"|"design: not needed")
+      if has_label "$n" "status: design" || has_label "$n" "status: triage"; then set_status "$n" "ready"; fi ;;
+  esac
 }
 
 # --- pull request --------------------------------------------------------------------
@@ -108,6 +123,10 @@ on_pull_request() { # on_pull_request <opened|ready|draft|merged|closed>
     return 0
   fi
   for i in $issues; do
+    # Design first: building before the mockup is approved is flagged, not silently accepted.
+    if [ "$ev" = "opened" ] && has_label "$i" "status: design" && ! has_label "$i" "design: approved"; then
+      gh pr comment "$PR_NUMBER" --repo "$REPO" --body "Issue #$i is still in **design**: its Penpot mockup has not been approved yet (label \`design: approved\`). Please wait for the approval before building (docs/workflow.md, \"Design first\")." >/dev/null
+    fi
     case "$ev" in
       draft)  set_status "$i" "in progress" ;;
       opened|ready) set_status "$i" "in review" ;;
@@ -148,7 +167,7 @@ release_check() { # release_check [milestone-number]  (without argument: all)
       # Release notes: GitHub lists the merged pull requests; the milestone text is the summary.
       local desc; desc=$(jq -r '.description // ""' <<<"$m")
       gh release create "$tag" --repo "$REPO" --target "${RELEASE_TARGET:-main}" \
-        --title "rooted $title" --notes "$desc"$'\n\n'"All $closed issues of milestone $title are done and quality-checked." --generate-notes
+        --title "Version ${tag#v}" --notes "$desc"$'\n\n'"All $closed issues of milestone $title are done and quality-checked." --generate-notes
       gh api -X PATCH "repos/$REPO/milestones/$num" -f state=closed --silent
       echo "Released $tag"
     done
@@ -159,7 +178,8 @@ case "$cmd" in
   ensure-labels) ensure_labels ;;
   issue-opened) on_issue_opened ;;
   issue-closed) on_issue_closed ;;
+  issue-labeled) on_issue_labeled ;;
   pr) on_pull_request "$1" ;;
   release-check) release_check "$@" ;;
-  *) echo "usage: kanban.sh ensure-labels|issue-opened|issue-closed|pr <event>|release-check [milestone]" >&2; exit 2 ;;
+  *) echo "usage: kanban.sh ensure-labels|issue-opened|issue-closed|issue-labeled|pr <event>|release-check [milestone]" >&2; exit 2 ;;
 esac

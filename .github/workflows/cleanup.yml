@@ -1,0 +1,62 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Starts the Appwrite Function `cleanup` from outside.
+# Why: in the test project (free Appwrite Cloud plan) Appwrite started the Function neither on its
+# event `sites.*.deployments.*.create` nor on its 60-minute interval (checked on 16 Dec 2026:
+# no automatic run in 5 hours and after 2 new Site builds). Cron schedules are not in the free
+# plan. Without cleanup the storage fills up and Appwrite blocks the whole project.
+# This workflow calls the Function after every push to `main`/`dev` (that is when a new Site
+# deployment is made) and every 6 hours as a safety net (merges by auto-merge.yml start no push
+# workflow; hourly would use too many free GitHub minutes). The Function itself decides what to delete
+# (keeps the active deployment, running builds and the newest of `main` and `dev`).
+#
+# Needs (Settings → Secrets and variables → Actions):
+# - Secret  APPWRITE_CLEANUP_KEY: an Appwrite API key with only the scope `execution.write`.
+# - Variable APPWRITE_PROJECT_ID: the ID of the Appwrite project.
+# - Variable APPWRITE_ENDPOINT (optional): default https://cloud.appwrite.io/v1
+# Without the secret the workflow only prints a note and ends successfully.
+name: Cleanup
+run-name: Cleanup (${{ github.event_name }})
+
+on:
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never two runs at the same time; a new one waits for the running one.
+concurrency:
+  group: appwrite-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APPWRITE_KEY: ${{ secrets.APPWRITE_CLEANUP_KEY }}
+      APPWRITE_PROJECT_ID: ${{ vars.APPWRITE_PROJECT_ID }}
+      APPWRITE_ENDPOINT: ${{ vars.APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1' }}
+    steps:
+      - name: Start the Function cleanup
+        run: |
+          if [ -z "$APPWRITE_KEY" ] || [ -z "$APPWRITE_PROJECT_ID" ]; then
+            echo "::notice::Secret APPWRITE_CLEANUP_KEY or variable APPWRITE_PROJECT_ID is not set – cleanup skipped."
+            exit 0
+          fi
+          # Synchronous call: the answer contains the Function's result ("N deleted").
+          answer=$(curl --silent --show-error --fail-with-body --max-time 90 \
+            -X POST "$APPWRITE_ENDPOINT/functions/cleanup/executions" \
+            -H "Content-Type: application/json" \
+            -H "X-Appwrite-Project: $APPWRITE_PROJECT_ID" \
+            -H "X-Appwrite-Key: $APPWRITE_KEY" \
+            -d '{"async":false}')
+          status=$(echo "$answer" | jq -r '.status')
+          echo "Status: $status – $(echo "$answer" | jq -r '.responseBody')"
+          echo "$answer" | jq -r '.logs // ""'
+          [ "$status" = "completed" ]

@@ -4,7 +4,7 @@
 // Checks the README pictures: they exist, are valid SVG with title and description
 // (accessibility), load nothing from outside, and the README only links to files that exist.
 // On purpose this test does NOT check whether the numbers are current (the heatmap changes with
-// every commit); the daily run in .github/workflows/widgets.yml does that.
+// every commit); run `bun scripts/readme-widgets.ts` to make them current.
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";

@@ -97,7 +97,7 @@ Clean code should make the next change easier. Stop when it does not:
 - **Rule of three:** write it twice, abstract the third time – not before.
 - No interface/trait with only one implementation, unless a test needs a fake.
 - No "manager", "helper" or "utils" files that collect unrelated things.
-- No new library for something that takes a few clear lines (see `CLAUDE.md`, "Bibliotheken").
+- No new library for something that takes a few clear lines (see `CLAUDE.md`, "Libraries").
 - A small duplication is cheaper than the wrong abstraction.
 - Do not split a 40-line function into eight 5-line functions just to make it short.
 
