@@ -3,7 +3,7 @@
 Here – and only here – are the **big, lasting** technical decisions, one short file each:
 context, options, decision, consequences. So every organization (and every AI) can understand *why*
 something is the way it is, and can choose to do it differently. Smaller decisions about a single
-task are noted briefly in [`../entstehung.md`](../entstehung.md).
+task are noted briefly in [`../history.md`](../history.md).
 
 New note: copy [`0000-template.md`](0000-template.md) to `NNNN-short-title.md` (English,
 `kebab-case`), count the number up by one and add it to the table below. A decision is never

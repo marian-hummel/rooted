@@ -131,7 +131,7 @@ costs money).
    the security pass.
 2. Documentation in the same commit, reading only the part you change: one short `CHANGELOG.md`
    entry at the top (look only at the first lines), "Maintenance status" in the README, a new
-   instruction in `docs/entstehung.md` (prompt word for word with translation, decisions as bullet
+   instruction in `docs/history.md` (prompt word for word with translation, decisions as bullet
    points), big decisions only in `docs/decisions/`. No temporary files.
 3. Commit message in English, naming `Issue #number`.
 4. Push the work branch and the same state to `dev` (`git push origin HEAD:dev`). You do not need
@@ -150,11 +150,11 @@ origin (only the official registry, spell the name exactly – fake packages exi
 handling of reports), future (active care, several maintainers, wide use), licence (compatible
 with EUPL 1.2), size and dependency tree, accessibility, privacy, offline, nothing loaded from
 other servers. If it fails, do not add it. If it passes: pin the exact version (lock file), record
-the result in `docs/entstehung.md`, list it in the README. New versions only after about 14 days,
+the result in `docs/history.md`, list it in the README. New versions only after about 14 days,
 unless they close a security hole.
 
 ### Saving tokens
-- Search first, then read only the part you need. Never read `CHANGELOG.md`, `docs/entstehung.md`
+- Search first, then read only the part you need. Never read `CHANGELOG.md`, `docs/history.md`
   or `docs/implementation-plan.md` in full. Build folders (`target`, `node_modules`, `.next`,
   `dist`, `pkg`) are blocked for reading in `.claude/settings.json`.
 - One session per task; start a new one after the pull request. No sub-agents for a few steps.

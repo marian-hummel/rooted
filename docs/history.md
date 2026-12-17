@@ -914,3 +914,22 @@ AI secret MARIAN_HUMMEL_GITHUB_AI_TOKEN in future.
   is public and should work for other schools; GitHub forbids names that start with `GITHUB_`).
   The owner chose `MH_AI_REVIEW_GITHUB_TOKEN` ("ok dann nenne es bitte: MH_AI_REVIEW_GITHUB_TOKEN" –
   "ok, then please call it MH_AI_REVIEW_GITHUB_TOKEN"). Other schools rename this one secret.
+
+## 17 Dec 2026 – `docs/history.md` and Penpot without asking (prompts verbatim, translated)
+
+> nein ich will, dass alles englisch ist
+
+*Translation:* No, I want everything to be in English.
+
+- Answer to the question whether to keep the German file name `docs/entstehung.md` that the VEBS
+  template asks for. The file is now `docs/history.md`; all references were updated.
+
+> ja, soll ohne rückfrage erlaubt sein und always active sein das mcp
+
+*Translation:* Yes, it should be allowed without asking, and the MCP should always be active.
+
+- `mcp__Penpot_MCP__*` is in the `allow` list of `.claude/settings.json`, so Penpot tools run
+  without a question. No deny rule was changed.
+- "Always active": Penpot is a claude.ai connector, not a server from a `.mcp.json` file in the
+  project. Project settings cannot switch such a connector on (`enabledMcpjsonServers` only covers
+  `.mcp.json` servers), so no setting was invented. The owner keeps it switched on in claude.ai.
