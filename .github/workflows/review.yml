@@ -142,23 +142,39 @@ jobs:
         id: github_models
         if: steps.input.outputs.dir != ''
         continue-on-error: true # a technical failure must not stop the other reviewers
-        # Fixed version (commit of v2.1.1, 26 May 2026), never a moving reference. v3 only supports
-        # the Copilot command line tool, not GitHub Models.
-        uses: actions/ai-inference@a7805884c80886efc241e94a5351df715968a0ad
-        with:
-          model: ${{ env.GITHUB_MODELS_MODEL }}
-          # The endpoint for organizations (the general one answered only "OK" on 17 Dec 2026).
-          endpoint: https://models.github.ai/orgs/${{ github.repository_owner }}/inference
-          system-prompt-file: .github/ai-review-rules.md
-          prompt-file: ${{ steps.input.outputs.dir }}/prompt-github.md
-          max-completion-tokens: 1500
+        # Called with curl, like Gemini: the action actions/ai-inference (v2.1.1) only reported
+        # "response was not valid JSON" on 17 Dec 2026 and hid the real HTTP answer. With curl the log
+        # shows the HTTP status and the error message, and there is one moving part less.
+        env:
+          DIR: ${{ steps.input.outputs.dir }}
+        run: |
+          set -euo pipefail
+          # One call, no retries (cost limit). The built-in token goes in a header, never in the log.
+          jq -n --arg model "$GITHUB_MODELS_MODEL" --rawfile rules .github/ai-review-rules.md \
+            --rawfile pr "$DIR/prompt-github.md" \
+            '{model: $model, max_tokens: 1500, temperature: 0.2,
+              messages: [{role: "system", content: $rules}, {role: "user", content: $pr}]}' > "$DIR/github-request.json"
+          code=$(curl -sS -o "$DIR/github-answer.json" -w '%{http_code}' --max-time 180 \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" --data-binary @"$DIR/github-request.json" \
+            "https://models.github.ai/inference/chat/completions") || code=000
+          if [ "$code" != "200" ]; then
+            reason=$(jq -r '.error.message // .message // empty' "$DIR/github-answer.json" 2>/dev/null || head -c 200 "$DIR/github-answer.json")
+            echo "::warning::GitHub Models: failed – HTTP $code $(printf '%s' "$reason" | head -c 300)"
+            exit 1
+          fi
+          jq -r '.choices[0].message.content // empty' "$DIR/github-answer.json" > "$DIR/github-response.md" 2>/dev/null || true
+          if [ ! -s "$DIR/github-response.md" ]; then
+            echo "::warning::GitHub Models: failed – no answer text (start of the answer: $(head -c 120 "$DIR/github-answer.json" | tr -d '\n'))"
+            exit 1
+          fi
 
       - name: Post the GitHub Models review
         id: github_models_result
         if: steps.github_models.outcome == 'success'
         env:
-          RESPONSE_FILE: ${{ steps.github_models.outputs.response-file }}
-        run: .github/scripts/ai-review-post.sh "GitHub Models ($GITHUB_MODELS_MODEL)" "$RESPONSE_FILE"
+          DIR: ${{ steps.input.outputs.dir }}
+        run: .github/scripts/ai-review-post.sh "GitHub Models ($GITHUB_MODELS_MODEL)" "$DIR/github-response.md"
 
       # --- Reviewer 2: Google Gemini (free tier) --------------------------------------------------
       - name: Review by Google Gemini (free tier)

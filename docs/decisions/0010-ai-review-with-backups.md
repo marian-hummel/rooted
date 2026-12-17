@@ -19,7 +19,7 @@ really matters (issue #193).
 Option 3 (owner, 17 Dec 2026: "man könnte auch immer alles 3 reviewen lassen"):
 - Documentation only (`docs/`, `*.md`, pictures; never `.github/`, `.claude/`, `CLAUDE.md`): no AI
   review; the check passes as "skipped – docs only". The project rule tests still run.
-- Code: GitHub Models (`actions/ai-inference`, built-in token) and Google Gemini (free tier, `curl`,
+- Code: GitHub Models (REST API with `curl`, built-in token) and Google Gemini (free tier, `curl`,
   secret `GEMINI_API_KEY`), one call each, diff size limited. Each posts one comment ending with
   `VERDICT: PASS` or `VERDICT: BLOCK`.
 - Claude only for security-relevant files (sign-in, server actions, Functions, permissions,

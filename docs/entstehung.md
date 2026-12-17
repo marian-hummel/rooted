@@ -832,11 +832,15 @@ overall, I think, right?
 - Green only with at least one finished review and no `BLOCK`; all failed: red and a person reviews.
   The label `needs: human review` does not exist yet, so the workflow writes a comment instead (it
   uses the label once the owner creates it).
-- `actions/ai-inference` v2.1.1 (not v3: v3 only supports the Copilot command line tool). Model
+- GitHub Models first through `actions/ai-inference` v2.1.1 (v3 only supports the Copilot command
+  line tool); see the test runs below for why it is now called with `curl`. Model
   defaults `openai/gpt-4.1` and `gemini-flash-latest` (always Google's current Flash model on the
   free tier); both can be changed with repository variables.
 - First test run (this pull request): `claude-code-action` skips itself on a pull request that
   changes `review.yml` and still ends "successfully"; that must not count as a review, so Claude
   counts only when its output `conclusion` is `success`. GitHub Models answered only "OK" on the
-  general endpoint, so the organization endpoint is used. Gemini answered HTTP 403 "free tier is
+  general endpoint, so the organization endpoint was tried. Gemini answered HTTP 403 "free tier is
   not available for this project" – a setting of the Google key, not of the workflow.
+- Second test run: `actions/ai-inference` failed on both endpoints with only "response was not
+  valid JSON (OK)" and hid the real answer. GitHub Models is now called with `curl` like Gemini:
+  the log shows the HTTP status and the error message, and there is one action less.

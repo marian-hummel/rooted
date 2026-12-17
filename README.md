@@ -208,8 +208,7 @@ App (`app/`), pinned in `app/bun.lock`:
 Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
 core; on GitHub `actions/checkout` (MIT), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
 review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.294) with the Anthropic API
-and `actions/ai-inference` (MIT, pinned to the commit of v2.1.1) with GitHub Models; Google Gemini is
-called with `curl` (services, no code in the project).
+and GitHub Models and Google Gemini, both called with `curl` (services, no code in the project).
 
 All licenses are compatible with the EUPL 1.2. Versions are pinned exactly and are at least 14 days
 old. For the Functions, older versions were chosen on purpose that still build with Rust 1.83.
