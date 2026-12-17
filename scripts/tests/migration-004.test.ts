@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Abort } from "../upload-test-data.ts";
 import { planBucketUpdates, run } from "../../appwrite/migrations/004-bucket-permissions.ts";
-import type { Api, AppwriteConfig } from "../../appwrite/migrations/003-english-names.ts";
+import type { Api, AppwriteConfig } from "../../appwrite/migrations/004-bucket-permissions.ts";
 
 const config: AppwriteConfig = JSON.parse(readFileSync(new URL("../../appwrite.config.json", import.meta.url), "utf8"));
 

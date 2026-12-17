@@ -4,6 +4,10 @@
 !.env.example
 
 # Internal reports – never publish
+docs/review-report.md
+docs/security-report.md
+docs/project-brief.md
+# Old German names of the same reports (kept so that older local copies stay private)
 docs/pruefbericht.md
 docs/sicherheitsbericht.md
 docs/steckbrief.md

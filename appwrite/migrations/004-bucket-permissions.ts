@@ -22,10 +22,35 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { Abort, checkEnvironment, checkTargetProject } from "../../scripts/upload-test-data.ts";
-import { connect } from "./003-english-names.ts";
-import type { Api, AppwriteConfig } from "./003-english-names.ts";
+import type { Config } from "../../scripts/upload-test-data.ts";
+
+/** Part of appwrite.config.json that this migration reads. */
+export interface AppwriteConfig {
+  buckets: ({ $id: string; $permissions: string[] } & Record<string, unknown>)[];
+}
 
 type Bucket = AppwriteConfig["buckets"][number];
+
+/**
+ * Call of the REST interface: returns JSON, `null` for 404, or throws.
+ * The answers differ per path, so they are typed openly (`any`) on purpose.
+ */
+export type Api = (method: string, path: string, body?: unknown) => Promise<any>;
+
+/** Small wrapper around the REST interface (only fetch, no extra library). */
+function connect(config: Config): Api {
+  const headers = { "x-appwrite-project": config.project ?? "", "x-appwrite-key": config.apiKey ?? "", "content-type": "application/json" };
+  return async (method, path, body) => {
+    const response = await fetch(`${config.endpoint}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+    return response.status === 204 ? {} : response.json();
+  };
+}
 
 /** One planned change: bucket ID and the body for "update bucket". */
 export interface BucketUpdate {
@@ -45,7 +70,7 @@ export function planBucketUpdates(wanted: Bucket[], current: Record<string, { $p
   const plan: BucketUpdate[] = [];
   for (const bucket of wanted) {
     const now = current[bucket.$id];
-    if (!now) throw new Abort(`Bucket "${bucket.$id}" does not exist – wrong project, or migration 003 is missing.`);
+    if (!now) throw new Abort(`Bucket "${bucket.$id}" does not exist – wrong project?`);
     if (samePermissions(now.$permissions, bucket.$permissions)) continue;
     const { $id, $permissions, ...settings } = bucket;
     plan.push({ id: $id, body: { ...settings, permissions: $permissions } });
@@ -71,7 +96,7 @@ export async function run(api: Api, o: { db: string; write: boolean; config: App
 async function main(): Promise<void> {
   const settings = checkEnvironment(process.env, process.argv.slice(2), [], { connectInDryRun: true });
   const config: AppwriteConfig = JSON.parse(readFileSync(new URL("../../appwrite.config.json", import.meta.url), "utf8"));
-  const { api } = connect(settings);
+  const api = connect(settings);
   const log = await run(api, { db: settings.database, write: settings.write, config });
   for (const line of log) console.log(`  ${line}`);
   console.log(

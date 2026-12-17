@@ -8,7 +8,7 @@
 // The language is not switched by hand; it comes automatically from the browser settings.
 // The server sends the raw data (only displayed fields, names only with consent) and the first
 // finished tree. After that the Rust core (WebAssembly) builds the tree again here in the
-// browser – so changes and language take effect at once (Issue #119).
+// browser – so changes and language take effect at once.
 
 "use client";
 

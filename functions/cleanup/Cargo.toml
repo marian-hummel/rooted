@@ -1,4 +1,5 @@
-# rooted – Appwrite Function "cleanup": keeps only the newest deployments of every site. License: EUPL-1.2
+# rooted – Appwrite Function "cleanup": keeps only the newest deployments of every site.
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 # Runs on a schedule (cron) and deletes older deployments. No new library: the same packages
 # and versions as the Function "changes" (approved 14 Dec 2026).
 [package]
