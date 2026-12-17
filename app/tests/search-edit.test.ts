@@ -33,8 +33,10 @@ const tree = () => buildTree(data, "de", "de");
 const nodes = () => allNodes(tree().roots);
 
 /** Search with a criterion: always returns a set (null would be a mistake here). */
-function matches(...args: Parameters<typeof search>): Set<string> {
-  const m = search(...args);
+function matches(nodeMap: Parameters<typeof search>[0], filter: Parameters<typeof search>[1]): Set<string> {
+  // Nodes hold only symbol keys (issue #146); the texts come from the tree result.
+  const symbolTexts = new Map(tree().symbols.map((y) => [y.id, y.text]));
+  const m = search(nodeMap, filter, symbolTexts);
   assert.ok(m, "search without a criterion");
   return m;
 }
@@ -80,8 +82,13 @@ test("search: the ancestors of the matches are found (to expand them)", () => {
   assert.ok(!a.has("gs_klasse_1"));
 });
 
-test("search: stays fast with 50,000 nodes", () => {
-  const positions = Array.from({ length: 50000 }, (_, i) => ({ $id: `s${i}`, title_i18n: `{"de":"Stelle ${i}"}`, led_by: i ? `s${Math.floor((i - 1) / 5)}` : null }));
+test("the display refuses more than 10,000 positions with a clear code (issue #146)", () => {
+  const positions = Array.from({ length: 10001 }, (_, i) => ({ $id: `s${i}`, title_i18n: `{"de":"x"}`, led_by: null }));
+  assert.throws(() => buildTree({ positions } as any, "de", "de"), /request_too_large/);
+});
+
+test("search: stays fast with 10,000 nodes", () => {
+  const positions = Array.from({ length: 10000 }, (_, i) => ({ $id: `s${i}`, title_i18n: `{"de":"Stelle ${i}"}`, led_by: i ? `s${Math.floor((i - 1) / 5)}` : null }));
   const b = buildTree({ positions } as any, "de", "de");
   const start = Date.now();
   const m = matches(allNodes(b.roots), { text: "stelle 4999" });

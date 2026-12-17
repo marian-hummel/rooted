@@ -154,16 +154,19 @@ test("tree: tasks, symbols and marker arrive in the chosen language", () => {
     symbols: [{ $id: "c", label_i18n: '{"de":"Cloud-Zugang","en":"Cloud access"}', shape: "cloud", color: "#112233" }],
     markers: [{ $id: "neu", label_i18n: '{"de":"neu","en":"new"}', color: "javascript:evil" }],
   };
-  const de = buildTree(data, "de", "de").roots[0]!;
+  const deTree = buildTree(data, "de", "de");
+  const de = deTree.roots[0]!;
   assert.deepEqual(de.tasks, ["Eins", "Zwei"]);
   assert.equal(de.symbols.length, 1, "unknown symbol keys are ignored");
-  assert.equal(de.symbols[0]?.text, "Cloud-Zugang");
+  // The node holds only the key (issue #146); text and path are listed once in the result.
+  assert.equal(deTree.symbols.find((y) => y.id === de.symbols[0])?.text, "Cloud-Zugang");
   assert.equal(de.marker?.text, "neu");
   assert.match(de.marker?.color ?? "", /^#[0-9a-f]{6}$/i, "an invalid color is replaced");
   assert.equal(de.people[0]?.id, "p1");
-  const en = buildTree(data, "en", "de").roots[0]!;
+  const enTree = buildTree(data, "en", "de");
+  const en = enTree.roots[0]!;
   assert.deepEqual(en.tasks, ["One"]);
-  assert.equal(en.symbols[0]?.text, "Cloud access");
+  assert.equal(enTree.symbols.find((y) => y.id === en.symbols[0])?.text, "Cloud access");
   assert.equal(en.marker?.text, "new");
 });
 

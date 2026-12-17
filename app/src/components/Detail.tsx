@@ -5,6 +5,7 @@
 // one does in this position) and the symbols with their explanation.
 // On a phone it appears at the bottom, on a computer on the right.
 
+import { useNodeSymbols } from "./symbols-context";
 import { insertNumber, type Texts } from "../lib/texts";
 import type { TreeNode } from "../lib/types";
 import { Icon } from "./Icons";
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function Detail({ node, department, texts, onClose }: Props) {
+  const symbols = useNodeSymbols(node?.symbols ?? []);
   if (!node) return null;
   return (
     <aside className="detail" role="dialog" aria-label={node.title} data-no-drag>
@@ -48,11 +50,11 @@ export default function Detail({ node, department, texts, onClose }: Props) {
           </ul>
         </>
       )}
-      {node.symbols.length > 0 && (
+      {symbols.length > 0 && (
         <>
           <h3>{texts.symbols}</h3>
           <ul className="detail-symbols">
-            {node.symbols.map((y) => (
+            {symbols.map((y) => (
               <li key={y.id}>
                 <span className="detail-symbol" style={{ color: y.color }}>
                   <Icon path={y.path} />

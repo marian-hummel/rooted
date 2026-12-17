@@ -62,11 +62,11 @@ test("IDs in the address are escaped", async () => {
   assert.ok(calls[0].url.pathname.includes("a%2F..%2Fb"));
 });
 
-test("upper limit: at most 5000 rows, no endless loop", async () => {
+test("upper limit: one row over the core limit (so it is refused, not cut), no endless loop", async () => {
   const calls: Call[] = [];
   const rows = await fetchRows(config, "positions", "sample", fakeApi(1_000_000, calls));
-  assert.equal(rows.length, 5000);
-  assert.equal(calls.length, 50);
+  assert.equal(rows.length, 10_001);
+  assert.equal(calls.length, 101);
 });
 
 test("error from Appwrite: message without key and without address", async () => {

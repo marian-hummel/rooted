@@ -102,3 +102,17 @@ test("if old and new variable names are both set, the new one is used", () => {
   assert.equal(c.database, "rooted2");
   assert.equal(c.cacheSeconds, 5);
 });
+
+test("without any switch, names without consent stay hidden (issue #145)", () => {
+  const key = headers({ "x-appwrite-key": "k" });
+  assert.equal(readConfig(key, base).showAllNames, false);
+  assert.equal(readConfig(key, { ...base, ROOTED_ENVIRONMENT: "test" }).showAllNames, false);
+});
+
+test("showing all names needs the explicit test switch and never works in live mode", () => {
+  const key = headers({ "x-appwrite-key": "k" });
+  assert.equal(readConfig(key, { ...base, ROOTED_TEST_SHOW_ALL_NAMES: "yes" }).showAllNames, true);
+  assert.equal(readConfig(key, { ...base, ROOTED_TEST_SHOW_ALL_NAMES: "true" }).showAllNames, false);
+  const live = { ...base, ROOTED_ENVIRONMENT: "live", ROOTED_LIVE_CONFIRMED: "yes", ROOTED_TEST_SHOW_ALL_NAMES: "yes" };
+  assert.equal(readConfig(key, live).showAllNames, false);
+});
