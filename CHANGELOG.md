@@ -5,6 +5,9 @@ issue. Details are in the pull request and in the Git history (`git log`); instr
 and decisions are in `docs/entstehung.md`. Entries before 15 Dec 2026 (main, 35) are condensed.
 
 ## 17 Dec 2026
+- **Deleted teams cannot open old data (#170):** the Function `changes` refuses a team that is newer
+  than the organization row; `docs/operations.md` explains how to delete rows together with a team.
+  Why: a new team with the same ID would reach the old rows.
 - **Groq as a third free AI reviewer (#193):** `review.yml` also asks Groq (free tier, no payment
   data, secret `GROQ_API_KEY`). Why: the Gemini free tier is not available for the owner's Google
   project, and the owner wants a free backup without payment data.

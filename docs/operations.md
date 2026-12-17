@@ -112,6 +112,14 @@ are pinned exactly).
 - Only "email and password" (plus invitations) on; anonymous, phone, magic URL and email code off.
 - "Membership privacy" on (members do not see the email addresses of others).
 - Who may create organizations: label `operator` on the user account (console → Auth → Users).
+- **No self-registration:** set Auth → Security → "Users limit" to the number of existing users, so
+  that strangers cannot sign up; new people come only by invitation (#170).
+- **No teams from the browser:** turn off the services **Teams** and **GraphQL** for client access
+  (Settings → Services). The app and the Function use them only with the server key. Otherwise a
+  signed-in user could make a team with the ID of a deleted organization. As a second guard, the
+  Function `changes` refuses a team that is newer than its organization row (#170).
+- Deleting an organization: Appwrite does **not** delete the rows of a deleted team. Delete the rows
+  (all tables with this `organization_id`) together with the team.
 - Still open: two-factor sign-in for admins (#64).
 
 ## 6. GitHub
