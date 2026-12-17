@@ -161,9 +161,9 @@ pub fn row_permissions(table: Table, team_id: &str) -> Result<Vec<String>, Inval
     })
 }
 
-/// Permissions for an uploaded file. Only those with the matching permission
-/// may upload (bucket permission `create` for signed-in users; after that, only
-/// the Function links the file to a person).
+/// Permissions for an uploaded file. The buckets have no bucket permissions, so only
+/// the server key can upload (#171); the file then gets these permissions: the team reads,
+/// owners and the matching role may change or delete it.
 pub fn file_permissions(bucket: Bucket, team_id: &str) -> Result<Vec<String>, InvalidTeam> {
     let t = team(team_id)?;
     let mut v = vec![read(t)];
