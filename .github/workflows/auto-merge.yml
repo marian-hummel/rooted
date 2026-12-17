@@ -10,8 +10,12 @@
 # How it works: it runs after "Check" and after "AI review". Whichever finishes last notices that
 # now ALL checks of this state are done, and merges. If a check is still open or has failed,
 # nothing happens.
+# After its own merge it also does what a merge with the workflow token does not start by itself
+# (GitHub starts no new workflows for it): it moves the linked issues to "done", checks whether a
+# version milestone is complete (release) and starts the live check for main.
 # Security: no code from the pull request is run or checked out. Only own `claude/*` branches of
-# this repository – never forks, never drafts.
+# this repository – never forks, never drafts. The Kanban script is read from the merged state of
+# main; pull requests that change `.github/` are never merged here, so it is always the reviewed script.
 name: Auto-merge
 
 on:
@@ -20,8 +24,9 @@ on:
     types: [completed]
 
 permissions:
-  contents: write
+  contents: write # merge; create a release
   pull-requests: write
+  issues: write # move linked issues to "done", close a finished milestone
   checks: read
   actions: write # to start the live check for main afterwards
 
@@ -37,11 +42,14 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'claude/')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
     steps:
       - name: All checks passed? Then merge
+        id: merge
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
@@ -51,15 +59,14 @@ jobs:
             --jq '[.[] | select(.draft == false and .head.sha == "'"$SHA"'")][0].number // empty')
           if [ -z "$pr" ]; then echo "No matching open pull request – nothing to do."; exit 0; fi
 
-          # Checks of this state: none open, none failed (auto-merge itself excluded)
-          open=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name != "merge" and .status != "completed")] | length')
-          failed=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length')
+          # Checks of this state: none open, none failed (auto-merge itself excluded).
+          # --paginate: with more than 100 check runs none may be missed.
+          runs=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" | jq -s '[.[].check_runs[]]')
+          open=$(jq '[.[] | select(.name != "merge" and .status != "completed")] | length' <<<"$runs")
+          failed=$(jq '[.[] | select(.status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))] | length' <<<"$runs")
           # The summary check "approval" MUST exist and have passed. Otherwise a pull request that deletes
           # or bypasses check.yml would count as "all green" for lack of checks (security pass 16 Dec 2026).
-          approval=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name == "approval" and .conclusion == "success")] | length')
+          approval=$(jq '[.[] | select(.name == "approval" and .conclusion == "success")] | length' <<<"$runs")
           if [ "$approval" = "0" ] && [ "$open" = "0" ]; then
             echo "::warning::Summary check 'approval' is missing or has not passed – not merging."; exit 0
           fi
@@ -67,20 +74,54 @@ jobs:
           if [ "$failed" != "0" ]; then echo "::warning::$failed check(s) failed – not merging."; exit 0; fi
 
           # A person decides on pull requests that change the check rules themselves (workflows,
-          # CLAUDE.md, check tests). Otherwise a pull request could weaken its own check and then pass it.
-          protected=$(gh api "repos/$REPO/pulls/$pr/files?per_page=100" \
-            --jq '[.[] | select(.filename | test("^(\\.github/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)")) | .filename] | length')
+          # CLAUDE.md, agent settings, check tests). Otherwise a pull request could weaken its own check
+          # and then pass it. Renamed files count with their old name too (moving a file away changes it).
+          protected=$(gh api --paginate "repos/$REPO/pulls/$pr/files?per_page=100" \
+            --jq '.[] | select([.filename, (.previous_filename // empty)] | any(test("^(\\.github/|\\.claude/|CLAUDE\\.md$|scripts/check\\.ts$|scripts/tests/)"))) | .filename' | wc -l | tr -d ' ')
           if [ "$protected" != "0" ]; then
-            echo "::warning::Pull request $pr changes check rules (.github/, CLAUDE.md, scripts/tests/) – please review and merge by hand."; exit 0
+            echo "::warning::Pull request $pr changes check rules (.github/, .claude/, CLAUDE.md, scripts/check.ts, scripts/tests/) – please review and merge by hand."; exit 0
           fi
 
-          # The branch must build on the current main (otherwise bring in main first)
+          # The branch must build on the current main and be mergeable. Only "clean" (or "has_hooks")
+          # counts: "unknown" right after a push to main waits for the next run.
           state=$(gh api "repos/$REPO/pulls/$pr" --jq '.mergeable_state')
-          if [ "$state" = "behind" ] || [ "$state" = "dirty" ]; then
-            echo "::warning::Pull request $pr is '$state' – please bring in main."; exit 0
+          if [ "$state" != "clean" ] && [ "$state" != "has_hooks" ]; then
+            echo "::warning::Pull request $pr is '$state' – not merging (bring in main if 'behind')."; exit 0
           fi
-          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.message'
 
-          # A merge done with the workflow token does not start push workflows –
-          # so start the live check for main here on purpose.
-          gh workflow run check-live.yml --repo "$REPO" --ref main
+          # Two runs at the same time (Check and AI review finish together): the second one finds the
+          # pull request already merged and stops without an error; the first one does the follow-up.
+          if ! merged_sha=$(gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA" --jq '.sha'); then
+            if [ "$(gh api "repos/$REPO/pulls/$pr" --jq .merged)" = "true" ]; then echo "Already merged."; exit 0; fi
+            echo "::error::Merging pull request $pr failed."; exit 1
+          fi
+          echo "Merged pull request $pr as $merged_sha."
+          {
+            echo "pr=$pr"
+            echo "sha=$merged_sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Linked issues are done, finished versions become releases
+        if: steps.merge.outputs.sha != ''
+        env:
+          PR_NUMBER: ${{ steps.merge.outputs.pr }}
+          MERGED_SHA: ${{ steps.merge.outputs.sha }}
+          RELEASE_TARGET: ${{ github.event.repository.default_branch }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+        run: |
+          set -euo pipefail
+          # The script exactly as in the merged commit (no checkout, nothing from the pull request runs).
+          script="$RUNNER_TEMP/kanban.sh"
+          gh api "repos/$REPO/contents/.github/scripts/kanban.sh?ref=$MERGED_SHA" \
+            -H "Accept: application/vnd.github.raw" > "$script"
+          chmod +x "$script"
+          # The description is only data: kanban.sh reads the issue numbers from it.
+          PR_BODY=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""')
+          export PR_BODY
+          "$script" pr merged
+          "$script" release-check
+
+      - name: Start the live check for main
+        if: steps.merge.outputs.sha != ''
+        run: gh workflow run check-live.yml --repo "$REPO" --ref main

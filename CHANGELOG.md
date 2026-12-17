@@ -4,6 +4,13 @@ What changed and why, newest first: one short entry per change (what, why, issue
 the pull request and the Git history (`git log`); prompts and decisions are in
 [`docs/entstehung.md`](docs/entstehung.md).
 
+## 17 Dec 2026
+- **Rules and GitHub workflows tidied up in one change (#187, closes #147–#152, #158, #164, #178, #186):**
+  `CLAUDE.md` in English and half as long; the AI review works again (`id-token: write`) and checks
+  only new changes; new stage `status: design` (Penpot, decision 0008); `check.yml` with caches and a
+  docs-only path; `auto-merge.yml` also runs the Kanban and release steps; new `cleanup.yml` every
+  6 hours; `widgets.yml` removed. Why: fewer AI tokens and Actions minutes, same security.
+
 ## 16 Dec 2026
 - **Sign-in limit (#165):** an email address is blocked for 15 minutes after 5 failed attempts, a
   client address after 30. Why: Appwrite does not limit requests made with the server key.

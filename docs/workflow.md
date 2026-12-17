@@ -10,6 +10,7 @@ this repository. No dates and no sprints: only *what is next, what is done, what
 |---|---|---|---|
 | Backlog | `status: backlog` | Raised, not evaluated yet | automatic (new issues start in triage; old ones sit here) |
 | Triage | `status: triage` | Evaluation: relevant? really a bug? duplicate? in scope (project brief, `docs/steckbrief.md`)? needs a library or a decision? | automatic on open; evaluation by an agent (later: a human for decisions) |
+| Design | `status: design` | Only for features with a user interface: mockup in Penpot; **waits for the owner's approval** (human in the loop) | the evaluating agent; leaves it when a human adds `design: approved` |
 | Ready | `status: ready` | To do. Evaluated, acceptance criteria clear, next in line | the evaluating agent |
 | In progress | `status: in progress` | Being built. **At most one per agent** (WIP limit) | automatic when a draft pull request names the issue |
 | In review | `status: in review` | Built; pull request open; quality gate running | automatic when the pull request is ready |
@@ -27,7 +28,34 @@ The evaluating agent then decides and writes the reason into the issue:
 2. **Duplicate?** Close and point to the other issue.
 3. **In scope?** Anything beyond `docs/steckbrief.md` is reported to the client before building.
 4. **Sized small enough?** Split big wishes into issues that can each be tried out.
-5. **Version?** Assign a milestone (see below). Then `status: ready`.
+5. **Version?** Assign a milestone (see below).
+6. **Mockup needed?** A feature with a user interface (new screen, new building block, bigger
+   redesign) goes to `status: design` (next section). Everything else gets `design: not needed`
+   with a reason; the issue then moves to `status: ready` by itself.
+
+## Design first (Penpot)
+Since 16 Dec 2026 every feature with a user interface is **drawn and approved in Penpot before
+any code is written** (Penpot is an open-source design tool; a mockup is a drawn draft of the
+screens). Talking about a mockup is cheaper than rebuilding code, and it saves AI tokens.
+Reason: [decision 0008](decisions/0008-design-first-in-penpot.md).
+1. The agent draws the mockup through the Penpot MCP (the Penpot connection for AI tools).
+   Penpot project `rooted`, file `rooted – mockups`: **one page per issue**, named `#123 Title`.
+   On the page: one board per screen and state (empty, loading, error, offline, phone, desktop)
+   and a board `Behaviour` with short notes (what happens on click, which rules apply).
+   Only made-up data. Shared colours and fonts live in the file's library (design tokens).
+2. The agent posts the link to the page and a short summary in the issue, then waits.
+3. **Only the owner approves**: label `design: approved` (the issue moves to `status: ready`
+   automatically) or a comment that says it is approved. Change requests go into the mockup, not
+   into code.
+4. Build exactly what was approved, in one pass. Colours, fonts and spacing come only from the CSS
+   variables in `app/src/app/globals.css` (Penpot uses the same names; a new value first becomes a
+   variable). Then compare a screenshot with the Penpot export and fix only the differences.
+   If something must differ, update the mockup and ask again.
+   A pull request that names an issue still in design gets a warning comment.
+5. `design: not needed`: bugs without new UI, purely technical or security work, docs, small fixes.
+
+If Penpot is not connected (the MCP plugin is not open in Penpot), the agent says so and works on
+another issue instead.
 
 ## Quality gate (what "done" means)
 A pull request closes an issue only when all of these hold (see the pull request template):
@@ -39,15 +67,18 @@ silent extras. `auto-merge.yml` merges only when the required checks are green.
 ## Milestones are versions
 Milestones are named like releases: `0.2`, `0.3`, `1.0`, `1.1`, `2.0`. The milestone `Quality
 (ongoing)` is not a release. When the **last open issue of a version milestone is closed**,
-`release.yml`/`kanban.yml` creates the release `vX.Y.0` on `main` (generated notes from the merged
-pull requests) and closes the milestone. A daily run and a manual start are the safety net.
+`release.yml` creates the release `vX.Y.0` on `main` (generated notes from the merged pull
+requests), titled **"Version X.Y.Z"** (for example "Version 0.2.0"; owner's wish, 16 Dec 2026), and
+closes the milestone. After its own merges `auto-merge.yml` runs the same check, because a merge by
+the workflow token starts no "issue closed" event. A weekly run and a manual start are the safety net.
 Fixes for a released version go into a new milestone such as `1.0.1`.
 
 ## Who may do what
 - **Anyone** (people, agents, forks) can open issues and pull requests. Automation reacts the
   same way for everyone. Pull requests from forks never get secrets.
-- **Today no human is in the loop.** Planned places for a human, once wanted:
-  decisions (`wartet auf Entscheidung`), new libraries, scope beyond the project brief, changes to
+- **A human is in the loop for designs:** only the owner approves Penpot mockups (see above).
+  Further planned places for a human, once wanted:
+  decisions (`waiting for decision`), new libraries, scope beyond the project brief, changes to
   `.github/`, `CLAUDE.md` and the check scripts (these already wait for a human, see `auto-merge.yml`),
   and the final sign-off of a major version (1.0).
 
@@ -55,10 +86,82 @@ Fixes for a released version go into a new milestone such as `1.0.1`.
 The labels are the source of truth the automation can write. To mirror them into the board:
 1. Create a token (fine-grained, scope *Projects: read and write*) and store it as repository
    secret `PROJECT_TOKEN`; store the board's number as repository variable `PROJECT_NUMBER`.
-2. Give the board's **Status** field the options `Backlog`, `Triage`, `Ready`, `In progress`,
+2. Give the board's **Status** field the options `Backlog`, `Triage`, `Design`, `Ready`, `In progress`,
    `In review`, `Blocked`, `Done`. Group the board view by Status and by Milestone.
 3. Turn on the board's own workflows "Item added", "Item closed" and "Pull request merged".
 Without the secret the automation still works; only the board is then moved by hand.
+
+## Working with AI
+The short rules are in `CLAUDE.md`. The detailed steps are here, so the AI reads only the part it
+needs and uses fewer tokens (a token is a small piece of text the AI reads or writes; every token
+costs money).
+
+### Start of a session or a block of work
+- At the start of each session: point out branches with commits that are not in `main`, and open
+  bug issues (for example from "Check live").
+- At the start of a block of work (not before every step): list the open issues in short form and
+  the order on the board, suggest an order with a reason per issue, then start without waiting for
+  approval. Record the order on GitHub (labels, milestones). Suggest outdated or duplicate issues
+  for closing; do not close them on your own.
+  ```bash
+  gh api "repos/{owner}/{repo}/issues?state=open&per_page=100" --jq '.[]|select(.pull_request|not)|"#\(.number) \(.title) [\(.labels|map(.name)|join(","))]"'
+  ```
+  Read the full text only for the issue you work on: `gh api repos/{owner}/{repo}/issues/NUMBER --jq .body`.
+- Order, most important first: 1. security, privacy and bugs that block users; 2. dependencies
+  (basics such as `core` or the schema first); 3. big benefit for little work; 4. bundle what
+  belongs together; 5. matching the version (milestone) and the project brief.
+- Before taking an issue, check that no other agent has it in `status: in progress`.
+
+### Creating an issue
+- Search for duplicates first; if one exists, add to it.
+- Through `gh api`, in plain English, for non-developers. Title: what is different at the end
+  (e.g. "Contrast check for own colors").
+- Sections: **What and why** (benefit for the organization, teachers, parents) · **What exactly**
+  (bullet points, also what is *not* included) · **Done when** (things one can try out) ·
+  **Depends on** (`#number` or "nothing") · **Notes** (affected parts `core`, app, website,
+  Function, schema; privacy; new libraries; assumptions; for screens the Penpot link).
+- Only existing labels (e.g. `enhancement`, `bug`, `documentation`, `security`, `privacy`,
+  `accessibility`, `offline`, `operations`, `quality`, `waiting for decision`); new labels only
+  after asking. A milestone if clear. Split big wishes into small issues that can each be tried
+  out. Note anything beyond `docs/steckbrief.md` and tell the client. No real personal data,
+  credentials or internal addresses (issues are public). Then share the link.
+
+### Finishing a change
+1. Run the matching tests and `bun scripts/check.ts`. After bigger changes, remind the client of
+   the security pass.
+2. Documentation in the same commit, reading only the part you change: one short `CHANGELOG.md`
+   entry at the top (look only at the first lines), "Maintenance status" in the README, a new
+   instruction in `docs/entstehung.md` (prompt word for word with translation, decisions as bullet
+   points), big decisions only in `docs/decisions/`. No temporary files.
+3. Commit message in English, naming `Issue #number`.
+4. Push the work branch and the same state to `dev` (`git push origin HEAD:dev`). You do not need
+   to wait for the deployment: "Check live" tests `dev` and `main` and opens an issue if something
+   fails. By hand: `ROOTED_SITE_URL=https://rooted-dev.appwrite.network bun scripts/check-live.ts`.
+5. Pull request to `main` without asking, following the template, `Closes #number` for each issue
+   (one issue per pull request; at most about 3 closely related small ones). First bring in the
+   current `main`. Fix red checks yourself.
+6. Share the link and explain the change in simple words. Then start a new session for the next task.
+
+### Checking a new library
+First: can the language itself, Appwrite or a few clear lines of our own do it? Then no library.
+Never build password hashing, HTML cleaning or encryption yourself. Check and write down:
+origin (only the official registry, spell the name exactly – fake packages exist), stability
+(maturity, version history, open bugs), security (`bun audit`, `cargo audit`, known holes,
+handling of reports), future (active care, several maintainers, wide use), licence (compatible
+with EUPL 1.2), size and dependency tree, accessibility, privacy, offline, nothing loaded from
+other servers. If it fails, do not add it. If it passes: pin the exact version (lock file), record
+the result in `docs/entstehung.md`, list it in the README. New versions only after about 14 days,
+unless they close a security hole.
+
+### Saving tokens
+- Search first, then read only the part you need. Never read `CHANGELOG.md`, `docs/entstehung.md`
+  or `docs/implementation-plan.md` in full. Build folders (`target`, `node_modules`, `.next`,
+  `dist`, `pkg`) are blocked for reading in `.claude/settings.json`.
+- One session per task; start a new one after the pull request. No sub-agents for a few steps.
+- Model: cheaper models for docs and clear small tasks, the strongest for architecture, security,
+  permissions, offline sync and hard bugs.
+- The AI review on GitHub checks the whole pull request once, then only the new changes of each
+  push (at most 30 steps). If a review stops or fails, it is red and nothing is merged.
 
 ## Version numbers: when does which part change?
 rooted follows [Semantic Versioning 2.0.0](https://semver.org) (`MAJOR.MINOR.PATCH`, tag `vMAJOR.MINOR.PATCH`).
@@ -84,5 +187,6 @@ Rules of thumb:
 
 ## Files
 `.github/workflows/kanban.yml` (issues and pull requests), `.github/workflows/release.yml`
-(releases), `.github/scripts/kanban.sh` (logic; only `gh` and `jq`, no third-party actions),
+(releases), `.github/workflows/auto-merge.yml` (the same steps after its own merges, which start no
+other workflow), `.github/scripts/kanban.sh` (logic; only `gh` and `jq`, no third-party actions),
 `scripts/tests/kanban.test.ts` (guards them).

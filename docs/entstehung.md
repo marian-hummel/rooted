@@ -737,7 +737,6 @@ Decisions: Kanban instead of Scrum (no dates, WIP limit); stages as labels, beca
 cannot be changed through the API (mirroring optional with a token); no third-party actions, only
 `gh`/`jq`; releases from milestones.
 
-
 ## 16 Dec 2026 – Bun without npm in the GitHub checks (prompt, verbatim, translated)
 
 > "I only want to use Bun; all other dependencies on npm or similar should be removed if possible.
@@ -747,7 +746,6 @@ Decision: `oven-sh/setup-bun` v2.2.0 pinned to commit `0c5077e`, Bun 1.4.4, repl
 This is a third-party action, approved by the owner with this request (it overrides the earlier note
 "no third-party actions" for this one official Bun action). Packages stay on the npm registry, installed only by
 Bun. The `typescript` package stays: Bun runs TypeScript but does not check types.
-
 
 ## 16 Dec 2026 – Security pass (prompt, verbatim, translated)
 
@@ -764,3 +762,39 @@ Decisions:
   protection, not a domain rule, so it stays in TypeScript and is not in the core. The counter is kept
   in memory per server instance. Assumption: this is enough for now; a shared counter can come later.
 
+## 17 Dec 2026 – Repository tidied up: rules, Actions, fewer AI credits (one change replacing PRs #155, #157, #161 in part, #162, #177)
+
+> Repo aufräumen: Actions prüfen (doppelt, sinnvoll) und einbauen; wenig KI-Credits; Tests und
+> Prüfungen so effizient und tokensparend wie möglich, ohne an Sicherheit oder Sauberkeit zu sparen.
+
+*Translation:* Tidy up the repo: check Actions (duplicates, usefulness) and integrate them; few AI
+credits; tests and checks as efficient and token-saving as possible, without saving on security or
+cleanliness.
+
+The prompts behind the replaced pull requests (rules in English; fewer AI tokens #147–#152; design
+first in Penpot #158; release title #164) are in their pull requests and summed up here.
+
+- **Base text** is the English `CLAUDE.md` from #177, shortened as planned in #155: every rule stays
+  as one line, the detailed steps are in `docs/workflow.md` ("Working with AI"), linked, not copied.
+- **AI review:** `id-token: write` (it failed on every pull request without it). After the first
+  review, a push is reviewed only from the last *passed* review on (not from the previous push,
+  whose review may have been cancelled); after a force push the whole pull request again.
+  `--max-turns 30`; a stopped review is red, so nothing is merged.
+- **Design first:** only for features with a user interface; only the owner approves
+  (`design: approved`). One decision note, 0008. The Penpot permission in `.claude/settings.json`
+  was left out on purpose (permission changes stay a separate, visible step).
+- **Check:** no second run for `dev` (its pull request checks it), weekly run for `bun audit`;
+  caches (`actions/cache` pinned to a commit) for crates, `target`, wasm-bindgen and Bun;
+  wasm-bindgen installed from crates.io in exactly the `Cargo.lock` version (cargo checks the
+  checksums), cached. Documentation-only pull requests skip "core" and "app" but still run
+  `bun test scripts/tests/` (it reads README and docs); `approval` passes for skipped jobs only then.
+- **Auto-merge:** from #161 only the small fixes (`--paginate`, only `clean`, `.claude/` and renamed
+  files protected, double-run race). Not taken: the owner-comment security gate and the app changes.
+  After its own merge it runs the Kanban "merged" step and the release check, because merges with
+  the workflow token start no other workflows; the script is read from the merged commit, never
+  checked out from the pull request.
+- **Duplicates removed:** the release step in `kanban.yml` (`release.yml` owns releases);
+  `widgets.yml` (its pull requests from `automation/widgets` can never pass the required check;
+  the pictures are made by hand).
+- **Cleanup from GitHub** (from `dev`, commit eb3148e): taken, but every 6 hours instead of hourly
+  (free Actions minutes); pushes to `main`/`dev` still start it at once.
