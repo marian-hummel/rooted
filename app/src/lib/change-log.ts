@@ -6,7 +6,7 @@
 // Only a user ID is stored, no name and no email.
 
 import type { Fetcher, FetchConfig } from "./appwrite";
-import type { Texts } from "./texts";
+import type { m } from "./i18n";
 
 export interface ChangeLogEntry {
   id: string;
@@ -64,12 +64,12 @@ export async function loadChangeLog(
   return readChangeLog(await response.json());
 }
 
-/** Text key (lib/texts.ts) of each change type; unknown types are shown as plain text. */
-export const TYPE_TEXT_KEYS: Record<string, keyof Texts> = {
-  create_position: "changeCreatePosition",
-  move_position: "changeMovePosition",
-  assign_department: "changeAssignDepartment",
-  remove_position: "changeRemovePosition",
-  position_content: "changePositionContent",
-  position_person: "changePositionPerson",
+/** Message key (app/messages) of each change type; unknown types are shown as plain text. */
+export const TYPE_MESSAGE_KEYS: Record<string, "change_create_position" | "change_move_position" | "change_assign_department" | "change_remove_position" | "change_position_content" | "change_position_person"> = {
+  create_position: "change_create_position",
+  move_position: "change_move_position",
+  assign_department: "change_assign_department",
+  remove_position: "change_remove_position",
+  position_content: "change_position_content",
+  position_person: "change_position_person",
 };

@@ -56,6 +56,7 @@ Every question has exactly one place:
 | Why was something decided this way (big decisions)? | [`docs/decisions/`](docs/decisions/) |
 | With which instructions (prompts) was it made? | [`docs/history.md`](docs/history.md) |
 | What changed when? | [`CHANGELOG.md`](CHANGELOG.md) |
+| Where are the texts of the app, how do I add a language? | `app/messages/<language>.json`; [How to add a language](#how-to-add-a-language) |
 | What comes next? | [Roadmap on GitHub](https://github.com/mighty-media/rooted/milestones) (issues, milestones, project board) |
 | How do issues, checks and releases work? | [`docs/workflow.md`](docs/workflow.md) |
 | What should a new feature look like? | Mockup in OpenPencil; how it works: [`docs/workflow.md`](docs/workflow.md) ("Design first") |
@@ -137,6 +138,24 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
 - **Permissions:** one organization is one Appwrite team, each permission is a team role
   ([`docs/architecture.md`](docs/architecture.md), section "Permissions").
 
+## How to add a language
+The texts of the app (buttons, notices, error messages) are in `app/messages/<language>.json`,
+one file per language, German (`de.json`) is the source. They are managed with
+[inlang](https://inlang.com) (an open format for translations) and compiled with Paraglide JS
+([decision 0011](docs/decisions/0011-localization-with-inlang.md)).
+1. Add the language code (e.g. `fr`) to `locales` in `project.inlang/settings.json`.
+2. Translate in the browser with the inlang editor "Fink"
+   ([CONTRIBUTING.md](CONTRIBUTING.md#translating)) – or copy `app/messages/en.json` to
+   `app/messages/fr.json` and translate the texts. Keep placeholders such as `{count}` exactly as
+   they are.
+
+Nothing else: the texts are compiled automatically before every build and check (`bun run messages`,
+needs network); the CI fails if a text is missing.
+
+No code change is needed. The app shows a language when the organization has switched it on and
+the browser asks for it; otherwise German. Right-to-left languages (Arabic, Hebrew …) are shown
+right to left. The contents (positions, departments) are translated in the data, not here (#45).
+
 ## Privacy
 - All data (names, positions, later photos) is stored in the organization's Appwrite – self-hosted,
   or Appwrite Cloud in Frankfurt with a data processing agreement. Files are stored encrypted there
@@ -161,6 +180,9 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
   public repository name; GitHub loads them through its own proxy.
 - **Mockups in OpenPencil** (drawn before coding, external service `cloud.openpencil.dev`) contain
   only made-up data. They are stored with the OpenPencil service, not in this repository.
+- **Translating the interface** with the inlang editor "Fink" (external service, in the
+  translator's browser) handles only the texts in `app/messages/`, never data of an organization.
+  If machine translation is used later, it too sends only these interface texts.
 - At the moment only **made-up test data** is used.
 
 ## Known limits
@@ -172,6 +194,8 @@ names (for example `ROOTED_ENVIRONMENT` instead of `UMGEBUNG`); to switch an old
 - The display handles at most 10,000 positions and 10,000 people per organization; more is refused with a clear message (#146).
 - At most 40 changes per save (Appwrite: 100 operations per transaction in the smallest plan).
 - Profile pictures are generated placeholders.
+- Building the app needs network: the interface texts are compiled with an inlang plugin from a
+  CDN (decision 0011). The finished app loads nothing from it.
 - Failed sign-ins are counted in the memory of each server instance (#165). With several instances
   the limit is higher, and a restart resets it.
 - Signed-in users could upload files without linking them to a person (cleanup: #18).
@@ -204,11 +228,15 @@ App (`app/`), pinned in `app/bun.lock`:
 | typescript | 6.0.3 | type check (development only) | Apache-2.0 |
 | @types/react, @types/react-dom, @types/node | 19.2.18, 19.2.7, 22.20.7 | type descriptions (development only; no Node.js) | MIT |
 | (indirect) csstype, undici-types | 3.2.4, 6.21.0 | needed by the type descriptions (development only) | MIT |
+| @inlang/paraglide-js | 3.2.2 | compiles the interface texts in `app/messages/` into small functions (development only; runs before every build) | MIT |
+| (indirect, for Paraglide) e.g. @inlang/sdk, @lix-js/sdk, kysely, oxc-minify, binaryen, @bytecodealliance/jco-transpile | see `app/bun.lock` | reading the inlang project, building the output (development only) | MIT / Apache-2.0 / BSD-2-Clause |
 
 Tools, not in the app: `wasm-bindgen-cli` 0.2.130 (MIT or Apache-2.0) to build the WebAssembly
 core; on GitHub `actions/checkout` v4.4.0 (MIT, pinned to a commit), `oven-sh/setup-bun` v2.2.0 (MIT, pinned to a commit; installs Bun 1.4.4, replaces `npm install`) and, for the AI
 review, `anthropics/claude-code-action` (MIT, pinned to the commit of v1.0.294) with the Anthropic API
-and GitHub Models and Groq, both called with `curl` (services, no code in the project). Security
+and GitHub Models and Groq, both called with `curl` (services, no code in the project). The inlang
+tools (Fink, the Paraglide compiler) load the file-format plugin `@inlang/plugin-message-format`
+4.6.3 (MIT) from `cdn.jsdelivr.net`; the app itself does not. Security
 scans on GitHub (#137): `gitleaks` v8.30.1 (MIT) and `cargo-audit` 0.23.0 (MIT or Apache-2.0),
 both built from source with a fixed version; nothing of them ends up in the app.
 
@@ -220,7 +248,7 @@ and are only added after a careful check.
 </details>
 
 ## Maintenance status
-Actively developed. Last updated: 17 Dec 2026 (automatic security scans that block the merge: secret scan and `cargo audit`, #137; `serde_json` 1.0.157 closes three security holes, #216; neutral sample data, #143; OpenPencil connected; English clean-up, #126; workflows tidied up: no `dev` branch, one issue for live check failures, kanban fixed, fewer pull requests merged by hand, weekly platform tests #183 and branch cleanup, Gemini removed, design tool OpenPencil; `docs/entstehung.md` renamed to `docs/history.md`, Penpot tools allowed without asking; all UI texts in one place, #175; repository moved to `mighty-media/rooted`; AI review fixes: verdicts in any spelling, merge after code scanning; deleted teams cannot open old data, #170; Groq added as a free AI reviewer; AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
+Actively developed. Last updated: 17 Dec 2026 (automatic security scans that block the merge: secret scan and `cargo audit`, #137; `serde_json` 1.0.157 closes three security holes, #216; interface texts with inlang and Paraglide JS, Fink can open the project, #214; AI review: diff measured against `main`, a free PASS on a cut-off diff no longer approves alone, Groq retry on rate limit, #200; review rules and agent settings always from `main`, #168; neutral sample data, #143; OpenPencil connected; English clean-up, #126; workflows tidied up: no `dev` branch, one issue for live check failures, kanban fixed, fewer pull requests merged by hand, weekly platform tests #183 and branch cleanup, Gemini removed, design tool OpenPencil; `docs/entstehung.md` renamed to `docs/history.md`, Penpot tools allowed without asking; all UI texts in one place, #175; repository moved to `mighty-media/rooted`; AI review fixes: verdicts in any spelling, merge after code scanning; deleted teams cannot open old data, #170; Groq added as a free AI reviewer; AI review with free backups: GitHub Models and Google Gemini on every code pull request, Claude only for security-relevant changes, no AI review for documentation only, #193; AI review updated; GitHub rules and workflows tidied up: AI review fixed and cheaper, faster checks with caches, design first in Penpot for UI features, release titles "Version X.Y.Z", safer auto-merge, storage cleanup started from GitHub; creating positions checked like editing, random IDs for people, #172; no upload into the buckets for every user, #171; old German names removed from the test project; GitHub checks install Bun without npm; Kanban automation and releases from milestones, #135; auto-merge security pass and label rule, #133, #134; project tidied up: one place per topic, shorter
 docs, #126; before that: org chart and consent prepared in the Rust core, #119; whole project
 renamed into English).
 

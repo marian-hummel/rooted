@@ -12,12 +12,10 @@ import { loadAppearance, loadOrgChart } from "../lib/appwrite";
 import { ConfigError, readConfig } from "../lib/config";
 import { serverCore } from "../lib/server-core";
 import { COOKIE_NAME, loadUser } from "../lib/session";
-import { DEFAULT_LANGUAGE, textsFor } from "../lib/texts";
+import { m } from "../lib/i18n";
+import { requestLocale } from "../lib/request-locale";
 
 export const dynamic = "force-dynamic";
-
-// Notices before a language is chosen use the default language (texts: lib/texts.ts).
-const texts = textsFor(DEFAULT_LANGUAGE);
 
 function Notice({ title, text }: { title: string; text: string }) {
   return (
@@ -34,16 +32,18 @@ function Notice({ title, text }: { title: string; text: string }) {
 export default async function StartPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const requestHeaders = await headers();
   const parameters = await searchParams;
+  // Notices before the organization's languages are known: the browser's language (or German).
+  const locale = await requestLocale();
 
   let config;
   try {
     config = readConfig(requestHeaders);
   } catch (e) {
     // Configuration errors are our own messages (without secrets) and may be shown.
-    return <Notice title={texts.notSetUp} text={e instanceof ConfigError ? e.message : texts.configMissing} />;
+    return <Notice title={m.not_set_up({}, { locale })} text={e instanceof ConfigError ? e.message : m.config_missing({}, { locale })} />;
   }
   if (!config.organizationId) {
-    return <Notice title={texts.noOrganizationSelected} text={texts.organizationIdMissing} />;
+    return <Notice title={m.no_organization_selected({}, { locale })} text={m.organization_id_missing({}, { locale })} />;
   }
 
   // Signed in? An invalid or expired cookie counts as "not signed in".
@@ -60,10 +60,10 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     data = await loadOrgChart(user ? { ...config, cacheSeconds: 0 } : config);
   } catch (e) {
     console.error("Loading failed:", e instanceof Error ? e.message : e);
-    return <Notice title={texts.loadFailed} text={texts.tryAgainLater} />;
+    return <Notice title={m.load_failed({}, { locale })} text={m.try_again_later({}, { locale })} />;
   }
   if (!data.organization) {
-    return <Notice title={texts.organizationNotFound} text={texts.noDataForOrganization} />;
+    return <Notice title={m.organization_not_found({}, { locale })} text={m.no_data_for_organization({}, { locale })} />;
   }
 
   // Appearance of the organization (the same for everybody); without a row the default applies.
@@ -91,7 +91,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     prepared = { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
   } catch (e) {
     console.error("Preparing the data failed:", e instanceof Error ? e.message : e);
-    return <Notice title={texts.prepareFailed} text={texts.tryAgainLater} />;
+    return <Notice title={m.prepare_failed({}, { locale })} text={m.try_again_later({}, { locale })} />;
   }
   const { languages, startLanguage, reduced, startTree } = prepared;
   const fixedLanguage = typeof requested === "string" && languages.languages.includes(requested.toLowerCase()) ? requested.toLowerCase() : null;

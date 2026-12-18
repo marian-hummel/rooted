@@ -6,29 +6,29 @@
 // On a phone it appears at the bottom, on a computer on the right.
 
 import { useNodeSymbols } from "./symbols-context";
-import { insertNumber, type Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 import type { TreeNode } from "../lib/types";
 import { Icon } from "./Icons";
 
 interface Props {
   node: TreeNode | null;
   department: string;
-  texts: Texts;
+  locale: Locale;
   onClose: () => void;
 }
 
-export default function Detail({ node, department, texts, onClose }: Props) {
+export default function Detail({ node, department, locale, onClose }: Props) {
   const symbols = useNodeSymbols(node?.symbols ?? []);
   if (!node) return null;
   return (
     <aside className="detail" role="dialog" aria-label={node.title} data-no-drag>
-      <button type="button" className="close-button" onClick={onClose} aria-label={texts.close}>
+      <button type="button" className="close-button" onClick={onClose} aria-label={m.close({}, { locale })}>
         ×
       </button>
       <h2>{node.title}</h2>
       <p className="detail-department">
         <span className="dot" style={{ background: node.color }} aria-hidden="true" />
-        {department || texts.noDepartment}
+        {department || m.no_department({}, { locale })}
         {node.marker && (
           <span className="tag tag-small" style={{ background: node.marker.color }}>
             {node.marker.text}
@@ -37,12 +37,12 @@ export default function Detail({ node, department, texts, onClose }: Props) {
       </p>
       <p className="detail-who">
         {node.people.length === 0
-          ? texts.vacant
+          ? m.vacant({}, { locale })
           : node.people.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
       </p>
       {node.tasks.length > 0 && (
         <>
-          <h3>{texts.tasks}</h3>
+          <h3>{m.tasks({}, { locale })}</h3>
           <ul className="detail-list">
             {node.tasks.map((task, i) => (
               <li key={i}>{task}</li>
@@ -52,7 +52,7 @@ export default function Detail({ node, department, texts, onClose }: Props) {
       )}
       {symbols.length > 0 && (
         <>
-          <h3>{texts.symbols}</h3>
+          <h3>{m.symbols({}, { locale })}</h3>
           <ul className="detail-symbols">
             {symbols.map((y) => (
               <li key={y.id}>
@@ -65,7 +65,7 @@ export default function Detail({ node, department, texts, onClose }: Props) {
           </ul>
         </>
       )}
-      {node.count_below > 0 && <p className="detail-who">{insertNumber(texts.reportsCount, node.count_below)}</p>}
+      {node.count_below > 0 && <p className="detail-who">{m.reports_count({ count: node.count_below }, { locale })}</p>}
     </aside>
   );
 }

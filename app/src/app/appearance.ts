@@ -11,7 +11,7 @@
 import { cookies, headers } from "next/headers";
 import { findAppearanceRow } from "../lib/appwrite";
 import { readConfig } from "../lib/config";
-import { errorText } from "../lib/error-texts";
+import { errorText } from "../lib/error-messages";
 import { serverCore } from "../lib/server-core";
 import { COOKIE_NAME, loadUser } from "../lib/session";
 import { readSettings, toServerText } from "../lib/settings";

@@ -141,6 +141,28 @@ test("AI review: no AI for docs only, free reviewers first, Claude for security,
   execFileSync("bash", ["-n", resolve(root, ".github/scripts/ai-review-post.sh")]); // throws on a syntax error
 });
 
+test("AI review: diff against the merge base, cut diff needs Claude, Groq 429 retry (#200)", () => {
+  const text = read(".github/workflows/review.yml");
+  assert.match(text, /git merge-base "origin\/\$BASE_REF" "\$AFTER"/, "the diff is measured against the merge base with main");
+  assert.doesNotMatch(text, /repos\/\$REPO\/compare\//, "the compare API counts merged main commits as new work");
+  assert.match(text, /git diff --name-only "\$merge_base" "\$AFTER"/, "new changes only in files the pull request itself changes");
+  assert.match(text, /echo "cut=true" >> "\$GITHUB_OUTPUT"/, "a diff over the limit must be marked");
+  assert.match(text, /elif \[ "\$CUT" = "true" \]; then[\s\S]*?run=true/, "a cut diff makes Claude review");
+  assert.match(text, /if \[ "\$CUT" = "true" \] && \[ -z "\$claude" \]; then[\s\S]*?exit 1/, "a free PASS on a cut diff alone must not pass");
+  assert.match(text, /if \[ "\$code" = "429" \]; then[\s\S]*?sleep 60[\s\S]*?code=\$\(call_groq\)/, "Groq: wait and retry once on HTTP 429");
+});
+
+test("AI review: rules and agent settings come from main, not from the pull request (#168)", () => {
+  const text = read(".github/workflows/review.yml");
+  const restore = text.indexOf("Rules, agent settings and helper scripts from main");
+  const checkout = text.indexOf("actions/checkout@");
+  const firstUse = text.indexOf("ai-review-rules.md --rawfile");
+  assert.ok(checkout >= 0 && restore > checkout && restore < firstUse, "restore right after the checkout, before any reviewer");
+  assert.match(text, /-name \.claude -o -name CLAUDE\.md -o -name CLAUDE\.local\.md -o -name \.mcp\.json/, "agent files anywhere in the tree are removed");
+  assert.match(text, /paths=\(\.claude CLAUDE\.md \.mcp\.json \.github\/ai-review-rules\.md \.github\/scripts\)/);
+  assert.match(text, /git checkout "origin\/\$BASE_REF" -- "\$\{present\[@\]\}"/);
+});
+
 test("every action is pinned to a full commit, never a moving tag", () => {
   for (const file of readdirSync(resolve(root, ".github/workflows"))) {
     for (const m of read(`.github/workflows/${file}`).matchAll(/uses:\s*([^\s#]+)/g)) {

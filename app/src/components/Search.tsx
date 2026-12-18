@@ -10,7 +10,7 @@
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { insertNumber, type Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 import type { DepartmentView, Filter, MarkerView, StaffingStatus, SymbolView } from "../lib/types";
 import { Icon } from "./Icons";
 
@@ -37,7 +37,7 @@ const toggle = (set: Set<string>, id: string): Set<string> => {
 };
 
 interface Props {
-  texts: Texts;
+  locale: Locale;
   filter: Filter;
   onFilter: (filter: Filter) => void;
   /** Number of matches. */
@@ -51,7 +51,7 @@ interface Props {
   onJump: (direction: 1 | -1) => void;
 }
 
-export default function Search({ texts, filter, onFilter, count, isActive, departments, markers, symbols, onJump }: Props) {
+export default function Search({ locale, filter, onFilter, count, isActive, departments, markers, symbols, onJump }: Props) {
   const field = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const activeFilterCount = filter.departments.size + filter.markers.size + filter.symbols.size + (filter.status ? 1 : 0);
@@ -100,8 +100,8 @@ export default function Search({ texts, filter, onFilter, count, isActive, depar
             ref={field}
             type="search"
             value={filter.text}
-            placeholder={texts.searchPlaceholder}
-            aria-label={texts.searchLabel}
+            placeholder={m.search_placeholder({}, { locale })}
+            aria-label={m.search_label({}, { locale })}
             maxLength={100}
             autoComplete="off"
             spellCheck={false}
@@ -110,19 +110,19 @@ export default function Search({ texts, filter, onFilter, count, isActive, depar
           />
           {isActive && (
             <span className="search-count" aria-live="polite">
-              {count > 0 ? insertNumber(texts.resultsCount, count) : texts.noResults}
+              {count > 0 ? m.results_count({ count: count }, { locale }) : m.no_results({}, { locale })}
             </span>
           )}
           {isActive && count > 1 && (
             <span className="search-arrows">
-              <button type="button" onClick={() => onJump(-1)} aria-label={texts.previousResult} title={texts.previousResult}>↑</button>
-              <button type="button" onClick={() => onJump(1)} aria-label={texts.nextResult} title={texts.nextResult}>↓</button>
+              <button type="button" onClick={() => onJump(-1)} aria-label={m.previous_result({}, { locale })} title={m.previous_result({}, { locale })}>↑</button>
+              <button type="button" onClick={() => onJump(1)} aria-label={m.next_result({}, { locale })} title={m.next_result({}, { locale })}>↓</button>
             </span>
           )}
           {isActive && (
-            <button type="button" className="search-clear" onClick={clear} aria-label={texts.clearSearch} title={texts.clearSearch}>×</button>
+            <button type="button" className="search-clear" onClick={clear} aria-label={m.clear_search({}, { locale })} title={m.clear_search({}, { locale })}>×</button>
           )}
-          <button type="button" className={`search-filter${isOpen || activeFilterCount ? " active" : ""}`} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} title={texts.openFilters} aria-label={texts.filters}>
+          <button type="button" className={`search-filter${isOpen || activeFilterCount ? " active" : ""}`} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} title={m.open_filters({}, { locale })} aria-label={m.filters({}, { locale })}>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
             {activeFilterCount > 0 && <span className="search-badge">{activeFilterCount}</span>}
           </button>
@@ -133,7 +133,7 @@ export default function Search({ texts, filter, onFilter, count, isActive, depar
         <div className="filter-window">
           {departments.length > 0 && (
             <fieldset>
-              <legend>{texts.departments}</legend>
+              <legend>{m.departments({}, { locale })}</legend>
               {departments.map((d) => (
                 <Chip key={d.id} isActive={filter.departments.has(d.id)} color={d.color} onClick={() => onFilter({ ...filter, departments: toggle(filter.departments, d.id) })}>
                   <span className="dot" style={{ background: d.color }} aria-hidden="true" />
@@ -144,18 +144,18 @@ export default function Search({ texts, filter, onFilter, count, isActive, depar
           )}
           {markers.length > 0 && (
             <fieldset>
-              <legend>{texts.markers}</legend>
-              {markers.map((m) => (
-                <Chip key={m.id} isActive={filter.markers.has(m.id)} color={m.color} onClick={() => onFilter({ ...filter, markers: toggle(filter.markers, m.id) })}>
-                  <span className="dot" style={{ background: m.color }} aria-hidden="true" />
-                  {m.text}
+              <legend>{m.markers({}, { locale })}</legend>
+              {markers.map((marker) => (
+                <Chip key={marker.id} isActive={filter.markers.has(marker.id)} color={marker.color} onClick={() => onFilter({ ...filter, markers: toggle(filter.markers, marker.id) })}>
+                  <span className="dot" style={{ background: marker.color }} aria-hidden="true" />
+                  {marker.text}
                 </Chip>
               ))}
             </fieldset>
           )}
           {symbols.length > 0 && (
             <fieldset>
-              <legend>{texts.symbols}</legend>
+              <legend>{m.symbols({}, { locale })}</legend>
               {symbols.map((y) => (
                 <Chip key={y.id} isActive={filter.symbols.has(y.id)} color={y.color} title={y.text} onClick={() => onFilter({ ...filter, symbols: toggle(filter.symbols, y.id) })}>
                   <span className="chip-icon" style={{ color: y.color }}><Icon path={y.path} /></span>
@@ -165,15 +165,15 @@ export default function Search({ texts, filter, onFilter, count, isActive, depar
             </fieldset>
           )}
           <fieldset>
-            <legend>{texts.staffing}</legend>
-            {([["filled", texts.filled], ["vacant", texts.vacantFilter]] as [StaffingStatus, string][]).map(([value, name]) => (
+            <legend>{m.staffing({}, { locale })}</legend>
+            {([["filled", m.filled({}, { locale })], ["vacant", m.vacant_filter({}, { locale })]] as [StaffingStatus, string][]).map(([value, name]) => (
               <Chip key={value} isActive={filter.status === value} onClick={() => onFilter({ ...filter, status: filter.status === value ? "" : value })}>
                 {name}
               </Chip>
             ))}
           </fieldset>
           {activeFilterCount + (filter.text ? 1 : 0) > 0 && (
-            <button type="button" className="text-button" onClick={clear}>{texts.resetFilters}</button>
+            <button type="button" className="text-button" onClick={clear}>{m.reset_filters({}, { locale })}</button>
           )}
         </div>
       )}

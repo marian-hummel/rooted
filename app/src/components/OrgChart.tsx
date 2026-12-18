@@ -33,7 +33,7 @@ import {
   useState,
 } from "react";
 import type { TreeStyle } from "../lib/settings";
-import type { Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 import type { CanvasControl, TreeNode } from "../lib/types";
 import Tree from "./Tree";
 
@@ -68,7 +68,7 @@ interface Props {
   roots: TreeNode[];
   rootLabel: string;
   treeStyle: TreeStyle;
-  texts: Texts;
+  locale: Locale;
   matches: Set<string> | null;
   /** Leaders that must be expanded because of a search. */
   toExpand: Set<string> | null;
@@ -81,7 +81,7 @@ interface Props {
   control: Ref<CanvasControl>;
 }
 
-export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, onMove, control }: Props) {
+export default function OrgChart({ roots, rootLabel, treeStyle, locale, matches, toExpand, isEditing, selectedId, onCard, onDetails, onPlus, onMove, control }: Props) {
   const frame = useRef<HTMLDivElement>(null); // the visible section
   const surface = useRef<HTMLDivElement>(null); // the moved and scaled surface
   const percentDisplay = useRef<HTMLButtonElement>(null);
@@ -155,12 +155,12 @@ export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, 
           const el = surface.current.querySelector(`[data-id="${CSS.escape(id)}"]`);
           if (!el) return;
           // Read the real current position (can be in the middle of an animation).
-          const m = new DOMMatrix(getComputedStyle(surface.current).transform);
+          const matrix = new DOMMatrix(getComputedStyle(surface.current).transform);
           const r = frame.current.getBoundingClientRect();
           const e = el.getBoundingClientRect();
-          const px = (e.left + e.width / 2 - r.left - m.m41) / m.a;
-          const py = (e.top + e.height / 2 - r.top - m.m42) / m.a;
-          const s = clampScale(Math.max(m.a, 0.8));
+          const px = (e.left + e.width / 2 - r.left - matrix.m41) / matrix.a;
+          const py = (e.top + e.height / 2 - r.top - matrix.m42) / matrix.a;
+          const s = clampScale(Math.max(matrix.a, 0.8));
           viewport.current = { s, x: r.width / 2 - px * s, y: (r.height + TOP_SPACE) / 2 - py * s };
           applyViewport(true);
         }),
@@ -399,7 +399,7 @@ export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, 
         ref={frame}
         data-detail="full"
         role="application"
-        aria-label={texts.canvas}
+        aria-label={m.canvas({}, { locale })}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -418,7 +418,7 @@ export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, 
             matches={matches}
             selectedId={selectedId}
             isEditing={isEditing}
-            texts={texts}
+            locale={locale}
             onClick={onCardClick}
             onCounter={toggle}
             onDetails={onCardDetails}
@@ -427,14 +427,14 @@ export default function OrgChart({ roots, rootLabel, treeStyle, texts, matches, 
           />
         </div>
 
-        <div className="view-tools" data-no-drag role="toolbar" aria-label={texts.viewTools}>
-          <button type="button" onClick={() => zoomCenterSmooth(1 / ZOOM_STEP)} aria-label={texts.zoomOut} title={`${texts.zoomOut} (−)`}>−</button>
-          <button type="button" className="percent" ref={percentDisplay} onClick={() => zoomAround(1, ...center(), true)} aria-label={texts.zoomTo100} title={`${texts.zoomTo100} (1)`}>100 %</button>
-          <button type="button" onClick={() => zoomCenterSmooth(ZOOM_STEP)} aria-label={texts.zoomIn} title={`${texts.zoomIn} (+)`}>+</button>
+        <div className="view-tools" data-no-drag role="toolbar" aria-label={m.view_tools({}, { locale })}>
+          <button type="button" onClick={() => zoomCenterSmooth(1 / ZOOM_STEP)} aria-label={m.zoom_out({}, { locale })} title={`${m.zoom_out({}, { locale })} (−)`}>−</button>
+          <button type="button" className="percent" ref={percentDisplay} onClick={() => zoomAround(1, ...center(), true)} aria-label={m.zoom_to_100({}, { locale })} title={`${m.zoom_to_100({}, { locale })} (1)`}>100 %</button>
+          <button type="button" onClick={() => zoomCenterSmooth(ZOOM_STEP)} aria-label={m.zoom_in({}, { locale })} title={`${m.zoom_in({}, { locale })} (+)`}>+</button>
           <span className="separator" aria-hidden="true" />
-          <button type="button" onClick={() => fitAll()} aria-label={texts.fitAll} title={`${texts.fitAll} (0)`}>⤢</button>
-          <button type="button" onClick={collapseAll} aria-label={texts.collapseAll} title={texts.collapseAll}>⊟</button>
-          <button type="button" onClick={expandAll} aria-label={texts.expandAll} title={texts.expandAll}>⊞</button>
+          <button type="button" onClick={() => fitAll()} aria-label={m.fit_all({}, { locale })} title={`${m.fit_all({}, { locale })} (0)`}>⤢</button>
+          <button type="button" onClick={collapseAll} aria-label={m.collapse_all({}, { locale })} title={m.collapse_all({}, { locale })}>⊟</button>
+          <button type="button" onClick={expandAll} aria-label={m.expand_all({}, { locale })} title={m.expand_all({}, { locale })}>⊞</button>
         </div>
       </div>
     </div>

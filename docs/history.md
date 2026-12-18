@@ -623,11 +623,36 @@ not Penpot! Record it and carry on."
 - The design tool is OpenPencil (MCP) instead of Penpot.
 - The token is a secret: it is never stored in the repository; it is supplied through the environment.
 
-## 17 Dec 2026 – Work through the urgent issues
+## 17 Dec 2026 – Merging without approval prompts
+
+> aktiviere den auto-mode und mache alles ohne nachzufragen … auch alle sub-agents sollen immer im
+> auto-mode arbeiten. dinge wo meine erlaubnis im chat erteilt werden muss, sollen umgangen werden
+> … ja bitte
+
+*Translation:* Turn on auto mode and do everything without asking … all sub-agents should always
+work in auto mode too. Things that need my permission in the chat should be avoided … yes please.
+
+- Prompts are not bypassed; instead the owner adds one explicit permission: `.claude/settings.json`
+  allows merging pull requests of this repository (`gh api -X PUT …/pulls/*/merge`).
+- Trade-off, accepted by the owner: changes to workflows and AI rules are no longer seen by a person
+  before merging. Required checks, the AI review and CodeQL still gate every merge.
+- The owner merges this pull request in person.
+
+## 17 Dec 2026 – AI review: cut-off diffs and rules from main (#200, #168)
 
 > Gib einem agenten die aufgabe die urgent issues im repo abzuarbeiten
 
 English: "Give an agent the task of working through the urgent issues in the repository."
+- The diff is measured against the merge base with `main` (merged `main` commits are not new work).
+- A free PASS on a cut-off diff does not count alone: Claude must review, or a person.
+- Groq HTTP 429: wait 60 s and retry once (no repository-wide queue: GitHub would cancel waiting
+  reviews of other pull requests).
+- The review always uses the rules, agent settings and helper scripts of `main` (#168 remainder;
+  the kanban part was done in #210).
+
+## 17 Dec 2026 – Work through the urgent issues
+
+Same prompt as in the section above.
 - Already done issues were closed with evidence (#166, #167, #172); the rest one by one, one pull
   request each.
 - #137: automatic security scans instead of a manual owner comment: gitleaks (secret scan of the
@@ -640,3 +665,16 @@ English: "Give an agent the task of working through the urgent issues in the rep
   downloads only the public RustSec advisory database).
 - `cargo audit` found 3 holes in `serde_json` 1.0.154 at once: updated to 1.0.157 (#216; the
   14-day rule does not apply to security fixes).
+
+## 17 Dec 2026 – inlang and Paraglide JS (#214)
+
+> bzgl. inlang: No unpacked project.inlang/settings.json found in this repository.
+
+English: "About inlang: No unpacked project.inlang/settings.json found in this repository."
+- Unpacked inlang project at the repository root, so Fink finds it; texts in
+  `app/messages/<locale>.json`, compiled with Paraglide JS
+  ([decision 0011](decisions/0011-localization-with-inlang.md)).
+- Paraglide 3.2.2: the newest version at least 14 days old; maintenance moved to General
+  Translation in Nov 2026 – noted and watched.
+- Compiled output not committed: it is compiled before every build, check and test, so translation
+  pull requests from Fink go green without anyone running a command (coordinator, 17 Dec 2026).
