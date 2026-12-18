@@ -66,11 +66,13 @@ flowchart LR
 | `codes` | list of all codes for the translation |
 
 **In the browser (`core-wasm/`):** a thin `wasm-bindgen` wrapper, JSON text in and out (`apply`,
-`can`, `check_colors`, `reduce_for_browser`, `build_tree`, `active_languages`, `choose_language`).
+`can`, `check_colors`, `reduce_for_browser`, `build_tree`, `active_languages`, `choose_language`,
+`loaded_columns`).
 `scripts/build-core-wasm.ts` builds it with Rust 1.83 and `wasm-bindgen-cli` 0.2.130; the result is
 checked in (`app/public/core/`, `app/src/lib/core-wasm/`), because Appwrite Sites builds only with
 Bun. The CI builds it again and compares byte for byte. `app/src/lib/core.ts` loads it only when
-needed; on the server `app/src/lib/server-core.ts` uses the same core.
+needed; on the server `app/src/lib/server-core.ts` uses the same core. It asks Appwrite only for
+the columns in `loaded_columns` and loads a new core instance after an unexpected error (#146).
 
 **Function `changes` (`functions/changes/`):** `logic.rs` = pure, tested logic without network;
 `lib.rs` = connection: caller from `x-appwrite-user-id` → confirmed team membership → role → core →

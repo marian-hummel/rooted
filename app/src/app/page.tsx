@@ -10,7 +10,7 @@ import { cookies, headers } from "next/headers";
 import OrgChartApp from "../components/OrgChartApp";
 import { loadAppearance, loadOrgChart } from "../lib/appwrite";
 import { ConfigError, readConfig } from "../lib/config";
-import { serverCore } from "../lib/server-core";
+import { serverCore, withServerCore } from "../lib/server-core";
 import { COOKIE_NAME, loadUser } from "../lib/session";
 import { m } from "../lib/i18n";
 import { requestLocale } from "../lib/request-locale";
@@ -56,8 +56,10 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
   let data;
   try {
+    // Only the columns the display needs (the core knows which, issue #146).
+    const columns = (await serverCore()).loadedColumns();
     // Signed-in users always see fresh data (after saving nothing old may appear).
-    data = await loadOrgChart(user ? { ...config, cacheSeconds: 0 } : config);
+    data = await loadOrgChart(user ? { ...config, cacheSeconds: 0 } : config, fetch, Date.now, columns);
   } catch (e) {
     console.error("Loading failed:", e instanceof Error ? e.message : e);
     return <Notice title={m.load_failed({}, { locale })} text={m.try_again_later({}, { locale })} />;
@@ -82,13 +84,18 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const requested = Array.isArray(parameter) ? parameter[0] : parameter;
   let prepared;
   try {
-    const core = await serverCore();
-    const languages = core.activeLanguages(data.organization);
-    const startLanguage = core.chooseLanguage(requested, requestHeaders.get("accept-language"), languages.languages, languages.default_language);
-    // Names only with consent. Only the explicit switch ROOTED_TEST_SHOW_ALL_NAMES (test
-    // environment, made-up data) turns the filter off – a missing setting never does (#145).
-    const reduced = core.reduceForBrowser(data, !config.showAllNames);
-    prepared = { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
+    // After an unexpected error the server core is loaded again for the next request (#146).
+    prepared = await withServerCore((core) => {
+      const languages = core.activeLanguages(data.organization);
+      const startLanguage = core.chooseLanguage(requested, requestHeaders.get("accept-language"), languages.languages, languages.default_language);
+      // Names only with consent. Only the explicit switch ROOTED_TEST_SHOW_ALL_NAMES (test
+      // environment, made-up data) turns the filter off – a missing setting never does (#145).
+      const reduced = core.reduceForBrowser(data, !config.showAllNames);
+      // startTree is needed (checked for #146): it is the tree of the first page from the server,
+      // shown before the WebAssembly core is loaded in the browser and if the browser core fails.
+      // Since symbols are only IDs per position (#146, part 1), it is small.
+      return { languages, startLanguage, reduced, startTree: core.buildTree(reduced, startLanguage, languages.default_language) };
+    });
   } catch (e) {
     console.error("Preparing the data failed:", e instanceof Error ? e.message : e);
     return <Notice title={m.prepare_failed({}, { locale })} text={m.try_again_later({}, { locale })} />;

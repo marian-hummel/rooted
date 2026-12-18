@@ -144,3 +144,33 @@ test("appearance: only the team-wide read permission counts, not a role of the t
   assert.ok(!readableByTeam({}, "sample"));
   assert.ok(!readableByTeam({ $permissions: ['read("team:")'] }, ""));
 });
+
+test("with columns, Appwrite sends only these columns; $id is always included (#146)", async () => {
+  const calls: Call[] = [];
+  await fetchRows(config, "people", "sample", fakeApi(150, calls), ["first_name", "public_allowed"]);
+  for (const { url } of calls) {
+    const select = url.searchParams.getAll("queries[]").map((s) => JSON.parse(s)).find((q) => q.method === "select");
+    assert.deepEqual(select?.values, ["$id", "first_name", "public_allowed"]);
+  }
+  const plain: Call[] = [];
+  await fetchRows(config, "people", "sample", fakeApi(1, plain));
+  assert.ok(!plain[0].url.searchParams.getAll("queries[]").some((s) => s.includes('"select"')), "without columns: no select");
+});
+
+test("loadOrgChart asks each table only for its columns (#146)", async () => {
+  const calls: Call[] = [];
+  const api: Fetcher = async (url, options) => {
+    calls.push({ url: new URL(url), options: options as Call["options"] });
+    return new URL(url).pathname.includes("/organizations/") ? response(200, { $id: "sample" }) : response(200, { rows: [] });
+  };
+  await loadOrgChart(config, api, Date.now, { people: ["$id", "first_name"], positions: ["$id", "title_i18n"] });
+  const selectOf = (table: string) =>
+    calls
+      .find((c) => c.url.pathname.endsWith(`/tables/${table}/rows`))
+      ?.url.searchParams.getAll("queries[]")
+      .map((s) => JSON.parse(s))
+      .find((q) => q.method === "select")?.values;
+  assert.deepEqual(selectOf("people"), ["$id", "first_name"]);
+  assert.deepEqual(selectOf("positions"), ["$id", "title_i18n"]);
+  assert.equal(selectOf("markers"), undefined, "a table without a list loads all columns");
+});

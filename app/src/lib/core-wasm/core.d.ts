@@ -42,6 +42,12 @@ export function check_colors(text: string, background: string, accent: string): 
 export function choose_language(requested: string, accept_language: string, active_json: string, default_language: string, remembered: string): string;
 
 /**
+ * The columns the server loads per table for the display (see
+ * `rooted_core::display::loaded_columns`). Answer: `{"people":["$id",…],…}`.
+ */
+export function loaded_columns(): string;
+
+/**
  * Data minimization and consent (see `rooted_core::display::reduce_for_browser`). Answer:
  * the reduced data or `{"error":…}`.
  */
@@ -62,6 +68,7 @@ export interface InitOutput {
     readonly can: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly check_colors: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly choose_language: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
+    readonly loaded_columns: () => [number, number];
     readonly reduce_for_browser: (a: number, b: number, c: number) => [number, number];
     readonly version: () => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
@@ -92,3 +99,6 @@ export function initSync(module: { module: SyncInitInput } | SyncInitInput): Ini
  * @returns {Promise<InitOutput>}
  */
 export default function __wbg_init (module_or_path: { module_or_path: InitInput | Promise<InitInput> } | InitInput | Promise<InitInput>): Promise<InitOutput>;
+
+/** Forgets the instance; the next initSync() makes a new one (rooted, issue #146). */
+export function resetInstance(): void;
