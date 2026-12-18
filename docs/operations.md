@@ -124,7 +124,10 @@ are pinned exactly).
   when they fail technically. It sends the changes of a code pull request to Microsoft (GitHub
   Models), Groq and Anthropic (security-relevant changes), all USA. Google Gemini was removed on
   17 Dec 2026 (it needs payment data). If you do not want this, delete the file – the approval
-  check works without it.
+  check works without it. The free reviewers see at most 16 kB of the diff (measured against the
+  merge base with `main`); for a bigger code diff Claude must review, otherwise the check is red and
+  a person reviews (#200). Groq gets one retry after 60 s on HTTP 429 (rate limit). The review
+  rules, agent settings and helper scripts always come from `main`, never from the pull request (#168).
 - Branch cleanup (`.github/workflows/branch-cleanup.yml`, weekly and by hand): deletes branches
   whose last commit is older than 3 days and that have no open pull request, when they are
   `claude/*` branches with a closed or merged pull request, or have no commit that `main` lacks.

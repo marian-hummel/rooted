@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadCoreFromBytes } from "../src/lib/core";
-import { errorText } from "../src/lib/error-texts";
+import { errorText } from "../src/lib/error-messages";
 import { PRESETS } from "../src/lib/settings";
 
 const core = loadCoreFromBytes(readFileSync(new URL("../public/core/core_bg.wasm", import.meta.url)));

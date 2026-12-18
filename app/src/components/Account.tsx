@@ -7,7 +7,7 @@
 "use client";
 
 import { signOut } from "../app/sign-in/actions";
-import type { Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 
 /** Deletes all local data of this app in the browser. */
 export async function deleteLocalData(): Promise<void> {
@@ -23,13 +23,13 @@ export async function deleteLocalData(): Promise<void> {
   }
 }
 
-export default function Account({ texts, name, isAdmin = false }: { texts: Texts; name: string | null; isAdmin?: boolean }) {
-  if (name === null) return <a className="glass account" href="/sign-in">{texts.signIn}</a>;
+export default function Account({ locale, name, isAdmin = false }: { locale: Locale; name: string | null; isAdmin?: boolean }) {
+  if (name === null) return <a className="glass account" href="/sign-in">{m.sign_in({}, { locale })}</a>;
   return (
     <>
-      {isAdmin && <a className="glass account" href="/change-log">{texts.changeLog}</a>}
+      {isAdmin && <a className="glass account" href="/change-log">{m.change_log({}, { locale })}</a>}
       <form action={signOut} onSubmit={() => deleteLocalData()}>
-        <button type="submit" className="glass account" title={name}>{texts.signOut}</button>
+        <button type="submit" className="glass account" title={name}>{m.sign_out({}, { locale })}</button>
       </form>
     </>
   );

@@ -8,7 +8,7 @@
 // transfer; from our own server at /core/core_bg.wasm). It is built with `bun scripts/build-core-wasm.ts`.
 // The types below describe the answers of the core (JSON); the Rust code is the reference.
 // All functions take and return plain JavaScript values; rejections and findings are codes
-// like {"code":"cycle","value":"gf"}, which lib/error-texts.ts translates.
+// like {"code":"cycle","value":"gf"}, which lib/error-messages.ts translates.
 
 import initWasm, {
   active_languages,
@@ -27,7 +27,7 @@ import type { ActiveLanguages, OrgChartData, OrganizationRow, RawData, TreeResul
 
 export const WASM_PATH = "/core/core_bg.wasm";
 
-/** A message of the core, e.g. {"code":"cycle","value":"gf"} (texts: error-texts.ts). */
+/** A message of the core, e.g. {"code":"cycle","value":"gf"} (texts: error-messages.ts). */
 export interface CoreMessage {
   code: string;
   value?: unknown;

@@ -13,7 +13,7 @@
 import { useNodeSymbols } from "./symbols-context";
 import { dragSourceProps, useDropTarget } from "./drag-move";
 import { memo } from "react";
-import { insertNumber, type Texts } from "../lib/texts";
+import { type Locale, m } from "../lib/i18n";
 import type { TreeNode } from "../lib/types";
 import Avatar from "./Avatar";
 import { Icon } from "./Icons";
@@ -31,7 +31,7 @@ function Silhouette() {
 
 /** What every card gets from the tree (independent of the single position). */
 export interface CardActions {
-  texts: Texts;
+  locale: Locale;
   isEditing: boolean;
   onClick: (id: string) => void;
   onCounter: (id: string) => void;
@@ -49,20 +49,20 @@ interface Props extends CardActions {
   isSelected: boolean;
 }
 
-function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onClick, onCounter, onDetails, onPlus, onMove, texts }: Props) {
+function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onClick, onCounter, onDetails, onPlus, onMove, locale }: Props) {
   const drop = useDropTarget(node.id, isEditing, onMove);
   const symbols = useNodeSymbols(node.symbols);
   const [first, ...others] = node.people;
   const isVacant = !first;
   const hasReports = node.children.length > 0;
   const tasksSummary = node.tasks.length > 0 ? node.tasks.join(" · ") : undefined;
-  const label = `${first ? `${first.first_name} ${first.last_name}` : texts.vacant}, ${node.title}`;
+  const label = `${first ? `${first.first_name} ${first.last_name}` : m.vacant({}, { locale })}, ${node.title}`;
   const classes = ["card", isVacant && "vacant", highlight, isSelected && "selected", drop.isOver && "drop-over"].filter(Boolean).join(" ");
 
   return (
     <div className={classes} data-card data-id={node.id} {...dragSourceProps(node.id, isEditing)} {...drop.props}>
       {isEditing && (
-        <button type="button" className="plus" aria-label={`${texts.addPositionAbove}: ${node.title}`} title={texts.addPositionAbove} onClick={() => onPlus(node.id)}>
+        <button type="button" className="plus" aria-label={`${m.add_position_above({}, { locale })}: ${node.title}`} title={m.add_position_above({}, { locale })} onClick={() => onPlus(node.id)}>
           +
         </button>
       )}
@@ -84,7 +84,7 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
           </span>
         )}
         {!first ? (
-          <span className="name muted">{texts.vacant}</span>
+          <span className="name muted">{m.vacant({}, { locale })}</span>
         ) : (
           <span className="name">
             {first.first_name}
@@ -96,7 +96,7 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
         {node.title && <span className="position">({node.title})</span>}
       </button>
       {hasReports && (
-        <button type="button" className="counter" onClick={() => onCounter(node.id)} aria-label={insertNumber(texts.reportsCount, node.count_below)} title={insertNumber(texts.reportsCount, node.count_below)}>
+        <button type="button" className="counter" onClick={() => onCounter(node.id)} aria-label={m.reports_count({ count: node.count_below }, { locale })} title={m.reports_count({ count: node.count_below }, { locale })}>
           {isCollapsed ? `+${node.count_below}` : "−"}
         </button>
       )}
@@ -110,7 +110,7 @@ function PersonCard({ node, isCollapsed, highlight, isSelected, isEditing, onCli
           ))}
         </span>
       )}
-      <button type="button" className="info" aria-label={`${texts.details}: ${node.title}`} onClick={() => onDetails(node.id)}>
+      <button type="button" className="info" aria-label={`${m.details({}, { locale })}: ${node.title}`} onClick={() => onDetails(node.id)}>
         i
       </button>
     </div>

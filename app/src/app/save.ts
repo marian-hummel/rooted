@@ -17,7 +17,7 @@ const MAX_BODY_LENGTH = 200_000;
 
 export interface SaveResult {
   ok: boolean;
-  /** Messages of the core about rejected changes (codes, see error-texts.ts). */
+  /** Messages of the core about rejected changes (codes, see error-messages.ts). */
   rejected: CoreMessage[];
   /** Short error code if the whole request failed. */
   error?: string;

@@ -2,18 +2,19 @@
 // SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
 //
 // Web app manifest (issue #27): makes rooted installable on phone, tablet and desktop.
-// Names and description are shown to users (texts: lib/texts.ts).
+// Names and description are shown to users (texts: app/messages). The manifest is one file
+// for all visitors, so it uses the base language German.
 
 import type { MetadataRoute } from "next";
-import { DEFAULT_LANGUAGE, textsFor } from "../lib/texts";
+import { baseLocale, m } from "../lib/i18n";
 
 export default function manifest(): MetadataRoute.Manifest {
-  const texts = textsFor(DEFAULT_LANGUAGE);
+  const locale = baseLocale;
   return {
-    name: texts.appTitle,
+    name: m.app_title({}, { locale }),
     short_name: "rooted",
-    description: texts.manifestDescription,
-    lang: DEFAULT_LANGUAGE,
+    description: m.manifest_description({}, { locale }),
+    lang: locale,
     start_url: "/",
     scope: "/",
     display: "standalone",

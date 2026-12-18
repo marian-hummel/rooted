@@ -32,6 +32,9 @@ const read = (f: string) => readFileSync(resolve(root, f), "utf8");
 // This test itself contains the search patterns and must not report itself.
 const EXCEPTIONS = new Set(["scripts/tests/repo-security.test.ts"]);
 const toCheck = textFiles.filter((f) => !EXCEPTIONS.has(f));
+// The inlang project loads its file-format plugin from a CDN. Only the translation tools (the
+// editor "Fink" and the compiler) load it, never the app in the browser (decision 0011).
+const INLANG_PLUGIN = { file: "project.inlang/settings.json", url: "https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@" };
 
 /** The license header of every source file (conventions.md, section 5). */
 const LICENSE_HEADER = [
@@ -105,7 +108,7 @@ test("nothing is loaded from foreign servers (fonts, scripts, statistics)", () =
   ];
   const codeOnly = toCheck.filter((f) => /\.(html|css|js|mjs|ts|tsx|jsx|astro|rs|json|toml|yml|yaml)$/.test(f));
   for (const f of codeOnly) {
-    const content = read(f);
+    const content = f === INLANG_PLUGIN.file ? read(f).replaceAll(INLANG_PLUGIN.url, "") : read(f);
     for (const re of forbidden) assert.ok(!re.test(content), `${f}: loads from a foreign server (${re})`);
   }
 });
@@ -175,7 +178,8 @@ test("test/live separation: the default is always the test project", () => {
 test("packages: only approved libraries, exact versions, bun.lock checked in", () => {
   // Kept short on purpose – new ones only after approval. TypeScript and the type descriptions
   // (@types/…): approved on 14 Dec 2026; they are only needed for development, not in production.
-  const allowed = new Set(["next", "react", "react-dom", "typescript", "@types/react", "@types/react-dom", "@types/node"]);
+  // @inlang/paraglide-js: compiles the interface texts, only for development (17 Dec 2026, decision 0011).
+  const allowed = new Set(["next", "react", "react-dom", "typescript", "@types/react", "@types/react-dom", "@types/node", "@inlang/paraglide-js"]);
   for (const f of toCheck.filter((x) => x.endsWith("package.json"))) {
     const p = JSON.parse(read(f));
     for (const section of ["dependencies", "devDependencies", "optionalDependencies"]) {

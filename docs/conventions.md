@@ -10,8 +10,11 @@ understands quickly. We do *not* want layers, patterns or abstractions "just in 
 ## 1. Language
 - Everything is in **English**: names, comments, docs, commit messages, test names, log messages.
 - Use **plain English**: short sentences, common words. Explain a technical term the first time.
-- Texts that users see in the app are not code. They live in `app/src/lib/texts.ts` and are
-  offered in several languages (German and English so far).
+- Texts that users see in the app are not code. They live in `app/messages/<locale>.json`
+  (inlang project `project.inlang/`, keys in `snake_case`, German is the source) and are offered in
+  several languages (German and English so far). The app calls them through Paraglide JS:
+  `m.key({ placeholder }, { locale })` from `app/src/lib/i18n.ts`
+  ([0011](decisions/0011-localization-with-inlang.md)).
   Exception: `app/public/offline.html`, the static page the service worker shows without
   network; it cannot load the app, so it holds its few texts in German and English itself.
 - Use the words from the [glossary](#7-glossary-domain-words). The same thing always has the same
@@ -27,7 +30,7 @@ understands quickly. We do *not* want layers, patterns or abstractions "just in 
 | TypeScript variables and functions | `camelCase` | `loadTree`, `isSignedIn` |
 | TypeScript types and React components | `PascalCase` | `TreeNode`, `OrgChart` |
 | React component files | `PascalCase.tsx` | `OrgChart.tsx` |
-| Other TypeScript files, scripts, folders | `kebab-case` | `error-texts.ts`, `create-test-data.ts` |
+| Other TypeScript files, scripts, folders | `kebab-case` | `error-messages.ts`, `create-test-data.ts` |
 | Next.js route folders (= part of the URL) | `kebab-case` | `app/src/app/sign-in/` |
 | JSON fields, Appwrite tables, columns, error codes, permissions | `snake_case` | `organization_id`, `permission_missing` |
 | Environment variables | `SCREAMING_SNAKE_CASE`, prefix `ROOTED_` (except `APPWRITE_*`) | `ROOTED_ENVIRONMENT` |

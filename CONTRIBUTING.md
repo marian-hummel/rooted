@@ -30,7 +30,7 @@ Please do **not** report **security holes** as a public issue. Report them priva
 7. Temporary things (notes, trial scripts, reports) do not belong in the repository.
 8. **Everything in plain English:** code, comments, documents, commit messages, issues, issue
    comments, pull requests and labels. Only the texts users see in the app are translated
-   (`app/src/lib/texts.ts`).
+   (`app/messages/<language>.json`, see "Translating" below).
 
 Names, style and the glossary: see `docs/conventions.md`.
 
@@ -75,7 +75,9 @@ still checked in the code and in the Rust core.
   **Approval** always reports and only passes when every job that had to run passed.
 - `review.yml`: AI review of code pull requests (comments only; none for documentation only) by
   GitHub Models and Groq, plus Claude for security-relevant files or as a backup. After
-  the first review, a new push is reviewed only for its new changes. Rules for all reviewers:
+  the first review, a new push is reviewed only for its new changes. The diff is measured against
+  the merge base with `main`; a diff bigger than the free reviewers see needs Claude (#200). Rules
+  and agent settings come from `main`, not from the pull request (#168). Rules for all reviewers:
   `.github/ai-review-rules.md`; details in `docs/workflow.md` ("Saving tokens").
 - `auto-merge.yml`: merges `claude/*` pull requests with squash once all checks are green **and**
   the summary check `approval` exists and has passed. Pull requests that change the check rules
@@ -122,3 +124,16 @@ levels of knowledge work together here.
 
 ## License
 By contributing, you agree that your contribution is published under the **EUPL 1.2** (see `LICENSE`).
+
+## Translating
+The texts of the app are in `app/messages/<language>.json` (German `de.json` is the source). The
+inlang project is `project.inlang/settings.json` at the root of the repository.
+- **In the browser with Fink** (inlang's editor, no programming needed): open
+  [fink.inlang.com](https://fink.inlang.com), sign in with GitHub and open this repository. Fink
+  finds the project, shows every text next to the German one and opens a pull request with your
+  changes. Keep placeholders such as `{count}` or `{value}` unchanged.
+- **By hand:** edit the JSON file in any editor.
+- That is all: the texts are compiled automatically before every build, check and test
+  (`bun run messages`, needs network for the inlang plugin). The CI fails if a text is missing in a
+  language or a placeholder differs.
+- A new language: README, "How to add a language".

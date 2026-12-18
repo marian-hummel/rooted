@@ -4,7 +4,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadCoreFromBytes } from "../src/lib/core";
-import { textsFor, insertNumber } from "../src/lib/texts";
 import { readI18n } from "../src/lib/tree-data";
 import type { TreeNode, Tables } from "../src/lib/types";
 
@@ -191,10 +190,3 @@ test("language choice: query before cookie before browser language, only active 
   assert.equal(chooseLanguage("fr", "fr", active, "de", "xx"), "de");
 });
 
-test("texts: fallback to German and inserting numbers", () => {
-  assert.equal(textsFor("fr").tasks, "Aufgaben");
-  assert.equal(textsFor("en").tasks, "Responsibilities");
-  assert.equal(textsFor("__proto__").tasks, "Aufgaben");
-  assert.equal(insertNumber("{n} Unterstellte", 3), "3 Unterstellte");
-  for (const [k, v] of Object.entries(textsFor("en"))) assert.equal(typeof v, "string", `text ${k} must be a string (server → browser)`);
-});
