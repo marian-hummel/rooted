@@ -26,6 +26,11 @@ Look mainly for real bugs and rule violations, not for matters of taste:
    in German and English itself).
 6. Maintenance: Were README, CHANGELOG.md and docs/history.md updated in the same pull request,
    license line in new source files, tests for new behaviour?
+7. Translations (changes in app/messages/<locale>.json, often from the inlang editor Fink): does
+   each text mean the same as the German one (de.json) and fit a calm, friendly app for schools and
+   churches? Are all placeholders like {name} kept exactly? No links, HTML, scripts, ads or
+   offensive words? A pull request that only changes translations does not need README, CHANGELOG
+   or history entries.
 
 Use simple words; most readers are not developers. If nothing stands out, say so briefly.
 

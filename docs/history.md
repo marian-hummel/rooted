@@ -662,3 +662,10 @@ English: "About inlang: No unpacked project.inlang/settings.json found in this r
   Translation in Nov 2026 – noted and watched.
 - Compiled output not committed: it is compiled before every build, check and test, so translation
   pull requests from Fink go green without anyone running a command (coordinator, 17 Dec 2026).
+
+## 17 Dec 2026 – Fink rule recorded
+
+> Halte das fest mit fink, dass das allen gleich klar ist...
+
+English: "Record the Fink part so that it is equally clear to everyone ..."
+- `CLAUDE.md` names where interface texts live and that translators use only Fink.
