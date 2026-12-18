@@ -650,6 +650,22 @@ English: "Give an agent the task of working through the urgent issues in the rep
 - The review always uses the rules, agent settings and helper scripts of `main` (#168 remainder;
   the kanban part was done in #210).
 
+## 17 Dec 2026 – Work through the urgent issues
+
+Same prompt as in the section above.
+- Already done issues were closed with evidence (#166, #167, #172); the rest one by one, one pull
+  request each.
+- #137: automatic security scans instead of a manual owner comment: gitleaks (secret scan of the
+  new commits) and `cargo audit` (RustSec) in the job `security`; any finding makes `approval` red.
+  Both tools are built from source with a fixed version (Go checksum database, `cargo --locked`);
+  the gitleaks GitHub action needs a paid licence for organizations, so it is not used.
+- Library check (CI tools only, nothing in the app): gitleaks v8.30.1 (21 Feb 2026; MIT; Go module
+  `github.com/zricethezav/gitleaks/v8` from the official Go proxy; widely used, active, offline);
+  cargo-audit 0.23.0 (10 Nov 2026; MIT or Apache-2.0; crates.io, made by the RustSec project; it
+  downloads only the public RustSec advisory database).
+- `cargo audit` found 3 holes in `serde_json` 1.0.154 at once: updated to 1.0.157 (#216; the
+  14-day rule does not apply to security fixes).
+
 ## 17 Dec 2026 – inlang and Paraglide JS (#214)
 
 > bzgl. inlang: No unpacked project.inlang/settings.json found in this repository.

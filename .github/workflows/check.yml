@@ -3,7 +3,8 @@
 #
 # Automatic checks on every pull request, on every push to main, once a week and by hand.
 # Pushes to work branches are not checked twice: their pull request runs the same checks.
-# The weekly run finds new security holes in packages that did not change (bun audit).
+# The weekly run finds new security holes in packages that did not change (bun audit, cargo audit).
+# The job "security" (secret scan, cargo audit) blocks "approval" when it finds something (issue #137).
 # Calls scripts/check.ts – the same command you run on your own computer (CONTRIBUTING.md, "Development and testing").
 # Uses the tools that GitHub runners already have (Rust, Node), actions/checkout, actions/cache and Bun
 # (official action oven-sh/setup-bun). The helper scripts are TypeScript and run directly with Bun.
@@ -161,12 +162,70 @@ jobs:
         working-directory: app
         run: bun audit --audit-level=high
 
+  security:
+    # Automatic security scans that block the merge (issue #137, no AI tokens):
+    # - secret scan with gitleaks: in a pull request every new commit (also a key that a later
+    #   commit removed again – it stays in the history); otherwise the current files.
+    # - known security holes in Rust crates (cargo audit, RustSec database) for core/ and functions/,
+    #   when code changed and in the weekly run. Any known vulnerability fails.
+    # `bun audit` for the app packages runs in the job "app". CodeQL, GitHub secret scanning with push
+    # protection and Dependabot alerts are switched on in the repository settings (docs/operations.md).
+    # Both tools are built from source with a fixed version: Go checks gitleaks against the Go checksum
+    # database (sum.golang.org), cargo checks cargo-audit and its crates against Cargo.lock (--locked).
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITLEAKS_VERSION: v8.30.1
+      CARGO_AUDIT_VERSION: 0.23.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the secret scan reads every commit of the pull request
+      - name: Cache for the security tools
+        id: tools-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/bin/gitleaks
+            ~/.cargo/bin/cargo-audit
+          key: security-tools-${{ runner.os }}-gitleaks-${{ env.GITLEAKS_VERSION }}-cargo-audit-${{ env.CARGO_AUDIT_VERSION }}
+      - name: Install gitleaks and cargo-audit (fixed versions, only when not in the cache)
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        # Outside the project folder, so the project's Cargo settings do not apply.
+        working-directory: ${{ runner.temp }}
+        run: |
+          go install "github.com/zricethezav/gitleaks/v8@$GITLEAKS_VERSION"
+          cargo install cargo-audit --version "=$CARGO_AUDIT_VERSION" --locked
+      - name: Secret scan (gitleaks)
+        # If it finds something: the key is public now. Revoke it at the service first, then
+        # remove it (docs/operations.md, section 6). A proven false alarm goes into
+        # .github/scripts/gitleaks.toml with a reason (a person merges that change).
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          config=.github/scripts/gitleaks.toml
+          if [ "$EVENT" = "pull_request" ]; then
+            # Only the commits of the pull request: commits that are already in main are not new work.
+            ~/go/bin/gitleaks git --no-banner --redact --config "$config" --log-opts="origin/$BASE_REF..$HEAD_SHA" .
+          else
+            ~/go/bin/gitleaks dir --no-banner --redact --config "$config" .
+          fi
+      - name: Known security holes in Rust crates (cargo audit)
+        # If it fails: update the crate (`cargo update -p NAME --precise VERSION`, the 14-day rule does
+        # not apply to security fixes). If there is no fix yet, a person decides.
+        if: needs.changes.outputs.code == 'true'
+        run: ~/.cargo/bin/cargo-audit audit --deny unsound
+
   approval:
     # Summary check for the branch protection: ALWAYS reports. Passes only if every job that had
     # to run has passed: "core" and "app" for code, "docs" for documentation-only pull requests.
     # Add new check jobs here under "needs" (a test in scripts/tests/ reminds you).
     if: always()
-    needs: [changes, docs, core, app]
+    needs: [changes, docs, core, app, security]
     runs-on: ubuntu-latest
     steps:
       - name: All checks must have passed
@@ -176,8 +235,14 @@ jobs:
           DOCS: ${{ needs.docs.result }}
           CORE: ${{ needs.core.result }}
           APP: ${{ needs.app.result }}
+          SECURITY: ${{ needs.security.result }}
         run: |
-          echo "Code changed: $CODE – changes: $CHANGES, docs: $DOCS, core: $CORE, app: $APP"
+          echo "Code changed: $CODE – changes: $CHANGES, docs: $DOCS, core: $CORE, app: $APP, security: $SECURITY"
+          # The security scans (secret scan, cargo audit) must pass in every case (issue #137).
+          if [ "$SECURITY" != "success" ]; then
+            echo "::error::The security scans did not pass – no approval. See the job \"security\"."
+            exit 1
+          fi
           if [ "$CHANGES" = "success" ] && [ "$CODE" = "true" ] && [ "$CORE" = "success" ] && [ "$APP" = "success" ]; then
             echo "All checks passed – approval given."
           elif [ "$CHANGES" = "success" ] && [ "$CODE" = "false" ] && [ "$DOCS" = "success" ]; then

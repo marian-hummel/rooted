@@ -1,0 +1,18 @@
+# rooted – org chart for Christian organizations
+# SPDX-License-Identifier: EUPL-1.2 (see LICENSE in the project root)
+#
+# Settings for the secret scan with gitleaks in .github/workflows/check.yml (issue #137).
+# It uses all built-in gitleaks rules. Exceptions only for proven false alarms, each with a reason.
+# This file is under .github/scripts/, so auto-merge never merges a change to it: a person looks.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+# The rule "generic-api-key" takes column names like "key": "root_label_i18n" for keys.
+# Only in the Appwrite settings and schema files, and only a line with a plain snake_case name.
+description = "Column names in the Appwrite settings are not secrets"
+condition = "AND"
+paths = ['''^appwrite(\.config\.json$|/)''']
+regexTarget = "line"
+regexes = ['''"key": ?"[a-z0-9_]+"''']

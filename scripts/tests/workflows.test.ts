@@ -84,6 +84,22 @@ test("check: right triggers, pinned caches, docs-only pull requests still report
   assert.match(text, /\[ "\$CODE" = "true" \] && \[ "\$CORE" = "success" \] && \[ "\$APP" = "success" \]/);
 });
 
+test("check: security scans block 'approval' (#137)", () => {
+  const text = read(".github/workflows/check.yml");
+  assert.ok(jobNames(text).includes("security"), "job \"security\" is missing");
+  assert.match(text, /if \[ "\$SECURITY" != "success" \]; then[\s\S]*?exit 1/, "a failed security scan must make 'approval' fail");
+  // Fixed tool versions, installed with checksum checks (Go checksum database, cargo --locked).
+  assert.match(text, /GITLEAKS_VERSION: v\d+\.\d+\.\d+\n/, "gitleaks needs a fixed version");
+  assert.match(text, /CARGO_AUDIT_VERSION: \d+\.\d+\.\d+\n/, "cargo-audit needs a fixed version");
+  assert.match(text, /go install "github\.com\/zricethezav\/gitleaks\/v8@\$GITLEAKS_VERSION"/);
+  assert.match(text, /cargo install cargo-audit --version "=\$CARGO_AUDIT_VERSION" --locked/);
+  assert.match(text, /gitleaks git [^\n]*--log-opts="origin\/\$BASE_REF\.\.\$HEAD_SHA"/, "a pull request is scanned commit by commit, without main");
+  assert.match(text, /--config "\$config"/, "the secret scan uses the reviewed settings file");
+  assert.match(text, /cargo-audit audit/);
+  const config = read(".github/scripts/gitleaks.toml");
+  assert.match(config, /useDefault = true/, "all built-in gitleaks rules stay on");
+});
+
 test("auto-merge: safe merge details and follow-up after its own merge", () => {
   const text = read(".github/workflows/auto-merge.yml");
   assert.match(text, /--paginate "repos\/\$REPO\/commits\/\$SHA\/check-runs/, "all check runs, not only the first 100");
